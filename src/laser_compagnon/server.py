@@ -1,12 +1,12 @@
-"""Service HTTPS de production : Gunicorn (Linux, macOS ; absent sous Windows).
+"""Production HTTPS service: Gunicorn (Linux, macOS; absent on Windows).
 
-Un seul processus de travail, avec des fils d'exécution (gthread) : un seul processus possède les ports
-série (deux processus ne doivent jamais écrire sur la même graveuse), et les connexions longues à venir (flux
-d'événements, caméra) ne bloquent pas les autres requêtes.
+A single worker process, with threads (gthread): a single process owns the serial ports (two processes must never
+write to the same engraver), and the long connections to come (event stream, camera) do not block the other
+requests.
 
-L'annonce mDNS vit dans le processus principal : démarrée quand le service écoute (when_ready, avant la
-création du processus de travail), retirée à l'arrêt du service (on_exit). Les liaisons série sont fermées
-par le processus de travail à sa sortie (worker_exit).
+The mDNS announcement lives in the main process: started when the service listens (when_ready, before the worker
+process is created), withdrawn when the service stops (on_exit). The serial links are closed by the worker
+process when it exits (worker_exit).
 """
 import ssl
 
@@ -17,7 +17,7 @@ THREADS = 16
 
 
 def _tls_context(_config, default_factory):
-    """Contexte TLS de Gunicorn, limité à TLS 1.2 et 1.3."""
+    """TLS context of Gunicorn, limited to TLS 1.2 and 1.3."""
     context = default_factory()
     context.minimum_version = ssl.TLSVersion.TLSv1_2
     return context
@@ -38,7 +38,7 @@ class _Server(BaseApplication):
 
 
 def server_options(host, port, cert, key, announce=None, on_exit=None, on_worker_exit=None):
-    """Réglages de Gunicorn (dictionnaire), séparés pour être vérifiés sans lancer de serveur."""
+    """Settings of Gunicorn (dictionary), separate to be checked without starting a server."""
     return {
         "bind": f"{host}:{port}",
         "workers": 1,
@@ -56,5 +56,5 @@ def server_options(host, port, cert, key, announce=None, on_exit=None, on_worker
 
 
 def run_gunicorn(app, host, port, cert, key, announce=None, on_exit=None, on_worker_exit=None):
-    """Lance Gunicorn au premier plan jusqu'à l'arrêt du service (SIGTERM, SIGINT)."""
+    """Run Gunicorn in the foreground until the service stops (SIGTERM, SIGINT)."""
     _Server(app, server_options(host, port, cert, key, announce, on_exit, on_worker_exit)).run()

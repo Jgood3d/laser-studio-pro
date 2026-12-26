@@ -1,5 +1,6 @@
-"""Points d'entrée des fichiers G-Code : envoi (multipart), liste, informations, renommage, contenu, miniature,
-suppression. Le travail est fait par files.py ; ici, les schémas Swagger et la traduction des erreurs."""
+"""Entry points of the G-Code files: upload (multipart), list, information, renaming, content, thumbnail, deletion.
+The work is done by files.py; here, the Swagger schemas and the translation of errors.
+"""
 from apiflask import APIBlueprint, Schema, abort
 from apiflask.fields import Boolean, Dict, File, Float, Integer, List, Nested, String
 from apiflask.validators import Length, Range
@@ -12,6 +13,7 @@ files = APIBlueprint("files", __name__, url_prefix=API_PREFIX, tag="Fichiers")
 
 
 def store():
+    """File store of the application."""
     return current_app.extensions["compagnon_files"]
 
 
@@ -23,6 +25,8 @@ def _run(action, *args, **kwargs):
 
 
 class FileOut(Schema):
+    """Information of a G-Code file."""
+
     id = String(required=True)
     name = String(required=True)
     created = String(required=True, metadata={"description": "Date d'envoi (ISO 8601, UTC)"})
@@ -41,15 +45,20 @@ class FileOut(Schema):
 
 
 class FileItemOut(FileOut):
-    """Élément de liste : classe à part, sinon APIFlask 3.1 déclare FileOut deux fois dans le schéma OpenAPI
-    (une fois imbriqué, une fois seul)."""
+    """List item: a separate class, otherwise APIFlask 3.1 declares FileOut twice in the OpenAPI schema (once
+    nested, once alone).
+    """
 
 
 class FilesOut(Schema):
+    """List of the files."""
+
     files = List(Nested(FileItemOut), required=True)
 
 
 class FileUploadIn(Schema):
+    """Upload of a G-Code file."""
+
     file = File(required=True, metadata={"description": "Fichier G-Code (texte UTF-8)"})
     thumbnail = File(metadata={"description": "Miniature PNG (1 Mo au plus)"})
     name = String(validate=Length(max=NAME_MAX), metadata={"description": "Nom affiché (défaut : nom du fichier)"})
@@ -61,6 +70,8 @@ class FileUploadIn(Schema):
 
 
 class FilePatch(Schema):
+    """Changes to a file."""
+
     name = String(validate=Length(1, NAME_MAX))
     material = String(validate=Length(max=NAME_MAX))
 
@@ -70,6 +81,7 @@ class FilePatch(Schema):
 @files.output(FilesOut)
 @files.doc(summary="Fichiers enregistrés, les plus récents d'abord")
 def list_files():
+    """List the saved files."""
     return {"files": store().all()}
 
 
@@ -82,12 +94,12 @@ def list_files():
            responses={400: "Pas du G-Code, miniature invalide, empreinte différente (checksum_mismatch)",
                       413: "Fichier trop gros (file_too_large)", 507: "Plus de place (storage_full)"})
 def upload_file(form_and_files_data):
+    """Save an uploaded G-Code file."""
     return store_upload(form_and_files_data)
 
 
 def store_upload(data):
-    """Enregistre le fichier d'un formulaire FileUploadIn ; renvoie ses informations (aussi utilisé par
-    POST /machines/{m}/gcode)."""
+    """Save the file of a FileUploadIn form; returns its information (also used by POST /machines/{m}/gcode)."""
     upload = data["file"]
     thumbnail = data.get("thumbnail")
     info = {k: data.get(k) for k in ("estimated_seconds", "material", "mode", "machine")}
@@ -100,6 +112,7 @@ def store_upload(data):
 @files.output(FileOut)
 @files.doc(summary="Informations d'un fichier", responses={404: "Fichier inconnu (file_not_found)"})
 def get_file(file_id):
+    """Return the information of a file."""
     return _run(store().get, file_id)
 
 
@@ -109,6 +122,7 @@ def get_file(file_id):
 @files.output(FileOut)
 @files.doc(summary="Renomme un fichier ou change sa matière")
 def update_file(file_id, json_data):
+    """Rename a file or change its material."""
     return _run(store().update, file_id, json_data.get("name"), json_data.get("material"))
 
 
@@ -117,6 +131,7 @@ def update_file(file_id, json_data):
 @files.output({}, status_code=204)
 @files.doc(summary="Supprime un fichier", responses={409: "Fichier en cours de gravure (file_in_use)"})
 def delete_file(file_id):
+    """Delete a file."""
     _run(store().delete, file_id)
     return ""
 
@@ -125,6 +140,7 @@ def delete_file(file_id):
 @files.auth_required(auth)
 @files.doc(summary="Télécharge le G-Code", responses={200: {"description": "G-Code (text/plain)"}})
 def file_content(file_id):
+    """Download the G-Code."""
     record = _run(store().get, file_id)
     return send_file(_run(store().content_path, file_id), mimetype="text/plain", as_attachment=True,
                      download_name=f"{record['name']}.gcode")
@@ -135,4 +151,5 @@ def file_content(file_id):
 @files.doc(summary="Miniature PNG", responses={200: {"description": "image/png"},
                                                404: "Pas de miniature (no_thumbnail)"})
 def file_thumbnail(file_id):
+    """Return the thumbnail."""
     return send_file(_run(store().thumbnail_path, file_id), mimetype="image/png")

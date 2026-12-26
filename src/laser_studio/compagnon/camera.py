@@ -1,10 +1,10 @@
-"""Caméra d'un Compagnon vue comme une webcam locale (même interface que laser_common.camera.capture.CameraCapture) :
-l'assistant d'objectif, l'alignement du plateau et le fond caméra du canevas l'utilisent tels quels, et la correction
-de la déformation reste faite ici, avec le profil de Laser Studio.
+"""Camera of a Compagnon seen as a local webcam (same interface as laser_common.camera.capture.CameraCapture): the
+lens wizard, the bed alignment and the camera background of the canvas use it as is, and the distortion
+correction is still done here, with the profile of Laser Studio.
 
-Chaque image est une photo demandée au Compagnon (prise après la demande, jamais une ancienne).
-shortcut: une requête HTTPS par image (quelques images par seconde) ; lire le flux MJPEG si un aperçu fluide
-devient nécessaire.
+Each image is a photo requested from the Compagnon (taken after the request, never an old one).
+shortcut: one HTTPS request per image (a few images per second); read the MJPEG stream if a fluid preview becomes
+necessary.
 """
 import cv2
 import numpy as np
@@ -15,11 +15,12 @@ REMOTE_CAMERA_PREFIX = "compagnon-camera:"      # identifiant : « compagnon-cam
 
 
 def remote_camera_id(compagnon_id, camera_id):
+    """Identifier of a camera of a Compagnon."""
     return f"{REMOTE_CAMERA_PREFIX}{compagnon_id}/{camera_id}"
 
 
 def split_remote_camera_id(device_id):
-    """(id du Compagnon, id de la caméra), ou None si ce n'est pas une caméra d'un Compagnon."""
+    """(Compagnon id, camera id), or None if it is not a camera of a Compagnon."""
     if not str(device_id).startswith(REMOTE_CAMERA_PREFIX) or "/" not in device_id:
         return None
     compagnon_id, camera_id = device_id[len(REMOTE_CAMERA_PREFIX):].split("/", 1)
@@ -27,6 +28,8 @@ def split_remote_camera_id(device_id):
 
 
 class RemoteCameraCapture:
+    """Camera of a Compagnon, with the interface of CameraCapture."""
+
     def __init__(self, client, camera_id):
         self.client = client
         self.camera_id = camera_id
@@ -34,12 +37,13 @@ class RemoteCameraCapture:
         self._size = (0, 0)
 
     def open(self):
-        """Vrai si le Compagnon donne une image (il faut au moins une photo pour connaître la taille)."""
+        """True if the Compagnon gives an image (at least one photo is needed to know the size)."""
         ok, _frame = self._snapshot()
         self._open = ok
         return ok
 
     def close(self):
+        """Close the camera."""
         self._open = False
 
     def __enter__(self):
@@ -52,9 +56,11 @@ class RemoteCameraCapture:
 
     @property
     def is_open(self):
+        """True if the camera is open."""
         return self._open
 
     def size(self):
+        """(width, height) of the images, (0, 0) when closed."""
         return self._size if self._open else (0, 0)
 
     def _snapshot(self):
@@ -69,13 +75,13 @@ class RemoteCameraCapture:
         return True, frame
 
     def read(self):
-        """Image BGR, comme CameraCapture.read : (False, None) en cas d'échec."""
+        """BGR image, like CameraCapture.read: (False, None) on failure."""
         if not self._open:
             return False, None
         return self._snapshot()
 
     def grab_average(self, n=3):
-        """Moyenne de `n` photos pour réduire le bruit (calibration)."""
+        """Average of `n` photos to reduce noise (calibration)."""
         frames = [frame.astype(np.float32) for ok, frame in (self.read() for _ in range(max(1, n))) if ok]
         if not frames:
             return None

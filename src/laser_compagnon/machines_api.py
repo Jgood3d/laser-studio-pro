@@ -1,5 +1,6 @@
-"""Points d'entrée des machines (graveuses) : liste, état, validation d'un port, réglages, connexion.
-Le travail est fait par machines.py ; ici, les schémas Swagger et la traduction des erreurs."""
+"""Entry points of the machines (engravers): list, state, validation of a port, settings, connection. The work is
+done by machines.py; here, the Swagger schemas and the translation of errors.
+"""
 from apiflask import APIBlueprint, Schema, abort
 from apiflask.fields import Boolean, Dict, Float, Integer, List, Nested, String
 from apiflask.validators import Length, OneOf
@@ -12,11 +13,12 @@ machines = APIBlueprint("machines", __name__, url_prefix=API_PREFIX, tag="Machin
 
 
 def registry():
+    """Machine registry of the application."""
     return current_app.extensions["compagnon_machines"]
 
 
 def _run(action, *args, **kwargs):
-    """Appelle le registre ; une MachineError devient une erreur de l'API avec son code."""
+    """Call the registry; a MachineError becomes an API error with its code."""
     try:
         return action(*args, **kwargs)
     except MachineError as e:
@@ -24,12 +26,16 @@ def _run(action, *args, **kwargs):
 
 
 class PositionOut(Schema):
+    """Position of a machine."""
+
     x = Float()
     y = Float()
     z = Float()
 
 
 class MachineOut(Schema):
+    """State of a machine."""
+
     id = String(required=True, metadata={"description": "Identifiant stable, d'après le port USB"})
     name = String(required=True)
     baudrate = Integer(required=True)
@@ -46,15 +52,20 @@ class MachineOut(Schema):
 
 
 class MachineItemOut(MachineOut):
-    """Élément de liste : classe à part, sinon APIFlask 3.1 déclare MachineOut deux fois dans le schéma OpenAPI
-    (une fois imbriqué, une fois seul)."""
+    """List item: a separate class, otherwise APIFlask 3.1 declares MachineOut twice in the OpenAPI schema (once
+    nested, once alone).
+    """
 
 
 class MachinesOut(Schema):
+    """List of the machines."""
+
     machines = List(Nested(MachineItemOut), required=True)
 
 
 class PortOut(Schema):
+    """One serial port."""
+
     id = String(required=True, metadata={"description": "Identifiant stable du port (celui de la machine)"})
     device = String(required=True)
     description = String(required=True)
@@ -63,16 +74,22 @@ class PortOut(Schema):
 
 
 class PortsOut(Schema):
+    """List of the ports."""
+
     ports = List(Nested(PortOut), required=True)
 
 
 class MachineIn(Schema):
+    """Validation of a port as a machine."""
+
     port = String(required=True, metadata={"description": "Identifiant du port, donné par GET /ports"})
     name = String(required=True, validate=Length(1, NAME_MAX), metadata={"description": "ex. « Atelier – Phecda »"})
     baudrate = Integer(load_default=DEFAULT_BAUDRATE, validate=OneOf(BAUDRATES))
 
 
 class MachinePatch(Schema):
+    """Changes to a machine."""
+
     name = String(validate=Length(1, NAME_MAX))
     baudrate = Integer(validate=OneOf(BAUDRATES))
     camera_id = String(allow_none=True, metadata={"description": "Caméra qui filme la machine (GET /cameras) ; "
@@ -84,6 +101,7 @@ class MachinePatch(Schema):
 @machines.output(MachinesOut)
 @machines.doc(summary="Machines validées et leur état")
 def list_machines():
+    """List the machines."""
     return {"machines": [m.to_dict() for m in registry().all()]}
 
 
@@ -92,10 +110,13 @@ def list_machines():
 @machines.output(MachineOut)
 @machines.doc(summary="État d'une machine", responses={404: "Machine inconnue (machine_not_found)"})
 def get_machine(machine_id):
+    """Return the state of a machine."""
     return _run(registry().get, machine_id).to_dict()
 
 
 class SettingsOut(Schema):
+    """GRBL settings of a machine."""
+
     settings = Dict(keys=String(), values=String(), required=True,
                     metadata={"description": "Réglages GRBL lus à la connexion ($$) : {\"$22\": \"1\", …}"})
 
@@ -107,6 +128,7 @@ class SettingsOut(Schema):
               description="Lus à la connexion, relus s'ils manquent (machine en pause à la connexion) ; vide si "
                           "la machine n'est pas connectée ou pas au repos. Écriture : PUT (administrateur).")
 def machine_settings(machine_id):
+    """Return the GRBL settings of a machine."""
     return {"settings": dict(_run(current_app.extensions["compagnon_control"].ensure_settings, machine_id))}
 
 
@@ -116,6 +138,7 @@ def machine_settings(machine_id):
 @machines.doc(summary="Ports série détectés (administrateur)",
               description="Une graveuse branchée mais pas encore validée a `machine_id` à null.")
 def list_ports():
+    """List the serial ports."""
     return {"ports": registry().ports()}
 
 
@@ -126,6 +149,7 @@ def list_ports():
 @machines.doc(summary="Valide un port comme machine (administrateur)",
               responses={404: "Port introuvable (port_not_found)", 409: "Port déjà validé (machine_exists)"})
 def add_machine(json_data):
+    """Validate a port as a machine."""
     return _run(registry().add, json_data["port"], json_data["name"], json_data["baudrate"]).to_dict()
 
 
@@ -136,6 +160,7 @@ def add_machine(json_data):
 @machines.doc(summary="Renomme une machine ou change la vitesse du port (administrateur)",
               responses={409: "Vitesse changée sur une machine connectée (machine_connected)"})
 def update_machine(machine_id, json_data):
+    """Change a machine."""
     camera = {"camera_id": json_data["camera_id"]} if "camera_id" in json_data else {}
     return _run(registry().update, machine_id, json_data.get("name"), json_data.get("baudrate"), **camera).to_dict()
 
@@ -146,6 +171,7 @@ def update_machine(machine_id, json_data):
 @machines.doc(summary="Oublie une machine (administrateur)",
               responses={409: "Machine connectée (machine_connected)"})
 def remove_machine(machine_id):
+    """Forget a machine."""
     _run(registry().remove, machine_id)
     return ""
 
@@ -156,6 +182,7 @@ def remove_machine(machine_id):
 @machines.doc(summary="Ouvre la liaison série",
               responses={409: "Graveuse non branchée (machine_absent)", 502: "Connexion impossible (connect_failed)"})
 def connect_machine(machine_id):
+    """Open the serial link."""
     return _run(registry().connect, machine_id).to_dict()
 
 
@@ -164,4 +191,5 @@ def connect_machine(machine_id):
 @machines.output(MachineOut)
 @machines.doc(summary="Ferme la liaison série")
 def disconnect_machine(machine_id):
+    """Close the serial link."""
     return _run(registry().disconnect, machine_id).to_dict()

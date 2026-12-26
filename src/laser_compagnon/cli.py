@@ -1,14 +1,13 @@
-"""Commande laser-compagnon (python -m laser_compagnon).
+"""laser-compagnon command (python -m laser_compagnon).
 
-    laser-compagnon serve              # lance l'API HTTPS (certificat créé au premier lancement)
-    laser-compagnon pair [--admin]     # affiche un code d'appairage à 6 chiffres et l'empreinte du certificat
-    laser-compagnon tokens             # liste les clients appairés
-    laser-compagnon set-password       # mot de passe administrateur de la page web
-    laser-compagnon fingerprint        # empreinte du certificat HTTPS (créé s'il manque)
-    laser-compagnon revoke <id>        # révoque un client
+    laser-compagnon serve              # start the HTTPS API (certificate created at the first start)
+    laser-compagnon pair [--admin]     # show a 6 digit pairing code and the certificate fingerprint
+    laser-compagnon tokens             # list the paired clients
+    laser-compagnon set-password       # administrator password of the web page
+    laser-compagnon fingerprint        # fingerprint of the HTTPS certificate (created if missing)
+    laser-compagnon revoke <id>        # revoke a client
 
-Toujours en HTTPS : jamais de HTTP en clair. Chaque commande accepte --config (défaut :
-/etc/laser-compagnon/config.toml).
+Always over HTTPS: never plain HTTP. Each command accepts --config (default: /etc/laser-compagnon/config.toml).
 """
 import argparse
 import atexit
@@ -29,14 +28,15 @@ from laser_compagnon.tls import TlsError, default_paths, ensure_certificate, fin
 
 
 def _cert_paths(args, config):
-    """Certificat et clé : ceux donnés par --cert / --key, sinon ceux de tls_dir."""
+    """Certificate and key: those given by --cert / --key, otherwise those of tls_dir."""
     default_cert, default_key = default_paths(config["tls_dir"])
     return getattr(args, "cert", None) or default_cert, getattr(args, "key", None) or default_key
 
 
 def _announce(announcer):
-    """Démarre l'annonce mDNS ; True si elle est en place. Un échec n'empêche pas le service de tourner :
-    Laser Studio peut saisir l'adresse à la main."""
+    """Start the mDNS announcement; True if it is in place. A failure does not prevent the service from running:
+    Laser Studio can type the address by hand.
+    """
     try:
         if announcer.start():
             print(f"Annoncé sur le réseau (mDNS) : {announcer.announced_name}", flush=True)
@@ -137,6 +137,7 @@ def _revoke(args, config):
 
 
 def main(argv=None):
+    """Run the laser-compagnon command; returns the exit code."""
     parser = argparse.ArgumentParser(prog="laser-compagnon", description="Laser Studio Compagnon")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help=f"fichier TOML (défaut : {DEFAULT_CONFIG_PATH})")
     commands = parser.add_subparsers(dest="command", required=True)

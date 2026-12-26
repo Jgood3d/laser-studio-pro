@@ -1,10 +1,10 @@
-"""Compagnons appairés, mémorisés dans les préférences de Laser Studio (une liste JSON).
+"""Paired Compagnons, stored in the preferences of Laser Studio (a JSON list).
 
-Chaque Compagnon : identifiant (celui de /discover, stable même si son adresse change), nom, adresse, port,
-empreinte du certificat (vérifiée à chaque connexion) et token.
+Each Compagnon: identifier (that of /discover, stable even if its address changes), name, address, port,
+certificate fingerprint (checked at each connection) and token.
 
-shortcut: le token est rangé dans les préférences, en clair comme le reste du profil de l'utilisateur ; passer
-au trousseau du système (keyring) si le besoin apparaît.
+shortcut: the token is kept in the preferences, in clear like the rest of the user profile; move to the system
+keyring if the need appears.
 """
 import json
 
@@ -13,7 +13,7 @@ FIELDS = ("id", "name", "host", "port", "fingerprint", "token")
 
 
 def load(preferences):
-    """Compagnons mémorisés ([] si aucun ou illisible)."""
+    """Stored Compagnons ([] if none or unreadable)."""
     try:
         items = json.loads(preferences.get(PREFERENCES_KEY, "[]") or "[]")
     except (TypeError, ValueError):
@@ -22,22 +22,24 @@ def load(preferences):
 
 
 def save(preferences, compagnons):
+    """Store the list of Compagnons."""
     preferences.set(PREFERENCES_KEY, json.dumps([{k: c.get(k) for k in FIELDS} for c in compagnons]))
 
 
 def remember(preferences, compagnon):
-    """Ajoute ou met à jour (même identifiant) un Compagnon appairé ; renvoie la liste."""
+    """Add or update (same identifier) a paired Compagnon; returns the list."""
     compagnons = [c for c in load(preferences) if c["id"] != compagnon["id"]] + [compagnon]
     save(preferences, compagnons)
     return compagnons
 
 
 def forget(preferences, compagnon_id):
+    """Remove a paired Compagnon."""
     save(preferences, [c for c in load(preferences) if c["id"] != compagnon_id])
 
 
 def update_address(preferences, compagnon_id, host, port):
-    """Le Compagnon a changé d'adresse (vu par mDNS sous le même identifiant) : on garde son appairage."""
+    """The Compagnon changed address (seen by mDNS under the same identifier): its pairing is kept."""
     compagnons = load(preferences)
     for compagnon in compagnons:
         if compagnon["id"] == compagnon_id:

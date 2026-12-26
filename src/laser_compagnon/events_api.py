@@ -1,4 +1,4 @@
-"""Point d'entrée du flux d'événements temps réel (SSE). Le travail est fait par events.py."""
+"""Entry point of the real time event stream (SSE). The work is done by events.py."""
 from apiflask import APIBlueprint, abort
 from flask import Response, current_app
 
@@ -17,6 +17,7 @@ events = APIBlueprint("events", __name__, url_prefix=API_PREFIX, tag="Événemen
             responses={200: {"description": "text/event-stream"},
                        503: "Trop de clients à l'écoute (too_many_listeners)"})
 def event_stream():
+    """Return the event stream."""
     bus = current_app.extensions["compagnon_events"]
     try:
         subscriber = bus.subscribe()

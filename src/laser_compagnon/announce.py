@@ -1,11 +1,11 @@
-"""Annonce du Compagnon sur le réseau local par mDNS / DNS-SD (Zeroconf) : Laser Studio écoute ces annonces
-au lieu de balayer toutes les adresses (lent, souvent bloqué par les pare-feux).
+"""Announcement of the Compagnon on the local network through mDNS / DNS-SD (Zeroconf): Laser Studio listens to
+these announcements instead of scanning all addresses (slow, often blocked by firewalls).
 
-Service « _laserstudio._tcp », port HTTPS, et seulement des informations publiques dans le TXT : identifiant,
-nom, version de l'API et chemin de l'API. Le client confirme ensuite par GET /api/1/discover (empreinte du
-certificat). Si deux Compagnons portent le même nom, le second est renommé (« Atelier (2) »).
+Service "_laserstudio._tcp", HTTPS port, and only public information in the TXT: identifier, name, API version
+and API path. The client then confirms with GET /api/1/discover (certificate fingerprint). If two Compagnons bear
+the same name, the second is renamed ("Atelier (2)").
 
-Seules les fonctions de zeroconf 0.47 sont utilisées (version de Raspberry Pi OS « bookworm »).
+Only the functions of zeroconf 0.47 are used (version of Raspberry Pi OS "bookworm").
 """
 import ipaddress
 import logging
@@ -19,7 +19,7 @@ SERVICE_TYPE = "_laserstudio._tcp.local."
 
 
 def local_addresses():
-    """Adresses IPv4 des interfaces réseau, sans la boucle locale (127.x)."""
+    """IPv4 addresses of the network interfaces, without the loopback (127.x)."""
     import ifaddr                                  # import local : dépendance de zeroconf, utile ici seulement
     found = []
     for adapter in ifaddr.get_adapters():
@@ -30,7 +30,7 @@ def local_addresses():
 
 
 def service_info(compagnon_id, name, port, addresses):
-    """Description du service annoncé (zeroconf.ServiceInfo)."""
+    """Description of the announced service (zeroconf.ServiceInfo)."""
     from zeroconf import ServiceInfo
     host = socket.gethostname().split(".")[0]
     return ServiceInfo(
@@ -40,8 +40,9 @@ def service_info(compagnon_id, name, port, addresses):
 
 
 class Announcer:
-    """Annonce démarrée par start(), retirée par stop() (le réseau apprend alors le départ du Compagnon).
-    `zeroconf_factory` est remplaçable dans les tests."""
+    """Announcement started by start(), withdrawn by stop() (the network then learns that the Compagnon leaves).
+    `zeroconf_factory` can be replaced in the tests.
+    """
 
     def __init__(self, compagnon_id, name, port, zeroconf_factory=None, addresses=None):
         self.compagnon_id = compagnon_id
@@ -53,6 +54,7 @@ class Announcer:
         self._info = None
 
     def start(self):
+        """Announce the service; False without network address."""
         addresses = self._addresses if self._addresses is not None else local_addresses()
         if not addresses:
             log.warning("mDNS : aucune adresse réseau, Compagnon non annoncé (saisie manuelle de l'adresse)")
@@ -68,10 +70,11 @@ class Announcer:
 
     @property
     def announced_name(self):
-        """Nom réellement annoncé (peut différer du nom configuré en cas de doublon sur le réseau)."""
+        """Name really announced (may differ from the configured name in case of duplicate on the network)."""
         return self._info.name if self._info else None
 
     def stop(self):
+        """Withdraw the announcement."""
         if self._zeroconf is None:
             return
         log.info("mDNS : retrait de l'annonce %s", self._info.name)

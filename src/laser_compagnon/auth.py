@@ -1,10 +1,10 @@
-"""Authentification de l'API, et rôles. Partagé par les blueprints de l'application.
+"""Authentication of the API, and roles. Shared by the blueprints of the application.
 
-- Clients (Laser Studio, appli, curl) : « Authorization: Bearer <token> » (tokens de auth_store.py).
-- Page web : le même token, dans le cookie de session SESSION_COOKIE (le navigateur ne sait pas ajouter
-  d'en-tête aux flux d'événements ni aux images). Ce cookie part tout seul avec chaque requête vers le
-  Compagnon : une requête qui modifie quelque chose doit donc aussi porter l'en-tête CSRF_HEADER, qu'un autre
-  site ne peut pas ajouter (pas de CORS) ; sans lui, elle est refusée (protection contre les requêtes forgées).
+- Clients (Laser Studio, app, curl): "Authorization: Bearer <token>" (tokens of auth_store.py).
+- Web page: the same token, in the session cookie SESSION_COOKIE (the browser cannot add a header to event
+  streams nor to images). This cookie goes by itself with each request to the Compagnon: a request which modifies
+  something must therefore also carry the CSRF_HEADER header, which another site cannot add (no CORS); without
+  it, it is refused (protection against forged requests).
 """
 from apiflask import HTTPTokenAuth
 from flask import current_app, request
@@ -18,7 +18,10 @@ SAFE_METHODS = ("GET", "HEAD", "OPTIONS")
 
 
 class CompagnonAuth(HTTPTokenAuth):
+    """Token authentication by header or by session cookie."""
+
     def authenticate(self, auth, stored_password):
+        """Check the token of the header, or of the cookie with the CSRF header."""
         token = getattr(auth, "token", None)
         if not token:
             token = request.cookies.get(SESSION_COOKIE)
@@ -33,6 +36,7 @@ auth = CompagnonAuth(scheme="Bearer", description="Token obtenu par POST /api/1/
 
 
 def auth_store():
+    """Authentication store of the application."""
     return current_app.extensions["compagnon_auth"]
 
 

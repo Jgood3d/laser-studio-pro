@@ -1,6 +1,7 @@
-"""Points d'entrée du lot 7 : console et réglages GRBL d'une machine (administrateur), macros du Compagnon, état
-du système, journaux, et arrêt ou redémarrage de l'ordinateur. Le travail est fait par control.py, macros.py et
-events.py."""
+"""Entry points of lot 7: console and GRBL settings of a machine (administrator), macros of the Compagnon, state of
+the system, logs, and shutdown or restart of the computer. The work is done by control.py, macros.py and
+events.py.
+"""
 import io
 import logging
 import os
@@ -44,31 +45,43 @@ def _run(action, *args, **kwargs):
 
 
 def control():
+    """Machine control of the application."""
     return current_app.extensions["compagnon_control"]
 
 
 def macro_store():
+    """Macro store of the application."""
     return current_app.extensions["compagnon_macros"]
 
 
 class CommandIn(Schema):
+    """Body of a console command."""
+
     line = String(required=True, validate=Length(1, 256), metadata={"description": "Une ligne G-Code ou $"})
 
 
 class CommandOut(Schema):
+    """Response to a console command."""
+
     response = String(required=True, metadata={"description": "Réponse de GRBL"})
 
 
 class SettingsIn(Schema):
+    """GRBL settings to write."""
+
     settings = Dict(keys=String(), values=String(), required=True,
                     metadata={"description": "Réglages numériques : {\"$110\": \"3000\"}"})
 
 
 class SettingsOut(Schema):
+    """GRBL settings read."""
+
     settings = Dict(keys=String(), values=String(), required=True)
 
 
 class MacroOut(Schema):
+    """One macro."""
+
     id = Integer(required=True, metadata={"description": "Rang de la macro"})
     name = String(required=True)
     tooltip = String()
@@ -79,14 +92,20 @@ class MacroOut(Schema):
 
 
 class MacrosOut(Schema):
+    """List of the macros."""
+
     macros = List(Nested(MacroOut), required=True)
 
 
 class MacrosIn(Schema):
+    """New list of the macros."""
+
     macros = List(Dict(), required=True, metadata={"description": "Liste complète : name, gcode, tooltip, confirm"})
 
 
 class SystemOut(Schema):
+    """State of the Compagnon computer."""
+
     version = String(required=True)
     api_version = Integer(required=True)
     python = String(required=True)
@@ -105,11 +124,15 @@ class SystemOut(Schema):
 
 
 class PowerIn(Schema):
+    """Power action requested."""
+
     action = String(required=True, validate=OneOf(list(POWER_COMMANDS)),
                     metadata={"description": "poweroff (arrêt) ou reboot (redémarrage)"})
 
 
 class PowerOut(Schema):
+    """Power action accepted."""
+
     action = String(required=True)
 
 
@@ -121,6 +144,7 @@ class PowerOut(Schema):
            description="Dans tout état de GRBL ; refusée pendant une gravure ou une prise d'origine (machine_busy). "
                        "« $H » lance la prise d'origine en arrière-plan.")
 def command(machine_id, json_data):
+    """Send one raw G-Code line to a machine."""
     return {"response": _run(control().console, machine_id, json_data["line"])}
 
 
@@ -132,6 +156,7 @@ def command(machine_id, json_data):
            description="Réglages numériques seulement (jamais $RST, $N0…), machine au repos ou en alarme ; renvoie "
                        "les réglages relus.")
 def write_settings(machine_id, json_data):
+    """Write GRBL settings and return them as read again."""
     return {"settings": _run(control().write_settings, machine_id, json_data["settings"])}
 
 
@@ -140,6 +165,7 @@ def write_settings(machine_id, json_data):
 @admin.output(MacrosOut)
 @admin.doc(summary="Macros enregistrées sur le Compagnon")
 def list_macros():
+    """List the macros."""
     return {"macros": macro_store().listing()}
 
 
@@ -149,6 +175,7 @@ def list_macros():
 @admin.output(MacrosOut)
 @admin.doc(summary="Remplace la liste des macros (administrateur)", responses={400: "Macro invalide (invalid_macro)"})
 def replace_macros(json_data):
+    """Replace the list of macros."""
     return {"macros": _run(macro_store().replace, json_data["macros"])}
 
 
@@ -159,6 +186,7 @@ def replace_macros(json_data):
            description="Machine au repos. Une macro qui allume le laser (fires_laser) doit être confirmée "
                        "par le client avant l'appel.")
 def run_macro(machine_id, index):
+    """Run a macro on a machine."""
     macro = _run(macro_store().get, index)
     return _run(control().run_macro, machine_id, macro).to_dict()
 
@@ -168,6 +196,7 @@ def run_macro(machine_id, index):
 @admin.output(SystemOut)
 @admin.doc(summary="État du Compagnon : version, disque, température, charge, machines")
 def system():
+    """Return the state of the Compagnon."""
     usage = shutil.disk_usage(current_app.config["COMPAGNON"]["data_dir"])
     machines = current_app.extensions["compagnon_machines"].all()
     return {"version": __version__, "api_version": API_VERSION, "python": platform.python_version(),
@@ -190,6 +219,7 @@ def system():
                       500: "Arrêt refusé par le système (power_refused) : règle polkit absente, par exemple",
                       501: "Système non pris en charge (power_unsupported)"})
 def power(json_data):
+    """Shut down or restart the computer."""
     action = json_data["action"]
     if any(m.job is not None for m in current_app.extensions["compagnon_machines"].all()):
         abort(409, "Gravure en cours : attendre la fin ou l'annuler", extra_data={"code": "job_running"})
@@ -215,6 +245,7 @@ def power(json_data):
            description=f"Journal du service et journaux des {MAX_JOB_LOGS} dernières gravures.",
            responses={200: {"description": "application/zip"}})
 def logs():
+    """Return a ZIP archive of the logs."""
     data_dir = current_app.config["COMPAGNON"]["data_dir"]
     files = []
     for folder, limit in ((os.path.join(data_dir, LOGS_DIR), None), (os.path.join(data_dir, "jobs", "logs"),

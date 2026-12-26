@@ -1,10 +1,10 @@
-"""Application APIFlask du Compagnon : API REST versionnée sous /api/1/, documentée par Swagger.
+"""APIFlask application of the Compagnon: versioned REST API under /api/1/, documented by Swagger.
 
-- Swagger UI : /api/1/docs ; schéma OpenAPI : /api/1/openapi.json ;
-- erreurs au format {"code": "...", "message": "...", "details": {...}} : `code` est stable et traduit par
-  le client ; une route peut le préciser avec abort(409, extra_data={"code": "machine_busy"}) ;
-- authentification : « Authorization: Bearer <token> », token obtenu par POST /api/1/pair (auth_store.py).
-  Rôles : opérateur (graver, piloter) et administrateur (tout, dont les clients appairés).
+- Swagger UI: /api/1/docs; OpenAPI schema: /api/1/openapi.json;
+- errors in the format {"code": "...", "message": "...", "details": {...}}: `code` is stable and translated by
+  the client; a route can specify it with abort(409, extra_data={"code": "machine_busy"});
+- authentication: "Authorization: Bearer <token>", token obtained by POST /api/1/pair (auth_store.py). Roles:
+  operator (engrave, drive) and administrator (everything, including the paired clients).
 """
 import time
 from http import HTTPStatus
@@ -36,6 +36,8 @@ from laser_compagnon.web_password import WebPassword
 from laser_compagnon.machines_api import machines
 
 class DiscoverOut(Schema):
+    """Public information of the Compagnon."""
+
     id = String(required=True, metadata={"description": "Identifiant unique et stable du Compagnon"})
     name = String(required=True, metadata={"description": "Nom affiché dans Laser Studio"})
     version = String(required=True, metadata={"description": "Version du logiciel Compagnon"})
@@ -49,16 +51,22 @@ class DiscoverOut(Schema):
 
 
 class HealthOut(Schema):
+    """Health of the service."""
+
     status = String(required=True, metadata={"description": "« ok » quand le service répond"})
 
 
 class PairIn(Schema):
+    """Pairing request."""
+
     code = String(required=True, validate=Length(equal=6), metadata={"description": "Code à 6 chiffres"})
     client_name = String(required=True, validate=Length(1, NAME_MAX),
                          metadata={"description": "Nom du client, ex. « PC atelier »"})
 
 
 class ClientOut(Schema):
+    """One paired client."""
+
     id = String(required=True)
     name = String(required=True)
     role = String(required=True, metadata={"description": "operator ou admin"})
@@ -66,11 +74,15 @@ class ClientOut(Schema):
 
 
 class PairOut(Schema):
+    """Result of a pairing: token and client."""
+
     token = String(required=True, metadata={"description": "À envoyer dans « Authorization: Bearer … »"})
     client = Nested(ClientOut, required=True)
 
 
 class ClientsOut(Schema):
+    """List of the paired clients."""
+
     clients = List(Nested(ClientOut), required=True)
 
 info = APIBlueprint("info", __name__, url_prefix=API_PREFIX, tag="Informations")
@@ -83,6 +95,7 @@ pairing = APIBlueprint("pairing", __name__, url_prefix=API_PREFIX, tag="Appairag
           description="Sans authentification : sert à confirmer un Compagnon trouvé sur le réseau. "
                       "Ne révèle ni fichiers ni état des machines.")
 def discover():
+    """Return the public information of the Compagnon."""
     config = current_app.config["COMPAGNON"]
     return {"id": current_app.config["COMPAGNON_ID"], "name": config["name"], "version": __version__,
             "api_version": API_VERSION, "features": FEATURES, "cert_sha256": current_app.config["CERT_SHA256"]}
@@ -92,6 +105,7 @@ def discover():
 @info.output(HealthOut)
 @info.doc(summary="Le service répond", description="Sans authentification, pour la supervision.")
 def health():
+    """Say that the service answers."""
     return {"status": "ok"}
 
 
@@ -103,6 +117,7 @@ def health():
                          "une seule fois ; annulé après 5 essais faux.",
              responses={403: "Code faux, expiré ou annulé (code : pairing_refused)"})
 def pair(json_data):
+    """Exchange the pairing code for a token."""
     try:
         token, client = auth_store().pair(json_data["code"], json_data["client_name"])
     except PairingRefused as e:
@@ -117,6 +132,7 @@ def pair(json_data):
 @pairing.output(ClientsOut)
 @pairing.doc(summary="Clients appairés (administrateur)")
 def list_tokens():
+    """List the paired clients."""
     return {"clients": auth_store().clients()}
 
 
@@ -125,6 +141,7 @@ def list_tokens():
 @pairing.output({}, status_code=204)
 @pairing.doc(summary="Révoque un client (administrateur)", responses={404: "Client inconnu"})
 def revoke_token(client_id):
+    """Revoke a client."""
     if not auth_store().revoke(client_id):
         abort(404, "client inconnu", extra_data={"code": "client_not_found"})
     return ""
@@ -135,7 +152,7 @@ DEFAULT_CODES = {413: "file_too_large"}
 
 
 def _error_code(status_code):
-    """404 -> « not_found », 409 -> « conflict » : code par défaut quand la route n'en donne pas."""
+    """404 -> "not_found", 409 -> "conflict": default code when the route gives none."""
     if status_code in DEFAULT_CODES:
         return DEFAULT_CODES[status_code]
     try:
@@ -145,9 +162,10 @@ def _error_code(status_code):
 
 
 def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
-    """Application pour la configuration `config` (config.load_config) ; `cert_sha256` : empreinte du
-    certificat servi (tls.fingerprint), annoncée par /discover ; `registry` : machines (MachineRegistry,
-    créé d'après data_dir si absent) ; `camera_manager` : caméras (CameraManager, idem)."""
+    """Application for the configuration `config` (config.load_config); `cert_sha256`: fingerprint of the served
+    certificate (tls.fingerprint), announced by /discover; `registry`: machines (MachineRegistry, created from
+    data_dir if absent); `camera_manager`: cameras (CameraManager, likewise).
+    """
     app = APIFlask("laser_compagnon", title="Laser Studio Compagnon", version=__version__,
                    docs_path=f"{API_PREFIX}/docs", spec_path=f"{API_PREFIX}/openapi.json")
     app.config["COMPAGNON"] = config
@@ -196,7 +214,7 @@ def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
 
 
 def shutdown(app):
-    """Arrêt du service : gravures arrêtées d'urgence (jamais un laser laissé allumé), puis liaisons fermées."""
+    """Stop of the service: engravings stopped as an emergency (never a laser left on), then links closed."""
     app.extensions["compagnon_jobs"].shutdown()
     app.extensions["compagnon_events"].close()
     app.extensions["compagnon_machines"].shutdown()
