@@ -14,7 +14,7 @@ from dataclasses import dataclass
 ACTION = "action"
 SETTING = "setting"
 LIGATURES = str.maketrans({"œ": "oe", "æ": "ae"})
-# Un mot tapé plus court ne se cherche qu'au début des mots : « g » trouverait tout.
+# A shorter typed word is only searched at the start of words: "g" would find everything.
 MIN_INSIDE = 3
 
 
@@ -37,7 +37,7 @@ class Entry:
     shows: bool = False
     checked: bool = False
     source: object = None
-    reason: str = ""                  # why() relevé à l'ouverture, pour l'affichage
+    reason: str = ""                  # why() taken at opening, for display
 
 
 def words(text):

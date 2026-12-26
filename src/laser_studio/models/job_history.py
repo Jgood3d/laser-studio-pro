@@ -19,7 +19,7 @@ log = get_logger()
 
 FILE_NAME = "historique-gravures.jsonl"
 
-# Colonnes de l'export CSV, dans l'ordre (clés d'une entrée).
+# Columns of the CSV export, in order (keys of an entry).
 CSV_FIELDS = ("started_at", "result", "duration_s", "estimated_s", "lines", "acked_lines", "burn_mm",
               "travel_mm", "max_feed", "max_power", "bounds", "profile", "max_speed", "accel", "s_max", "laser_cmd")
 

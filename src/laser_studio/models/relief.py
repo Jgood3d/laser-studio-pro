@@ -86,26 +86,26 @@ class ReliefSettings(SettingsModel):
                 try:
                     fields[name] = min(max(float(fields[name]), low), high)
                 except (TypeError, ValueError):
-                    del fields[name]          # valeur illisible : SettingsModel la signalerait de la même façon
+                    del fields[name]          # unreadable value: SettingsModel would report it the same way
         for name in ("black_point", "white_point"):
             if name in fields:
                 fields[name] = int(round(fields[name]))
         changes = super().update(**fields)
-        if self.white_point <= self.black_point:            # le point blanc reste au-dessus du point noir
+        if self.white_point <= self.black_point:            # the white point stays above the black point
             if "white_point" in fields and "black_point" not in fields:
                 changes.update(super().update(black_point=self.white_point - 1))
             else:
                 changes.update(super().update(white_point=self.black_point + 1))
         depths = self.depth_values
         if depths and (self.levels != len(depths) or self.passes_per_level != 1):
-            # Une courbe mesurée donne elle-même les couches : une par mesure, une passe chacune.
+            # A measured curve gives the layers itself: one per measure, one pass each.
             changes.update(super().update(levels=len(depths), passes_per_level=1))
         return changes
 
-    # Clé du projet enregistré : tous les réglages du relief sont rangés sous elle, pour ne jamais se mêler à ceux
-    # des autres modèles (vitesse, puissance, taille…).
+    # Saved project key: all the relief settings are stored under it, so as never to mix with those
+    # of the other models (speed, power, size…).
     PROJECT_KEY = "relief"
-    # Réglage non enregistré : les lignes/mm sont celles du placement du job (reprises à chaque changement).
+    # Unsaved setting: the lines/mm are those of the job placement (taken again at each change).
     NOT_SAVED = ("lines_mm",)
 
     def to_project(self):

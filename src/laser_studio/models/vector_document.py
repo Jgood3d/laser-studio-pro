@@ -21,11 +21,11 @@ from laser_studio.core.debug_log import get_logger
 
 log = get_logger()
 
-# Nombre d'étapes gardées pour Annuler et pour Refaire.
+# Number of steps kept for Undo and for Redo.
 MAX_UNDO = 30
-# Ce qu'un groupe ouvert retrouve tel quel en se refermant (ses ponts de maintien à part : leur place est en mm).
+# What an open group gets back as is when closing (its holding tabs apart: their place is in mm).
 _GROUP_FIELDS = ("id", "name", "hidden", "locked", "construction")
-# Décalage (mm) d'une copie collée ou dupliquée, pour la distinguer de l'original.
+# Offset (mm) of a pasted or duplicated copy, to tell it from the original.
 PASTE_OFFSET_MM = 5
 
 
@@ -110,19 +110,19 @@ class VectorDocument(QObject):
         self._undo_stack = []
         self._redo_stack = []
         self.max_undo = MAX_UNDO
-        # Objets copiés (Ctrl+C), en dictionnaires : propres à l'éditeur, pas le presse-papiers système.
+        # Copied objects (Ctrl+C), as dictionaries: specific to the editor, not the system clipboard.
         self.clipboard = None
         self.guides = []
         self.open_groups = []
-        self._before_direct = None        # état d'avant une ouverture directe, tant que rien n'a été modifié
-        self._converted = None            # (objet, son tracé, _before_direct pris pour lui ?) : voir convert
-        # Vrai pendant que les nœuds s'ouvrent ou se referment sans rien modifier : le G-Code reste à jour.
+        self._before_direct = None        # state before a direct opening, as long as nothing was modified
+        self._converted = None            # (object, its path, _before_direct taken for it?): see convert
+        # True while nodes open or close without modifying anything: the G-Code stays up to date.
         self.unchanged = False
-        # Paramètres nommés des croquis (vector/sketch.py) : {nom: expression}, enregistrés avec le projet.
-        # shortcut: hors de l'annulation (un paramètre changé reste changé), à y mettre si on le demande.
+        # Named parameters of the sketches (vector/sketch.py): {name: expression}, saved with the project.
+        # shortcut: outside undo (a changed parameter stays changed), to add to it if asked.
         self.parameters = {}
 
-    # -- liste
+    # -- list
 
     def add(self, obj):
         """Add `obj` on top and return it.
@@ -205,7 +205,7 @@ class VectorDocument(QObject):
             self.order_changed.emit()
         return changed
 
-    # -- groupe ouvert
+    # -- open group
 
     def is_outside(self, obj):
         """True if a group is open and `obj` is not part of it.
@@ -237,7 +237,7 @@ class VectorDocument(QObject):
                  "outside": frozenset(obj.id for obj in self.objects if obj is not group)}
         children = group.released_children()
         for child in children:
-            if child.id in level["outside"]:            # copie d'un groupe : ses objets ont les mêmes identifiants
+            if child.id in level["outside"]:            # copy of a group: its objects have the same identifiers
                 child.id = uuid.uuid4().hex[:8]
         order = self.objects[:index] + children + self.objects[index + 1:]
         self.replace([group], children)
@@ -286,7 +286,7 @@ class VectorDocument(QObject):
         self.unchanged = False
         return True
 
-    # -- objet changé en tracé le temps d'éditer ses nœuds
+    # -- object turned into a path while its nodes are edited
 
     @property
     def converted(self):
@@ -294,10 +294,10 @@ class VectorDocument(QObject):
         if self._converted is None:
             return None
         obj, path, _alone = self._converted
-        if not any(current is path for current in self.objects):        # supprimé, groupé
+        if not any(current is path for current in self.objects):        # deleted, grouped
             return None
-        # Sans étape d'annulation, rien n'a changé. Sinon c'est peut-être un autre objet, ou son calque : le tracé
-        # tranche.
+        # Without an undo step, nothing changed. Otherwise it may be another object, or its layer: the path
+        # decides.
         return obj if self._before_direct is not None or path.local_path() == obj.local_path() else None
 
     def _with_original(self):
@@ -306,7 +306,7 @@ class VectorDocument(QObject):
         if original is None:
             return list(self.objects)
         path = self._converted[1]
-        # Son calque, son nom… ont pu changer pendant l'édition.
+        # Its layer, its name… may have changed during editing.
         original.__dict__.update({name: path.__dict__[name] for name in PLACEMENT_FIELDS if name in path.__dict__})
         return [original if obj is path else obj for obj in self.objects]
 
@@ -333,7 +333,7 @@ class VectorDocument(QObject):
         obj = self.converted
         if obj is not None:
             _obj, path, alone = self._converted
-            self._with_original()               # reprend le calque, le nom… changés pendant l'édition
+            self._with_original()               # takes back the layer, the name… changed during editing
             self._swap(path, obj)
             if alone:
                 self._before_direct = None
@@ -451,7 +451,7 @@ class VectorDocument(QObject):
                 return obj
         return None
 
-    # -- enregistrement
+    # -- saving
 
     def serialize(self, deferred=False):
         """Objects to save; `deferred`: long computations are left to the writing thread
@@ -503,7 +503,7 @@ class VectorDocument(QObject):
                 continue
         self.objects_reset.emit()
 
-    # -- annuler / refaire
+    # -- undo / redo
 
     def push_snapshot(self):
         """To call BEFORE any action that modifies the objects (add, delete, move, resize...), to be able to go back
@@ -577,7 +577,7 @@ class VectorDocument(QObject):
         self._restore(snapshot)
         return True
 
-    # -- copier / coller / dupliquer
+    # -- copy / paste / duplicate
 
     def copy(self, objects):
         """Copy the objects to the editor clipboard (nothing if empty).

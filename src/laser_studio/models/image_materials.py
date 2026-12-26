@@ -29,7 +29,7 @@ PRESET_FILE = "image_materials.json"
 USER_PREFIX = "user:"
 GENERIC = ("dark", "light")
 
-# Réglages portés par une matière : nom -> type. gamma × 100 (100 = 1,0).
+# Settings carried by a material: name -> type. gamma × 100 (100 = 1.0).
 PRESET_FIELDS = {
     "material_bg": str,
     "invert": bool,
@@ -48,8 +48,8 @@ def _preset(bg, brightness, contrast, sharpness, algorithm, gamma=100):
             "gamma": gamma, "sharpness": sharpness, "algorithm": algorithm}
 
 
-# Points de départ à affiner sur la machine (et à enregistrer comme matière de l'utilisateur).
-# Fond clair : le laser noircit ce qu'il brûle ; fond noir : il l'éclaircit (négatif activé).
+# Starting points to fine-tune on the machine (and to save as a user material).
+# Light background: the laser darkens what it burns; black background: it lightens it (negative enabled).
 BUILTIN = {
     "wood": _preset("light", 0, 15, 10, "Jarvis, Judice & Ninke"),
     "leather": _preset("light", 5, 10, 0, "Floyd-Steinberg"),
@@ -258,7 +258,7 @@ class ImageMaterials:
         return True
 
 
-# Réglages d'une image sans matière : les neutres de models/image_settings.ImageSettings (fond clair).
+# Settings of an image without material: the neutral ones of models/image_settings.ImageSettings (light background).
 NEUTRAL = {"material": "", "material_bg": "light", "invert": False, "brightness": 0, "contrast": 0, "gamma": 100,
            "sharpness": 0}
 

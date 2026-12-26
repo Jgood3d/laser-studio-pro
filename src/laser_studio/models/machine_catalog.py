@@ -20,15 +20,15 @@ class MachineModel:
 
     brand: str
     model: str
-    work_area_mm: tuple = None            # (largeur X, profondeur Y)
-    spot_mm: tuple = None                 # taille du point (X, Y)
+    work_area_mm: tuple = None            # (X width, Y depth)
+    spot_mm: tuple = None                 # dot size (X, Y)
     max_speed_mm_min: dict = None         # {"x": …, "y": …}
     power_w: float = None
     wavelength_nm: float = None
     sources: list = field(default_factory=list)
     checked: str = ""
     notes: str = ""
-    path: str = ""                        # fichier d'origine
+    path: str = ""                        # source file
 
     @property
     def title(self):

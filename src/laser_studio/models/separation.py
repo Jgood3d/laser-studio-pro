@@ -8,7 +8,7 @@ from laser_studio.models.settings import SettingsModel
 
 FRAMING_CROP, FRAMING_STRETCH = 0, 1
 SUPPORT_FILM, SUPPORT_TRACING, SUPPORT_CUSTOM = 0, 1, 2
-# Préréglages du calque couleur par support : (saturation %, clarté %, diffusion en 1/100 mm), à calibrer à l'œil.
+# Color layer presets per medium: (saturation %, lightness %, diffusion in 1/100 mm), to calibrate by eye.
 SUPPORT_PRESETS = {SUPPORT_FILM: (140, 100, 15), SUPPORT_TRACING: (170, 90, 60)}
 PRESET_FIELDS = ("saturation", "lightness", "diffusion")
 
@@ -47,7 +47,7 @@ class SeparationSettings(SettingsModel):
         "collapsed": (str, "crop"),
     }
     CHOICES = {"framing": (FRAMING_CROP, FRAMING_STRETCH), "support": (SUPPORT_FILM, SUPPORT_TRACING, SUPPORT_CUSTOM)}
-    # Gardé par « Réinitialiser » : l'état des rubriques n'est pas un réglage.
+    # Kept by "Réinitialiser" (reset): the state of the sections is not a setting.
     NOT_RESET = ("collapsed",)
 
     @classmethod

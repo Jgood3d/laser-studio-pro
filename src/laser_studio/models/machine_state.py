@@ -9,40 +9,40 @@ progress, last state reported by GRBL), so it cannot diverge from reality.
     allowed(state, JOG)                                                          # True
 """
 
-# États
-DISCONNECTED = "disconnected"     # port fermé
-RECONNECTING = "reconnecting"     # coupure USB pendant un job : réouverture du port en cours
-UNRESPONSIVE = "unresponsive"     # port ouvert, mais le graveur ne répond plus (éteint, carte bloquée)
-READY = "ready"                   # connecté, rien en cours
-ALARM = "alarm"                   # GRBL en alarme (fin de course, reset en mouvement…) : déverrouiller ou homing
-COMMANDS = "commands"             # commandes courtes en cours (déplacement, cadrage, console…)
-HOMING = "homing"                 # cycle de homing ($H), jusqu'à 90 s
-STREAMING = "streaming"           # job en cours d'envoi
+# States
+DISCONNECTED = "disconnected"     # port closed
+RECONNECTING = "reconnecting"     # USB drop during a job: reopening of the port in progress
+UNRESPONSIVE = "unresponsive"     # port open, but the engraver no longer answers (off, board stuck)
+READY = "ready"                   # connected, nothing running
+ALARM = "alarm"                   # GRBL in alarm (limit switch, reset while moving…): unlock or homing
+COMMANDS = "commands"             # short commands running (move, framing, console…)
+HOMING = "homing"                 # homing cycle ($H), up to 90 s
+STREAMING = "streaming"           # job being sent
 
-# Activités lancées par l'application (MachineConnection les note au départ et les efface à la fin).
+# Activities launched by the application (MachineConnection notes them at start and clears them at the end).
 ACTIVITY_COMMANDS = "commands"
 ACTIVITY_HOMING = "homing"
 ACTIVITY_STREAMING = "streaming"
 
 # Actions
-CONNECT = "connect"               # ouvrir le port
-DISCONNECT = "disconnect"         # fermer le port
-JOG = "jog"                       # déplacements, cadrage, zéro, retour au zéro
-CONSOLE = "console"               # commande tapée dans la console directe
+CONNECT = "connect"               # open the port
+DISCONNECT = "disconnect"         # close the port
+JOG = "jog"                       # moves, framing, zero, return to zero
+CONSOLE = "console"               # command typed in the direct console
 HOME = "home"                     # homing
 UNLOCK = "unlock"                 # $X
-MACRO = "macro"                   # macro de l'utilisateur
-SEND_JOB = "send_job"             # « Envoyer au laser », « Répéter », file d'attente
-SETTINGS = "settings"             # lire ou écrire les réglages $$
-REALTIME = "realtime"             # pause, reprise, reset, arrêt d'urgence
+MACRO = "macro"                   # user macro
+SEND_JOB = "send_job"             # "Envoyer au laser" (send to laser), "Répéter" (repeat), queue
+SETTINGS = "settings"             # read or write the $$ settings
+REALTIME = "realtime"             # pause, resume, reset, emergency stop
 
-# Ce qui est permis dans chaque état.
-# - COMMANDS garde déplacements et console actifs : une commande courte (un déplacement) dure quelques
-#   millisecondes, les boutons ne clignotent pas ; la suivante attend simplement la fin de la précédente.
-# - Pendant un homing ou un job, seules les commandes temps réel passent : tout le reste se glisserait
-#   entre les lignes du job, ou fausserait la prise d'origine.
-# - En alarme, GRBL refuse les mouvements : seuls le déverrouillage, le homing, la console (pour taper $X ou
-#   $H) et la lecture des réglages restent utiles.
+# What is allowed in each state.
+# - COMMANDS keeps moves and console active: a short command (a move) lasts a few
+#   milliseconds, the buttons do not blink; the next one simply waits for the end of the previous one.
+# - During a homing or a job, only real-time commands go through: everything else would slip
+#   between the job lines, or distort the homing.
+# - In alarm, GRBL refuses movements: only unlocking, homing, the console (to type $X or
+#   $H) and reading the settings remain useful.
 ALLOWED = {
     DISCONNECTED: {CONNECT},
     RECONNECTING: set(),
@@ -54,7 +54,7 @@ ALLOWED = {
     STREAMING: {REALTIME},
 }
 
-# États où l'on attend la fin d'une activité (message « Graveur occupé »), par opposition à l'alarme.
+# States where we wait for an activity to end ("Graveur occupé" (engraver busy) message), as opposed to alarm.
 BUSY = {COMMANDS, HOMING, STREAMING, RECONNECTING}
 
 

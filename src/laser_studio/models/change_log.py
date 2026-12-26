@@ -67,7 +67,7 @@ class ChangeLog(QObject):
         else:
             entry[0], entry[3] = prefix, new
         if QCoreApplication.instance() is None:
-            # Pas de boucle d'événements (script, test sans application) : tout de suite.
+            # No event loop (script, test without application): right away.
             self.flush()
             return
         if self._timer is None:

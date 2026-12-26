@@ -10,8 +10,8 @@ from laser_studio.models.settings import SettingsModel
 
 DEFAULT_ALGORITHM = "Floyd-Steinberg"
 
-# Réglage du modèle -> clé dans un projet enregistré et dans les paramètres
-# du traitement (ImageProcessingWorker).
+# Model setting -> key in a saved project and in the parameters
+# of the processing (ImageProcessingWorker).
 PROJECT_KEYS = {
     "brightness": "bright",
     "contrast": "contrast",
@@ -86,7 +86,7 @@ class ImageSettings(SettingsModel):
     }
     CHOICES = {"material_bg": ("dark", "light")}
 
-    # Réglages posés par une matière (models/image_materials.PRESET_FIELDS) ; le miroir n'en fait pas partie.
+    # Settings set by a material (models/image_materials.PRESET_FIELDS); mirroring is not one of them.
     MATERIAL_FIELDS = ("material_bg", "invert", "brightness", "contrast", "gamma", "sharpness", "algorithm")
 
     def update(self, **fields):

@@ -3,10 +3,10 @@ $$ settings ("Configuration GRBL" page).
 """
 from laser_studio.models.settings import SettingsModel
 
-LASER_COMMANDS = ("M4", "M3")          # dans l'ordre de la liste de la page
+LASER_COMMANDS = ("M4", "M3")          # in the order of the page's list
 OVERSCAN_FIXED, OVERSCAN_PERCENT = 0, 1
-ROTARY_AXES = ("Y", "A")               # axe du rotatif : Y (à la place de Y) ou A (axe dédié, en degrés)
-ROTARY_DRIVES = ("chuck", "roller")    # mandrin ou rouleaux
+ROTARY_AXES = ("Y", "A")               # rotary axis: Y (instead of Y) or A (dedicated axis, in degrees)
+ROTARY_DRIVES = ("chuck", "roller")    # chuck or rollers
 
 DEFAULT_START_GCODE = "G21 ; Unités mm\nG90 ; Absolu"
 DEFAULT_END_GCODE = "M5 ; Extinction Laser\nG0 X0 Y0 ; Retour origine"
@@ -45,13 +45,13 @@ class GrblConfig(SettingsModel):
         "overscan_dist_mm": (float, 2.5),
         "overscan_pct": (float, 5.0),
         "scan_offset_mm": (float, 0.0),
-        # Puissance du laser pendant le cadrage, en % du S-Max : assez pour voir le point sans marquer. Certaines
-        # diodes ne s'allument qu'à partir de 1 ou 2 % ; 0 : cadrage laser éteint.
+        # Laser power during framing, in % of S-Max: enough to see the dot without marking. Some
+        # diodes only light up from 1 or 2%; 0: framing with laser off.
         "frame_power_pct": (float, 0.5),
         "safe_cut_order": (bool, True),
         "piece_by_piece": (bool, False),
         "merge_edges": (bool, False),
-        # Secondes de compte à rebours avant la gravure (le temps de mettre ses lunettes) ; 0 : aucun.
+        # Seconds of countdown before the engraving (time to put on glasses); 0: none.
         "countdown_s": (int, 5),
         "start_gcode": (str, DEFAULT_START_GCODE),
         "end_gcode": (str, DEFAULT_END_GCODE),
@@ -71,15 +71,15 @@ class GrblConfig(SettingsModel):
         "rotary_drive": ROTARY_DRIVES,
     }
 
-    # Réglages propres à la mécanique de la machine, mémorisés EN CONTINU
-    # dans son profil (voir MachineProfilesController.store_memory). Le mode
-    # du surbalayage est enregistré par son code (0 = distance fixe,
-    # 1 = pourcentage).
+    # Settings specific to the machine's mechanics, memorized CONTINUOUSLY
+    # in its profile (see MachineProfilesController.store_memory). The overscan
+    # mode is saved by its code (0 = fixed distance,
+    # 1 = percentage).
     MECHANICAL_FIELDS = ("homing_enabled", "scan_offset_mm", "overscan_enabled",
                          "overscan_mode", "overscan_dist_mm", "overscan_pct", "frame_power_pct", "countdown_s",
                          "rotary_axis", "rotary_drive", "rotary_object_mm", "rotary_roller_mm",
                          "rotary_mm_per_turn")
-    # Enregistrés quand le profil est mis à jour (« Mettre à jour »).
+    # Saved when the profile is updated ("Mettre à jour" (update)).
     PROFILE_FIELDS = ("start_gcode", "end_gcode", "grbl_settings") + MECHANICAL_FIELDS
 
     def to_project(self):
