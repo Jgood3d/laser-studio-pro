@@ -1,8 +1,8 @@
 """Moving the selection with the keyboard arrows (without Qt): step according to the keys held."""
-NUDGE_STEP_MM = 1.0          # flèche seule
-NUDGE_COARSE_MM = 10.0       # avec Maj
-NUDGE_FINE_MM = 0.1          # avec Alt (prioritaire si Maj est aussi enfoncée)
-NUDGE_UNDO_WINDOW_S = 0.8    # pressions plus rapprochées que cela : un seul « Annuler » pour la série
+NUDGE_STEP_MM = 1.0          # arrow alone
+NUDGE_COARSE_MM = 10.0       # with Shift
+NUDGE_FINE_MM = 0.1          # with Alt (takes priority if Shift is also pressed)
+NUDGE_UNDO_WINDOW_S = 0.8    # presses closer than this: a single "Annuler" (undo) for the series
 
 
 def nudge_step(shift=False, alt=False):

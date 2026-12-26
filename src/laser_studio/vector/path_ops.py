@@ -16,11 +16,11 @@ from laser_studio.vector import bezier_path, fill_rule, path_edit
 from laser_studio.vector.contour import is_closed
 from laser_studio.vector.svg_extract import _qpainterpath_to_subpaths
 
-# Qt aplatit les courbes à environ une unité près : les tracés en mm sont agrandis d'autant avant d'être aplatis,
-# sinon un « o » de 10 mm devient un hexagone (précision ici : 0,05 mm, comme les porte-clés).
+# Qt flattens curves to about one unit: paths in mm are scaled up by as much before being flattened,
+# otherwise a 10 mm "o" becomes a hexagon (precision here: 0.05 mm, like keychains).
 FLATTEN_SCALE = 20.0
-# Décalage du contour : la forme est dessinée sur une image de OFFSET_MAX_PX de côté au plus, à OFFSET_MIN_PX_MM mm
-# par pixel au mieux ; le contour suit le bord à un demi-pixel près.
+# Contour offset: the shape is drawn on an image of at most OFFSET_MAX_PX per side, at OFFSET_MIN_PX_MM mm
+# per pixel at best; the contour follows the edge to within half a pixel.
 OFFSET_MAX_PX = 4000
 OFFSET_MIN_PX_MM = 0.02
 
@@ -54,11 +54,11 @@ def world_path_to_svg_object(world_path, layer_id, source_tag="segment"):
         The `SvgPathObject`, or None.
     """
     bbox = world_path.boundingRect()
-    # Segment purement horizontal/vertical : bbox peut avoir une dim nulle.
+    # Purely horizontal/vertical segment: the bbox may have a zero dimension.
     if bbox.width() <= 0 and bbox.height() <= 0 and world_path.elementCount() == 0:
         return None
     x0, y0 = bbox.left(), bbox.top()
-    # Même convention que group/ungroup : Y monde haut -> local avec flip
+    # Same convention as group/ungroup: world Y up -> local with flip
     to_local = QTransform(1, 0, 0, -1, -x0, y0)
     local = to_local.map(world_path)
     return SvgPathObject(
@@ -95,8 +95,8 @@ def ungroup_object(obj):
         The new objects, or an empty list.
     """
     subs = _qpainterpath_to_subpaths(obj.local_path())
-    # Transforme chaque sous-tracé local en objet monde indépendant.
-    # world_transform mappe le repère local de l'objet parent.
+    # Turns each local subpath into an independent world object.
+    # world_transform maps the local frame of the parent object.
     wt = obj.world_transform()
     children = []
     for sub in subs:
@@ -220,10 +220,10 @@ def offset_path(world_path, distance, outer=False):
     Returns:
         The offset path, possibly empty.
     """
-    import cv2      # lourd à charger : seulement quand un contour est décalé
+    import cv2      # heavy to load: only when a contour is offset
     box = world_path.boundingRect()
     grow = max(distance, 0.0)
-    mm = max(OFFSET_MIN_PX_MM, (max(box.width(), box.height()) + 2 * grow) / OFFSET_MAX_PX)     # mm par pixel
+    mm = max(OFFSET_MIN_PX_MM, (max(box.width(), box.height()) + 2 * grow) / OFFSET_MAX_PX)     # mm per pixel
     margin = grow / mm + 4
     width, height = int(box.width() / mm + 2 * margin) + 1, int(box.height() / mm + 2 * margin) + 1
     to_px = QTransform.fromTranslate(margin, margin).scale(1 / mm, 1 / mm).translate(-box.left(), -box.top())
@@ -238,16 +238,16 @@ def offset_path(world_path, distance, outer=False):
     painter.end()
     rows = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), np.uint8)
     mask = rows.reshape(height, image.bytesPerLine())[:, :width].copy()
-    if distance > 0:          # distance de chaque pixel vide à la forme
+    if distance > 0:          # distance from each empty pixel to the shape
         kept = cv2.distanceTransform(255 - mask, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) <= distance / mm
-    else:                     # distance de chaque pixel de la forme au vide
+    else:                     # distance from each pixel of the shape to the void
         kept = cv2.distanceTransform(mask, cv2.DIST_L2, cv2.DIST_MASK_PRECISE) > -distance / mm
     contours, _hierarchy = cv2.findContours(kept.astype(np.uint8) * 255, cv2.RETR_EXTERNAL if outer else cv2.RETR_LIST,
                                             cv2.CHAIN_APPROX_NONE)
     to_mm, _invertible = to_px.inverted()
     result = QPainterPath()
     for contour in contours:
-        points = cv2.approxPolyDP(contour, 0.5, True)[:, 0]          # marches d'escalier des pixels effacées
+        points = cv2.approxPolyDP(contour, 0.5, True)[:, 0]          # pixel staircase steps erased
         if len(points) >= 3:
             result.addPolygon(to_mm.map(QPolygonF([QPointF(x + 0.5, y + 0.5) for x, y in points.tolist()])))
             result.closeSubpath()
@@ -433,7 +433,7 @@ def _segment_gap(points, ring):
     ab = b - a
     length2 = np.maximum((ab * ab).sum(axis=1), 1e-12)
     best = (np.inf, None, None)
-    for start in range(0, len(points), 256):            # par paquets : jamais plus de 256 × N valeurs à la fois
+    for start in range(0, len(points), 256):            # in batches: never more than 256 × N values at once
         p = points[start:start + 256, None, :]
         t = np.clip(((p - a) * ab).sum(axis=2) / length2, 0.0, 1.0)
         foot = a + t[..., None] * ab
@@ -461,7 +461,7 @@ def bridge_islands(path, width):
     rings = [r for r in rings if len(r) >= 3]
     polys = [QPolygonF([QPointF(x, y) for x, y in r]) for r in rings]
 
-    def inside(i, j):                                   # le contour i est-il dans le contour j ?
+    def inside(i, j):                                   # is contour i inside contour j?
         return polys[j].containsPoint(QPointF(*rings[i][0]), Qt.FillRule.OddEvenFill)
 
     depth = [sum(inside(i, j) for j in range(len(rings)) if j != i) for i in range(len(rings))]
@@ -480,7 +480,7 @@ def bridge_islands(path, width):
         if part == main:
             continue
         gaps = []
-        for t in targets:                               # dans les deux sens : un sommet de chaque côté
+        for t in targets:                               # in both directions: one vertex on each side
             d2, src, dst = _segment_gap(rings[part], rings[t])
             gaps.append((d2, src, dst))
             d2, dst, src = _segment_gap(rings[t], rings[part])

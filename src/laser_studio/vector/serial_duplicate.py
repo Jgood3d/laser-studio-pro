@@ -13,7 +13,7 @@ import math
 from laser_studio.vector import text_fields
 
 MAX_COPIES = 500
-_EPS = 0.01          # tolérance (mm) pour décider qu'un texte dépasse du contour
+_EPS = 0.01          # tolerance (mm) to decide that a text overflows the contour
 
 
 def parse_names(text):
@@ -162,7 +162,7 @@ def build_copies(objects, count, *, clone, bounds, text_index=None, names=None, 
         copies.append([clone(o) for o in objects])
     for copy, name in zip(copies, names):
         obj, parents = text_at(copy, text_index)
-        set_text(obj, name, bounds, keep_center)              # dans le repère du groupe : le centre y reste
+        set_text(obj, name, bounds, keep_center)              # in the group frame: the center stays there
         for group in parents:
             group.invalidate()
     return copies

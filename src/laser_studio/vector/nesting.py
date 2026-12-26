@@ -27,9 +27,9 @@ from PIL import Image, ImageDraw
 from laser_studio.vector import order as vo
 from laser_studio.vector.kerf import compensate_kerf
 
-MIN_VOID_MM = 6.0             # un creux plus étroit que cela (trou d'accroche, œil d'un petit a) reste plein
+MIN_VOID_MM = 6.0             # a hollow narrower than this (hanging hole, eye of a small a) stays filled
 _GRAZE_EPS = 1e-9
-# Jeu laissé à une pièce collée (mm) : sans lui, deux pièces qui se longent se « touchent » à tort.
+# Clearance left to a touching part (mm): without it, two parts running side by side "touch" wrongly.
 _SLACK = 1e-4
 
 ANGLE_SETS = {
@@ -43,10 +43,10 @@ ANGLE_SETS = {
 @dataclass
 class Placement:
     """Position found for a part: its rotation and its move."""
-    index: int                    # position de la pièce dans la liste d'entrée
-    angle: float                  # rotation (degrés, sens trigonométrique) autour du centre de la pièce
-    pivot: tuple                  # centre du rectangle englobant d'origine (x, y)
-    tx: float                     # translation appliquée APRÈS la rotation
+    index: int                    # position of the part in the input list
+    angle: float                  # rotation (degrees, counterclockwise) around the part center
+    pivot: tuple                  # center of the original bounding rectangle (x, y)
+    tx: float                     # translation applied AFTER the rotation
     ty: float
 
     def apply(self, point):
@@ -65,10 +65,10 @@ class Placement:
 class NestResult:
     """Result of a nesting: the placed parts, the others and the sheet."""
     placements: list = field(default_factory=list)
-    unplaced: list = field(default_factory=list)       # indices des pièces qui n'ont pas trouvé de place
-    sheet: tuple = (0.0, 0.0, 0.0, 0.0)                # x0, y0, largeur, hauteur de la feuille
-    extent: tuple = (0.0, 0.0)                         # largeur / hauteur occupées (depuis le coin de la feuille)
-    piece_area: float = 0.0                            # aire totale des pièces placées (mm²)
+    unplaced: list = field(default_factory=list)       # indices of the parts that found no room
+    sheet: tuple = (0.0, 0.0, 0.0, 0.0)                # x0, y0, width, height of the sheet
+    extent: tuple = (0.0, 0.0)                         # width / height used (from the sheet corner)
+    piece_area: float = 0.0                            # total area of the placed parts (mm²)
 
     @property
     def utilization(self):
@@ -283,7 +283,7 @@ class _Piece:
         for poly, fill in [(q, 0) for q in holes] + [(q, 1) for q in islands]:
             pts = pixels(poly)
             draw.polygon(pts, fill=fill)
-            draw.line(pts + [pts[0]], fill=1, width=1)          # la paroi reste de la matière
+            draw.line(pts + [pts[0]], fill=1, width=1)          # the wall remains material
         for poly in strokes:
             draw.line(pixels(poly), fill=1, width=1)
         core = np.array(img, dtype=bool)
@@ -379,12 +379,12 @@ def nest(pieces, sheet_w, sheet_h, spacing=2.0, margin=0.0, angles=ANGLE_SETS["q
     if usable_w <= 0 or usable_h <= 0:
         result.unplaced += [p.index for p in prepared]
         return result
-    # Rayon de dilatation : moitié de l'écart voulu, plus 1 cellule pour couvrir les arrondis de la grille.
+    # Dilation radius: half the wanted gap, plus 1 cell to cover grid rounding.
     r = int(math.ceil(spacing / (2.0 * cell))) + 1
     W = int(math.ceil(usable_w / cell)) + 2 * r
     H = int(math.ceil(usable_h / cell)) + 2 * r
     occ = np.zeros((H, W), dtype=bool)
-    void_occ = np.zeros((H, W), dtype=bool)          # cellules à l'intérieur d'un creux d'une pièce déjà rangée
+    void_occ = np.zeros((H, W), dtype=bool)          # cells inside a hollow of an already stored part
     have_voids = False
     base_x, base_y = origin[0] + margin, origin[1] + margin
     if obstacles:
@@ -400,8 +400,8 @@ def nest(pieces, sheet_w, sheet_h, spacing=2.0, margin=0.0, angles=ANGLE_SETS["q
 
     top_used = 0
     if obstacles:
-        # La recherche ne regarde que les rangées jusqu'à `top_used` + la plus haute pièce : avec des obstacles,
-        # elle doit d'emblée aller au-dessus du plus haut d'entre eux, sinon une pièce ne trouverait pas la place libre.
+        # The search only looks at the rows up to `top_used` + the tallest part: with obstacles,
+        # it must go straight above the highest of them, otherwise a part would not find the free room.
         filled_rows = np.nonzero(occ.any(axis=1))[0]
         if filled_rows.size:
             top_used = int(filled_rows.max()) + 1
@@ -424,7 +424,7 @@ def nest(pieces, sheet_w, sheet_h, spacing=2.0, margin=0.0, angles=ANGLE_SETS["q
             free = corr < 0.5
             tier = 1
             if fv is not None:
-                # Le corps de la pièce doit tenir ENTIÈREMENT dans des creux : aucune cellule hors creux.
+                # The body of the part must fit ENTIRELY in hollows: no cell outside hollows.
                 fc = np.fft.rfft2(core[::-1, ::-1].astype(np.float64), s=shape)
                 outside = np.fft.irfft2(fv * fc, s=shape)[h - 1:rows, w - 1:W]
                 inside = free & (outside < 0.5)
@@ -467,7 +467,7 @@ def nest(pieces, sheet_w, sheet_h, spacing=2.0, margin=0.0, angles=ANGLE_SETS["q
     return result
 
 
-# ---- pièces jointives : on pousse chaque pièce contre ses voisines, calcul exact sur les contours ----------
+# ---- touching parts: each part is pushed against its neighbors, exact computation on the contours ---------------
 
 def _segments(polys):
     """(n, 4) array of the sides (x0, y0, x1, y1) of contours; a closed contour is closed again."""
@@ -585,7 +585,7 @@ def _compact(result, preps, gap, corner, obstacles):
                 limit = (x0 - corner[0]) if dx < -0.5 else (y0 - corner[1])
                 if limit <= 1e-9:
                     continue
-                # Voisines dont la boîte (élargie de gap) recouvre celle de la pièce dans l'autre axe.
+                # Neighbors whose box (enlarged by gap) overlaps that of the part along the other axis.
                 near = list(wall)
                 for j, other in offset.items():
                     if j == i:
@@ -598,12 +598,12 @@ def _compact(result, preps, gap, corner, obstacles):
                     near.extend(other)
                 d = _slide_distance(shapes[i], near, dx, dy, limit)
                 if d >= limit - 1e-12:
-                    d = limit                      # rien ne gêne : jusqu'au bord de la zone utile
+                    d = limit                      # nothing in the way: up to the edge of the usable area
                 else:
-                    d -= _SLACK                    # collée, mais pas pile : voir _SLACK
+                    d -= _SLACK                    # touching, but not exactly: see _SLACK
                 if d <= 1e-9:
                     continue
-                mx, my = (-d, 0.0) if dx < -0.5 else (0.0, -d)       # la dérive ne sert qu'au calcul
+                mx, my = (-d, 0.0) if dx < -0.5 else (0.0, -d)       # the drift only serves the computation
                 shapes[i] = [[(x + mx, y + my) for x, y in poly] for poly in shapes[i]]
                 offset[i] = [[(x + mx, y + my) for x, y in poly] for poly in offset[i]]
                 placements[i].tx += mx

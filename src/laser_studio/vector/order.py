@@ -158,7 +158,7 @@ def split_into_pieces(layers_data):
     for lid, d in layers_data.items():
         groups = d.get("polygon_groups") or [[p] for p in d["polygons"]]
         if d["layer"]["mode"] == MODE_FILL:
-            # Remplissage : balayage par objet (polygon_groups) ; ses tracés suivent leur objet.
+            # Fill: scanned per object (polygon_groups); its paths follow their object.
             where = {}
             for group in groups:
                 k = piece_of(group)
@@ -167,15 +167,15 @@ def split_into_pieces(layers_data):
             for poly in d["polygons"]:
                 pieces[where.get(id(poly), rest)][lid]["polygons"].append(poly)
         else:
-            # Contours : chaque tracé à sa pièce (un objet peut porter plusieurs contours extérieurs).
+            # Contours: each path to its part (an object may carry several outer contours).
             for poly in d["polygons"]:
                 pieces[piece_of([poly])][lid]["polygons"].append(poly)
     order = sorted(range(rest), key=lambda k: (round(boxes[k][1], 1), boxes[k][0])) + [rest]
     return [pieces[k] for k in order if any(d["polygons"] for d in pieces[k].values())]
 
 
-MAX_BATCH_ORDER = 3000      # au-delà, l'ordre se fait par rangées (le plus proche voisin devient trop long)
-_PAIR_CHUNK = 2_000_000     # nombre maximal de couples de côtés testés d'un coup (mémoire bornée)
+MAX_BATCH_ORDER = 3000      # beyond this, ordering is done by rows (nearest neighbor becomes too slow)
+_PAIR_CHUNK = 2_000_000     # maximum number of side pairs tested at once (bounded memory)
 
 
 def _edge_array(group):
@@ -197,9 +197,9 @@ def _edges_cross(a, b):
     for start in range(0, len(a), step):
         chunk = a[start:start + step]
         ax1, ay1, ax2, ay2 = (chunk[:, k, None] for k in range(4))
-        d1 = (bx2 - bx1) * (ay1 - by1) - (by2 - by1) * (ax1 - bx1)      # côtés de a par rapport à la droite de b
+        d1 = (bx2 - bx1) * (ay1 - by1) - (by2 - by1) * (ax1 - bx1)      # sides of a relative to the line of b
         d2 = (bx2 - bx1) * (ay2 - by1) - (by2 - by1) * (ax2 - bx1)
-        d3 = (ax2 - ax1) * (by1 - ay1) - (ay2 - ay1) * (bx1 - ax1)      # côtés de b par rapport à la droite de a
+        d3 = (ax2 - ax1) * (by1 - ay1) - (ay2 - ay1) * (bx1 - ax1)      # sides of b relative to the line of a
         d4 = (ax2 - ax1) * (by2 - ay1) - (ay2 - ay1) * (bx2 - ax1)
         if bool(np.any((d1 * d2 < 0) & (d3 * d4 < 0))):
             return True
@@ -272,7 +272,7 @@ def object_batches(groups):
         return i
 
     by_x = sorted(range(len(boxes)), key=lambda i: boxes[i][0][0])
-    active = []                                        # boîtes dont le x_max n'est pas encore dépassé
+    active = []                                        # boxes whose x_max is not passed yet
     for i in by_x:
         x0, y0, _x1, y1 = boxes[i][0]
         active = [j for j in active if boxes[j][0][2] >= x0]

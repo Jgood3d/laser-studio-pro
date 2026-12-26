@@ -6,9 +6,9 @@ notched rectangle (assembly fingers of a box). Coordinates in mm.
 """
 import math
 
-# Trous de passage, série moyenne (ISO 273) : la vis passe sans forcer.
+# Through holes, medium series (ISO 273): the screw goes through without forcing.
 SCREW_HOLES = {"M2": 2.4, "M2.5": 2.9, "M3": 3.4, "M4": 4.5, "M5": 5.5, "M6": 6.6, "M8": 9.0}
-POINT_DIAMETER_MM = 0.5        # « point » : un petit cercle, un repère de perçage brûlé d'un coup
+POINT_DIAMETER_MM = 0.5        # "point": a small circle, a drilling mark burnt in one go
 
 
 def concentric_sizes(width, height, count, gap):
@@ -57,7 +57,7 @@ def _edge(start, direction, length, finger, depth, inward):
     points = [start]
     for k in range(count):
         a, b = (x + dx * step * k, y + dy * step * k), (x + dx * step * (k + 1), y + dy * step * (k + 1))
-        if k % 2:                                    # creux : on descend, on longe, on remonte
+        if k % 2:                                    # slot: we go down, along, and back up
             points += [(a[0] + nx * depth, a[1] + ny * depth), (b[0] + nx * depth, b[1] + ny * depth), b]
         elif k < count - 1:
             points.append(b)

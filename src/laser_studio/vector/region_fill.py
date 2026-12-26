@@ -8,10 +8,10 @@ area is filled from the point (OpenCV), then its contour is read back as polygon
 import cv2
 import numpy as np
 
-MAX_PX = 2000            # plus grand côté de l'image des traits
-MAX_PX_PER_MM = 20.0     # précision au mieux : 0,05 mm
+MAX_PX = 2000            # largest side of the line image
+MAX_PX_PER_MM = 20.0     # precision at best: 0.05 mm
 MARGIN_MM = 1.0
-SIMPLIFY_PX = 0.7        # écart toléré en relisant le contour (pixels)
+SIMPLIFY_PX = 0.7        # tolerated gap when reading back the contour (pixels)
 
 
 class RegionMap:
@@ -60,7 +60,7 @@ class RegionMap:
         region = mask[1:-1, 1:-1]
         if region[0, :].any() or region[-1, :].any() or region[:, 0].any() or region[:, -1].any():
             return None
-        # Un pixel de plus : le bord de la zone revient au milieu des traits qui la ferment.
+        # One more pixel: the edge of the area comes back to the middle of the lines that close it.
         region = cv2.dilate(region, np.ones((3, 3), np.uint8))
         contours, hierarchy = cv2.findContours(region, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
         if not contours:

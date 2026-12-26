@@ -7,7 +7,7 @@ y) in the coordinates of the part contours, and it measures width x height mm. W
 
 from PIL import Image
 
-MAX_SIDE_PX = 1600                    # assez net pour l'aperçu, léger à dessiner
+MAX_SIDE_PX = 1600                    # sharp enough for the preview, light to draw
 
 Texture = tuple[Image.Image, float, float, float, float]
 
@@ -52,7 +52,7 @@ def keychain_texture(result) -> Texture | None:
         return None
     try:
         image = _flatten_gray(path)
-    except Exception:  # noqa: BLE001  image illisible : pas de texture, l'erreur sortira à l'import
+    except Exception:  # noqa: BLE001  unreadable image: no texture, the error will show at import
         return None
     left, top, right, bottom = getattr(result, "crop_px", (0, 0, 0, 0))
     if right - left >= 1 and bottom - top >= 1:

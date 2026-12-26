@@ -66,12 +66,12 @@ def build_pieces_with_flags(objects, is_cut=None):
         if owner is None:
             orphans.append((obj, frame))
         else:
-            members[owner].append(obj)                    # suit sa pièce ; ses contours ne comptent pas dans l'emprise
+            members[owner].append(obj)                    # follows its part; its contours do not count in the footprint
     absorbed = set()
     for obj, frame in orphans:
         mine = [k for k in range(len(pieces)) if k not in absorbed and _inside_frame(pieces[k], frame)]
         absorbed.update(mine)
-        # La pièce de l'image, avec les pièces (un texte gravé...) que son cadre contient.
+        # The part of the image, with the parts (an engraved text...) its frame contains.
         piece = list(frame) + [poly for k in mine for poly in pieces[k]]
         flag = [bool(is_cut(obj)) if is_cut is not None else True] * len(frame) + [f for k in mine for f in flags[k]]
         pieces.append(piece)
