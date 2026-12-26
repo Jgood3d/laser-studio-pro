@@ -29,9 +29,9 @@ AXES = (AXIS_Y, AXIS_A)
 DRIVE_CHUCK, DRIVE_ROLLER = "chuck", "roller"
 DRIVES = (DRIVE_CHUCK, DRIVE_ROLLER)
 
-# Déplacements de moins d'un micromètre : ni pente ni correction de vitesse.
+# Moves of less than a micrometer: neither slope nor speed correction.
 _MIN_MOVE_MM = 1e-6
-# Écart de vitesse (mm/min) en dessous duquel F n'est pas réécrit.
+# Speed difference (mm/min) below which F is not rewritten.
 _FEED_TOLERANCE = 0.05
 
 _TOKEN = re.compile(r"\([^)]*\)|([A-Za-z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
@@ -48,9 +48,9 @@ class RotaryConfig:
     enabled: bool = False
     axis: str = AXIS_Y
     drive: str = DRIVE_CHUCK
-    object_mm: float = 60.0        # diamètre de l'objet
-    roller_mm: float = 20.0        # diamètre des rouleaux (entraînement par rouleaux)
-    mm_per_turn: float = 360.0     # course de Y pour un tour du rotatif (axe Y seulement)
+    object_mm: float = 60.0        # diameter of the object
+    roller_mm: float = 20.0        # diameter of the rollers (roller drive)
+    mm_per_turn: float = 360.0     # Y travel for one turn of the rotary (Y axis only)
 
     @classmethod
     def from_settings(cls, settings):
@@ -150,8 +150,8 @@ def machine_gcode(text, config, header=True):
     relative = False
     motion = None
     x = y = 0.0
-    wanted_feed = None          # vitesse demandée, sur la surface
-    emitted_feed = None         # dernière vitesse envoyée à la machine
+    wanted_feed = None          # requested speed, on the surface
+    emitted_feed = None         # last speed sent to the machine
 
     for raw in text.splitlines():
         stripped = raw.strip()
@@ -197,14 +197,14 @@ def machine_gcode(text, config, header=True):
                 desired_feed = wanted_feed * ratio
         elif "F" in value_of:
             wanted_feed = value_of["F"]
-            emitted_feed = value_of["F"]          # cette ligne règle F telle quelle sur la machine
+            emitted_feed = value_of["F"]          # this line sets F as is on the machine
 
         feed_done = False
 
         def replace(match):
             nonlocal feed_done
             if not match.group(1):
-                return match.group(0)             # commentaire entre parenthèses
+                return match.group(0)             # comment in parentheses
             letter, value = match.group(1).upper(), float(match.group(2))
             if letter == "Y":
                 return f"{config.axis}{_fmt(value * factor)}"

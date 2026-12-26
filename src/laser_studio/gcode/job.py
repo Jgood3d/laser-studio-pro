@@ -68,7 +68,7 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
     if vector_layers_data:
         gcode.append("; --- PHASE 3 : CALQUES VECTORIELS (TEXTE & FORMES) ---")
         vector_overscan_dist = params.overscan_for(params.width_mm) if params.enable_overscan else 0.0
-        # Pièce par pièce : chaque pièce gravée puis découpée avant la suivante (vector/order.py).
+        # Part by part: each part engraved then cut before the next one (vector/order.py).
         pieces = split_into_pieces(vector_layers_data) if params.piece_by_piece else [vector_layers_data]
         for number, piece in enumerate(pieces, 1):
             if len(pieces) > 1:
@@ -88,7 +88,7 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
         gcode.append("; --- G-Code de Fin ---")
         gcode.append(end_gcode)
     else:
-        if gcode[-1] != "M5":                 # chaque phase se termine déjà laser éteint
+        if gcode[-1] != "M5":                 # each phase already ends with the laser off
             gcode.append("M5")
         gcode.append("G0 X0 Y0\n; FIN DU TRAVAIL")
 

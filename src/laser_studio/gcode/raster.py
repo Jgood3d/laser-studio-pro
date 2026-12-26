@@ -7,8 +7,8 @@ from laser_studio.gcode.common import LaserMoves
 from laser_studio.gcode.scan_frame import rotate_to_scan, scan_margin
 from laser_studio.models.layer_modes import normalize_scan_angle
 
-# Algorithme sans tramage : chaque pixel est gravé à une puissance
-# proportionnelle à son gris (JobParams.algo).
+# Algorithm without dithering: each pixel is engraved at a power
+# proportional to its gray (JobParams.algo).
 GRAYSCALE_ALGO = "Niveaux de Gris"
 
 def image_origin(params):
@@ -61,9 +61,9 @@ def image_overscan_margin(params):
     distance, angle = image_overscan_distance(params), image_scan_angle(params)
     margin_x, margin_y = scan_margin(distance, angle)
     if angle and distance > 0:
-        # Les lignes d'une image tournée sont posées sur le bord de leur rangée de points (demi-pas sous le
-        # contenu, perpendiculairement au balayage) : un pas de plus pour que la tête ne passe jamais sous
-        # l'origine quand le décalage est 0.
+        # The lines of a rotated image are placed on the edge of their row of dots (half a step below the
+        # content, perpendicular to the scan): one more step so that the head never goes below
+        # the origin when the offset is 0.
         pitch = 1.0 / max(float(getattr(params, "lines_mm", 10.0) or 10.0), 0.1)
         margin_x, margin_y = margin_x + pitch, margin_y + pitch
     return margin_x, margin_y
@@ -129,7 +129,7 @@ def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
     else:
         angle = image_scan_angle(params)
         if angle:
-            # Une image tramée garde chaque point tel quel (plus proche voisin) ; en niveaux de gris, on interpole.
+            # A dithered image keeps each dot as is (nearest neighbor); in grayscale, we interpolate.
             arr, frame, image_x, image_y, w_mm, h_mm = rotate_to_scan(
                 arr, angle, image_x, image_y, w_mm, h_mm, nearest=(algo != GRAYSCALE_ALGO), fill=255)
 
@@ -152,26 +152,26 @@ def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
     power_engrave = params.power_engrave
     overscan_dist = image_overscan_distance(params)
 
-    # Décalage aller/retour (mm) : la mécanique et le délai d'allumage du
-    # laser font que les lignes gravées en balayage retour (droite ->
-    # gauche) tombent légèrement à côté de celles de l'aller. On décale
-    # donc toute la ligne retour de cette valeur (positif = vers la
-    # droite) pour que les contours verticaux se superposent.
-    # Réglage propre à la machine ; se calibre avec le motif de test
-    # « aller/retour » (voir gcode.calibration.bidir_test_gcode).
+    # Back-and-forth offset (mm): the mechanics and the laser turn-on
+    # delay make the lines engraved in return scan (right ->
+    # left) fall slightly beside the forward ones. So the
+    # whole return line is shifted by this value (positive = towards the
+    # right) so that vertical contours overlap.
+    # Machine-specific setting; calibrated with the "aller/retour" (back-and-forth)
+    # test pattern (see gcode.calibration.bidir_test_gcode).
     scan_offset = params.scan_offset_mm
 
-    scanned_rows = 0    # lignes réellement balayées (sens aller/retour, voir is_ltr)
+    scanned_rows = 0    # lines actually scanned (back-and-forth direction, see is_ltr)
     for y in range(h):
         checkpoint()
         if progress is not None and h > 0 and y % max(1, h // 50) == 0:
-            # La gravure image occupe ~0-70% de la barre : c'est de très loin
-            # la phase la plus longue (une ligne de gcode par transition de
-            # puissance, sur potentiellement des centaines de milliers de pixels).
+            # The image engraving takes ~0-70% of the bar: it is by far
+            # the longest phase (one gcode line per power transition,
+            # over potentially hundreds of thousands of pixels).
             progress(int((y / h) * 70))
-        # Puissance de chaque pixel de la ligne, en une fois (même arrondi que power_value) : une
-        # ligne vide n'est pas parcourue, et une ligne n'est balayée (avec son surbalayage) que de
-        # son premier à son dernier pixel gravé.
+        # Power of each pixel of the line, in one go (same rounding as power_value): an
+        # empty line is not travelled, and a line is only scanned (with its overscan) from
+        # its first to its last engraved pixel.
         row_vals = arr[y, :].astype(np.float64)
         if algo == GRAYSCALE_ALGO:
             row_pct = power_engrave * (255.0 - row_vals) / 255.0
@@ -184,12 +184,12 @@ def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
         first_px, last_px = int(burned[0]), int(burned[-1])
 
         actual_y = image_y + (h - 1 - y) * step_y
-        # Aller/retour alterné sur les lignes balayées (et non sur y) : deux lignes
-        # séparées par des lignes vides ne partent pas du même bord.
+        # Alternating back and forth over the scanned lines (and not over y): two lines
+        # separated by empty lines do not start from the same edge.
         is_ltr = (scanned_rows % 2 == 0) != reverse
         scanned_rows += 1
-        # Origine X de CETTE ligne : décalée du réglage aller/retour
-        # pour les lignes retour (voir scan_offset plus haut).
+        # X origin of THIS line: shifted by the back-and-forth setting
+        # for return lines (see scan_offset above).
         row_x0 = image_x if is_ltr else image_x + scan_offset
         seg_left = row_x0 + first_px * step_x
         seg_right = row_x0 + (last_px + 1) * step_x
@@ -202,27 +202,27 @@ def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
         image_start_x = seg_left if is_ltr else seg_right
 
         if overscan_dist > 0:
-            # Traverse la zone de surbalayage à puissance nulle avant d'atteindre le premier pixel : la
-            # tête y prend sa vitesse.
+            # Crosses the overscan zone at zero power before reaching the first pixel: the
+            # head gets up to speed there.
             move(image_start_x, actual_y, 0)
             total_time_seconds += (abs(image_start_x - margin_start_x) / max(speed_engrave, 1)) * 60.0
 
         pixels = np.arange(first_px, last_px + 1) if is_ltr else np.arange(last_px, first_px - 1, -1)
         powers = row_s[pixels]
-        # Seuls les pixels où la puissance change produisent une ligne de G-Code : la boucle ne passe que
-        # par eux (une image de 2000 px de côté se génère plusieurs fois plus vite qu'en visitant chaque pixel).
+        # Only pixels where the power changes produce a G-Code line: the loop only goes
+        # through them (a 2000 px side image is generated several times faster than by visiting each pixel).
         changes = np.flatnonzero(powers != np.concatenate(([0], powers[:-1])))
 
         cx = image_start_x
-        # Une ligne de G-Code par changement de puissance, calculées pour toute la ligne d'un coup (une photo en
-        # donne des millions) : chaque changement, et la puissance du run qui s'y termine.
+        # One G-Code line per power change, computed for the whole line at once (a photo yields
+        # millions): each change, and the power of the run ending there.
         change_pixels = pixels[changes]
         change_powers = powers[changes]
-        # Frontière entre le pixel précédent et celui-ci, dans le sens du balayage : bord gauche du pixel en
-        # balayage gauche->droite, bord droit en droite->gauche.
+        # Boundary between the previous pixel and this one, in the scan direction: left edge of the pixel in
+        # left->right scan, right edge in right->left.
         boundaries = (row_x0 + (change_pixels if is_ltr else change_pixels + 1) * step_x).tolist()
-        # GRBL applique le S d'une ligne G1 au déplacement de CETTE ligne : le trajet jusqu'à la frontière
-        # appartient au run qui se termine, donc il se fait à SA puissance.
+        # GRBL applies the S of a G1 line to the move of THIS line: the travel up to the boundary
+        # belongs to the ending run, so it is made at ITS power.
         ending = [0] + change_powers[:-1].tolist()
         xs, xs_powers = [], []
         for boundary_x, ending_power in zip(boundaries, ending):

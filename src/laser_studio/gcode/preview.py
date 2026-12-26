@@ -20,21 +20,21 @@ from laser_common.grbl.streaming import _GRBL_LINE_RE
 from laser_studio.gcode.scan_frame import ScanFrame
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode
 
-# Presets matière : fond + couleur de la zone gravée.
-# lightens=False : plus de puissance = plus sombre (bois, papier).
-# lightens=True  : plus de puissance = plus clair (ardoise, acrylique noir).
+# Material presets: background + color of the engraved area.
+# lightens=False: more power = darker (wood, paper).
+# lightens=True: more power = lighter (slate, black acrylic).
 PREVIEW_MATERIALS = {
     "light": {"material_rgb": (225, 225, 225), "burn_rgb": (25, 25, 25), "lightens": False},
     "wood": {"material_rgb": (194, 155, 105), "burn_rgb": (55, 35, 20), "lightens": False},
     "bamboo": {"material_rgb": (210, 180, 130), "burn_rgb": (70, 45, 25), "lightens": False},
     "slate": {"material_rgb": (40, 40, 45), "burn_rgb": (230, 220, 200), "lightens": True},
     "acrylic_black": {"material_rgb": (25, 25, 28), "burn_rgb": (245, 245, 245), "lightens": True},
-    # Carrelage blanc peint en noir : le laser enlève la peinture et laisse voir l'émail blanc.
+    # White tile painted black: the laser removes the paint and reveals the white glaze.
     "tile_black_paint": {"material_rgb": (22, 22, 24), "burn_rgb": (238, 238, 232), "lightens": True},
-    # Carrelage blanc + blanc de titane : le laser noircit le pigment (TiO2 réduit), trait sombre sur fond blanc.
+    # White tile + titanium white: the laser blackens the pigment (reduced TiO2), dark line on white background.
     "tile_titanium_white": {"material_rgb": (240, 240, 237), "burn_rgb": (45, 45, 50), "lightens": False},
-    # Les autres matières des images du canevas (même clé que dans models/image_materials.BUILTIN) :
-    # c'est aussi l'aspect des profils matériaux fournis (controllers/materials.PROFILE_PREVIEW).
+    # The other materials of the canvas images (same key as in models/image_materials.BUILTIN):
+    # this is also the look of the supplied material profiles (controllers/materials.PROFILE_PREVIEW).
     "leather": {"material_rgb": (150, 98, 60), "burn_rgb": (45, 28, 18), "lightens": False},
     "cork": {"material_rgb": (200, 160, 112), "burn_rgb": (80, 55, 35), "lightens": False},
     "aluminium_anodized": {"material_rgb": (32, 32, 37), "burn_rgb": (205, 207, 212), "lightens": True},
@@ -45,26 +45,26 @@ PREVIEW_MATERIALS = {
 }
 DEFAULT_PREVIEW_MATERIAL = "light"
 
-# Nature d'un groupe de traits gravés, d'après les commentaires du G-Code généré.
-KIND_RASTER = "raster"        # « PHASE 1 : GRAVURE IMAGE »
-KIND_SVG_CUT = "svg_cut"      # « PHASE 2 : DÉCOUPE VECTORIELLE SVG »
-KIND_MATRIX = "matrix"        # « MATRICE DE TEST LASER »
-KIND_RELIEF = "relief"        # « GRAVURE EN RELIEF » ou « MATRICE DE TEST LASER (RELIEF) » : passes superposées
-KIND_LAYER = "layer"          # « CALQUE 'nom' [mode] »
-KIND_UNKNOWN = "unknown"      # G-Code sans repère (importé d'un autre logiciel)
-KIND_LABEL = "label"          # étiquettes de texte d'une matrice de test (vitesse, puissance) : toujours des traits
+# Nature of a group of engraved strokes, from the comments of the generated G-Code.
+KIND_RASTER = "raster"        # "PHASE 1 : GRAVURE IMAGE"
+KIND_SVG_CUT = "svg_cut"      # "PHASE 2 : DÉCOUPE VECTORIELLE SVG"
+KIND_MATRIX = "matrix"        # "MATRICE DE TEST LASER"
+KIND_RELIEF = "relief"        # "GRAVURE EN RELIEF" or "MATRICE DE TEST LASER (RELIEF)": stacked passes
+KIND_LAYER = "layer"          # "CALQUE 'nom' [mode]"
+KIND_UNKNOWN = "unknown"      # G-Code without marker (imported from another software)
+KIND_LABEL = "label"          # text labels of a test matrix (speed, power): always strokes
 
 RASTER_COLOR = "#ffaa00"
 SVG_CUT_COLOR = "#ff00ff"
 DEFAULT_LAYER_COLOR = "#00ff88"
 MATRIX_MODE = "matrix"
-# Première ligne de la matrice de test en relief (gcode.test_matrix : « MATRICE DE TEST LASER (RELIEF) »).
+# First line of the relief test matrix (gcode.test_matrix: "MATRICE DE TEST LASER (RELIEF)").
 RELIEF_MATRIX_HEADER = '; --- MATRICE DE TEST LASER (RELIEF)'
-# Commentaire qui précède chaque étiquette de texte (vector.font.VectorFont.generate_text_gcode).
+# Comment preceding each text label (vector.font.VectorFont.generate_text_gcode).
 LABEL_MARKER = "; --- Étiquette Texte"
 LABEL_COLOR = "#ff3355"
 
-# Marge du fond de matière autour du job, en mm.
+# Margin of the material background around the job, in mm.
 MATERIAL_BACKGROUND_MARGIN_MM = 3.0
 
 _TOKEN_RE = re.compile(r'([A-Za-z])\s*(-?\d*\.?\d+)')
@@ -111,15 +111,15 @@ class TraceGroup:
 class PreviewData:
     """Content of the G-Code for the preview, as NumPy arrays. Each xs / ys series: start, end, NaN for each stroke."""
     rapid: tuple = field(default_factory=_pair)                 # G0
-    overscan: tuple = field(default_factory=_pair)              # lignes marquées OVERSCAN_
-    travel: tuple = field(default_factory=_pair)                # G1 à puissance nulle
-    groups: list = field(default_factory=list)                  # TraceGroup, dans l'ordre d'apparition
-    burn_line_idx: np.ndarray = field(default_factory=lambda: array("q"))     # ligne d'envoi de chaque trait gravé
-    burn_segments: np.ndarray = field(default_factory=_numbers)  # (n, 4), x1, y1, x2, y2 de chaque trait gravé
+    overscan: tuple = field(default_factory=_pair)              # lines marked OVERSCAN_
+    travel: tuple = field(default_factory=_pair)                # zero-power G1
+    groups: list = field(default_factory=list)                  # TraceGroup, in order of appearance
+    burn_line_idx: np.ndarray = field(default_factory=lambda: array("q"))     # send line of each engraved stroke
+    burn_segments: np.ndarray = field(default_factory=_numbers)  # (n, 4), x1, y1, x2, y2 of each engraved stroke
 
 
-# Dernière lecture de parse_preview_cached : (texte, couleurs, résultat). Un tuple remplacé d'un bloc, donc lisible
-# depuis l'interface pendant que le thread de génération le remplace.
+# Last read of parse_preview_cached: (text, colors, result). A tuple replaced in one go, so readable
+# from the interface while the generation thread replaces it.
 _last_parse = (None, None, None)
 
 
@@ -167,8 +167,8 @@ def parse_preview(gcode_text, layer_colors=None):
     last_modal_g = None
     last_modal_s = None
     stream_count = 0
-    # Section à retrouver après une étiquette de texte (matrice de test) : le texte reste en traits, jamais dans
-    # l'image tramée des cases (les traits de lettres, non horizontaux, y seraient écrasés).
+    # Section to return to after a text label (test matrix): the text stays as strokes, never in
+    # the dithered image of the cells (the letter strokes, not horizontal, would be crushed there).
     section_before_label = None
     rapid, overscan, travel = _numbers(), _numbers(), _numbers()
 
@@ -177,7 +177,7 @@ def parse_preview(gcode_text, layer_colors=None):
         if not raw_line:
             continue
         line_idx = None
-        if raw_line[0] != ';' and _GRBL_LINE_RE.match(raw_line) is not None:      # is_sent_line, sans l'appel
+        if raw_line[0] != ';' and _GRBL_LINE_RE.match(raw_line) is not None:      # is_sent_line, without the call
             line_idx = stream_count
             stream_count += 1
 
@@ -195,20 +195,20 @@ def parse_preview(gcode_text, layer_colors=None):
                 elif 'PHASE 2' in raw_line and 'DÉCOUPE VECTORIELLE SVG' in raw_line:
                     kind, name, color, mode = KIND_SVG_CUT, None, SVG_CUT_COLOR, MODE_CUT
                 elif raw_line.startswith(('; --- GRAVURE EN RELIEF', RELIEF_MATRIX_HEADER)):
-                    # Les passes d'un relief se superposent : l'aperçu les additionne (raster_image, stacked).
+                    # The passes of a relief are stacked: the preview adds them up (raster_image, stacked).
                     kind, name, color, mode = KIND_RELIEF, None, RASTER_COLOR, MODE_FILL
                 elif raw_line.startswith('; --- MATRICE DE TEST LASER'):
                     kind, name, color, mode = KIND_MATRIX, None, DEFAULT_LAYER_COLOR, MATRIX_MODE
                 elif raw_line.startswith('; --- CALQUE'):
                     m = _LAYER_RE.match(raw_line)
                     if m:
-                        # Code du mode ; ancien libellé français dans un G-Code d'avant 2.6.
+                        # Mode code; old French label in a G-Code from before 2.6.
                         kind, name = KIND_LAYER, m.group(1)
                         color = layer_colors.get(name, DEFAULT_LAYER_COLOR)
                         mode = normalize_mode(m.group(2))
                 continue
 
-            # Une photo donne des millions de lignes « X12.3 S500 » : rien de plus que nécessaire par ligne.
+            # A photo yields millions of "X12.3 S500" lines: nothing more than necessary per line.
             is_overscan = '_' in raw_line and 'OVERSCAN_' in raw_line.upper()
             code_part = raw_line.split(';', 1)[0].strip() if ';' in raw_line else raw_line
             if not code_part:
@@ -245,7 +245,7 @@ def parse_preview(gcode_text, layer_colors=None):
                 rapid.extend((cx, cy, nx, ny))
             elif cmd_g == 1:
                 if last_modal_s is not None and last_modal_s > 0:
-                    # Gravure réelle, dans la couleur de sa section.
+                    # Actual engraving, in the color of its section.
                     key = (kind, name, color)
                     group = groups.get(key)
                     if group is None:
@@ -256,16 +256,16 @@ def parse_preview(gcode_text, layer_colors=None):
                         data.burn_line_idx.append(line_idx)
                         data.burn_segments.extend((cx, cy, nx, ny))
                 else:
-                    # G1 à puissance nulle (laser éteint / M5) : un vrai déplacement, jamais de la
-                    # gravure ; affiché comme un G0 pour ne pas se confondre avec un tracé gravé.
+                    # zero-power G1 (laser off / M5): a real move, never
+                    # engraving; displayed like a G0 so as not to be confused with an engraved path.
                     travel.extend((cx, cy, nx, ny))
 
             cx, cy = nx, ny
         except Exception:
-            # Une ligne isolée mal formée ne doit jamais faire échouer tout l'aperçu.
+            # An isolated malformed line must never make the whole preview fail.
             continue
-    # Un trait par appel pendant la lecture (moins d'appels : une photo en donne des millions), puis les suites
-    # « départ, arrivée, NaN » d'un bloc avec NumPy.
+    # One stroke per call during reading (fewer calls: a photo yields millions), then the runs
+    # "start, end, NaN" in one block with NumPy.
     data.rapid, data.overscan, data.travel = (
         _xs_ys(np.asarray(seg).reshape(-1, 4)) for seg in (rapid, overscan, travel))
     for group in data.groups:
@@ -316,7 +316,7 @@ def is_raster_group(group, matrix_engrave):
         n_rows = len(np.unique(np.round((strokes[:, 1] + strokes[:, 3]) / 4.0, 4)))
         avg_segs_per_row = len(strokes) / n_rows if n_rows else 0
         return n_rows >= 2 and len(strokes) >= 40 and avg_segs_per_row >= 4.0
-    # Groupe identifié mais non reconnu : traits, pour éviter une fausse image.
+    # Group identified but not recognized: strokes, to avoid a false image.
     return False
 
 
@@ -332,8 +332,8 @@ def is_cut_group(group):
     return group.mode == MODE_CUT or group.kind == KIND_SVG_CUT
 
 
-# Écart maximal (mm) entre deux tronçons de découpe qu'un pont de maintien sépare (largeur maximale d'un
-# pont : models.layers.TAB_WIDTH_MAX_MM). Au-delà, les tronçons ne forment pas un même contour.
+# Maximum gap (mm) between two cutting sections separated by a holding tab (maximum width of a
+# tab: models.layers.TAB_WIDTH_MAX_MM). Beyond it, the sections do not form a single contour.
 TAB_BRIDGE_MAX_MM = 10.0
 
 
@@ -357,9 +357,9 @@ def cut_contours(segment_lists):
     """
     contours, seen = [], set()
     for xs, ys in segment_lists:
-        xs, ys = list(map(float, xs)), list(map(float, ys))       # un nombre à la fois : plus rapide sans NumPy
+        xs, ys = list(map(float, xs)), list(map(float, ys))       # one number at a time: faster without NumPy
         chain = []
-        for i in range(0, len(xs) - 1, 3):          # (départ, arrivée, NaN)
+        for i in range(0, len(xs) - 1, 3):          # (start, end, NaN)
             start, end = (xs[i], ys[i]), (xs[i + 1], ys[i + 1])
             if chain and abs(chain[-1][0] - start[0]) < 1e-3 and abs(chain[-1][1] - start[1]) < 1e-3:
                 chain.append(end)
@@ -393,9 +393,9 @@ def cut_contours(segment_lists):
 
     contours = [chain if is_closed(chain) else without_leads(chain) for chain in contours]
 
-    # Rejoint les tronçons qu'un pont sépare : [contour, nombre de tronçons, départ de chaque tronçon].
-    # Un tronçon qui repart d'un départ déjà vu est la passe suivante du même contour : il en commence un
-    # nouveau (sinon les passes s'enchaîneraient en un seul tracé qui fait deux fois le tour).
+    # Joins the sections separated by a tab: [contour, number of sections, start of each section].
+    # A section starting again from an already seen start is the next pass of the same contour: it begins a
+    # new one (otherwise the passes would chain into a single path going around twice).
     merged = []
     for chain in contours:
         if merged:
@@ -409,7 +409,7 @@ def cut_contours(segment_lists):
 
     result = []
     for chain, n_runs, _starts in merged:
-        # Un contour rejoint se ferme par le dernier vide (celui du dernier pont).
+        # A rejoined contour closes through the last gap (that of the last tab).
         closed = is_closed(chain) or (n_runs >= 2 and _gap(chain[0], chain[-1]) <= TAB_BRIDGE_MAX_MM)
         key = (round(min(x for x, _ in chain), 2), round(min(y for _, y in chain), 2),
                round(max(x for x, _ in chain), 2), round(max(y for _, y in chain), 2))
@@ -437,7 +437,7 @@ def material_background_rect(raster_stroke_lists, segment_lists, margin=MATERIAL
                         + [np.asarray(seg_xs, dtype=np.float64) for seg_xs, _ in segment_lists] + [np.empty(0)])
     ys = np.concatenate([a[:, [1, 3]].ravel() for a in strokes]
                         + [np.asarray(seg_ys, dtype=np.float64) for _, seg_ys in segment_lists] + [np.empty(0)])
-    xs, ys = xs[~np.isnan(xs)], ys[~np.isnan(ys)]           # NaN : séparateur de tracés
+    xs, ys = xs[~np.isnan(xs)], ys[~np.isnan(ys)]           # NaN: path separator
     if not xs.size or not ys.size:
         return None
     min_x, min_y, max_x, max_y = float(xs.min()), float(ys.min()), float(xs.max()), float(ys.max())
@@ -462,7 +462,7 @@ def _power_grid(data, stacked=False):
     Returns:
         (grid, (x, y, width, height), px per mm in X, in Y), or None.
     """
-    # Une ligne de balayage par Y (milieu du trait, arrondi au 1/10 000 de mm).
+    # One scan line per Y (middle of the stroke, rounded to 1/10,000 of a mm).
     row_ys, row_of = np.unique(np.round((data[:, 1] + data[:, 3]) / 2.0, 4), return_inverse=True)
     if len(row_ys) < 2:
         return None
@@ -474,16 +474,16 @@ def _power_grid(data, stacked=False):
     min_y_data, max_y_data = float(row_ys[0]), float(row_ys[-1])
     bbox_h = max(max_y_data - min_y_data, 0.01)
 
-    # Densité verticale calée sur l'écart RÉEL entre deux lignes de balayage
-    # consécutives, pas sur la largeur : sinon certaines lignes de l'image ne
-    # reçoivent aucune ligne source (bandes horizontales).
+    # Vertical density based on the ACTUAL gap between two consecutive scan
+    # lines, not on the width: otherwise some image lines receive
+    # no source line (horizontal bands).
     row_gaps = np.diff(row_ys)
     row_gaps = row_gaps[row_gaps > 0.001]
     min_row_spacing = float(row_gaps.min()) if row_gaps.size else bbox_h
     px_per_mm_y_needed = 1.0 / min_row_spacing
 
-    # En X, au moins la finesse des lignes (points d'un tramage carrés) : avec des pixels plus larges qu'un point,
-    # chaque point noircit tout son pixel et un tramage à 50 % paraît presque entièrement gravé.
+    # In X, at least the fineness of the lines (square dots of a dithering): with pixels wider than a dot,
+    # each dot blackens its whole pixel and a 50% dithering looks almost entirely engraved.
     img_w = max(1, min(6000, int(round(max(1200.0, bbox_w * px_per_mm_y_needed)))))
     px_per_mm_x = img_w / bbox_w
     img_h = max(1, min(6000, int(round(bbox_h * px_per_mm_y_needed))))
@@ -495,13 +495,13 @@ def _power_grid(data, stacked=False):
     if max_s <= 0:
         max_s = 1.0
 
-    # power[ligne, colonne] : puissance normalisée (0-1), ligne 0 = Y le plus
-    # petit. Les chevauchements gardent la puissance la plus forte (ou s'additionnent : `stacked`). Calcul en
-    # tableaux : chaque trait devient la suite des pixels qu'il couvre.
+    # power[row, column]: normalized power (0-1), row 0 = smallest
+    # Y. Overlaps keep the strongest power (or add up: `stacked`). Computed with
+    # arrays: each stroke becomes the run of pixels it covers.
     burned = s_vals > 0
     row_idx = np.clip(np.round((row_ys - min_y_data) * px_per_mm_y).astype(np.int64), 0, img_h - 1)[row_of]
     col_a = np.clip(np.round((xa - min_x) * px_per_mm_x).astype(np.int64), 0, img_w - 1)
-    # Fin exclue : un point de tramage ne déborde pas sur le pixel du point suivant.
+    # End excluded: a dithering dot does not spill over onto the pixel of the next dot.
     col_b = np.maximum(col_a + 1, np.minimum(img_w, np.round((xb - min_x) * px_per_mm_x).astype(np.int64)))
     lengths = (col_b - col_a)[burned]
     starts = (row_idx * img_w + col_a)[burned]
@@ -535,7 +535,7 @@ def _scan_direction(data):
     long_enough = np.hypot(dx, dy) > 0.05
     if not long_enough.any():
         return None
-    # Une ligne est parcourue dans un sens puis dans l'autre : l'angle est pris modulo 180°.
+    # A line is travelled one way then the other: the angle is taken modulo 180°.
     return float(np.median(np.degrees(np.arctan2(dy[long_enough], dx[long_enough])) % 180.0))
 
 
@@ -577,9 +577,9 @@ def _power_grid_inclined(data, angle, stacked=False):
     u1, v1 = frame.to_scan(data[:, 0], data[:, 1])
     u2, v2 = frame.to_scan(data[:, 2], data[:, 3])
     rows = _snap_rows((v1 + v2) / 2.0)
-    # Lignes régulièrement espacées (le cas d'un remplissage) : remises sur leur réseau exact. Sans cela le
-    # bruit d'arrondi du G-Code rend l'écart minimal un peu trop petit, la grille compte une ligne de trop
-    # par rapport aux traits et une rangée reste vide (trait blanc dans l'aperçu).
+    # Regularly spaced lines (the case of a fill): snapped back to their exact grid. Without this the
+    # rounding noise of the G-Code makes the minimum gap slightly too small, the grid counts one line too many
+    # compared to the strokes and a row stays empty (white line in the preview).
     distinct = np.unique(rows)
     if len(distinct) > 2:
         gap = float(np.median(np.diff(distinct)))
@@ -595,7 +595,7 @@ def _power_grid_inclined(data, angle, stacked=False):
     width, height = max(box[2] - box[0], 0.01), max(box[3] - box[1], 0.01)
     ppm = min(ppm_u, 6000.0 / width, 6000.0 / height)
     out_w, out_h = max(1, int(math.ceil(width * ppm))), max(1, int(math.ceil(height * ppm)))
-    # pixel de sortie (i, j) -> (x, y) machine (ligne 0 = Y le plus petit) -> (u, v) de balayage -> pixel source.
+    # output pixel (i, j) -> machine (x, y) (row 0 = smallest Y) -> scan (u, v) -> source pixel.
     d = np.array([[1.0 / ppm, 0.0, box[0] + 0.5 / ppm], [0.0, 1.0 / ppm, box[1] + 0.5 / ppm], [0.0, 0.0, 1.0]])
     a = math.radians(angle)
     c, s = math.cos(a), math.sin(a)
@@ -680,15 +680,15 @@ class BurnTracker:
         xs, ys = tracker.points()      # strokes already engraved, to draw in red
     """
 
-    WINDOW = 200          # traits examinés au plus autour de la position de la tête
-    ON_PATH_MM = 0.5      # distance tête / trait en dessous de laquelle la tête est « sur » le trait
-    PLANNER_LEAD = 15     # mouvements que GRBL peut avoir acceptés (« ok ») sans les avoir faits
+    WINDOW = 200          # strokes examined at most around the head position
+    ON_PATH_MM = 0.5      # head / stroke distance below which the head is "on" the stroke
+    PLANNER_LEAD = 15     # moves GRBL may have accepted ("ok") without having made them
 
     def __init__(self, burn_line_idx=(), burn_segments=()):
         self.line_idx = np.asarray(burn_line_idx, dtype=np.int64)
         self.segments = np.asarray(burn_segments, dtype=float).reshape(-1, 4)
         n = len(self.segments)
-        # Données prêtes à tracer : x1, x2, NaN pour chaque trait.
+        # Data ready to plot: x1, x2, NaN for each stroke.
         self._xs = np.column_stack([self.segments[:, 0], self.segments[:, 2], np.full(n, np.nan)]).ravel()
         self._ys = np.column_stack([self.segments[:, 1], self.segments[:, 3], np.full(n, np.nan)]).ravel()
         self.done = 0

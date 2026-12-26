@@ -13,14 +13,14 @@ from laser_studio.image.matrix import tile_raster_gcode
 from laser_studio.image.relief import pass_mask, staircase_levels
 from laser_studio.vector.font import VectorFont
 
-# Mode de la matrice de test (params['mode']) : codes indépendants de la langue.
+# Test matrix mode (params['mode']): language-independent codes.
 MATRIX_ENGRAVE, MATRIX_CUT, MATRIX_RELIEF = "engrave", "cut", "relief"
 
-# Paliers de l'escalier de chaque case en mode relief (params['relief_steps']) : défaut et bornes.
+# Steps of the staircase of each cell in relief mode (params['relief_steps']): default and bounds.
 RELIEF_STEPS_DEFAULT = 5
 RELIEF_STEPS_RANGE = (2, 12)
 
-# Place laissée aux étiquettes à gauche (vitesses) et en bas (puissances / passes) de la grille, en mm.
+# Room left for the labels on the left (speeds) and at the bottom (powers / passes) of the grid, in mm.
 LABELS_OFFSET_X, LABELS_OFFSET_Y = 22.0, 14.0
 
 
@@ -126,8 +126,8 @@ def build_test_matrix_gcode(params):
     min_s, max_s, steps_s = params['min_speed'], params['max_speed'], params['steps_speed']
     sq_size = params['size_square']
     gap = params['gap']
-    # Case de la matrice : carré de `sq_size`, ou, pour un test à partir d'une image
-    # (params['image_tile']), la zone d'image gravée (largeur x hauteur en mm).
+    # Matrix cell: square of `sq_size`, or, for a test from an image
+    # (params['image_tile']), the engraved image area (width x height in mm).
     cell_w = float(params.get('cell_w') or sq_size)
     cell_h = float(params.get('cell_h') or sq_size)
     tile = params.get('image_tile')
@@ -179,9 +179,9 @@ def build_test_matrix_gcode(params):
         ))
 
         for i, s in enumerate(speeds):
-            # La zone d'étiquettes ne descend jamais sous X=0, même avec
-            # un décalage matrice négatif — et laisse la place au titre
-            # "VITESSE" (tracé verticalement, ~2.3 mm de large) à sa gauche.
+            # The label area never goes below X=0, even with
+            # a negative matrix offset, and leaves room for the "VITESSE" (speed)
+            # title (drawn vertically, ~2.3 mm wide) to its left.
             label_zone_x = max(0.0, mat_off_x)
             lbl_x = label_zone_x + 5.0
             lbl_y = start_y + i * (cell_h + gap) + (cell_h / 3.0)
@@ -221,7 +221,7 @@ def build_test_matrix_gcode(params):
                 gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Power={p:.1f}% (Gravure) ---")
 
                 if tile is not None:
-                    # Test à partir d'une image : la zone tramée remplace le carré plein.
+                    # Test from an image: the dithered area replaces the solid square.
                     tile_lines, tile_sec, _tile_samples = tile_raster_gcode(
                         tile['arr'], x0, y0, cell_w, cell_h, s, p, s_max, laser_cmd,
                         overscan_dist=overscan_dist, grayscale=bool(tile.get('grayscale')),
@@ -237,7 +237,7 @@ def build_test_matrix_gcode(params):
 
                 for line in range(lines):
                     ly = y0 + line * step_y
-                    # Aller sur les lignes paires, retour sur les impaires.
+                    # Forward on even lines, back on odd ones.
                     first, last = (x0, x0 + cell_w) if line % 2 == 0 else (x0 + cell_w, x0)
                     direction = 1.0 if line % 2 == 0 else -1.0
                     if overscan_dist > 0:
@@ -335,7 +335,7 @@ def matrix_cell_at(params, x_mm, y_mm):
     """
     start_x = params.get('matrix_offset_x', 0.0) + LABELS_OFFSET_X
     start_y = params.get('matrix_offset_y', 0.0) + LABELS_OFFSET_Y
-    # Case : carré, ou zone d'image (largeur x hauteur) pour un test à partir d'une image.
+    # Cell: square, or image area (width x height) for a test from an image.
     cell_w = float(params.get('cell_w') or params['size_square'])
     cell_h = float(params.get('cell_h') or params['size_square'])
     gap = params['gap']
@@ -355,7 +355,7 @@ def matrix_cell_at(params, x_mm, y_mm):
     cell_x0 = start_x + col * (cell_w + gap)
     cell_y0 = start_y + row * (cell_h + gap)
     if not (cell_x0 <= x_mm <= cell_x0 + cell_w and cell_y0 <= y_mm <= cell_y0 + cell_h):
-        return None  # clic dans l'espace entre les cases, pas dans une case
+        return None  # click in the space between cells, not in a cell
 
     speed = round(float(speeds[row]))
     if mode in (MATRIX_ENGRAVE, MATRIX_RELIEF):

@@ -18,20 +18,20 @@ from laser_studio.gcode.raster import image_origin, image_overscan_distance, ima
 from laser_studio.gcode.vector import build_vector_layers_gcode
 from laser_studio.image.relief import max_level, pass_mask
 
-# Passes par couche permises : au-delà, la matière noircit et la profondeur ne suit plus.
+# Allowed passes per layer: beyond that, the material blackens and the depth no longer follows.
 PASSES_PER_LEVEL_RANGE = (1, 20)
 
-# Formes de la découpe autour du relief.
+# Shapes of the cut around the relief.
 CUT_RECT, CUT_ELLIPSE, CUT_SILHOUETTE = "rect", "ellipse", "silhouette"
 CUT_SHAPES = (CUT_RECT, CUT_ELLIPSE, CUT_SILHOUETTE)
 CUT_MARGIN_RANGE = (0.0, 50.0)
-# Côtés de l'ellipse : un par degré, bien assez fin pour un trait de laser.
+# Sides of the ellipse: one per degree, fine enough for a laser line.
 ELLIPSE_SEGMENTS = 360
 
-# Sens des lignes de chaque passe : toujours le même (« same »), les mêmes lignes mais parcourues dans l'autre sens
-# à chaque passe (« reverse »), 0° puis 90° en alternance (hachures croisées, « cross »), ou 0°, 45°, 90°, 135° à
-# tour de rôle (« rotate »). Chaque mode : (décalages d'angle, en degrés, ajoutés au sens de balayage du calque passe
-# après passe ; le sens de parcours s'inverse-t-il d'une passe à l'autre ?).
+# Line direction of each pass: always the same ("same"), the same lines but travelled the other way
+# at each pass ("reverse"), 0° then 90° alternately (crosshatching, "cross"), or 0°, 45°, 90°, 135° in
+# turn ("rotate"). Each mode: (angle offsets, in degrees, added to the layer's scan direction pass
+# after pass; is the travel direction reversed from one pass to the next?).
 HATCH_SAME, HATCH_REVERSE, HATCH_CROSS, HATCH_ROTATE = "same", "reverse", "cross", "rotate"
 HATCH_MODES = {
     HATCH_SAME: ((0.0,), False),
@@ -125,12 +125,12 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None,
         mask = pass_mask(level_map, level)
         for again in range(1, repeat + 1):
             done += 1
-            # « GRAVURE EN RELIEF » : repère de l'aperçu 2D (gcode.preview), qui additionne les passes.
+            # "GRAVURE EN RELIEF" (relief engraving): 2D preview marker (gcode.preview), which adds up the passes.
             gcode.append(f"; --- GRAVURE EN RELIEF : PASSE {done}/{total_passes}, couche {level}/{levels_present}"
                          + (f", passage {again}/{repeat}" if repeat > 1 else "") + " ---")
 
             def pass_progress(percent, _done=done):
-                # Chaque gravure d'image annonce 0 à 70 % : ramené à sa part du relief.
+                # Each image engraving announces 0 to 70%: brought back to its share of the relief.
                 if progress is not None:
                     progress(int(((_done - 1) + min(percent, 70) / 70.0) / total_passes * 100))
 
@@ -166,7 +166,7 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None,
         gcode.append("; --- G-Code de Fin ---")
         gcode.append(end_gcode)
     else:
-        if gcode[-1] != "M5":                 # chaque passe se termine déjà laser éteint
+        if gcode[-1] != "M5":                 # each pass already ends with the laser off
             gcode.append("M5")
         gcode.append("G0 X0 Y0\n; FIN DU RELIEF")
 
@@ -198,12 +198,12 @@ def relief_estimate(level_map, params, passes_per_level=1):
     repeat = int(min(max(passes_per_level, low), high))
     levels_present = max_level(level_map)
     speed = max(float(params.speed_engrave), 1.0)
-    rows_total = max(1.0, params.height_mm * params.lines_mm)                     # lignes de la gravure
+    rows_total = max(1.0, params.height_mm * params.lines_mm)                     # lines of the engraving
     overscan = image_overscan_distance(params) if params.image_overscan_enabled else 0.0
     seconds = 0.0
     for level in range(1, levels_present + 1):
         burned = level_map >= level
-        burned_length = float(burned.mean()) * params.width_mm * rows_total          # mm gravés par cette passe
+        burned_length = float(burned.mean()) * params.width_mm * rows_total          # mm engraved by this pass
         active_rows = float(burned.any(axis=1).mean()) * rows_total
         seconds += repeat * (burned_length + 2.0 * overscan * active_rows) / speed * 60.0
     return levels_present * repeat, seconds
