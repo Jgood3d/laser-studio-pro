@@ -7,7 +7,7 @@ import support  # noqa: F401
 try:
     from PyQt6.QtWidgets import QApplication, QComboBox, QDoubleSpinBox, QFormLayout, QLineEdit, QWidget
     from laser_studio.ui.app.theme import SPIN_TEXT_MARGIN, apply_app_theme
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 

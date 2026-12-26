@@ -8,7 +8,7 @@ try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtWidgets import QLabel, QPushButton
     from laser_studio.ui.widgets import FullscreenWindow
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     FullscreenWindow = None
 
 

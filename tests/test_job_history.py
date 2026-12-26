@@ -9,7 +9,7 @@ from types import SimpleNamespace
 
 import support  # noqa: F401
 
-from laser_common.gcode.stats import gcode_statistics  # noqa: E402  (sans Qt)
+from laser_common.gcode.stats import gcode_statistics  # noqa: E402  (without Qt)
 
 try:
     from laser_studio.controllers.job_history import (
