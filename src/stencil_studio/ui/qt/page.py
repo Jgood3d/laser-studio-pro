@@ -1,6 +1,6 @@
 """Stencil Studio en widgets Qt : une page au contrat des pages des générateurs (PageState, pas de boutons à elle,
 `settings()`, `reset_settings()`, « Importer » = `accept()`), faite pour être posée telle quelle dans la fenêtre des
-générateurs, ou dans une fenêtre à elle seule (laser_studio/ui/app/window_forms.stencil_qt).
+générateurs : c'est la page de l'outil « stencil » (laser_studio_plugins/tools/stencil/).
 
 À gauche, la colonne de réglages (settings_column.py) : Image, Rendu (rendu et style en boutons, style choisi
 d'office d'après l'image), Forme et taille, Détails, Solidité (alerte avec correction), puis les rubriques repliées.
@@ -9,7 +9,7 @@ détails retirés en orange, attaches fragiles en bleu, ponts en rouge) et Rendu
 
 Le calcul (controllers/service.py, le même que la page web) tourne en arrière-plan (BackgroundPreview) : 640 px
 pendant un geste (curseur, cadre), 1 200 px au repos. « Importer » écrit les contours dans un SVG temporaire
-(`export_path`), que LSP range dans ses calques comme un export de la page web.
+(`export_path`), que l'outil range dans les calques de LSP comme un export de la page web.
 
     page = StencilPage(parent, saved=réglages_gardés)
     page.accepted.connect(lambda: importer(page.export_path))

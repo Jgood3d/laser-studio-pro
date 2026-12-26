@@ -156,6 +156,24 @@ class VectorImporter:
             editor.status.emit(tr("image.natural_size").format(w=obj.width_mm, h=obj.height_mm, dpi=used_dpi))
         return obj
 
+    def stencil_objects(self, path):
+        """SVG ou DXF exporté par Stencil Studio : (objets, statistiques de route_objects), objets rangés dans les
+        calques d'après leur calque d'origine (calques LAYER_n créés au besoin), pas encore posés. Lève une erreur
+        si le fichier est illisible ou vide. Sert à import_stencil_export et à l'outil Stencil Studio
+        (plugin_api.stencil_export_objects)."""
+        editor = self.editor
+        default_layer = editor.layers.default_svg_layer()
+        if path.lower().endswith(".dxf"):
+            objects = dxf_to_objects(dxf_import.read_dxf(path), default_layer.id)
+            route = route_objects
+        else:
+            # Même lecture que « Importer » ; les groupes de l'export (CUT, ENGRAVE…) sont gardés.
+            objects = import_svg_tree(path, lambda _role: default_layer.id, editor.machine.bed_h)
+            route = route_tree
+        if not objects:
+            raise ValueError(tr("vector.svg_empty"))
+        return objects, route(objects, editor.layers, default_layer.id, focal=editor.machine.focal)
+
     def import_stencil_export(self, path):
         """Fichier SVG ou DXF exporté par Stencil Studio : objets rangés dans les calques de LSP d'après leur
         calque d'origine (controllers/stencil_import.py), en une étape d'annulation. En cas d'échec, import
@@ -163,19 +181,8 @@ class VectorImporter:
         editor = self.editor
         try:
             stats = None
-            lower = path.lower()
-            if lower.endswith((".dxf", ".svg")) and editor.layers.layers:
-                default_layer = editor.layers.default_svg_layer()
-                if lower.endswith(".dxf"):
-                    objects = dxf_to_objects(dxf_import.read_dxf(path), default_layer.id)
-                    route = route_objects
-                else:
-                    # Même lecture que « Importer » ; les groupes de l'export (CUT, ENGRAVE…) sont gardés.
-                    objects = import_svg_tree(path, lambda _role: default_layer.id, editor.machine.bed_h)
-                    route = route_tree
-                if not objects:
-                    raise ValueError(tr("vector.svg_empty"))
-                stats = route(objects, editor.layers, default_layer.id, focal=editor.machine.focal)
+            if path.lower().endswith((".dxf", ".svg")) and editor.layers.layers:
+                objects, stats = self.stencil_objects(path)
                 if not editor.import_objects(objects):
                     return
             else:

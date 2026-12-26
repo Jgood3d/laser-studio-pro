@@ -87,6 +87,7 @@ nav = [
     { "Porte-clés" = "aide/outil-porte-cles.md" },
     { "Dessous de verre" = "aide/outil-dessous-de-verre.md" },
     { "Guirlande / Prénom" = "aide/outil-guirlande.md" },
+    { "Stencil Studio" = "aide/outil-stencil.md" },
   ] },
   { "Matériel" = [
     { "Graveurs compatibles" = "materiel/graveurs-compatibles.md" },
