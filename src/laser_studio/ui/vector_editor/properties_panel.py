@@ -152,40 +152,7 @@ class VectorPropertiesPanel(QObject):
             return
 
         group_left, group_bottom, group_right, group_top = arrange.group_bounds(objects)
-        if len(objects) > 1:
-            desc = (
-                f"{len(objects)} objets sélectionnés — "
-                f"Zone : {group_right - group_left:.2f} × "
-                f"{group_top - group_bottom:.2f} mm"
-            )
-        else:
-            obj = objects[0]
-            layer = self.layers.get(obj.layer_id)
-            layer_name = tr("objects.ignored_layer") if obj.is_ignored() else layer.name if layer else "?"
-            if isinstance(obj, TextObject):
-                desc = (
-                    f"Texte : « {obj.text} » — "
-                    f"police {obj.font_family}, {obj.size_mm:.1f} mm — "
-                    f"Calque : {layer_name}"
-                )
-            elif isinstance(obj, GroupObject):
-                key = "objects.group_desc_one" if len(obj.children) == 1 else "objects.group_desc"
-                desc = tr(key).format(operation=(getattr(obj, "name", "") or "").strip()
-                                      or tr(f"objects.op.{obj.operation}"), n=len(obj.children), layer=layer_name)
-            elif isinstance(obj, SvgPathObject):
-                desc = f"Élément SVG importé ({obj.source_tag}) — Calque : {layer_name}"
-            elif isinstance(obj, RasterObject):
-                desc = tr("objects.raster_desc").format(w=obj.width_mm, h=obj.height_mm, layer=layer_name)
-            elif obj.kind == "sketch":
-                desc = tr("sketch.desc").format(lines=len(obj.sketch["lines"]), circles=len(obj.sketch["circles"]),
-                                                constraints=len(obj.sketch["constraints"]), layer=layer_name)
-            else:
-                desc = (
-                    f"Forme : {obj.shape_type} "
-                    f"({obj.width_mm:.1f} × {obj.height_mm:.1f} mm) — "
-                    f"Calque : {layer_name}"
-                )
-        w.label.setText(desc)
+        w.label.setText(self._describe(objects))
         w.box.setEnabled(True)
         w.box.setVisible(True)
         # Objet ignoré : plus de tracé actif, donc pas de position fiable ; seul son calque se change (le
@@ -395,6 +362,44 @@ class VectorPropertiesPanel(QObject):
             self._set_quietly(self.w.width, height * self._ratio)
         self._apply_size()
 
+    def _describe(self, objects):
+        """Ligne de description de la sélection (nature, taille, calque)."""
+        group_left, group_bottom, group_right, group_top = arrange.group_bounds(objects)
+        if len(objects) > 1:
+            desc = (
+                f"{len(objects)} objets sélectionnés — "
+                f"Zone : {group_right - group_left:.2f} × "
+                f"{group_top - group_bottom:.2f} mm"
+            )
+        else:
+            obj = objects[0]
+            layer = self.layers.get(obj.layer_id)
+            layer_name = tr("objects.ignored_layer") if obj.is_ignored() else layer.name if layer else "?"
+            if isinstance(obj, TextObject):
+                desc = (
+                    f"Texte : « {obj.text} » — "
+                    f"police {obj.font_family}, {obj.size_mm:.1f} mm — "
+                    f"Calque : {layer_name}"
+                )
+            elif isinstance(obj, GroupObject):
+                key = "objects.group_desc_one" if len(obj.children) == 1 else "objects.group_desc"
+                desc = tr(key).format(operation=(getattr(obj, "name", "") or "").strip()
+                                      or tr(f"objects.op.{obj.operation}"), n=len(obj.children), layer=layer_name)
+            elif isinstance(obj, SvgPathObject):
+                desc = f"Élément SVG importé ({obj.source_tag}) — Calque : {layer_name}"
+            elif isinstance(obj, RasterObject):
+                desc = tr("objects.raster_desc").format(w=obj.width_mm, h=obj.height_mm, layer=layer_name)
+            elif obj.kind == "sketch":
+                desc = tr("sketch.desc").format(lines=len(obj.sketch["lines"]), circles=len(obj.sketch["circles"]),
+                                                constraints=len(obj.sketch["constraints"]), layer=layer_name)
+            else:
+                desc = (
+                    f"Forme : {obj.shape_type} "
+                    f"({obj.width_mm:.1f} × {obj.height_mm:.1f} mm) — "
+                    f"Calque : {layer_name}"
+                )
+        return desc
+
     def _apply_size(self):
         """Largeur / hauteur saisies ; pour une forme avec l'ancrage verrouillé,
         le coin choisi (ou l'origine = 1er point) reste fixe."""
@@ -412,6 +417,7 @@ class VectorPropertiesPanel(QObject):
         width, height = self._size_of(objects, left, bottom, right, top)
         self._set_quietly(w.width, width)
         self._set_quietly(w.height, height)
+        w.label.setText(self._describe(objects))      # la taille citée dans la description suit
         if len(objects) == 1 and isinstance(objects[0], TextObject):
             self._show_text(objects[0])               # la taille de police a suivi la largeur / hauteur
         if not w.ratio_lock.isChecked():
