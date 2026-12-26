@@ -1,6 +1,6 @@
-"""Onglet « Gravure en relief » : image source, carte du relief et réglages des couches.
+""""Relief engraving" tab: source image, relief map and settings of the layers.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.tabs.relief import build_relief_tab
 

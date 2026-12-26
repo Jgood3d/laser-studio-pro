@@ -1,11 +1,10 @@
-"""Polices embarquées (resources/fonts/) : disponibles sur tous les systèmes,
-quelles que soient les polices installées. Utilisées par les modèles de la
-bibliothèque et l'éditeur vectoriel (textes).
+"""Bundled fonts (resources/fonts/): available on all systems, whatever the installed fonts. Used by the models of
+the library and the vector editor (texts).
 
-    load_bundled_fonts()      # après la création de QApplication
+    load_bundled_fonts()      # after the creation of QApplication
 
-Ajouter une police : déposer le fichier .ttf / .otf dans resources/fonts/,
-avec sa licence (une licence libre compatible avec la GPL, OFL par exemple).
+Add a font: drop the .ttf / .otf file into resources/fonts/, with its licence (a free licence compatible with the
+GPL, OFL for instance).
 """
 import os
 
@@ -25,8 +24,7 @@ _loaded = None
 
 
 def bundled_font_files():
-    """Fichiers de police de resources/fonts/ (à côté de l'exécutable et
-    dans le bundle)."""
+    """Font files of resources/fonts/ (beside the executable and in the bundle)."""
     files = []
     for folder in resource_candidates(FONTS_DIRNAME):
         if os.path.basename(os.path.dirname(folder)) != RESOURCES_DIRNAME or not os.path.isdir(folder):
@@ -39,8 +37,7 @@ def bundled_font_files():
 
 
 def load_bundled_fonts():
-    """Enregistre les polices embarquées (une seule fois). Renvoie les noms
-    de familles ajoutés."""
+    """Register the bundled fonts (only once). Return the names of the added families."""
     global _loaded
     if _loaded is None:
         _loaded = []

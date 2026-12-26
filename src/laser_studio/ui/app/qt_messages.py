@@ -1,4 +1,4 @@
-"""Avertissements de Qt sans conséquence, écartés de la console."""
+"""Harmless Qt warnings, kept out of the console."""
 import sys
 
 from PyQt6.QtCore import QLoggingCategory, qInstallMessageHandler
@@ -24,8 +24,7 @@ IGNORED_QT_MESSAGES = (
 
 
 def qt_message_handler(mode, context, message):
-    """Affiche les messages de Qt comme d'habitude, sauf ceux de
-    IGNORED_QT_MESSAGES."""
+    """Print the Qt messages as usual, except those of IGNORED_QT_MESSAGES."""
     if any(ignored in message for ignored in IGNORED_QT_MESSAGES):
         return
     category = context.category
@@ -34,7 +33,7 @@ def qt_message_handler(mode, context, message):
 
 
 def install_qt_message_filters():
-    """Installe les filtres, à appeler au lancement avant QApplication."""
+    """Install the filters, to call at launch before QApplication."""
     qInstallMessageHandler(qt_message_handler)
     # Sous Wayland, Qt affiche « qt.qpa.wayland.textinput: … Trying to
     # disable … but 0x0 is focused » quand le focus clavier change à la

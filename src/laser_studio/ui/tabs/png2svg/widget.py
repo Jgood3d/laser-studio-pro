@@ -1,12 +1,10 @@
-"""
-Widget de conversion PNG -> SVG intégré à Laser Studio Pro, affiché dans
-l'onglet « Vectorisation d'image » (Png2SvgTab).
+"""PNG -> SVG conversion widget integrated in Laser Studio Pro, displayed in the "Image vectorization" tab
+(Png2SvgTab).
 
-Adapté de l'outil autonome PNG -> SVG : la traduction et la persistance
-des réglages UI utilisent maintenant les mêmes mécanismes que le reste
-de Laser Studio Pro (paquet i18n commun, QSettings "LaserStudioPro"), et il
-n'y a plus de sélecteur de langue propre au widget — la langue est
-globale à l'application (menu Langue, redémarrage requis).
+Adapted from the standalone PNG -> SVG tool: translation and persistence of the UI settings now use the same
+mechanisms as the rest of Laser Studio Pro (common i18n package, QSettings "LaserStudioPro"), and there is no
+longer a language selector specific to the widget: the language is global to the application (Language menu,
+restart required).
 """
 
 from __future__ import annotations
@@ -32,7 +30,7 @@ from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class PngToSvgWidget(QWidget):
-    """Widget de conversion PNG -> SVG, intégré comme onglet de Laser Studio Pro."""
+    """PNG -> SVG conversion widget, integrated as a tab of Laser Studio Pro."""
 
     svgGenerated = pyqtSignal(str)       # émis à chaque régénération réussie du SVG
     sendToVectorEditor = pyqtSignal(str)  # émis quand l'utilisateur clique "Envoyer vers l'Éditeur Vectoriel"
@@ -356,12 +354,10 @@ class PngToSvgWidget(QWidget):
         self._load_image_path(path)
 
     def _load_image_path(self, path):
-        """Charge une image (PNG ou JPEG) depuis un chemin de fichier —
-        factorisé entre l'ouverture manuelle, le glisser-déposer et le
-        collage presse-papiers (qui écrit d'abord dans un fichier
-        temporaire). Le pipeline de conversion (image/vectorize.py, via Pillow)
-        accepte déjà nativement le JPEG, aucun changement nécessaire de ce
-        côté-là."""
+        """Load an image (PNG or JPEG) from a file path: shared by manual opening, drag and drop and clipboard paste
+        (which first writes to a temporary file). The conversion pipeline (image/vectorize.py, through Pillow)
+        already accepts JPEG natively, no change needed there.
+        """
         self.image_path = path
         self.original_view.setPixmap(
             QPixmap(path).scaled(
@@ -375,14 +371,15 @@ class PngToSvgWidget(QWidget):
         self.imageChanged.emit()
 
     def rotate_image(self, angle):
-        """Pivote l'image chargée de `angle` degrés (positif = sens horaire) et relance la
-        conversion. L'image pivotée passe par un fichier temporaire, comme un collage."""
+        """Rotate the loaded image by `angle` degrees (positive = clockwise) and restart the conversion. The rotated
+        image goes through a temporary file, like a paste.
+        """
         if not self.image_path:
             return
         self._load_image_from_qimage(QImage(self.image_path).transformed(QTransform().rotate(angle)))
 
     def clear_image(self):
-        """Retire l'image chargée et l'aperçu SVG."""
+        """Remove the loaded image and the SVG preview."""
         self._debounce.stop()
         self.image_path = None
         self.last_result = None
@@ -394,10 +391,10 @@ class PngToSvgWidget(QWidget):
         self.imageChanged.emit()
 
     def _load_image_from_qimage(self, qimage: QImage):
-        """Reçoit une image déjà en mémoire (glisser-déposer d'une image
-        sans fichier, ou collage presse-papiers) : l'écrit dans un fichier
-        temporaire PNG pour réutiliser tel quel tout le pipeline existant
-        (image/vectorize.py travaille à partir d'un chemin)."""
+        """Receive an image already in memory (drag and drop of an image without a file, or clipboard paste): write
+        it into a temporary PNG file to reuse the whole existing pipeline as is (image/vectorize.py works from a
+        path).
+        """
         if qimage.isNull():
             return
         fd, tmp_path = tempfile.mkstemp(suffix=".png")
@@ -415,6 +412,7 @@ class PngToSvgWidget(QWidget):
         self._load_image_from_qimage(image)
 
     def dragEnterEvent(self, event):
+        """Accept a dragged image or PNG / JPEG file."""
         mime = event.mimeData()
         if mime.hasImage() or (
             mime.hasUrls()
@@ -423,6 +421,7 @@ class PngToSvgWidget(QWidget):
             event.acceptProposedAction()
 
     def dropEvent(self, event):
+        """Load the dropped image."""
         mime = event.mimeData()
         if mime.hasUrls():
             for url in mime.urls():

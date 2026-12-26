@@ -1,11 +1,11 @@
-"""Contrat (facultatif) entre la fenêtre des générateurs et la page d'un outil, prêté aux plugins par plugin_ui.
+"""(Optional) contract between the generators window and the page of a tool, lent to plugins by plugin_ui.
 
-Une page qui le suit n'a pas de boutons à elle : elle crée `self.page_state = PageState(self, reset_tip=…)` et y
-écrit son état ; la fenêtre le montre dans son pied commun (« Importer » actif ou grisé et son texte, état de
-l'aperçu ou erreur au milieu). Elle a aussi, au besoin, `reset_settings()`, appelée par « Réinitialiser ».
-« Importer » appelle `accept()` de la page, comme son ancien bouton OK.
+A page which follows it has no buttons of its own: it creates `self.page_state = PageState(self, reset_tip=…)`
+and writes its state there; the window shows it in its common footer ("Import" enabled or greyed out and its
+text, state of the preview or error in the middle). It also has, if needed, `reset_settings()`, called by
+"Reset". "Import" calls `accept()` of the page, like its former OK button.
 
-Une page sans `page_state` en reçoit un neutre de la fenêtre : « Importer » toujours actif.
+A page without `page_state` receives a neutral one from the window: "Import" always enabled.
 """
 from PyQt6.QtCore import QObject, pyqtSignal
 
@@ -13,13 +13,15 @@ LEVELS = ("", "busy", "error")
 
 
 class PageState(QObject):
-    """État d'une page, lu par la fenêtre à chaque `changed` :
+    """State of a page, read by the window at each `changed`:
 
-    - `ready` : « Importer » actif ;
-    - `import_text` : texte du bouton (« Poser 10 porte-clés »), "" pour « Importer » ;
-    - `status` : texte du milieu du pied (« Aperçu à jour », le message d'erreur…) ;
-    - `level` : "" (information), "busy" (calcul en cours) ou "error" (en rouge, avec Importer grisé par la page) ;
-    - `reset_tip` : infobulle de « Réinitialiser » (ce qui est remis, ce qui reste)."""
+    - `ready`: "Import" enabled;
+    - `import_text`: text of the button ("Poser 10 porte-clés"), "" for "Import";
+    - `status`: text in the middle of the footer ("Aperçu à jour", the error message…);
+    - `level`: "" (information), "busy" (computation in progress) or "error" (in red, with Import greyed out by
+      the page);
+    - `reset_tip`: tooltip of "Reset" (what is put back, what stays).
+    """
     changed = pyqtSignal()
 
     def __init__(self, parent=None, reset_tip=""):
@@ -31,7 +33,7 @@ class PageState(QObject):
         self.reset_tip = reset_tip
 
     def update(self, **values):
-        """Change les valeurs données (ready=…, status=…) ; `changed` seulement si l'une change vraiment."""
+        """Change the given values (ready=…, status=…); `changed` only if one really changes."""
         changed = False
         for name, value in values.items():
             if name not in ("ready", "import_text", "status", "level"):

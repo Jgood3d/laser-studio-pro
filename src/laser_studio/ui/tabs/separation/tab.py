@@ -1,7 +1,8 @@
-"""Onglet « Séparation couleur / verre » : réglages et aperçus, avec les briques des outils (Section, with_slider,
-ChoiceButtons, Alert, PreviewPane). La logique est dans controllers.separation.SeparationController et les
-réglages dans models.separation.SeparationSettings ; l'onglet émet des signaux quand l'utilisateur agit et
-affiche ce que le contrôleur lui envoie."""
+""""Colour / glass separation" tab: settings and previews, with the bricks of the tools (Section, with_slider,
+ChoiceButtons, Alert, PreviewPane). The logic is in controllers.separation.SeparationController and the settings
+in models.separation.SeparationSettings; the tab emits signals when the user acts and shows what the controller
+sends it.
+"""
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QImage
@@ -53,12 +54,13 @@ def _muted(key):
 
 
 class SeparationTab(QWidget):
-    """Réglages à gauche (image, plaque, recadrage, calque noir, calque couleur, simulation, dans des rubriques
-    repliables), aperçus à droite (PreviewPane, un bouton par aperçu), pied « Réinitialiser · état · Exporter ».
-    Accepte le glisser-déposer d'une image.
+    """Settings on the left (image, plate, cropping, black layer, colour layer, simulation, in foldable sections),
+    previews on the right (PreviewPane, one button per preview), footer "Reset · state · Export". Accepts the
+    drag and drop of an image.
 
-    Elle ne calcule rien : ses champs sont liés aux réglages (bind_settings) et ses boutons émettent des
-    signaux, auxquels le contrôleur est abonné (builder.py)."""
+    It computes nothing: its fields are bound to the settings (bind_settings) and its buttons emit signals, to
+    which the controller is subscribed (builder.py).
+    """
 
     # Page de l'aide en ligne (F1 sur l'onglet).
     HELP_PAGE = "aide/outil-separation/"
@@ -117,7 +119,7 @@ class SeparationTab(QWidget):
     # -- construction
 
     def _image_row(self):
-        """Ligne « Image » : nom et taille du fichier, « Choisir… »."""
+        """"Image" row: name and size of the file, "Choose…"."""
         row = QHBoxLayout()
         names = QVBoxLayout()
         names.setSpacing(0)
@@ -138,7 +140,7 @@ class SeparationTab(QWidget):
         return row
 
     def _plate_section(self, form):
-        """Plaque de verre : proportions, taille, cadrage, et l'alerte du PDF hors A4."""
+        """Glass plate: proportions, size, framing, and the warning about a PDF outside A4."""
         self.keep_ratio_check = QCheckBox(tr("sep.keep_ratio"))
         self.plate_width_spin = double_spin(5, 2000, 150, decimals=2)
         self.plate_height_spin = double_spin(5, 2000, 100, decimals=2)
@@ -153,7 +155,7 @@ class SeparationTab(QWidget):
         form.addRow(_muted("sep.sync_note"))
 
     def _crop_section(self, form):
-        """Recadrage, quand la plaque a des proportions libres et le cadrage « Recadrer »."""
+        """Cropping, when the plate has free proportions and the "Crop" framing."""
         form.addRow(_muted("sep.crop_hint"))
         self.crop_zoom_spin = int_spin(100, 400, 100)
         self.crop_x_spin = int_spin(0, 100, 50)
@@ -170,7 +172,7 @@ class SeparationTab(QWidget):
         form.addRow(self.crop_reset_button)
 
     def _black_section(self, form):
-        """Calque noir : engraissement du point et sa grille de test ; réglages de l'image dans « Préparer »."""
+        """Black layer: dot thickening and its test grid; image settings in "Prepare"."""
         self.gain_spin = int_spin(0, 20, 0)
         self.gain_spin.setToolTip(tr("sep.gain_tip"))
         form.addRow(tr("sep.gain"), with_slider(self.gain_spin, 1))
@@ -185,7 +187,7 @@ class SeparationTab(QWidget):
         form.addRow(self.engrave_dpi_label)
 
     def _color_section(self, form):
-        """Calque couleur : support (préréglages), saturation, clarté, résolution d'impression, miroir."""
+        """Colour layer: support (presets), saturation, lightness, printing resolution, mirror."""
         self.support_choice = ChoiceButtons(columns=3)
         for key, data in (("sep.transparent_film", SUPPORT_FILM), ("sep.tracing_paper", SUPPORT_TRACING),
                           ("sep.custom", SUPPORT_CUSTOM)):
@@ -203,14 +205,14 @@ class SeparationTab(QWidget):
         form.addRow(self.mirror_print_check)
 
     def _backlight_section(self, form):
-        """Simulation du rétroéclairage : diffusion et intensité (aperçu seulement)."""
+        """Simulation of the backlight: diffusion and intensity (preview only)."""
         self.diffusion_spin = double_spin(0, 1, 0.15, decimals=2, step=0.01)
         self.intensity_spin = int_spin(50, 300, 100)
         form.addRow(tr("sep.light_diffusion"), with_slider(self.diffusion_spin, 100))
         form.addRow(tr("sep.backlight_intensity"), with_slider(self.intensity_spin, 1))
 
     def _preview_pane(self):
-        """Aperçus : original, gravure, impression, simulation, choisis par des boutons en tête de la zone."""
+        """Previews: original, engraving, printing, simulation, chosen by buttons at the head of the area."""
         self.preview = ImagePreview(tr("sep.preview_empty"))
         self.pane = PreviewPane(self.preview, fit_tip=tr("sep.zoom_fit"), shortcuts=self)
         self.preview_choice = ChoiceButtons()
@@ -222,7 +224,7 @@ class SeparationTab(QWidget):
         return self.pane
 
     def _footer(self):
-        """Pied : « Réinitialiser » à gauche, l'état au milieu, « Exporter » à droite, toujours visibles."""
+        """Footer: "Reset" on the left, the state in the middle, "Export" on the right, always visible."""
         row = QHBoxLayout()
         self.reset_button = QPushButton(tr("generators.reset"))
         self.reset_button.setToolTip(tr("sep.reset_tip"))
@@ -242,7 +244,7 @@ class SeparationTab(QWidget):
     # -- modèle et contrôleur
 
     def bind_settings(self, settings):
-        """Lie les champs de l'onglet aux réglages `settings` (SeparationSettings)."""
+        """Bind the fields of the tab to the `settings` settings (SeparationSettings)."""
         self.settings = settings
         for widget, field in (
             (self.keep_ratio_check, "keep_ratio"),
@@ -291,12 +293,13 @@ class SeparationTab(QWidget):
         self._refresh_size()
 
     def current_preview(self):
-        """Aperçu affiché (index de PREVIEW_KEYS)."""
+        """Displayed preview (index of PREVIEW_KEYS)."""
         return self.preview_choice.currentIndex()
 
     def set_source(self, ratio, file_name, size=None):
-        """Image chargée, pivotée (proportions, nom du fichier, taille en px) ou retirée (None) :
-        SeparationController.source_changed."""
+        """Image loaded, rotated (proportions, file name, size in px) or removed (None):
+        SeparationController.source_changed.
+        """
         self._has_image = ratio is not None
         if ratio is None:
             self.file_label.setText(tr("sep.no_image_loaded"))
@@ -310,7 +313,7 @@ class SeparationTab(QWidget):
         self._refresh_state()
 
     def show_preview(self, index, image):
-        """Garde l'image PIL `image` de l'aperçu `index`, et l'affiche si c'est l'aperçu choisi."""
+        """Keep the PIL image `image` of the preview `index`, and show it if it is the chosen preview."""
         w, h = image.size
         # QImage lit `data` sans le copier : il doit vivre jusqu'au copy().
         if image.mode == "L":
@@ -324,6 +327,7 @@ class SeparationTab(QWidget):
             self.preview.set_image(qimg)
 
     def clear_previews(self):
+        """Forget all the previews."""
         self._previews = {}
         self.preview.set_image(None)
 
@@ -333,17 +337,18 @@ class SeparationTab(QWidget):
         self.preview_tab_changed.emit(index)
 
     def set_engrave_dpi(self, dpi):
-        """Résolution de gravure, celle de l'image du canevas (d'après la focale du profil machine)."""
+        """Engraving resolution, that of the canvas image (according to the focal of the machine profile)."""
         self._engrave_dpi = dpi
         self.engrave_dpi_label.setText(tr("sep.engrave_dpi").format(dpi=dpi))
         self._refresh_size()
 
     def set_busy(self, busy):
-        """Un calcul tourne (SeparationController.busy_changed) : « Calcul… » dans le pied."""
+        """A computation is running (SeparationController.busy_changed): "Computing…" in the footer."""
         self._busy = busy
         self._refresh_state()
 
     def reset_crop(self):
+        """Put the cropping back to its default."""
         if self.settings is not None:
             self.settings.update(crop_zoom=100, crop_x=50, crop_y=50)
 
@@ -356,7 +361,7 @@ class SeparationTab(QWidget):
         self.export_button.setEnabled(self._has_image)
 
     def _refresh_size(self):
-        """Ligne sous l'aperçu : taille de la plaque, du fichier de gravure et du fichier d'impression."""
+        """Line under the preview: size of the plate, of the engraving file and of the printing file."""
         s = self.settings
         if s is None:
             return
@@ -369,10 +374,12 @@ class SeparationTab(QWidget):
     # -- glisser-déposer
 
     def dragEnterEvent(self, event):
+        """Accept dragged files."""
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event):
+        """Load the first dropped image."""
         for url in event.mimeData().urls():
             path = url.toLocalFile()
             if path.lower().endswith(IMAGE_EXTENSIONS):

@@ -1,6 +1,6 @@
-"""Panneau de connexion au graveur : port, actualisation, connexion.
+"""Connection panel to the engraver: port, refresh, connection.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.machine.connection import ConnectionPanel
 

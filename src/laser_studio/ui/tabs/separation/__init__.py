@@ -1,6 +1,6 @@
-"""Onglet « Séparation Couleur / Verre » : réglages et aperçus.
+""""Colour / Glass separation" tab: settings and previews.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.tabs.separation import SeparationTab
 

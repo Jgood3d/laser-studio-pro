@@ -1,17 +1,17 @@
-"""Calcul d'un aperçu en arrière-plan, pour les fenêtres des générateurs (porte-clés ; plus tard dessous de verre,
-guirlande) : la fenêtre ne fige plus pendant le calcul.
+"""Computation of a preview in the background, for the generator windows (keychain; later coaster, garland): the
+window no longer freezes during the computation.
 
-- délai anti-rafale : une rafale de changements (frappe, molette) ne lance qu'un calcul ;
-- un seul fil de calcul à la fois : un changement pendant un calcul devient le « suivant », et seul le dernier
-  est gardé, les intermédiaires ne sont jamais calculés ;
-- chaque calcul porte un ticket : un résultat dont le ticket n'est plus le dernier est jeté, un vieux résultat
-  n'écrase jamais un récent ;
-- le résultat revient au fil de l'interface par un signal Qt ; `busy_changed` permet d'afficher « Calcul… ».
+- anti-burst delay: a burst of changes (typing, wheel) starts only one computation;
+- only one computation thread at a time: a change during a computation becomes the "next one", and only the last
+  is kept, the intermediate ones are never computed;
+- each computation carries a ticket: a result whose ticket is no longer the last is thrown away, an old result
+  never overwrites a recent one;
+- the result comes back to the interface thread through a Qt signal; `busy_changed` allows showing "Computing…".
 
-Le calcul doit lâcher le verrou de Python (GIL) pour que la fenêtre reste fluide : OpenCV et numpy le font,
-PyQt6 le garde pendant les opérations QPainterPath (à garder courtes). Un calcul lancé ne s'interrompt pas : s'il
-devient inutile, il va à son terme et son résultat est jeté. La fenêtre fermée et détruite pendant un calcul, le
-résultat est perdu sans erreur.
+The computation must release the Python lock (GIL) so that the window stays fluid: OpenCV and numpy do, PyQt6
+keeps it during QPainterPath operations (to be kept short). A started computation is not interrupted: if it
+becomes useless, it runs to its end and its result is thrown away. If the window is closed and destroyed during a
+computation, the result is lost without error.
 """
 import threading
 
@@ -30,10 +30,11 @@ def _join_all():
 
 
 class _Relay(QObject):
-    """Objet Qt jamais détruit par lequel un fil de calcul rend son résultat au fil de l'interface. Émettre depuis le
-    fil sur un objet de la fenêtre pendant que le fil de l'interface détruit cette fenêtre abîme la mémoire (plantage
-    au hasard, systématique chez Copr) : ici, le fil n'émet que sur ce relais, et c'est le fil de l'interface, celui
-    qui détruit, qui regarde si le destinataire existe encore."""
+    """Qt object never destroyed through which a computation thread gives back its result to the interface thread.
+    Emitting from the thread on an object of the window while the interface thread destroys this window damages
+    memory (random crash, systematic on Copr): here, the thread only emits on this relay, and it is the interface
+    thread, the one which destroys, which checks whether the recipient still exists.
+    """
 
     finished = pyqtSignal(object, int, object, object)   # destinataire (BackgroundPreview), ticket, résultat, erreur
 
@@ -50,7 +51,7 @@ _relay = None
 
 
 def _relay_object():
-    """Le relais, créé au premier calcul (dans le fil de l'interface, dont il dépend)."""
+    """The relay, created at the first computation (in the interface thread, on which it depends)."""
     global _relay
     if _relay is None:
         _relay = _Relay()
@@ -58,10 +59,11 @@ def _relay_object():
 
 
 class BackgroundPreview(QObject):
-    """`prepare()` est appelé dans le fil de l'interface, après le délai : il lit les réglages et renvoie la
-    fonction sans argument à calculer dans le fil, ou None s'il n'y a rien à calculer (il a alors mis la fenêtre à
-    jour lui-même). `deliver(résultat, erreur)` reçoit dans le fil de l'interface le résultat du dernier calcul
-    demandé, ou l'exception qu'il a levée (erreur à None sinon)."""
+    """`prepare()` is called in the interface thread, after the delay: it reads the settings and returns the
+    argumentless function to compute in the thread, or None if there is nothing to compute (it has then updated
+    the window itself). `deliver(result, error)` receives in the interface thread the result of the last
+    requested computation, or the exception it raised (error None otherwise).
+    """
 
     busy_changed = pyqtSignal(bool)
 
@@ -78,11 +80,11 @@ class BackgroundPreview(QObject):
         self._next = None                 # (ticket, calcul) demandé pendant le calcul en cours
 
     def schedule(self, *_args):
-        """Un réglage a changé : calcul après le délai anti-rafale (relancé à chaque appel)."""
+        """A setting has changed: computation after the anti-burst delay (restarted at each call)."""
         self._timer.start()
 
     def run_now(self):
-        """Calcul tout de suite, sans attendre le délai (ouverture de la fenêtre, « Réinitialiser »)."""
+        """Compute at once, without waiting for the delay (opening of the window, "Reset")."""
         self._timer.stop()
         job = self._prepare()
         self._ticket += 1                 # un calcul en cours ne doit plus rien afficher
@@ -95,11 +97,11 @@ class BackgroundPreview(QObject):
             self._start(self._ticket, job)
 
     def busy(self) -> bool:
-        """Vrai tant qu'un calcul attend (délai) ou tourne : l'aperçu affiché n'est peut-être plus à jour."""
+        """True while a computation is waiting (delay) or running: the displayed preview may not be up to date."""
         return self._timer.isActive() or self._running
 
     def cancel(self):
-        """Oublie le calcul attendu et jette le résultat de celui en cours."""
+        """Forget the awaited computation and throw away the result of the running one."""
         self._timer.stop()
         self._ticket += 1
         self._next = None

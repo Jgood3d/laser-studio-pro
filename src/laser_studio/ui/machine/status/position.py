@@ -1,4 +1,4 @@
-"""Position de la machine : X, Y et Z sur une ligne."""
+"""Position of the machine: X, Y and Z on one line."""
 
 import math
 
@@ -14,14 +14,14 @@ AXES = ("ui.dro_x", "ui.dro_y", "ui.dro_z")
 
 
 class AxisPositionRow(QWidget):
-    """X, Y et Z côte à côte, répartis à parts égales sur la largeur.
+    """X, Y and Z side by side, spread equally over the width.
 
-    Simple affichage : la fenêtre lui transmet chaque position reçue du
-    graveur, en mm, ou None quand la position n'est plus connue :
+    Simple display: the window passes it each position received from the engraver, in mm, or None when the
+    position is no longer known:
 
         row = AxisPositionRow()
         row.set_position(12.5, 30.0, 0.0)
-        row.set_position(None)          # « X : — mm »…
+        row.set_position(None)          # "X : — mm"…
     """
 
     def __init__(self, parent=None):
@@ -36,7 +36,7 @@ class AxisPositionRow(QWidget):
         self.set_position(None)
 
     def set_position(self, x, y=0.0, z=0.0):
-        """Position en mm, trois décimales ; `x` à None ou NaN (inconnue) : des tirets."""
+        """Position in mm, three decimals; `x` None or NaN (unknown): dashes."""
         values = (NO_VALUE,) * 3 if x is None or math.isnan(x) else (f"{v:.3f}" for v in (x, y, z))
         for label, key, value in zip(self._labels(), AXES, values):
             label.setText(tr(key).format(value=value))

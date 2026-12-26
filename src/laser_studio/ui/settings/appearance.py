@@ -1,5 +1,4 @@
-"""Page « Langue et thème » de la fenêtre Paramètres : listes déroulantes
-langue / thème, et options d'alimentation (mise en veille).
+""""Language and theme" page of the Settings window: language / theme drop-down lists, and power options (sleep).
 
     page = AppearancePage(actions.language_actions, actions.theme_actions,
                           power_controller=power_inhibit_controller)
@@ -23,9 +22,9 @@ from laser_studio.i18n import tr
 
 
 class AppearancePage(QWidget):
-    """`language_actions`, `theme_actions` : {code: QAction cochable}, dans l'ordre d'affichage.
-    `power_controller` : PowerInhibitController (optionnel ; sans lui, les réglages
-    d'alimentation ne sont pas affichés)."""
+    """`language_actions`, `theme_actions`: {code: checkable QAction}, in display order. `power_controller`:
+    PowerInhibitController (optional; without it, the power settings are not shown).
+    """
 
     def __init__(self, language_actions, theme_actions, power_controller=None, parent=None):
         super().__init__(parent)
@@ -94,8 +93,9 @@ class AppearancePage(QWidget):
 
     @staticmethod
     def _combo(actions):
-        """Liste des actions : choisir une entrée déclenche son action ; l'action cochée ailleurs (contrôleur)
-        est reprise dans la liste."""
+        """List of the actions: choosing an entry triggers its action; the action ticked elsewhere (controller) is
+        reflected in the list.
+        """
         combo = QComboBox()
         for code, action in actions.items():
             combo.addItem(action.text(), code)

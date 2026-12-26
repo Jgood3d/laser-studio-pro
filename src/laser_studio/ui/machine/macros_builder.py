@@ -1,18 +1,18 @@
-"""Macros de l'utilisateur reliées au panneau des actions de job, au graveur et aux profils machine.
+"""Macros of the user connected to the job actions panel, to the engraver and to the machine profiles.
 
-    macros = build_macros(panel.job_actions_panel, engraver, machines, dialogs, parent=window,
-                          manage=lambda: window_controller.show_settings_window("macros"))
-    page = MacrosPage(lambda: MacroEditorDialog(*macros.editor_args()), macros.save)   # fenêtre Paramètres
+macros = build_macros(panel.job_actions_panel, engraver, machines, dialogs, parent=window,
+                      manage=lambda: window_controller.show_settings_window("macros"))
+page = MacrosPage(lambda: MacroEditorDialog(*macros.editor_args()), macros.save)   # Settings window
 """
 from laser_studio.controllers.macros import MacroController
 from laser_studio.models.macros import MacrosModel
 
 
 def build_macros(job_actions, engraver, machines, dialogs, *, parent, manage=lambda: None, model=None):
-    """`job_actions` : JobActionsPanel (boutons des macros) ; `engraver` : EngraverController (envoi, état du
-    graveur) ; `machines` : MachineProfilesController (profil
-    affiché, pour filtrer les macros). `manage()` : ouvre l'éditeur (page « Macros » des Paramètres).
-    `model` : MacrosModel (par défaut, macros.yaml de l'utilisateur)."""
+    """`job_actions`: JobActionsPanel (buttons of the macros); `engraver`: EngraverController (sending, engraver
+    state); `machines`: MachineProfilesController (displayed profile, to filter the macros). `manage()`: opens
+    the editor ("Macros" page of the Settings). `model`: MacrosModel (by default, macros.yaml of the user).
+    """
     model = model if model is not None else MacrosModel(parent=parent)
     controller = MacroController(
         model, engraver, dialogs, profile_name=machines.current_name, profiles=machines.names)

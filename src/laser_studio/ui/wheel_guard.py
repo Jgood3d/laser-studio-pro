@@ -1,9 +1,8 @@
-"""La molette ne change pas une valeur par accident : sur un champ numérique, une liste ou un curseur qui n'a pas
-le focus (on fait défiler un panneau de réglages et la souris passe dessus), elle fait défiler la zone qui le
-contient au lieu de changer la puissance ou la vitesse sans qu'on le voie. Après un clic dans le champ, la
-molette le règle normalement.
+"""The wheel does not change a value by accident: over a numeric field, a list or a slider which does not have the
+focus (one scrolls a settings panel and the mouse passes over it), it scrolls the area which contains it instead
+of changing the power or the speed unnoticed. After a click in the field, the wheel sets it normally.
 
-    install_wheel_guard(QApplication.instance())     # une fois pour toute l'application
+    install_wheel_guard(QApplication.instance())     # once for the whole application
 """
 import atexit
 
@@ -15,7 +14,7 @@ GUARDED = (QAbstractSpinBox, QComboBox, QAbstractSlider)
 
 
 def _scroll_area(widget):
-    """Zone défilante qui contient `widget` (panneau de réglages, onglet), ou None."""
+    """Scrollable area which contains `widget` (settings panel, tab), or None."""
     parent = widget.parentWidget()
     while parent is not None:
         if isinstance(parent, QAbstractScrollArea):
@@ -25,9 +24,10 @@ def _scroll_area(widget):
 
 
 class WheelGuard(QObject):
-    """Filtre d'événements de l'application (voir install_wheel_guard)."""
+    """Event filter of the application (see install_wheel_guard)."""
 
     def eventFilter(self, watched, event):
+        """Redirect the wheel of an unfocused field to the scrollable area."""
         # Une barre de défilement est un curseur, mais c'est elle qui fait défiler la zone : jamais filtrée.
         if event.type() != QEvent.Type.Wheel or not isinstance(watched, GUARDED) or isinstance(watched, QScrollBar):
             return False
@@ -42,9 +42,10 @@ class WheelGuard(QObject):
 
 
 def install_wheel_guard(app):
-    """Installe le filtre sur toute l'application, une seule fois (il appartient à l'application). Il est retiré
-    juste avant la fin de Python : un filtre Python resté sur l'application serait encore appelé par Qt pendant
-    que Python se termine, et le ferait planter. Renvoie le filtre."""
+    """Install the filter on the whole application, only once (it belongs to the application). It is removed just
+    before Python ends: a Python filter left on the application would still be called by Qt while Python is
+    ending, and would make it crash. Returns the filter.
+    """
     guard = app.findChild(WheelGuard)
     if guard is None:
         guard = WheelGuard(app)

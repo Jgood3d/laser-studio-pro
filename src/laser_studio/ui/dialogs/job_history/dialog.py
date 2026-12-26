@@ -1,8 +1,8 @@
-"""Fenêtre « Historique des gravures » : une ligne par job envoyé, du plus récent au plus ancien (date,
-issue, durée réelle et estimée, écart, distance gravée, lignes, profil machine), export CSV et effacement.
-Elle suit le modèle (JobHistory.changed) : une gravure qui se termine apparaît aussitôt. C'est une vue :
-« Exporter » et « Effacer » émettent export_requested et clear_requested, que le contrôleur traite
-(controllers/job_history.py)."""
+""""Engraving history" window: one row per sent job, from the newest to the oldest (date, outcome, real and
+estimated duration, gap, engraved distance, lines, machine profile), CSV export and clearing. It follows the
+model (JobHistory.changed): an engraving which ends appears at once. It is a view: "Export" and "Clear" emit
+export_requested and clear_requested, which the controller handles (controllers/job_history.py).
+"""
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import (
     QAbstractItemView, QDialog, QHBoxLayout, QHeaderView, QLabel, QPushButton, QTableWidget, QTableWidgetItem,
@@ -17,8 +17,9 @@ COLUMNS = ("history.col_date", "history.col_result", "history.col_duration", "hi
 
 
 def gap_text(entry):
-    """Écart entre la durée estimée et la durée réelle, en % de la réelle (« +12 % » : estimation trop
-    longue), pour une gravure terminée ; "" sinon (arrêtée en cours de route, ou une durée manque)."""
+    """Gap between the estimated and real duration, in % of the real one ("+12 %": estimate too long), for a
+    finished engraving; "" otherwise (stopped on the way, or a duration is missing).
+    """
     real, estimate = entry.get("duration_s"), entry.get("estimated_s")
     if entry.get("result") != "done" or not real or estimate is None:
         return ""
@@ -26,6 +27,8 @@ def gap_text(entry):
 
 
 class JobHistoryDialog(QDialog):
+    """Window of the engraving history."""
+
     export_requested = pyqtSignal()
     clear_requested = pyqtSignal()
 
@@ -65,6 +68,7 @@ class JobHistoryDialog(QDialog):
         self.refresh()
 
     def refresh(self):
+        """Fill the table with the entries of the history."""
         entries = list(reversed(self.history.entries()))
         self.table.setRowCount(len(entries))
         for row, entry in enumerate(entries):
@@ -88,7 +92,7 @@ class JobHistoryDialog(QDialog):
 
 
 def _machine_text(entry):
-    """Profil machine ; « simulation ×20 » pour une gravure sur le graveur simulé."""
+    """Machine profile; "simulation ×20" for an engraving on the simulated engraver."""
     profile = entry.get("profile") or ""
     speed = entry.get("simulation")
     if not speed:

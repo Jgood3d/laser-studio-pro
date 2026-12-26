@@ -1,9 +1,8 @@
-"""Catalogue et configuration de la barre d'outils principale.
+"""Catalogue and configuration of the main toolbar.
 
-Les actions personnalisables ont un identifiant stable (stocké dans les
-préférences). Les widgets fixes (Générer le G-Code, Arrêt d'urgence, ko-fi)
-ne figurent pas dans cette liste : ils restent toujours présents selon les
-règles de sécurité / lisibilité décrites dans l'issue #190.
+Customizable actions have a stable identifier (stored in the preferences). The fixed widgets (Generate the
+G-Code, Emergency stop, ko-fi) are not in this list: they are always present according to the safety /
+readability rules described in issue #190.
 """
 
 from laser_studio.core.preferences import ui_preferences
@@ -89,7 +88,7 @@ KNOWN_ACTION_IDS = frozenset(
 
 
 def catalog_label(action_id):
-    """Libellé traduit d'une action du catalogue, ou None si inconnu."""
+    """Translated label of an action of the catalogue, or None if unknown."""
     if action_id == SEPARATOR:
         return tr("toolbar.separator")
     for _group, _title, actions in CATALOG:
@@ -100,7 +99,7 @@ def catalog_label(action_id):
 
 
 def action_for_id(actions, action_id):
-    """Retourne la QAction d'AppActions correspondant à `action_id`, ou None."""
+    """Return the QAction of AppActions matching `action_id`, or None."""
     mapping = {
         "quit": actions.quit,
         "save_project": actions.save_project,
@@ -126,10 +125,10 @@ def action_for_id(actions, action_id):
 
 
 def load_toolbar_actions():
-    """Liste ordonnée d'identifiants (actions + 'separator') lue dans les préférences.
+    """Ordered list of identifiers (actions + 'separator') read from the preferences.
 
-    Filtre les identifiants inconnus (versions futures ou anciennes) et
-    retombe sur la configuration par défaut si la liste est vide ou absente.
+    Filters out unknown identifiers (future or old versions) and falls back to the default configuration if the
+    list is empty or missing.
     """
     raw = ui_preferences().get_list(PREF_KEY)
     if not raw or tuple(str(item) for item in raw) == OLD_DEFAULT_ACTIONS:
@@ -143,7 +142,7 @@ def load_toolbar_actions():
 
 
 def save_toolbar_actions(action_ids):
-    """Enregistre la configuration de la barre (liste d'identifiants)."""
+    """Save the configuration of the bar (list of identifiers)."""
     cleaned = [
         item for item in action_ids
         if item == SEPARATOR or item in KNOWN_ACTION_IDS
@@ -153,7 +152,7 @@ def save_toolbar_actions(action_ids):
 
 
 def reset_toolbar_actions():
-    """Rétablit la barre par défaut et la sauvegarde."""
+    """Restore the default bar and save it."""
     default = list(DEFAULT_ACTIONS)
     ui_preferences().set(PREF_KEY, default)
     return default

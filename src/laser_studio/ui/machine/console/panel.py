@@ -1,4 +1,4 @@
-"""Console directe : envoi d'une commande GRBL tapée à la main."""
+"""Direct console: sending of a GRBL command typed by hand."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QWidget
@@ -8,14 +8,12 @@ from laser_studio.ui.widgets import HistoryLineEdit
 
 
 class DirectConsolePanel(QWidget):
-    """Champ de commande GRBL avec historique, et bouton « Envoyer ».
+    """GRBL command field with history, and "Send" button.
 
-    Sans cadre : il est placé dans le panneau « Connexion », sous l'état
-    de la machine.
+    Without frame: it is placed in the "Connection" panel, under the machine state.
 
-    Il n'envoie rien à la machine : à l'appui sur Entrée ou au clic, il
-    émet command_submitted avec la commande (sans espaces autour, jamais
-    vide), l'ajoute à l'historique (flèches Haut / Bas) et vide le champ.
+    It sends nothing to the machine: on Enter or on click, it emits command_submitted with the command (without
+    surrounding spaces, never empty), adds it to the history (Up / Down arrows) and empties the field.
 
         panel = DirectConsolePanel()
         panel.command_submitted.connect(engraver.send_console_command)
@@ -36,7 +34,7 @@ class DirectConsolePanel(QWidget):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_connected(self, connected):
-        """Déverrouille la console si le graveur est connecté."""
+        """Unlock the console if the engraver is connected."""
         self.setEnabled(connected)
 
     # -- construction et signaux
@@ -48,7 +46,7 @@ class DirectConsolePanel(QWidget):
         return edit
 
     def _submit(self):
-        """Émet la commande saisie ; une saisie vide ne fait rien."""
+        """Emit the typed command; an empty input does nothing."""
         command = self.command_edit.text().strip()
         if not command:
             return

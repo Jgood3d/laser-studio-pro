@@ -1,7 +1,7 @@
-"""Page « Paramètres du graveur » et sa logique (profils machine), reliées.
+""""Engraver settings" page and its logic (machine profiles), connected.
 
-    page, machines = build_machine_params_page(machine, state, dialogs, parent,
-                                               link_layers_to_focal=..., focal_changed=...)
+page, machines = build_machine_params_page(machine, state, dialogs, parent,
+                                           link_layers_to_focal=..., focal_changed=...)
 """
 from PyQt6 import sip
 
@@ -12,9 +12,10 @@ from laser_studio.ui.settings.machine_params.page import MachineParamsPage
 
 
 def build_machine_params_page(machine, state, dialogs, parent, *, link_layers_to_focal, focal_changed):
-    """Page liée à `machine` (MachineConfig) ; profils lus et réappliqués par `state` (WindowState).
-    `link_layers_to_focal()` : calques liés à la focale recalés ; `focal_changed(focale)` : focale saisie.
-    Renvoie (page, MachineProfilesController)."""
+    """Page bound to `machine` (MachineConfig); profiles read and applied again by `state` (WindowState).
+    `link_layers_to_focal()`: layers linked to the focal readjusted; `focal_changed(focal)`: focal typed. Returns
+    (page, MachineProfilesController).
+    """
     page = MachineParamsPage()
     machines = MachineProfilesController(
         parent,
@@ -41,8 +42,9 @@ def build_machine_params_page(machine, state, dialogs, parent, *, link_layers_to
 
 
 def open_machine_catalog(page, machines, roots=None):
-    """Fenêtre du catalogue (non modale, une seule à la fois) ; « Créer le profil » crée un profil machine
-    d'après le modèle choisi. Renvoie la fenêtre."""
+    """Catalogue window (not modal, only one at a time); "Create the profile" creates a machine profile from the
+    chosen model. Returns the window.
+    """
     dialog = getattr(page, "_catalog_dialog", None)
     if dialog is not None and not sip.isdeleted(dialog):
         dialog.raise_()

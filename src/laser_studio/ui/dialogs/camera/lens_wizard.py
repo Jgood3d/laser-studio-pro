@@ -1,9 +1,9 @@
-"""Assistant de calibration optique : plusieurs vues d'un damier imprimé.
+"""Lens calibration assistant: several views of a printed checkerboard.
 
-Étapes :
-  1. Instructions + génération / sauvegarde du damier à imprimer
-  2. Capture guidée (N vues sous des angles variés)
-  3. Calcul + résultat (erreur de reprojection) → enregistrement dans le profil
+Steps:
+  1. Instructions + generation / saving of the checkerboard to print
+  2. Guided capture (N views at varied angles)
+  3. Computation + result (reprojection error) → saving into the profile
 """
 from __future__ import annotations
 
@@ -56,7 +56,7 @@ def _numpy_to_qpixmap(bgr: np.ndarray, max_w: int = 480) -> QPixmap:
 
 
 class LensCalibrationWizard(QDialog):
-    """Wizard multi-pages pour la calibration d'objectif."""
+    """Multi-page wizard for lens calibration."""
 
     def __init__(self, controller: CameraController, parent=None):
         super().__init__(parent)
@@ -177,6 +177,7 @@ class LensCalibrationWizard(QDialog):
         self.reject()
 
     def closeEvent(self, event):
+        """Stop the preview and close the camera."""
         self._preview_timer.stop()
         self._close_camera()
         super().closeEvent(event)
@@ -271,8 +272,9 @@ class LensCalibrationWizard(QDialog):
             )
 
     def _print_chessboard(self):
-        """Imprime le damier à l'échelle réelle (feuille paysage, cases de 30 mm
-        au plus), pour le coller sur une surface plane."""
+        """Print the checkerboard at real scale (landscape sheet, squares of 30 mm at most), to stick it on a flat
+        surface.
+        """
         preparation.print_board(self)
 
     def _run_calibration(self):

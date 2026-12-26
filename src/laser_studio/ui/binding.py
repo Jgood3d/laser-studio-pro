@@ -1,15 +1,13 @@
-"""Liaison d'un champ de l'interface à un réglage d'un modèle
-(models/settings.py), dans les deux sens.
+"""Binding of an interface field to a setting of a model (models/settings.py), in both directions.
 
     bind(page.focal_spin, machine, "focal")
 
-- saisie dans le champ -> `model.update(focal=...)` ;
-- réglage modifié dans le modèle (profil, projet, code) -> champ mis à jour.
+- input in the field -> `model.update(focal=...)`;
+- setting modified in the model (profile, project, code) -> field updated.
 
-Pas de boucle sans fin : le modèle n'émet que si la valeur change vraiment,
-et le champ n'est réécrit que s'il affiche autre chose. Les signaux propres
-du champ (valueChanged, toggled…) restent émis, pour ceux qui y sont
-abonnés.
+No endless loop: the model only emits if the value really changes, and the field is only rewritten if it shows
+something else. The signals of the field itself (valueChanged, toggled…) are still emitted, for those subscribed
+to them.
 """
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (QAbstractSlider, QAbstractSpinBox, QCheckBox, QComboBox,
@@ -19,7 +17,7 @@ from laser_studio.ui.widgets.form_controls import ChoiceButtons
 
 
 def _accessors(widget):
-    """(lire, écrire, signal de changement) selon le type du champ."""
+    """(read, write, change signal) according to the type of the field."""
     if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
         return widget.value, widget.setValue, widget.valueChanged
     if isinstance(widget, QAbstractSlider):
@@ -36,11 +34,11 @@ def _accessors(widget):
 
 
 def bind(widget, model, field, to_widget=None, from_widget=None):
-    """Lie `widget` au réglage `field` de `model`.
+    """Bind `widget` to the setting `field` of `model`.
 
-    `to_widget(valeur du modèle)` / `from_widget(valeur du champ)` :
-    conversions facultatives (ex. code "M4" <-> index de la liste).
-    Le champ prend aussitôt la valeur du modèle."""
+    `to_widget(model value)` / `from_widget(field value)`: optional conversions (e.g. code "M4" <-> list index).
+    The field takes the value of the model at once.
+    """
     read, write, signal = _accessors(widget)
     to_widget = to_widget or (lambda v: v)
     from_widget = from_widget or (lambda v: v)

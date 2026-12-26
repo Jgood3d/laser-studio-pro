@@ -1,7 +1,7 @@
-"""Fenêtre « Premiers pas » : les quatre étapes de FirstStepsController (controllers/first_steps.py), chacune
-avec son explication, son bouton et son état (« Fait » écrit en toutes lettres, pas seulement une couleur).
+""""Premiers pas" (first steps) window: the four steps of FirstStepsController (controllers/first_steps.py), each
+with its explanation, its button and its state ("Done" written in full, not only a colour).
 
-    dialog = open_first_steps(window, steps)      # non modale, une seule à la fois
+    dialog = open_first_steps(window, steps)      # not modal, only one at a time
 """
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (QCheckBox, QDialog, QDialogButtonBox, QGridLayout, QLabel, QPushButton,
@@ -12,8 +12,7 @@ from laser_studio.i18n import tr
 
 
 class FirstStepsDialog(QDialog):
-    """Signaux : step_requested(clé), show_at_launch_changed(bool). `set_done({clé: fait})` met les états
-    à jour."""
+    """Signals: step_requested(key), show_at_launch_changed(bool). `set_done({key: done})` updates the states."""
 
     step_requested = pyqtSignal(str)
     show_at_launch_changed = pyqtSignal(bool)
@@ -50,18 +49,20 @@ class FirstStepsDialog(QDialog):
         self.setMinimumWidth(720)                    # explications sur deux lignes, boutons entiers
 
     def showEvent(self, event):
-        """Hauteur ajustée aux explications sur plusieurs lignes, une fois le thème appliqué (sans cela, la
-        fenêtre gardait la hauteur calculée pour une largeur plus étroite)."""
+        """Height adjusted to the explanations on several lines, once the theme is applied (without it, the window
+        kept the height computed for a narrower width).
+        """
         super().showEvent(event)
         self.resize(self.width(), self.layout().heightForWidth(self.width()))
 
     def set_done(self, done):
+        """Show which steps are done."""
         for key, state in self.states.items():
             state.setText(tr("first_steps.done") if done.get(key) else tr("first_steps.todo"))
 
 
 def open_first_steps(parent, steps):
-    """Ouvre (ou ramène devant) la fenêtre « Premiers pas » branchée sur `steps` (FirstStepsController)."""
+    """Open (or bring to the front) the "First steps" window connected to `steps` (FirstStepsController)."""
     dialog = parent.findChild(FirstStepsDialog) if parent is not None else None
     if dialog is None:
         dialog = FirstStepsDialog(steps.should_show_at_launch(), parent)

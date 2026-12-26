@@ -1,4 +1,4 @@
-"""Aide « Port introuvable ? » du panneau Connexion."""
+""""Port not found?" help of the Connection panel."""
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QMessageBox
@@ -7,8 +7,8 @@ from laser_studio.i18n import tr
 
 
 def port_help_dialog(parent=None):
-    """Boîte d'aide sur les pilotes USB du graveur (CH340, CP210x, FTDI) et le
-    groupe « dialout » sous Linux. Les liens s'ouvrent dans le navigateur.
+    """Help box about the USB drivers of the engraver (CH340, CP210x, FTDI) and the "dialout" group under Linux. The
+    links open in the browser.
 
         port_help_dialog(window).exec()
     """

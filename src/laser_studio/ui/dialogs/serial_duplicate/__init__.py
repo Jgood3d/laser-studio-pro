@@ -1,6 +1,6 @@
-"""Fenêtre « Dupliquer en série » de l'éditeur vectoriel.
+""""Duplicate in series" window of the vector editor.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.dialogs.serial_duplicate import SerialDuplicateDialog
 

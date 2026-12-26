@@ -1,4 +1,4 @@
-"""Fenêtre de comparaison des algorithmes de tramage."""
+"""Window comparing the dithering algorithms."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QImage, QPixmap
@@ -19,13 +19,12 @@ COLUMNS = 5
 
 
 class DitherComparisonDialog(QDialog):
-    """Grille de vignettes, une par algorithme de tramage.
+    """Grid of thumbnails, one per dithering algorithm.
 
-    Elle ne calcule rien : elle reçoit les vignettes déjà tramées (tableaux
-    numpy en niveaux de gris, uint8) et émet `algorithm_chosen` avec le nom
-    de l'algorithme cliqué, puis se ferme :
+    It computes nothing: it receives the already dithered thumbnails (grayscale numpy arrays, uint8) and emits
+    `algorithm_chosen` with the name of the clicked algorithm, then closes:
 
-        dialog = DitherComparisonDialog(self, [("Stucki", tableau), ...])
+        dialog = DitherComparisonDialog(self, [("Stucki", array), ...])
         dialog.algorithm_chosen.connect(images.choose_algorithm)
         dialog.exec()
     """
@@ -45,7 +44,7 @@ class DitherComparisonDialog(QDialog):
             )
 
     def _cell(self, algorithm, array):
-        """Vignette tramée, et le bouton qui choisit cet algorithme."""
+        """Dithered thumbnail, and the button which chooses this algorithm."""
         cell = QWidget()
         layout = QVBoxLayout(cell)
         height, width = array.shape

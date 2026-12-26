@@ -1,12 +1,10 @@
-"""Impression des feuilles de calibration de la caméra, à l'échelle réelle.
+"""Printing of the camera calibration sheets, at real scale.
 
     print_sheets(self, tr("camera.print.board_title"), build_pages, landscape=True)
 
-`build_pages(largeur_mm, hauteur_mm)` reçoit la taille de la zone imprimable
-de l'imprimante choisie et renvoie les pages (camera/print_layout.py). Les
-motifs sont dessinés en vectoriel, en millimètres : aucune mise à l'échelle,
-à condition d'imprimer à 100 % (taille réelle). « Imprimer dans un fichier
-PDF » est proposé par la boîte d'impression du système.
+`build_pages(width_mm, height_mm)` receives the size of the printable area of the chosen printer and returns the
+pages (camera/print_layout.py). The patterns are drawn as vectors, in millimetres: no scaling, provided one
+prints at 100 % (real size). "Print to a PDF file" is offered by the print box of the system.
 """
 from __future__ import annotations
 
@@ -37,8 +35,7 @@ def print_sheets(
     build_pages: Callable[[float, float], list[Page]],
     landscape: bool = False,
 ) -> bool:
-    """Ouvre la boîte d'impression puis imprime les pages. Renvoie True si
-    l'impression a été lancée."""
+    """Open the print box then print the pages. Return True if printing was launched."""
     printer = _new_printer(title, landscape)
     dialog = QPrintDialog(printer, parent)
     dialog.setWindowTitle(title)
@@ -54,8 +51,7 @@ def save_sheets_pdf(
     default_name: str,
     landscape: bool = False,
 ) -> bool:
-    """Enregistre les pages dans un PDF A4 à l'échelle réelle (à imprimer
-    plus tard à 100 %). Renvoie True si le fichier a été écrit."""
+    """Save the pages into an A4 PDF at real scale (to print later at 100 %). Return True if the file was written."""
     path, _ = QFileDialog.getSaveFileName(parent, title, default_name, "PDF (*.pdf)")
     if not path:
         return False
@@ -69,7 +65,7 @@ def save_sheets_pdf(
 
 
 def _render(parent, title: str, printer: QPrinter, build_pages) -> bool:
-    """Dessine les pages sur `printer` (imprimante ou fichier PDF)."""
+    """Draw the pages on `printer` (printer or PDF file)."""
     # Zone imprimable de l'imprimante choisie (papier et marges ont pu changer).
     area = printer.pageRect(QPrinter.Unit.Millimeter)
     try:
@@ -96,7 +92,7 @@ def _render(parent, title: str, printer: QPrinter, build_pages) -> bool:
 
 
 def _draw_page(painter: QPainter, page: Page, px_per_mm: float) -> None:
-    """Dessine les éléments d'une page (mm → pixels de l'imprimante)."""
+    """Draw the elements of a page (mm → printer pixels)."""
     def px(value):
         return value * px_per_mm
 

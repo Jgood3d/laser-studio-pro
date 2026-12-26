@@ -1,17 +1,17 @@
-"""Curseur entre deux boutons « - » / « + », avec sa valeur affichée."""
+"""Slider between two "-" / "+" buttons, with its value displayed."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QPushButton, QSlider, QWidget
 
 
 class SliderWithButtons(QWidget):
-    """Curseur horizontal, boutons « - » / « + » d'un pas `step`, et valeur
-    affichée à droite (mise en forme par `formatter`, str par défaut).
+    """Horizontal slider, "-" / "+" buttons of a step `step`, and value displayed on the right (formatted by
+    `formatter`, str by default).
 
         row = SliderWithButtons(-100, 100, 0)
         row.value_changed.connect(image.schedule_processing)
 
-    Le curseur reste accessible (`slider`) pour lire ou régler la valeur.
+    The slider stays accessible (`slider`) to read or set the value.
     """
 
     value_changed = pyqtSignal(int)

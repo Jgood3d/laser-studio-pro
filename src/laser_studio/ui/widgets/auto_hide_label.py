@@ -1,12 +1,12 @@
-"""Libellé qui se masque quand son texte est vide."""
+"""Label which hides when its text is empty."""
 from PyQt6.QtWidgets import QLabel
 
 
 class AutoHideLabel(QLabel):
-    """QLabel qui se masque tout seul quand son texte est vide et
-    réapparaît dès qu'il contient quelque chose. Évite de garder un trou
-    vide dans la mise en page pour les libellés d'état temporaires
-    (ex. « Génération en cours… ») qui sont vides la plupart du temps."""
+    """QLabel which hides by itself when its text is empty and reappears as soon as it contains something. Avoids
+    keeping an empty hole in the layout for temporary status labels (e.g. "Generating…") which are empty most of
+    the time.
+    """
 
     def __init__(self, text="", parent=None):
         super().__init__(text, parent)
@@ -16,5 +16,6 @@ class AutoHideLabel(QLabel):
             self.hide()
 
     def setText(self, text):
+        """Set the text and hide the label if it is empty."""
         super().setText(text)
         self.setVisible(bool(text))

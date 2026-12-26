@@ -1,7 +1,7 @@
-"""Panneau du bas de la fenêtre, comme celui de VS Code : ses onglets (Graveur, G-code, File d'attente) sur
-une barre toujours visible, sous les onglets de travail. Replié, il ne garde que cette barre ; il se déplie au
-clic sur un onglet, avec Ctrl+J (menu Affichage), ou tout seul pendant une gravure et en cas d'alarme. Il
-démarre replié : au lancement, le graveur n'est pas encore connecté, la place va aux onglets de travail.
+"""Bottom panel of the window, like that of VS Code: its tabs (Engraver, G-code, Queue) on an always visible bar,
+under the work tabs. Collapsed, it only keeps this bar; it expands on a click on a tab, with Ctrl+J (View menu),
+or by itself during an engraving and in case of alarm. It starts collapsed: at launch, the engraver is not
+connected yet, the room goes to the work tabs.
 
     panel = BottomPanel([("machine", "Graveur", machine_scroll), ("gcode", "G-code", console)], splitter)
     panel.show_page("machine")
@@ -17,8 +17,9 @@ UNLIMITED_HEIGHT = 16777215              # QWIDGETSIZE_MAX
 
 
 class BottomPanel(QWidget):
-    """`pages` : (clé, titre, widget) ; `splitter` : le séparateur vertical onglets / panneau, dont les tailles
-    (panneau déplié) sont gardées dans `expanded_sizes` pour être rendues au dépliage."""
+    """`pages`: (key, title, widget); `splitter`: the vertical tabs / panel splitter, whose sizes (panel expanded)
+    are kept in `expanded_sizes` to be given back on expanding.
+    """
 
     collapsed_changed = pyqtSignal(bool)
 
@@ -61,17 +62,20 @@ class BottomPanel(QWidget):
         self.set_collapsed(True)
 
     def is_collapsed(self):
+        """True if the panel is collapsed."""
         return bool(self._collapsed)
 
     def current_key(self):
+        """Key of the current page."""
         return self.keys[self.bar.currentIndex()]
 
     def show_page(self, key):
-        """Déplie le panneau sur l'onglet `key`."""
+        """Expand the panel on the tab `key`."""
         self.bar.setCurrentIndex(self.keys.index(key))
         self.set_collapsed(False)
 
     def toggle(self):
+        """Collapse or expand the panel."""
         self.set_collapsed(not self._collapsed)
 
     def _shrink(self):
@@ -92,7 +96,7 @@ class BottomPanel(QWidget):
         self.splitter.setSizes([sum(sizes) - wanted, wanted])
 
     def set_collapsed(self, collapsed):
-        """Replie (seule la barre d'onglets reste) ou déplie le panneau, à la hauteur qu'il avait."""
+        """Collapse (only the tab bar remains) or expand the panel, to the height it had."""
         collapsed = bool(collapsed)
         if collapsed == self._collapsed:
             return

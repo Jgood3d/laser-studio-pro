@@ -1,1 +1,1 @@
-"""Pages de réglages, ouvertes dans une fenêtre depuis le menu Paramètres."""
+"""Settings pages, opened in a window from the Settings menu."""

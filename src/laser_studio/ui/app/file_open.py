@@ -1,7 +1,7 @@
-"""Projet ouvert depuis le système : double-clic sur un .lsp, « Ouvrir avec », ou `laser-studio-pro projet.lsp`.
+"""Project opened from the system: double click on a .lsp, "Open with", or `laser-studio-pro project.lsp`.
 
-Windows et Linux passent le fichier en argument ; macOS l'envoie par un événement (QFileOpenEvent), au lancement
-comme application déjà ouverte. Les fichiers arrivés avant que la fenêtre soit prête attendent `attach`.
+Windows and Linux pass the file as argument; macOS sends it through an event (QFileOpenEvent), at launch as well
+as with the application already open. Files arrived before the window is ready wait for `attach`.
 
     opener = ProjectFileOpener(app)
     ...
@@ -18,10 +18,13 @@ PROJECT_SUFFIXES = (PROJECT_EXTENSION, ".json")
 
 
 def is_project_file(path):
+    """True if `path` is an existing project file."""
     return path.lower().endswith(PROJECT_SUFFIXES) and os.path.isfile(path)
 
 
 class ProjectFileOpener(QObject):
+    """Receive the project files opened from the system and open them once the window is ready."""
+
     def __init__(self, app):
         super().__init__(app)
         self._open = None
@@ -29,12 +32,14 @@ class ProjectFileOpener(QObject):
         app.installEventFilter(self)
 
     def eventFilter(self, obj, event):
+        """Catch the QFileOpenEvent of macOS."""
         if event.type() == QEvent.Type.FileOpen:
             self.request(event.file())
             return True
         return False
 
     def request(self, path):
+        """Open the project `path`, or keep it pending if the window is not ready."""
         if not is_project_file(path):
             return
         if self._open is None:
@@ -43,7 +48,7 @@ class ProjectFileOpener(QObject):
             self._open(path)
 
     def attach(self, open_path):
-        """La fenêtre est prête : ouvre les projets en attente, puis ceux qui arriveront."""
+        """The window is ready: open the pending projects, then those to come."""
         self._open = open_path
         pending, self.pending = self.pending, []
         for path in pending:

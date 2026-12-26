@@ -1,11 +1,11 @@
-"""Préparer la calibration de la caméra : feuilles à imprimer et gabarit.
+"""Prepare the camera calibration: sheets to print and template.
 
-Actions communes à la fenêtre Caméra et aux assistants :
+Actions common to the Camera window and the assistants:
 
-    print_board(parent)                     damier (calibration optique)
-    print_tags(parent, targets)             AprilTags à taille réelle
+    print_board(parent)                     checkerboard (lens calibration)
+    print_tags(parent, targets)             AprilTags at real size
 
-Chaque feuille peut être imprimée ou enregistrée en PDF (`pdf=True`).
+Each sheet can be printed or saved as PDF (`pdf=True`).
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ PATTERN_SIZE = (9, 6)
 
 
 def print_board(parent, pdf=False):
-    """Damier de calibration optique, feuille paysage, à l'échelle réelle."""
+    """Lens calibration checkerboard, landscape sheet, at real scale."""
     def build(width_mm, height_mm):
         pages, _square = chessboard_pages(
             PATTERN_SIZE, width_mm, height_mm,
@@ -34,8 +34,7 @@ def print_board(parent, pdf=False):
 
 
 def print_tags(parent, targets, pdf=False):
-    """AprilTags à découper et poser : un par cadre, avec son numéro et la
-    position de son centre sur le plateau."""
+    """AprilTags to cut out and lay: one per frame, with its number and the position of its centre on the bed."""
     targets = list(targets)
 
     def build(width_mm, height_mm):

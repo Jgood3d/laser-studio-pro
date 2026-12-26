@@ -1,4 +1,4 @@
-"""Cadre « Test à partir d'une image » de la page Matrice de test."""
+""""Test from an image" frame of the Test matrix page."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
@@ -19,12 +19,11 @@ HINT_STYLE = "color: #888888;"
 
 
 class ImageTestGroup(QGroupBox):
-    """Cadre cochable : chaque case de la matrice grave une zone d'image.
+    """Checkable frame: each cell of the matrix engraves an area of the image.
 
-    Choix de l'image (fichier, ou image du canevas), taille
-    réelle de l'image, taille de la zone, et aperçu où l'on place la zone
-    (TilePicker). Les boutons émettent des signaux ; l'image est reçue par
-    set_source_image, et la zone lue par tile_settings().
+    Choice of the image (file, or image of the canvas), real size of the image, size of the area, and preview
+    where the area is placed (TilePicker). The buttons emit signals; the image is received by set_source_image,
+    and the area read by tile_settings().
     """
 
     choose_image_requested = pyqtSignal()
@@ -88,8 +87,7 @@ class ImageTestGroup(QGroupBox):
         return double_spin(low, high, value, suffix=" mm")
 
     def set_source_image(self, gray_image, name, width_mm=None):
-        """Image du test : `gray_image` (PIL, niveaux de gris), son nom
-        affiché et, si connue, sa largeur réelle en mm."""
+        """Image of the test: `gray_image` (PIL, grayscale), its displayed name and, if known, its real width in mm."""
         self.source_image = gray_image
         self.image_name_label.setText(name)
         if width_mm and width_mm > 0:
@@ -100,8 +98,9 @@ class ImageTestGroup(QGroupBox):
         self._update_tile()
 
     def tile_settings(self):
-        """Zone d'image de chaque case : (largeur réelle de l'image en mm,
-        largeur et hauteur de la zone en mm, centre choisi dans l'aperçu)."""
+        """Area of image of each cell: (real width of the image in mm, width and height of the area in mm, centre
+        chosen in the preview).
+        """
         return (
             self.image_width_spin.value(),
             self.tile_width_spin.value(),
@@ -110,12 +109,11 @@ class ImageTestGroup(QGroupBox):
         )
 
     def invert_enabled(self):
-        """True si la zone d'image doit être gravée en négatif (indépendant
-        du négatif de l'image du canevas)."""
+        """True if the image area must be engraved in negative (independent from the negative of the canvas image)."""
         return self.invert_check.isChecked()
 
     def _update_tile(self, *_args):
-        """Cadre de la zone dans l'aperçu, et sa taille réelle."""
+        """Frame of the area in the preview, and its real size."""
         src = self.source_image
         if src is None:
             self.tile_info_label.setText("")

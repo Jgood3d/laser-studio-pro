@@ -1,5 +1,5 @@
-"""Onglet « Séparation couleur / verre » (vue SeparationTab), ses réglages (SeparationSettings) et
-sa logique (SeparationController), reliés à l'image du canevas qui reçoit la tonalité (SeparationImage).
+""""Colour / glass separation" tab (SeparationTab view), its settings (SeparationSettings) and its logic
+(SeparationController), connected to the canvas image which receives the tone (SeparationImage).
 
     tab, separation = build_separation_tab(image, job, dialogs, image_actions, parent,
                                            current_gcode=console.gcode)
@@ -11,11 +11,12 @@ from laser_studio.ui.tabs.separation.tab import SeparationTab
 
 
 def build_separation_tab(image, job, dialogs, image_actions, parent, current_gcode=lambda: ""):
-    """La tonalité de l'image devient une image du canevas (`image`, SeparationImage), dont le calque noir revient
-    aux aperçus ; ses réglages se changent dans le canevas (signaux de `image`). Grille de test de
-    l'engraissement par `job`, après une question si « Graver » affiche déjà un G-Code (`current_gcode()`).
-    Pivoter, miroirs, supprimer : inscrits dans `image_actions`. Réglages gardés dans les préférences.
-    Renvoie (SeparationTab, SeparationController) ; les réglages sont `controller.settings`."""
+    """The tone of the image becomes a canvas image (`image`, SeparationImage), whose black layer goes back to the
+    previews; its settings are changed in the canvas (signals of `image`). Grid to test the dot thickening by
+    `job`, after a question if "Engrave" already shows a G-Code (`current_gcode()`). Rotate, mirrors, delete:
+    registered in `image_actions`. Settings kept in the preferences. Returns (SeparationTab,
+    SeparationController); the settings are `controller.settings`.
+    """
     tab = SeparationTab()
     settings = SeparationSettings(parent)
     separation = SeparationController(

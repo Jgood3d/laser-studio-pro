@@ -1,5 +1,6 @@
-"""Fenêtre du gabarit de placement : dimensions de l'objet, jeu, nombre de poches, espacements, position de la
-plaque et calque de découpe. Les calculs sont dans vector/jig.py, la création des objets dans vector/importers.py."""
+"""Window of the placement jig: dimensions of the object, clearance, number of pockets, spacings, position of the
+plate and cutting layer. The computations are in vector/jig.py, the creation of objects in vector/importers.py.
+"""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
@@ -15,19 +16,19 @@ from laser_studio.ui.help import open_documentation
 
 
 def error_message(error):
-    """Texte (traduit) d'une JigError."""
+    """(Translated) text of a JigError."""
     return generator_error_text("jig", error, generic_key=f"jig.err.{error.code}")
 
 
 
 
 class JigDialog(QDialog):
-    """Lit : `jig_params()`, `position_mode()`, `position_xy()`, `with_base()`, `cut_layer_id()`, `settings()`."""
+    """Read: `jig_params()`, `position_mode()`, `position_xy()`, `with_base()`, `cut_layer_id()`, `settings()`."""
 
     HELP_PAGE = "aide/gabarit/"
 
     def __init__(self, parent, layers, obj_w, obj_h, has_selection, bed_w_mm, bed_h_mm, initial=None):
-        """obj_w / obj_h : dimensions de la sélection (mm), utilisées si has_selection ; sinon valeurs mémorisées."""
+        """obj_w / obj_h: dimensions of the selection (mm), used if has_selection; otherwise remembered values."""
         super().__init__(parent)
         init = initial or {}
         self._layers = list(layers)
@@ -176,6 +177,7 @@ class JigDialog(QDialog):
 
     # -- résultats ----------------------------------------------------------------------------------------------
     def jig_params(self):
+        """Parameters of the jig entered in the window."""
         return jg.JigParams(
             obj_w=self.spin_obj_w.value(), obj_h=self.spin_obj_h.value(), cols=self.spin_cols.value(),
             rows=self.spin_rows.value(), clearance=self.spin_clearance.value(), gap_x=self.spin_gap_x.value(),
@@ -184,20 +186,23 @@ class JigDialog(QDialog):
             plate_radius=self.spin_plate_radius.value(), upward=bool(self.combo_dir.currentData()))
 
     def position_mode(self):
-        """"beside" | "around" | "manual" (les deux premiers seulement s'il y a une sélection)."""
+        """"beside" | "around" | "manual" (the first two only if there is a selection)."""
         return self.combo_position.currentData()
 
     def position_xy(self):
+        """(x, y) of the manual position."""
         return self.spin_x.value(), self.spin_y.value()
 
     def with_base(self):
+        """True if the base plate is wanted."""
         return self.check_base.isChecked()
 
     def cut_layer_id(self):
+        """Identifier of the chosen cutting layer."""
         return self.combo_layer.currentData()
 
     def settings(self):
-        """Réglages à mémoriser pour la prochaine ouverture."""
+        """Settings to remember for the next opening."""
         s = {
             "clearance": self.spin_clearance.value(), "shape": self.combo_shape.currentData(),
             "pocket_radius": self.spin_pocket_radius.value(), "cols": self.spin_cols.value(),

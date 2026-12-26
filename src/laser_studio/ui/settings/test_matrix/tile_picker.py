@@ -1,4 +1,4 @@
-"""Aperçu d'image avec un cadre à déplacer : zone gravée dans chaque case."""
+"""Image preview with a frame to move: area engraved in each cell."""
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QPen, QPixmap
@@ -10,10 +10,10 @@ _PREVIEW_MAX_PX = 800
 
 
 class TilePicker(QWidget):
-    """Affiche une image et un cadre rouge (la zone à graver).
+    """Show an image and a red frame (the area to engrave).
 
-    Un clic ou un glissé de la souris place le centre du cadre ; le cadre
-    reste toujours dans l'image. La page lit ce centre par center().
+    A click or a mouse drag places the centre of the frame; the frame always stays in the image. The page reads
+    this centre through center().
     """
 
     def __init__(self, parent=None):
@@ -30,7 +30,7 @@ class TilePicker(QWidget):
 
     # --- données ---------------------------------------------------------------------------
     def set_image(self, pil_gray):
-        """Image PIL en niveaux de gris (ou None pour effacer l'aperçu)."""
+        """PIL image in grayscale (or None to clear the preview)."""
         if pil_gray is None:
             self._pixmap = None
             self.update()
@@ -47,12 +47,13 @@ class TilePicker(QWidget):
         self.update()
 
     def set_frame_fraction(self, fw, fh):
+        """Set the size of the frame, as a fraction of the image."""
         self._frame = (min(max(fw, 0.001), 1.0), min(max(fh, 0.001), 1.0))
         self._center = self._clamped(*self._center)
         self.update()
 
     def center(self):
-        """Centre du cadre, en fraction de l'image (origine : coin haut-gauche)."""
+        """Centre of the frame, as a fraction of the image (origin: top left corner)."""
         return self._center
 
     # --- géométrie -------------------------------------------------------------------------
@@ -63,7 +64,7 @@ class TilePicker(QWidget):
         return cx, cy
 
     def _image_rect(self):
-        """Zone du widget occupée par l'image (ratio conservé, centrée)."""
+        """Area of the widget occupied by the image (ratio kept, centred)."""
         avail = QRectF(self.rect()).adjusted(2, 2, -2, -2)
         if avail.width() <= 0 or avail.height() <= 0:
             return QRectF()
@@ -89,14 +90,17 @@ class TilePicker(QWidget):
 
     # --- événements ------------------------------------------------------------------------
     def mousePressEvent(self, event):
+        """Place the frame centre with a left click."""
         if event.button() == Qt.MouseButton.LeftButton:
             self._set_center_from_pos(event.position())
 
     def mouseMoveEvent(self, event):
+        """Move the frame centre while dragging."""
         if event.buttons() & Qt.MouseButton.LeftButton:
             self._set_center_from_pos(event.position())
 
     def paintEvent(self, _event):
+        """Draw the image and the frame."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         rect = self._image_rect()

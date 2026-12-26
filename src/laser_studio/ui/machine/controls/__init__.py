@@ -1,6 +1,6 @@
-"""Panneau de pilotage : déplacements (jog), homing, commandes temps réel.
+"""Control panel: moves (jog), homing, real time commands.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.machine.controls import JogControlPanel
 

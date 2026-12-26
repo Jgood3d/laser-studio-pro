@@ -1,4 +1,4 @@
-"""Cadre « Réglages GRBL complets ($$) » de la page Configuration GRBL."""
+""""Full GRBL settings ($$)" frame of the GRBL configuration page."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
@@ -13,11 +13,10 @@ from laser_studio.i18n import tr
 
 
 class GrblSettingsBox(QGroupBox):
-    """Texte des réglages GRBL ($$) et ses boutons : lire depuis la
-    machine, envoyer, exporter, importer, lier au profil machine.
+    """Text of the GRBL settings ($$) and its buttons: read from the machine, send, export, import, link to the
+    machine profile.
 
-    Il ne parle pas au graveur : ses boutons émettent des signaux. Le
-    texte reste accessible (`text_edit`).
+    It does not talk to the engraver: its buttons emit signals. The text stays accessible (`text_edit`).
     """
 
     read_requested = pyqtSignal()

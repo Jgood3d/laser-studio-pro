@@ -1,1 +1,1 @@
-"""Interface graphique de Laser Studio Pro."""
+"""Graphical interface of Laser Studio Pro."""

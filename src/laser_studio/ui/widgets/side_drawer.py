@@ -1,14 +1,14 @@
-"""Colonne de droite repliable en tiroir (Préparer, Graver) : sur un petit écran, le canevas ou l'aperçu prend
-toute la largeur d'un clic ou d'un raccourci.
+"""Right column foldable as a drawer (Prepare, Engrave): on a small screen, the canvas or the preview takes the
+whole width with a click or a shortcut.
 
     drawer = SideDrawer(side_scroll, "prepare")
-    splitter.addWidget(drawer)            # à la place de la colonne
+    splitter.addWidget(drawer)            # instead of the column
     drawer.set_folded(True)
 
-Dépliée, un petit bouton « » » posé en haut à droite de la colonne la replie (aucune place prise : rien ne bouge
-sur un grand écran) ; repliée, il ne reste qu'une bande de STRIP_WIDTH px et son bouton « « » qui la rouvre.
-Le raccourci (SHORTCUT) agit sur le tiroir de la page affichée. L'état est gardé dans les préférences de
-l'interface (`drawer/<clé>/folded`).
+Unfolded, a small "»" button at the top right of the column folds it (no room taken: nothing moves on a large
+screen); folded, only a strip of STRIP_WIDTH px remains with its "«" button which reopens it. The shortcut
+(SHORTCUT) acts on the drawer of the displayed page. The state is kept in the interface preferences
+(`drawer/<key>/folded`).
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
@@ -24,7 +24,7 @@ BUTTON_RIGHT_MARGIN = 14       # place de la barre de défilement de la colonne
 
 
 class SideDrawer(QWidget):
-    """`content` : la colonne ; `key` : nom de son état dans les préférences (« prepare », « engrave »)."""
+    """`content`: the column; `key`: name of its state in the preferences ("prepare", "engrave")."""
 
     def __init__(self, content, key, parent=None):
         super().__init__(parent)
@@ -61,6 +61,7 @@ class SideDrawer(QWidget):
         return button
 
     def resizeEvent(self, event):
+        """Keep the fold button at the top right."""
         super().resizeEvent(event)
         # En haut à droite, au-dessus du premier cadre, à gauche de la barre de défilement.
         size = self.fold_button.sizeHint()
@@ -69,13 +70,15 @@ class SideDrawer(QWidget):
         self.fold_button.raise_()
 
     def is_folded(self):
+        """True if the column is folded."""
         return self.content.isHidden()
 
     def toggle(self):
+        """Fold or unfold."""
         self.set_folded(not self.is_folded())
 
     def set_folded(self, folded, remember=True):
-        """Replie (`folded`) ou déplie la colonne ; `remember` : l'état va dans les préférences."""
+        """Fold (`folded`) or unfold the column; `remember`: the state goes into the preferences."""
         if folded and not self.is_folded() and self.width() > STRIP_WIDTH:
             self._open_width = self.width()
         was_folded = self.is_folded()

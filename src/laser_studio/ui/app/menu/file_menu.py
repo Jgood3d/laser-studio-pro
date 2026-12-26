@@ -1,6 +1,6 @@
-"""Menu Fichier : projets (nouveau, ouvrir, récents, enregistrer), import et
-enregistrement du G-Code, export du dessin vectoriel (SVG, DXF), historique
-des gravures, paramètres et quitter."""
+"""File menu: projects (new, open, recent, save), import and saving of the G-Code, export of the vector drawing
+(SVG, DXF), engraving history, settings and quit.
+"""
 
 import os
 
@@ -10,7 +10,7 @@ from laser_studio.i18n import tr
 
 
 class FileMenu(QMenu):
-    """Menu Fichier, construit à partir des actions de AppActions."""
+    """File menu, built from the actions of AppActions."""
 
     def __init__(self, actions, parent=None):
         super().__init__(tr("menu.file"), parent)
@@ -48,9 +48,9 @@ class FileMenu(QMenu):
         self.addAction(actions.quit)
 
     def set_recent_projects(self, paths):
-        """Remplit le sous-menu des projets récents.
+        """Fill the submenu of recent projects.
 
-        Un clic émet AppActions.recent_project_requested(chemin).
+        A click emits AppActions.recent_project_requested(path).
         """
         menu = self.recent_projects_menu
         menu.clear()

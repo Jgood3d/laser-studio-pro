@@ -1,15 +1,17 @@
-"""Les générateurs dans une seule fenêtre : à gauche, leur liste en deux groupes (« Modèles », « Créer »), chacun
-avec son nom court et une ligne qui le décrit, réduite à ses icônes quand la fenêtre est étroite ; à droite,
-l'en-tête de l'outil affiché (icône, nom, description, aide, plein écran), sa page, puis le pied commun :
-« Réinitialiser » à gauche, l'état de l'aperçu ou l'erreur au milieu, « Annuler » et « Importer » à droite.
+"""The generators in a single window: on the left, their list in two groups ("Models", "Create"), each with its
+short name and a line describing it, reduced to its icons when the window is narrow; on the right, the header of
+the displayed tool (icon, name, description, help, full screen), its page, then the common footer:
+"Réinitialiser" (reset) on the left, the state of the preview or the error in the middle, "Annuler" (cancel) and
+"Importer" (import) on the right.
 
-Chaque outil garde sa propre fenêtre (BoxGeneratorDialog…), posée ici comme un simple widget, qui suit le contrat
-de page (page_state.PageState, prêté par plugin_ui) : la page n'a pas de boutons ; elle dit si l'import est
-possible, le texte du bouton, son état ou son erreur, et a peut-être `reset_settings()` (sinon « Réinitialiser »
-est grisé). Une page sans `page_state` reçoit un état neutre : « Importer » toujours actif.
+Each tool keeps its own window (BoxGeneratorDialog…), placed here as a plain widget, which follows the page
+contract (page_state.PageState, lent by plugin_ui): the page has no buttons; it says whether import is possible,
+the text of the button, its state or its error, and maybe has `reset_settings()` (otherwise "Réinitialiser" is
+greyed out). A page without `page_state` receives a neutral state: "Importer" always enabled.
 
-La fenêtre ne lit ni n'écrit aucune préférence : EditorForms lui rend sa taille et sa position
-(`restore_geometry`), puis relève à la fermeture l'outil affiché, `page_settings()` et `geometry_state()`."""
+The window neither reads nor writes any preference: EditorForms gives it back its size and position
+(`restore_geometry`), then reads at closing the displayed tool, `page_settings()` and `geometry_state()`.
+"""
 from collections.abc import Callable
 from dataclasses import dataclass
 
@@ -37,9 +39,10 @@ ICON_PX = 24
 
 @dataclass
 class PageEntry:
-    """Un outil de la fenêtre : `make(parent)` construit sa page à son premier affichage ; `group` : titre de son
-    groupe dans la liste ("" : pas de groupe) ; `help_page` : sa page du site de documentation (lien relatif,
-    « aide/outil-boite/ »), ou None."""
+    """A tool of the window: `make(parent)` builds its page at its first display; `group`: title of its group in the
+    list ("": no group); `help_page`: its page of the documentation site (relative link, "aide/outil-boite/"), or
+    None.
+    """
     key: str
     title: str
     icon: QIcon
@@ -60,7 +63,7 @@ def _muted(text, smaller=False):
 
 
 class _ToolRow(QWidget):
-    """Ligne d'un outil dans la liste : icône, nom en gras et description en gris ; en rail, l'icône seule."""
+    """Row of a tool in the list: icon, name in bold and description in grey; as a rail, the icon alone."""
 
     def __init__(self, entry):
         super().__init__()
@@ -89,10 +92,11 @@ class _ToolRow(QWidget):
 
 
 class GeneratorsDialog(QDialog):
-    """`pages` : PageEntry (ou tuples (clé, titre, icône, make)) dans l'ordre de la liste ; chaque page n'est
-    construite qu'à son premier affichage (la boîte et son aperçu 3D, les polices du porte-clés). Validée :
-    `chosen` est la clé du générateur validé, `page(clé)` sa fenêtre, à lire comme avant. `open_help(page)` :
-    ouvre une page de la documentation en ligne (par défaut, dans le navigateur)."""
+    """`pages`: PageEntry (or tuples (key, title, icon, make)) in the order of the list; each page is only built at
+    its first display (the box and its 3D preview, the fonts of the keychain). Validated: `chosen` is the key of
+    the validated generator, `page(key)` its window, to read as before. `open_help(page)`: opens a page of the
+    online documentation (by default, in the browser).
+    """
 
     def __init__(self, parent, pages, start, open_help=None):
         super().__init__(parent)
@@ -230,7 +234,7 @@ class GeneratorsDialog(QDialog):
     # -- pages
 
     def page(self, key):
-        """Fenêtre du générateur `key` (construite au besoin)."""
+        """Window of the generator `key` (built if needed)."""
         if key not in self._pages:
             dialog = self._entries[key].make(self)
             dialog.setWindowFlags(Qt.WindowType.Widget)      # posée dans la fenêtre, plus une fenêtre à part
@@ -256,8 +260,7 @@ class GeneratorsDialog(QDialog):
         return state if isinstance(state, PageState) else None
 
     def _buttons_after(self, page):
-        """Place les boutons du pied puis ceux de l'en-tête juste après le dernier widget de `page` dans la chaîne
-        de Tab."""
+        """Place the footer buttons then those of the header just after the last widget of `page` in the Tab chain."""
         last = page
         while page.isAncestorOf(last.nextInFocusChain()):
             last = last.nextInFocusChain()
@@ -286,17 +289,18 @@ class GeneratorsDialog(QDialog):
         self._refresh_footer()
 
     def current_key(self):
+        """Key of the displayed tool."""
         return self._current
 
     def _step(self, step):
-        """Ctrl+Page suivante / précédente : outil suivant ou précédent, en revenant au début après le dernier."""
+        """Ctrl+Page down / up: next or previous tool, going back to the start after the last one."""
         index = (self._keys.index(self.current_key()) + step) % len(self._keys)
         self.list.setCurrentRow(self._rows[self._keys[index]])
 
     # -- pied commun
 
     def _refresh_footer(self):
-        """« Importer », « Réinitialiser » et l'état du milieu, d'après la page affichée."""
+        """"Import", "Reset" and the middle state, according to the displayed page."""
         key = self.current_key()
         page = self.page(key)
         state = page.page_state
@@ -325,7 +329,7 @@ class GeneratorsDialog(QDialog):
             reset()
 
     def _import(self):
-        """« Importer » : la page affichée valide, si elle est prête."""
+        """"Import": the displayed page validates, if it is ready."""
         page = self.page(self.current_key())
         if page.page_state.ready:
             page.accept()
@@ -337,7 +341,7 @@ class GeneratorsDialog(QDialog):
     # -- en-tête
 
     def _show_help(self):
-        """Bouton d'aide ou F1 : la page d'aide de l'outil affiché."""
+        """Help button or F1: the help page of the displayed tool."""
         page = self._entries[self.current_key()].help_page
         if not page:
             return
@@ -355,11 +359,12 @@ class GeneratorsDialog(QDialog):
     # -- liste étroite (rail)
 
     def resizeEvent(self, event):
+        """Reduce the list to icons when the window is narrow."""
         super().resizeEvent(event)
         self._set_rail(self.width() < RAIL_BELOW)
 
     def _set_rail(self, rail):
-        """Liste réduite aux icônes (fenêtre étroite) ou complète."""
+        """List reduced to icons (narrow window) or complete."""
         if rail == self._rail:
             return
         self._rail = rail
@@ -373,13 +378,15 @@ class GeneratorsDialog(QDialog):
             item.setSizeHint(QSize(RAIL_WIDTH - 8, 44) if rail else QSize(LIST_WIDTH - 8, 50))
 
     def is_rail(self):
+        """True if the list is reduced to icons."""
         return bool(self._rail)
 
     # -- état gardé par EditorForms
 
     def page_settings(self):
-        """Réglages ({clé: settings()}) de chaque page déjà construite qui en a : gardés
-        quelle que soit la fermeture. Une page qui échoue est notée au journal et passée."""
+        """Settings ({key: settings()}) of each already built page which has some: kept whatever the closing. A page
+        which fails is noted in the log and skipped.
+        """
         found = {}
         for key, page in self._pages.items():
             settings = getattr(page, "settings", None)
@@ -392,12 +399,13 @@ class GeneratorsDialog(QDialog):
         return found
 
     def geometry_state(self):
-        """Taille, position et plein écran de la fenêtre (octets de saveGeometry), à rendre à restore_geometry."""
+        """Size, position and full screen of the window (bytes of saveGeometry), to give back to restore_geometry."""
         return bytes(self.saveGeometry())
 
     def restore_geometry(self, state):
-        """Remet la taille et la position enregistrées ; Qt ramène sur un écran actuel une fenêtre qui serait
-        dehors (écran débranché). Valeur absente ou illisible : 90 % × 85 % de l'écran, comme à la première fois."""
+        """Restore the saved size and position; Qt brings back onto a current screen a window which would be outside
+        (unplugged screen). Missing or unreadable value: 90 % × 85 % of the screen, as the first time.
+        """
         if not isinstance(state, (bytes, bytearray, QByteArray)) or not self.restoreGeometry(QByteArray(state)):
             self._fit_to_screen()
             return False

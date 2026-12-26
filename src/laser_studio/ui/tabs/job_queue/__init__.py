@@ -1,6 +1,6 @@
-"""Onglet « File d'attente » : jobs à enchaîner et G-Code envoyé.
+""""Queue" tab: jobs to chain and sent G-Code.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.tabs.job_queue import JobQueueTab
 

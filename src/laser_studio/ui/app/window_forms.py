@@ -1,8 +1,6 @@
-"""Fenêtres ouvertes par le contrôleur de la fenêtre (controllers/window.py) : « à propos et soutien »,
-aide, historique des gravures, caméra, fenêtres de réglages, comparaison des tramages ; et ce
-qui touche
-Qt directement (thème de l'application, curseur d'attente). Le contrôleur décide quoi ouvrir, cet objet
-construit les fenêtres.
+"""Windows opened by the window controller (controllers/window.py): "about and support", help, engraving history,
+camera, settings windows, comparison of ditherings; and what touches Qt directly (theme of the application, wait
+cursor). The controller decides what to open, this object builds the windows.
 
     forms = WindowForms(window)
     forms.help("aide/")
@@ -22,8 +20,9 @@ from laser_studio.ui.utils import busy_cursor
 
 
 class WindowForms:
-    """Fenêtres de la fenêtre principale `parent`. Historique et réglages ne s'ouvrent qu'une fois :
-    une nouvelle demande ramène la fenêtre au premier plan."""
+    """Windows of the main window `parent`. History and settings only open once: a new request brings the window to
+    the front.
+    """
 
     def __init__(self, parent):
         self.parent = parent
@@ -34,32 +33,32 @@ class WindowForms:
     # -- fenêtres d'information
 
     def about(self):
-        """« À propos et soutien » ; son lien vers la documentation ouvre l'aide."""
+        """"About and support"; its link to the documentation opens the help."""
         AboutDialog(self.parent, on_documentation=self.help).exec()
 
     def diagnostic_log(self):
-        """Journal de diagnostic (Aide) : lancement et connexion au graveur, à copier pour le support."""
+        """Diagnostic log (Help): launch and connection to the engraver, to copy for the support."""
         from laser_studio.core.debug_log import journal_text
         from laser_studio.ui.dialogs.diagnostic_log import DiagnosticLogDialog   # chargée à la première ouverture
         DiagnosticLogDialog(journal_text, self.parent).exec()
 
     def help(self, page=HELP_HOME):
-        """Documentation en ligne, ouverte sur `page` (lien relatif au site) dans le navigateur."""
+        """Online documentation, opened on `page` (link relative to the site) in the browser."""
         open_documentation(page, self.parent)
 
     # -- outils
 
     def action_search(self, entries, always):
-        """Recherche d'action (F3) sur `entries`, au-dessus de la fenêtre active ; les raccourcis des actions
-        `always` (arrêt d'urgence, pause) y restent actifs."""
+        """Action search (F3) on `entries`, above the active window; the shortcuts of the actions `always`
+        (emergency stop, pause) remain active there.
+        """
         panel = ActionSearchPanel(entries, QApplication.activeWindow() or self.parent)
         panel.addActions(always)
         panel.show()
         return panel
 
     def job_history(self, history, on_export, on_clear):
-        """Historique des gravures (non modale, une seule à la fois) ; ses boutons appellent `on_export()`
-        et `on_clear()`."""
+        """Engraving history (not modal, only one at a time); its buttons call `on_export()` and `on_clear()`."""
         from laser_studio.ui.dialogs.job_history import JobHistoryDialog   # chargée à la première ouverture
 
         dialog = self._history_dialog
@@ -76,8 +75,9 @@ class WindowForms:
         self._history_dialog.show()
 
     def camera_live(self, feed):
-        """Vue caméra en direct (non modale, une seule à la fois), alimentée par `feed` (CameraLiveFeed), qui
-        démarre à l'ouverture et s'arrête à la fermeture."""
+        """Live camera view (not modal, only one at a time), fed by `feed` (CameraLiveFeed), which starts on opening
+        and stops on closing.
+        """
         from laser_studio.ui.dialogs.camera.live_view import CameraLiveWindow
 
         window = self._camera_live
@@ -101,15 +101,17 @@ class WindowForms:
         feed.start()
 
     def settings_window(self, kind, title, page):
-        """Fenêtre de réglages `kind` (créée à la première demande avec `title` et `page`, puis
-        réutilisée), ramenée au premier plan."""
+        """Settings window `kind` (created at the first request with `title` and `page`, then reused), brought to
+        the front.
+        """
         if kind not in self._settings_windows:
             self._settings_windows[kind] = SettingsWindow(self.parent, title, page, kind)
         self._settings_windows[kind].bring_to_front()
 
     def settings_categories(self, title, pages, current):
-        """Fenêtre « Paramètres » : les pages `pages` ((clé, titre, page)) avec la liste des catégories à gauche,
-        créée à la première demande puis réutilisée, ouverte sur la page `current`."""
+        """"Settings" window: the pages `pages` ((key, title, page)) with the list of categories on the left,
+        created at the first request then reused, opened on the page `current`.
+        """
         if "settings" not in self._settings_windows:
             self._settings_windows["settings"] = SettingsWindow(self.parent, title, SettingsCategories(pages),
                                                                 "settings", default_width=1320)
@@ -121,17 +123,17 @@ class WindowForms:
 
     @staticmethod
     def apply_theme(theme_name):
-        """Applique le thème `theme_name` à toute l'application."""
+        """Apply the theme `theme_name` to the whole application."""
         apply_app_theme(QApplication.instance(), theme_name)
 
     @staticmethod
     def busy():
-        """Curseur d'attente le temps d'un bloc `with`."""
+        """Wait cursor for the time of a `with` block."""
         return busy_cursor()
 
 
 def _disconnect(links):
-    """Coupe les connexions (signal, slot) ; une connexion déjà coupée est ignorée."""
+    """Cut the connections (signal, slot); an already cut connection is ignored."""
     for signal, slot in links:
         try:
             signal.disconnect(slot)

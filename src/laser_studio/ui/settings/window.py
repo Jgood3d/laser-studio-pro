@@ -1,9 +1,9 @@
-"""Fenêtre de réglages ouverte depuis la barre de menus (Machine & Profils, Configuration GRBL).
+"""Settings window opened from the menu bar (Machine & Profiles, GRBL configuration).
 
-La fenêtre héberge une page de réglages déjà construite (ses widgets restent les mêmes objets : tout
-le code qui les lit continue de fonctionner) dans une zone défilante. Non modale : on peut garder la
-fenêtre ouverte et continuer à travailler. La fermer la masque seulement ; sa taille et sa position
-sont mémorisées entre deux sessions."""
+The window hosts an already built settings page (its widgets remain the same objects: all the code which reads
+them keeps working) in a scrollable area. Not modal: the window can be kept open while working. Closing it only
+hides it; its size and position are remembered between two sessions.
+"""
 from PyQt6.QtCore import QSize
 from PyQt6.QtWidgets import QDialog, QScrollArea, QVBoxLayout
 
@@ -12,6 +12,8 @@ from laser_studio.ui.widgets.screen_fit import available_size, fit_to_screen
 
 
 class SettingsWindow(QDialog):
+    """Non modal window showing one settings page."""
+
     def __init__(self, parent, title, page, key, default_width=560):
         super().__init__(parent)
         self._key = key
@@ -56,9 +58,9 @@ class SettingsWindow(QDialog):
             pass
 
     def _content_width(self):
-        """Largeur qui affiche toute la page sans ascenseur horizontal : sa
-        largeur idéale, plus l'ascenseur vertical, le cadre et les marges. Au plus
-        90 % de l'écran. None si elle ne peut pas être calculée."""
+        """Width which shows the whole page without horizontal scroll bar: its ideal width, plus the vertical scroll
+        bar, the frame and the margins. At most 90 % of the screen. None if it cannot be computed.
+        """
         try:
             content = self.scroll.widget()
             content.ensurePolished()
@@ -76,14 +78,17 @@ class SettingsWindow(QDialog):
         ui_preferences().set(f"settings_window/{self._key}/geometry", self.saveGeometry())
 
     def closeEvent(self, event):
+        """Remember the geometry before closing."""
         self._remember_geometry()
         super().closeEvent(event)
 
     def done(self, result):
+        """Remember the geometry before closing."""
         self._remember_geometry()
         super().done(result)
 
     def bring_to_front(self):
+        """Show the window in front of the others."""
         self.show()
         self.raise_()
         self.activateWindow()

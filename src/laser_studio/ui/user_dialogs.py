@@ -1,14 +1,12 @@
-"""Boîtes de dialogue posées à l'utilisateur par les contrôleurs : messages,
-confirmations, choix de fichier.
+"""Dialog boxes put to the user by the controllers: messages, confirmations, file choices.
 
-Les contrôleurs ne créent pas de QMessageBox / QFileDialog eux-mêmes : ils
-reçoivent un UserDialogs. Dans les tests, on leur passe un objet qui a les
-mêmes méthodes et qui répond à la place de l'utilisateur.
+The controllers do not create QMessageBox / QFileDialog themselves: they receive a UserDialogs. In the tests,
+they are given an object which has the same methods and answers instead of the user.
 
     dialogs = UserDialogs(window)
-    if dialogs.confirm(tr("gen.confirm_title"), texte):
+    if dialogs.confirm(tr("gen.confirm_title"), text):
         ...
-    dialogs.notify(tr("project.save_success"))     # réussite : barre d'état, sans fenêtre à fermer
+    dialogs.notify(tr("project.save_success"))     # success: status bar, no window to close
 """
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QColorDialog, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QInputDialog, QLabel,
@@ -23,17 +21,19 @@ _CANCEL = QMessageBox.StandardButton.Cancel
 
 
 class UserDialogs:
-    """Boîtes de dialogue modales, centrées sur `parent`."""
+    """Modal dialog boxes, centred on `parent`."""
 
     def __init__(self, parent=None):
         self.parent = parent
 
     def info(self, title, text):
+        """Show an information box."""
         QMessageBox.information(self.parent, title, text)
 
     def notify(self, text):
-        """Une réussite (projet enregistré, import, export…) : message dans la barre d'état de la fenêtre, le
-        texte complet en infobulle, sans fenêtre à fermer. Sans barre d'état (fenêtre à part), une boîte."""
+        """A success (project saved, import, export…): message in the status bar of the window, the full text as a
+        tooltip, without a window to close. Without a status bar (separate window), a box.
+        """
         window = self.parent.window() if self.parent is not None else None
         status_bar = getattr(window, "statusBar", None)
         bar = status_bar() if callable(status_bar) else None
@@ -43,105 +43,115 @@ class UserDialogs:
             QMessageBox.information(self.parent, "", text)
 
     def countdown(self, seconds):
-        """Compte à rebours avant la gravure (ui/dialogs/countdown) : True à la fin, False si annulé. Rien à
-        attendre si `seconds` vaut 0."""
+        """Countdown before engraving (ui/dialogs/countdown): True at the end, False if cancelled. Nothing to wait
+        for if `seconds` is 0.
+        """
         if seconds <= 0:
             return True
         from laser_studio.ui.dialogs.countdown import CountdownDialog   # chargé au premier compte à rebours
         return CountdownDialog(seconds, self.parent).exec() == QDialog.DialogCode.Accepted
 
     def warning(self, title, text):
+        """Show a warning box."""
         QMessageBox.warning(self.parent, title, text)
 
     def error(self, title, text):
+        """Show an error box."""
         QMessageBox.critical(self.parent, title, text)
 
     def confirm(self, title, text):
-        """Question Oui / Annuler, Oui par défaut. True si Oui."""
+        """Yes / Cancel question, Yes by default. True if Yes."""
         return QMessageBox.question(self.parent, title, text, _YES | _CANCEL, _YES) == _YES
 
     def confirm_default_no(self, title, text):
-        """Question Oui / Non, Non par défaut (action à risque : lancer un job,
-        écrire la configuration du graveur). True si Oui."""
+        """Yes / No question, No by default (risky action: run a job, write the configuration of the engraver). True
+        if Yes.
+        """
         return QMessageBox.question(self.parent, title, text, _YES | _NO, _NO) == _YES
 
     def confirm_yes_no(self, title, text):
-        """Question Oui / Non, bouton par défaut choisi par Qt (suppression
-        d'un élément). True si Oui."""
+        """Yes / No question, default button chosen by Qt (deletion of an element). True if Yes."""
         return QMessageBox.question(self.parent, title, text, _YES | _NO) == _YES
 
     def ask_yes_no(self, title, text):
-        """Avertissement Oui / Non, sans bouton par défaut. True si Oui."""
+        """Yes / No warning, without default button. True if Yes."""
         return QMessageBox.warning(self.parent, title, text, _YES | _NO) == _YES
 
     def ask_save(self, title, text):
-        """Question Oui / Non / Annuler avant de quitter un projet modifié, Oui par défaut : True (enregistrer),
-        False (abandonner) ou None (annulé)."""
+        """Yes / No / Cancel question before leaving a modified project, Yes by default: True (save), False
+        (discard) or None (cancelled).
+        """
         answer = QMessageBox.question(self.parent, title, text, _YES | _NO | _CANCEL, _YES)
         return {_YES: True, _NO: False}.get(answer)
 
     def save_file(self, title, default_name, file_filter):
-        """Chemin choisi pour enregistrer, ou "" si annulé."""
+        """Path chosen to save, or "" if cancelled."""
         path, _ = QFileDialog.getSaveFileName(self.parent, title, default_name, file_filter)
         return path
 
     def open_file(self, title, file_filter):
-        """Fichier choisi à ouvrir, ou "" si annulé."""
+        """File chosen to open, or "" if cancelled."""
         path, _ = QFileDialog.getOpenFileName(self.parent, title, "", file_filter)
         return path
 
     def open_folder(self, title):
-        """Dossier choisi, ou "" si annulé."""
+        """Chosen folder, or "" if cancelled."""
         return QFileDialog.getExistingDirectory(self.parent, title)
 
     def ask_text(self, title, label, text=""):
-        """Texte saisi (non nettoyé), ou None si annulé ; `text` : texte proposé au départ."""
+        """Typed text (not cleaned), or None if cancelled; `text`: text proposed at first."""
         args = (self.parent, title, label)
         answer, ok = QInputDialog.getText(*args, text=text) if text else QInputDialog.getText(*args)
         return answer if ok else None
 
     def ask_lines(self, title, label, text=""):
-        """Texte de plusieurs lignes (paramètres des croquis), ou None si annulé."""
+        """Text of several lines (sketch parameters), or None if cancelled."""
         answer, ok = QInputDialog.getMultiLineText(self.parent, title, label, text)
         return answer if ok else None
 
     def ask_number(self, title, label, value, minimum, maximum, decimals=1):
-        """Nombre saisi (entre `minimum` et `maximum`), ou None si annulé."""
+        """Typed number (between `minimum` and `maximum`), or None if cancelled."""
         number, ok = QInputDialog.getDouble(self.parent, title, label, value, minimum, maximum, decimals)
         return number if ok else None
 
     def ask_values(self, title, fields):
-        """Plusieurs nombres dans une seule fenêtre. `fields` : [(libellé, valeur, minimum, maximum, décimales)] ;
-        0 décimale donne un nombre entier. Renvoie la liste des valeurs, ou None si annulé."""
+        """Several numbers in one window. `fields`: [(label, value, minimum, maximum, decimals)]; 0 decimals gives a
+        whole number. Returns the list of values, or None if cancelled.
+        """
         return ValuesDialog(title, fields, self.parent).values()
 
     def ask_camera_background(self, tag_height_mm, thickness_mm, offset_mm, presets):
-        """« Réglages du fond caméra » : épaisseur, décalage X / Y et tableau de préréglages par épaisseur
-        ({mm entier: (x, y)}). Renvoie (épaisseur, x, y, préréglages), ou None si annulé."""
+        """"Réglages du fond caméra" (camera background settings): thickness, X / Y offset and table of presets per
+        thickness ({whole mm: (x, y)}). Returns (thickness, x, y, presets), or None if cancelled.
+        """
         from laser_studio.ui.dialogs.camera.background_settings import CameraBackgroundDialog
         return CameraBackgroundDialog(tag_height_mm, thickness_mm, offset_mm, presets, self.parent).answer()
 
     def ask_material(self, title, label, material_color, burn_color):
-        """Nouveau profil matériau : (nom, couleur de la matière, couleur de la gravure), couleurs en « #rrggbb »
-        (au départ `material_color` et `burn_color`) ; None si annulé."""
+        """New material profile: (name, colour of the material, colour of the engraving), colours as "#rrggbb" (at
+        first `material_color` and `burn_color`); None if cancelled.
+        """
         return MaterialDialog(title, label, material_color, burn_color, self.parent).answer()
 
     def ask_material_colors(self, title, material_color, burn_color, reset_colors):
-        """Couleurs d'un profil matériau : (couleur de la matière, couleur de la gravure) en « #rrggbb », au départ
-        `material_color` et `burn_color` ; « Rétablir » remet `reset_colors` (les deux couleurs d'origine).
-        None si annulé."""
+        """Colours of a material profile: (colour of the material, colour of the engraving) as "#rrggbb", at first
+        `material_color` and `burn_color`; "Restore" puts `reset_colors` back (the two original colours). None if
+        cancelled.
+        """
         answer = MaterialDialog(title, None, material_color, burn_color, self.parent, reset_colors).answer()
         return None if answer is None else answer[1:]
 
     def choose(self, title, text, choices):
-        """Choix entre plusieurs réponses, plus Annuler. `choices` : liste de (clé, libellé), le premier
-        étant le bouton par défaut. Renvoie la clé choisie, ou None si annulé (bouton ou Échap)."""
+        """Choice between several answers, plus Cancel. `choices`: list of (key, label), the first being the default
+        button. Returns the chosen key, or None if cancelled (button or Esc).
+        """
         return ChoiceDialog(title, text, choices, self.parent).choose()
 
 
 class ChoiceDialog(QDialog):
-    """Question et une réponse par bouton, empilés sur toute la largeur dans l'ordre donné (les libellés
-    restent lisibles en entier, quel que soit le style du bureau), puis Annuler."""
+    """Question and one answer per button, stacked over the whole width in the given order (the labels stay readable
+    in full, whatever the desktop style), then Cancel.
+    """
 
     def __init__(self, title, text, choices, parent=None):
         super().__init__(parent)
@@ -170,12 +180,14 @@ class ChoiceDialog(QDialog):
         self.accept()
 
     def choose(self):
+        """Run the box; chosen key, or None if cancelled."""
         return self.key if self.exec() == QDialog.DialogCode.Accepted else None
 
 
 class ValuesDialog(QDialog):
-    """Un champ numérique par ligne (libellé à gauche), OK et Annuler ; le premier champ a le focus, sa valeur
-    choisie, pour taper directement."""
+    """One numeric field per line (label on the left), OK and Cancel; the first field has the focus, its value
+    selected, to type directly.
+    """
 
     def __init__(self, title, fields, parent=None):
         super().__init__(parent)
@@ -197,16 +209,18 @@ class ValuesDialog(QDialog):
             self.spins[0].selectAll()
 
     def values(self):
+        """Run the box; list of the values, or None if cancelled."""
         if self.exec() != QDialog.DialogCode.Accepted:
             return None
         return [spin.value() for spin in self.spins]
 
 
 class MaterialDialog(QDialog):
-    """Nom d'un nouveau profil matériau et ses deux couleurs pour l'aperçu de « Graver » : la matière, et ce que
-    devient la matière brûlée. Chaque couleur est un bouton qui la montre et ouvre le choix de couleur.
-    Sans `label`, pas de nom (couleurs d'un profil existant) ; avec `reset_colors` (matière, gravure), un bouton
-    « Rétablir » remet ces couleurs."""
+    """Name of a new material profile and its two colours for the "Engrave" preview: the material, and what the
+    burnt material becomes. Each colour is a button which shows it and opens the colour chooser. Without `label`,
+    no name (colours of an existing profile); with `reset_colors` (material, engraving), a "Restore" button puts
+    these colours back.
+    """
 
     def __init__(self, title, label, material_color, burn_color, parent=None, reset_colors=None):
         super().__init__(parent)
@@ -239,7 +253,7 @@ class MaterialDialog(QDialog):
         self.setMinimumWidth(380)
 
     def _show(self, key, color):
-        """Le bouton prend la couleur `color` et l'écrit (lisible sur tous les thèmes)."""
+        """The button takes the colour `color` and writes it (readable on all themes)."""
         button = self.colors[key]
         button.setProperty("color", color)
         text = "#000000" if QColor(color).lightness() > 128 else "#ffffff"
@@ -252,6 +266,7 @@ class MaterialDialog(QDialog):
             self._show(key, color.name())
 
     def answer(self):
+        """Run the box; (name, material colour, engraving colour), or None if cancelled."""
         if self.exec() != QDialog.DialogCode.Accepted:
             return None
         return (self.name_edit.text(), self.colors["material_color"].property("color"),

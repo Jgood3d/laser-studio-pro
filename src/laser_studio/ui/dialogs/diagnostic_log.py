@@ -1,6 +1,7 @@
-"""Fenêtre « Journal de diagnostic » (menu Aide) : l'installation (version, système, dossiers) puis les
-derniers messages du lancement et de la connexion au graveur, en texte à copier pour le support. C'est une
-vue : elle reçoit `load_text`, une fonction qui renvoie le texte du journal (core.debug_log.journal_text)."""
+"""Diagnostic log window ("Journal de diagnostic") (Help menu): the installation (version, system, folders) then the
+last messages of the launch and of the connection to the engraver, as text to copy for the support. It is a view:
+it receives `load_text`, a function which returns the text of the log (core.debug_log.journal_text).
+"""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFontDatabase, QKeySequence, QShortcut, QTextCursor
 from PyQt6.QtWidgets import QApplication, QDialog, QHBoxLayout, QLabel, QPlainTextEdit, QPushButton, QVBoxLayout
@@ -10,6 +11,7 @@ from laser_studio.ui.help import open_documentation
 
 
 class DiagnosticLogDialog(QDialog):
+    """Diagnostic log window."""
     HELP_PAGE = "aide/journal-de-diagnostic/"
 
     def __init__(self, load_text, parent=None):
@@ -44,6 +46,7 @@ class DiagnosticLogDialog(QDialog):
         self.refresh()
 
     def refresh(self):
+        """Read the log again and show its end."""
         self.text.setPlainText(self.load_text())
         # Dernières lignes visibles, lues depuis leur début (pas depuis la fin de la plus longue).
         cursor = self.text.textCursor()
@@ -53,5 +56,6 @@ class DiagnosticLogDialog(QDialog):
         self.status.clear()
 
     def copy(self):
+        """Copy the log to the clipboard."""
         QApplication.clipboard().setText(self.text.toPlainText())
         self.status.setText(tr("diagnostic.copied"))

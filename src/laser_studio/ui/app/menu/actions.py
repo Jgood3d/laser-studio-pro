@@ -1,8 +1,7 @@
-"""Actions de la fenêtre principale, partagées par le menu et la barre.
+"""Actions of the main window, shared by the menu and the toolbar.
 
-Une QAction porte l'icône, le libellé, le raccourci et l'état (actif,
-coché) d'une commande. Le menu et la barre d'outils affichent les mêmes
-actions : un seul endroit les crée, et un seul endroit émet les signaux.
+A QAction carries the icon, label, shortcut and state (enabled, checked) of a command. The menu and the toolbar
+show the same actions: a single place creates them, and a single place emits the signals.
 """
 
 from PyQt6.QtCore import QObject, Qt, pyqtSignal
@@ -16,8 +15,9 @@ from laser_studio.ui.utils import palette_icon
 
 
 def standard_icon(theme_icon, fallback=QStyle.StandardPixmap.SP_FileIcon):
-    """Icône du thème du système (freedesktop sous Linux), sinon icône
-    standard du style Qt, présente sur toutes les plateformes."""
+    """Icon of the system theme (freedesktop under Linux), otherwise standard icon of the Qt style, present on all
+    platforms.
+    """
     icon = QIcon.fromTheme(theme_icon)
     if icon.isNull():
         icon = QApplication.style().standardIcon(fallback)
@@ -25,8 +25,9 @@ def standard_icon(theme_icon, fallback=QStyle.StandardPixmap.SP_FileIcon):
 
 
 def bundled_icon(name, fallback):
-    """Icône `name` du pack Breeze embarqué, dans la couleur du texte du
-    thème (voir ui.utils.palette_icon), sinon l'icône standard `fallback`."""
+    """Icon `name` of the bundled Breeze pack, in the text colour of the theme (see ui.utils.palette_icon),
+    otherwise the standard icon `fallback`.
+    """
     return palette_icon(
         name, QApplication.palette(), QApplication.style().standardIcon(fallback)
     )
@@ -40,16 +41,15 @@ VECTOR_EXPORT_FORMATS = ("svg", "dxf")
 
 
 class AppActions(QObject):
-    """Toutes les actions du menu et de la barre d'outils, et leurs signaux.
+    """All actions of the menu and toolbar, and their signals.
 
-    AppMenuBar et AppToolBar ne font que ranger ces actions. La fenêtre
-    (plus tard un contrôleur) s'abonne aux signaux :
+    AppMenuBar and AppToolBar only arrange these actions. The window (later a controller) subscribes to the
+    signals:
 
         actions = AppActions(window)
         actions.save_project_requested.connect(window.project.save)
 
-    L'état passe par des méthodes set_… (langue, thème, actions sur
-    l'image, enregistrement du G-Code).
+    The state goes through set_… methods (language, theme, actions on the image, saving of the G-Code).
     """
 
     # Fichier
@@ -116,35 +116,36 @@ class AppActions(QObject):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_machine_state(self, can_realtime):
-        """Arrêt d'urgence (F9, et son bouton de l'en-tête qui suit l'action) : actif si un graveur peut recevoir
-        une commande temps réel ou qu'une gravure suivie tourne (`can_realtime`)."""
+        """Emergency stop (F9, and its header button which follows the action): enabled if an engraver can receive a
+        real time command or a followed engraving is running (`can_realtime`).
+        """
         self.emergency_stop.setEnabled(can_realtime)
 
     def set_gcode_export_enabled(self, enabled):
-        """Enregistrement du G-Code : actif une fois le G-Code généré."""
+        """Saving of the G-Code: enabled once the G-Code is generated."""
         for action in self.gcode_export_actions.values():
             action.setEnabled(enabled)
         self.gcode_export_enabled_changed.emit(enabled)
 
     def set_language(self, code):
-        """Coche la langue `code` dans le menu."""
+        """Check the language `code` in the menu."""
         for lang, action in self.language_actions.items():
             action.setChecked(lang == code)
 
     def set_theme(self, code):
-        """Coche le thème `code` dans le menu."""
+        """Check the theme `code` in the menu."""
         for theme, action in self.theme_actions.items():
             action.setChecked(theme == code)
 
     def set_image_actions_enabled(self, enabled):
-        """Supprimer et pivoter : actifs si l'onglet affiche une image."""
+        """Delete and rotate: enabled if the tab shows an image."""
         for action in self.image_actions:
             action.setEnabled(enabled)
 
     # -- création
 
     def _action(self, icon, text, signal=None, *args):
-        """QAction de ce menu ; `signal` (avec `args`) émis au clic."""
+        """QAction of this menu; `signal` (with `args`) emitted on click."""
         action = QAction(icon, text, self)
         if signal is not None:
             action.triggered.connect(lambda _checked=False: signal.emit(*args))

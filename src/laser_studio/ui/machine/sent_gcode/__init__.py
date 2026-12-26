@@ -1,6 +1,6 @@
-"""Suivi du G-Code envoyé au graveur, dans le panneau machine.
+"""Follow-up of the G-Code sent to the engraver, in the machine panel.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.machine.sent_gcode import SentGcodeLog
 

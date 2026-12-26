@@ -1,4 +1,4 @@
-"""Page « Matrice de test », ouverte depuis le menu Outils."""
+""""Test matrix" page, opened from the Tools menu."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
@@ -19,13 +19,11 @@ ENGRAVING, CUTTING, RELIEF = 0, 1, 2
 
 
 class TestMatrixPage(QWidget):
-    """Réglages de la matrice de test : puissances, passes, vitesses, cases.
+    """Settings of the test matrix: powers, passes, speeds, cells.
 
-    En gravure, elle propose aussi un test à partir d'une image : chaque
-    case grave la même zone de l'image, choisie dans un aperçu. En relief, chaque case est un escalier de
-    profondeur (vitesse x puissance, `relief_steps` paliers). Elle ne
-    génère rien et ne charge aucun fichier : ses boutons émettent des
-    signaux, et la fenêtre lui transmet l'image source :
+    In engraving, it also offers a test from an image: each cell engraves the same area of the image, chosen in a
+    preview. In relief, each cell is a staircase of depth (speed x power, `relief_steps` steps). It generates
+    nothing and loads no file: its buttons emit signals, and the window passes it the source image:
 
         page = TestMatrixPage(lines_mm=10.0)
         page.generate_requested.connect(self.generate_test_matrix)
@@ -53,66 +51,67 @@ class TestMatrixPage(QWidget):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_lines_mm(self, value):
-        """Lignes/mm de la gravure, reprises du placement du job."""
+        """Lines/mm of the engraving, taken from the job placement."""
         self.lines_mm_spin.setValue(value)
 
     @property
     def source_image(self):
-        """Image source du test (PIL, niveaux de gris), ou None."""
+        """Source image of the test (PIL, grayscale), or None."""
         return self._image_group.source_image
 
     @source_image.setter
     def source_image(self, image):
+        """Set the source image of the test."""
         self._image_group.source_image = image
 
     def set_source_image(self, gray_image, name, width_mm=None):
-        """Image du test : `gray_image` (PIL, niveaux de gris), son nom
-        affiché et, si connue, sa largeur réelle en mm."""
+        """Image of the test: `gray_image` (PIL, grayscale), its displayed name and, if known, its real width in mm."""
         self._image_group.set_source_image(gray_image, name, width_mm)
 
     def set_image_test_checked(self, checked):
-        """Coche ou décoche le test à partir d'une image."""
+        """Tick or untick the test from an image."""
         self._image_group.setChecked(checked)
 
     # -- valeurs lues par la fenêtre / le contrôleur
 
     def is_engraving(self):
-        """Vrai en mode gravure, faux en mode découpe ou relief."""
+        """True in engraving mode, false in cutting or relief mode."""
         return self.mode_combo.currentIndex() == ENGRAVING
 
     def is_relief(self):
-        """Vrai en mode relief : chaque case est un escalier de profondeur."""
+        """True in relief mode: each cell is a staircase of depth."""
         return self.mode_combo.currentIndex() == RELIEF
 
     def image_test_enabled(self):
-        """Vrai si chaque case doit graver une zone de l'image."""
+        """True if each cell must engrave an area of the image."""
         group = self._image_group
         return group.isEnabled() and group.isChecked()
 
     def image_test_invert(self):
-        """Vrai si le test image doit être gravé en négatif (indépendant
-        de l'image du canevas)."""
+        """True if the image test must be engraved in negative (independent from the canvas image)."""
         return self._image_group.invert_enabled()
 
     def tile_settings(self):
-        """Zone d'image de chaque case : (largeur réelle de l'image en mm,
-        largeur et hauteur de la zone en mm, centre choisi dans l'aperçu)."""
+        """Area of image of each cell: (real width of the image in mm, width and height of the area in mm, centre
+        chosen in the preview).
+        """
         return self._image_group.tile_settings()
 
     def is_fine_relief(self):
-        """Vrai en mode relief avec « Relief affiné » coché : grille resserrée autour d'un réglage, cases larges."""
+        """True in relief mode with "Refined relief" ticked: grid tightened around one setting, wide cells."""
         return self.is_relief() and self.fine_check.isChecked()
 
     def matrix_params(self):
-        """Réglages de la matrice, en valeurs métier (%, mm, mm/min)."""
+        """Settings of the matrix, in business values (%, mm, mm/min)."""
         params = self._base_matrix_params()
         if self.is_fine_relief():
             params.update(self._fine_relief_params())
         return params
 
     def _fine_relief_params(self):
-        """Plages et taille des cases du relief affiné : vitesse et puissance de départ, plus ou moins leur écart
-        (en %), et des cases larges de `relief_steps` bandes de `fine_band_spin` mm (cellule plus facile à mesurer)."""
+        """Ranges and size of the cells of the refined relief: starting speed and power, plus or minus their
+        deviation (in %), and wide cells of `relief_steps` bands of `fine_band_spin` mm (cell easier to measure).
+        """
         speed, power = self.fine_speed_spin.value(), self.fine_power_spin.value()
         speed_span, power_span = self.fine_speed_span_spin.value() / 100.0, self.fine_power_span_spin.value() / 100.0
         return {
@@ -226,7 +225,7 @@ class TestMatrixPage(QWidget):
         form.addRow("", self.homing_check)
 
     def _lines_mm_row(self):
-        """Lignes/mm, suivies de leur équivalent en DPI."""
+        """Lines/mm, followed by their equivalent in DPI."""
         self._lines_mm_row_layout = QHBoxLayout()
         self._dpi_label = QLabel()
         self._dpi_label.setStyleSheet(HINT_STYLE)
@@ -237,8 +236,9 @@ class TestMatrixPage(QWidget):
         return self._lines_mm_row_layout
 
     def _build_image_group(self):
-        """Cadre « Test à partir d'une image » (voir ImageTestGroup) : ses
-        signaux sont relayés, ses champs gardent leur nom ici."""
+        """"Test from an image" frame (see ImageTestGroup): its signals are relayed, its fields keep their name
+        here.
+        """
         group = ImageTestGroup()
         group.choose_image_requested.connect(self.choose_image_requested)
         group.use_loaded_image_requested.connect(
@@ -254,7 +254,7 @@ class TestMatrixPage(QWidget):
         return group
 
     def _generate_button(self):
-        """Bouton orange « Générer la matrice de test »."""
+        """Orange "Generate the test matrix" button."""
         button = QPushButton(tr("ui.gen_test_matrix"))
         button.setStyleSheet(
             "background-color: #d35400; color: white; "
@@ -271,9 +271,9 @@ class TestMatrixPage(QWidget):
         self._dpi_label.setText(f"≈ {value * 25.4:.0f} DPI")
 
     def _on_mode_changed(self, index):
-        """Gravure et relief : plage de puissances (le relief ajoute le nombre de
-        paliers de l'escalier). Découpe : une puissance et une plage de
-        passes. Le test à partir d'une image n'existe qu'en gravure."""
+        """Engraving and relief: power range (relief adds the number of steps of the staircase). Cutting: one power
+        and a range of passes. The test from an image only exists in engraving.
+        """
         scanned = index in (ENGRAVING, RELIEF)          # balayage de lignes : puissances et lignes/mm
         self._min_power_label.setText(
             tr("ui.mat_min_power") if scanned else tr("ui.mat_unique_power")

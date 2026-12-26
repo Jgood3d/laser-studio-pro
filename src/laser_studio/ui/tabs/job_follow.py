@@ -1,14 +1,15 @@
-"""Onglet de suivi d'une gravure, sur une machine d'un Compagnon ou un graveur USB (controllers/job_follow.py).
+"""Follow-up tab of an engraving, on a machine of a Compagnon or a USB engraver (controllers/job_follow.py).
 
-En haut, la machine, l'état de la gravure, sa progression et ses boutons (pause, reprise, arrêt, arrêt d'urgence) ;
-dessous, l'aperçu 2D de son G-Code, avec la tête et les traits déjà gravés en rouge. La vue émet les demandes de
-l'utilisateur ; la fenêtre les branche sur le JobFollow de l'onglet :
+At the top, the machine, the state of the engraving, its progress and its buttons (pause, resume, stop, emergency
+stop); below, the 2D preview of its G-Code, with the head and the already engraved strokes in red. The view emits
+the requests of the user; the window connects them to the JobFollow of the tab:
 
     tab = JobFollowTab(follow.label, follow.gcode_text, layer_colors, resumable=follow.local)
     tab.pause_requested.connect(follow.pause)
-    tab.resume_in_panel_requested.connect(...)    # gravure USB arrêtée avant la fin : la reprendre depuis « Graver »
+    tab.resume_in_panel_requested.connect(...)    # USB engraving stopped before the end: resume it from
+    "Engrave"
     follow.progress.connect(tab.set_progress)
-    tab.done_acknowledged.connect(...)            # « OK » de « La gravure s'est terminée avec succès »
+    tab.done_acknowledged.connect(...)            # "OK" of "The engraving ended successfully"
 """
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPushButton, QVBoxLayout, QWidget
@@ -25,6 +26,8 @@ ACTIVE = ("starting", "running", "paused")
 
 
 class JobFollowTab(QWidget):
+    """Follow-up tab of one engraving."""
+
     pause_requested = pyqtSignal()
     resume_requested = pyqtSignal()
     stop_requested = pyqtSignal()
@@ -80,8 +83,7 @@ class JobFollowTab(QWidget):
         (self.resume_requested if self.state == "paused" else self.pause_requested).emit()
 
     def set_job(self, gcode_text, index, count, name):
-        """File d'attente : le job `index` (à partir de 1) sur `count`, nommé `name`, est en cours ; l'aperçu
-        montre son G-Code."""
+        """Queue: the job `index` (from 1) out of `count`, named `name`, is running; the preview shows its G-Code."""
         self._queue_position = f"{index}/{count}"
         self.queue_label.setText(tr("follow.queue_job").format(index=index, count=count, name=name))
         self.queue_label.show()
@@ -90,7 +92,7 @@ class JobFollowTab(QWidget):
         self.progress_bar.setValue(0)
 
     def title(self):
-        """Titre de l'onglet : la machine, sa place dans la file, et l'avancement pendant la gravure."""
+        """Title of the tab: the machine, its place in the queue, and the progress during the engraving."""
         machine = self.machine_label if self._queue_position is None else \
             f"{self.machine_label} — {self._queue_position}"
         if self.state in ("running", "paused"):
@@ -98,7 +100,7 @@ class JobFollowTab(QWidget):
         return f"{machine} — {self.state_label.text()}"
 
     def set_state(self, state):
-        """État de la gravure (controllers/job_follow.py) : texte, boutons utiles, fin du tracé rouge."""
+        """State of the engraving (controllers/job_follow.py): text, useful buttons, end of the red path."""
         self.state = state
         self.state_label.setText(tr(STATE_KEYS.get(state, "follow.state_running")))
         active = state in ACTIVE
@@ -113,8 +115,9 @@ class JobFollowTab(QWidget):
             self.progress_bar.setValue(100)
 
     def show_done(self):
-        """« La gravure s'est terminée avec succès » : boîte non bloquante (aucune boucle d'attente pendant que le
-        graveur rend sa liaison) ; « OK » émet done_acknowledged."""
+        """"The engraving ended successfully": non blocking box (no waiting loop while the engraver gives back its
+        link); "OK" emits done_acknowledged.
+        """
         box = QMessageBox(QMessageBox.Icon.Information, tr("follow.done_title"), tr("follow.done_text"),
                           QMessageBox.StandardButton.Ok, self)
         box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -123,12 +126,12 @@ class JobFollowTab(QWidget):
         self.done_box = box
 
     def set_progress(self, acked, total):
-        """Lignes du G-Code gravées (acquittées par GRBL) sur `total`."""
+        """Lines of the G-Code engraved (acknowledged by GRBL) out of `total`."""
         self.preview.set_lines_acked(acked)
         self.progress_bar.setValue(int(100 * acked / total) if total else 0)
 
     def set_head_position(self, x, y):
-        """Position de la tête : point rouge, et traits gravés jusque-là pendant la gravure."""
+        """Position of the head: red dot, and strokes engraved so far during the engraving."""
         self.preview.set_head_position(x, y)
         if self.state in ("running", "paused"):
             self.preview.update_burn(x, y)

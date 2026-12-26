@@ -1,5 +1,4 @@
-"""Onglet « Calques » : profils matériaux, liste des calques et de leurs
-réglages laser."""
+""""Layers" tab: material profiles, list of the layers and of their laser settings."""
 
 from PyQt6.QtCore import QSize, Qt, pyqtSignal
 from PyQt6.QtWidgets import QComboBox, QLabel, QToolBar, QVBoxLayout, QWidget
@@ -29,30 +28,26 @@ MATERIAL_ACTIONS = (
 
 
 class LayersTab(QWidget):
-    """Page de l'onglet « Calques ».
+    """Page of the "Layers" tab.
 
-    En haut, une barre d'outils des profils matériaux : la liste des
-    matériaux (material_combo), « Couleurs… » (couleurs d'aperçu du profil
-    choisi), puis Nouveau, Supprimer, Exporter et Importer. Un matériau
-    mémorise les réglages des calques : en choisir un dans la liste émet
-    material_selected, et la fenêtre met le tableau à jour. Il n'y a pas de
-    bouton « Enregistrer » : le matériau choisi suit chaque changement de
-    calque (MaterialsController.store_current_settings).
+    At the top, a toolbar of the material profiles: the list of materials (material_combo), "Couleurs…" (preview
+    colours of the chosen profile), then New, Delete, Export and Import. A material stores the settings of the
+    layers: choosing one in the list emits material_selected, and the window updates the table. There is no
+    "Save" button: the chosen material follows each change of a layer
+    (MaterialsController.store_current_settings).
 
-    Dessous, la liste des calques (LayerManagerWidget, ui/tabs/layers/layer_table.py),
-    dont elle relaie le signal layers_changed, émis à
-    chaque modification d'un calque :
+    Below, the list of layers (LayerManagerWidget, ui/tabs/layers/layer_table.py), whose layers_changed signal it
+    relays, emitted at each modification of a layer:
 
         tab = LayersTab(layer_manager, ["MDF 4mm"], focal_getter=lambda: 0.1)
         tab.layers_changed.connect(canvas.items.refresh)
         tab.material_selected.connect(materials.apply_selected)
 
-    `focal_getter` : fonction qui renvoie la taille du spot du laser, en mm.
-    Les calques s'en servent pour leur intervalle de lignes.
+    `focal_getter`: function which returns the size of the laser dot, in mm. The layers use it for their line
+    interval.
 
-    Ajouter / supprimer / monter / descendre un calque : barre verticale
-    d'icônes juste à droite de la table, avant le volet des réglages
-    (actions_toolbar), libellés en infobulle.
+    Add / remove / move up / move down a layer: vertical bar of icons just right of the table, before the
+    settings pane (actions_toolbar), labels in tooltips.
     """
 
     layers_changed = pyqtSignal()
@@ -91,21 +86,21 @@ class LayersTab(QWidget):
     # -- état reçu de la fenêtre / du contrôleur
 
     def refresh(self):
-        """Reconstruit la liste après un changement des calques."""
+        """Rebuild the list after a change of the layers."""
         self.layer_widget.refresh()
 
     def refresh_focal_quality(self):
-        """Met à jour l'indication de qualité après un changement de spot."""
+        """Update the quality indication after a change of the dot."""
         self.layer_widget.refresh_focal_quality()
 
     def link_all_to_focal(self):
-        """Recalcule l'intervalle de lignes de chaque calque lié au spot."""
+        """Recompute the line interval of each layer linked to the dot."""
         self.layer_widget.link_all_to_focal()
 
     # -- construction
 
     def _materials_toolbar(self, material_names):
-        """« Profil matériau : [liste] » puis les actions, en icônes."""
+        """"Material profile: [list]" then the actions, as icons."""
         toolbar = QToolBar(tr("material.box_title"), self)
         toolbar.setObjectName("materials_toolbar")
         toolbar.setIconSize(QSize(20, 20))

@@ -1,11 +1,11 @@
-"""Fenêtre de la recherche d'action (F3) : un champ, et la liste des actions et des réglages qui conviennent, avec
-l'endroit où ils se trouvent et leur raccourci.
+"""Window of the action search (F3): a field, and the list of matching actions and settings, with the place where
+they are and their shortcut.
 
     panel = ActionSearchPanel(entries, parent)       # models/action_search.Entry
-    panel.chosen.connect(controller.run)             # entrée choisie ; la fenêtre est déjà fermée
+    panel.chosen.connect(controller.run)             # chosen entry; the window is already closed
     panel.show()
 
-Non modale : l'arrêt d'urgence de l'en-tête reste cliquable pendant une gravure. Un clic ailleurs la ferme.
+Not modal: the emergency stop of the header remains clickable during an engraving. A click elsewhere closes it.
 """
 from PyQt6 import sip
 from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
@@ -24,7 +24,7 @@ _MOVES = {Qt.Key.Key_Down: 1, Qt.Key.Key_Up: -1, Qt.Key.Key_PageDown: 10, Qt.Key
 
 
 class ActionSearchPanel(QDialog):
-    """`entries` : toutes les entrées, dans l'ordre où les montrer tant que rien n'est tapé."""
+    """`entries`: all entries, in the order to show them as long as nothing is typed."""
 
     chosen = pyqtSignal(object)
 
@@ -78,7 +78,7 @@ class ActionSearchPanel(QDialog):
         self.edit.setFocus()
 
     def _place(self):
-        """En haut au milieu de la fenêtre, jamais plus grande qu'elle."""
+        """At the top middle of the window, never larger than it."""
         window = self.parentWidget().window() if self.parentWidget() is not None else None
         if window is None:
             self.resize(WIDTH, HEIGHT)
@@ -135,12 +135,12 @@ class ActionSearchPanel(QDialog):
         return item
 
     def current(self):
-        """Entrée surlignée, ou None."""
+        """Highlighted entry, or None."""
         item = self.list.currentItem()
         return next((entry for row, entry in self._rows if row is item), None)
 
     def _show_hint(self):
-        """En bas : ce que fera Entrée sur la ligne surlignée."""
+        """At the bottom: what Enter will do on the highlighted row."""
         entry = self.current()
         if entry is None:
             self.hint.clear()
@@ -158,6 +158,7 @@ class ActionSearchPanel(QDialog):
     # -- clavier, fermeture
 
     def eventFilter(self, watched, event):
+        """Move the highlighted row with the arrow keys typed in the field."""
         if watched is self.edit and event.type() == QEvent.Type.KeyPress:
             if event.key() in _MOVES:
                 self._move(_MOVES[event.key()])
@@ -174,6 +175,7 @@ class ActionSearchPanel(QDialog):
         return super().eventFilter(watched, event)
 
     def event(self, event):
+        """Close the window when it loses the focus."""
         if event.type() == QEvent.Type.WindowDeactivate and self.isVisible():
             self._previous = None                         # clic ailleurs : le focus reste là où il est allé
             self.reject()
@@ -187,6 +189,7 @@ class ActionSearchPanel(QDialog):
         self.chosen.emit(entry)
 
     def done(self, result):
+        """Close, and give the focus back to the previous window."""
         previous, self._previous = self._previous, None
         super().done(result)
         if previous is not None and not sip.isdeleted(previous):

@@ -1,11 +1,11 @@
-"""Page « Caméra » de la fenêtre Paramètres : choix de l'appareil, état du profil (optique / alignement),
-préparation des feuilles à imprimer, assistants de calibration optique et d'alignement sur le plateau, image de
-la caméra dans l'éditeur vectoriel.
+""""Camera" page of the Settings window: choice of the device, state of the profile (lens / alignment), preparation
+of the sheets to print, assistants of lens calibration and of alignment on the bed, image of the camera in the
+vector editor.
 
     page = CameraPage(lambda: window_controller.camera_controller())
 
-Construite au premier affichage : la liste des appareils interroge les webcams, ce que le démarrage
-de Laser Studio ne doit pas faire.
+Built at the first display: the list of devices queries the webcams, which the startup of Laser Studio must not
+do.
 """
 from __future__ import annotations
 
@@ -33,7 +33,7 @@ from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class CameraPage(QWidget):
-    """`make_controller()` : le CameraController (créé à la première demande)."""
+    """`make_controller()`: the CameraController (created at the first request)."""
 
     HELP_PAGE = "aide/camera/"
 
@@ -43,6 +43,7 @@ class CameraPage(QWidget):
         self._ctrl: CameraController | None = None
 
     def showEvent(self, event):
+        """Build the page and list the devices at the first display."""
         if self._ctrl is None:
             self._ctrl = controller = self._make_controller()
             self._build_ui()
@@ -181,7 +182,7 @@ class CameraPage(QWidget):
         return box
 
     def _current_targets(self):
-        """Positions des tags d'après les réglages affichés ; [] si la grille ne tient pas sur le plateau."""
+        """Positions of the tags according to the displayed settings; [] if the grid does not fit on the bed."""
         try:
             bed_w, bed_h = self._ctrl._bed_size()
             return generate_apriltag_targets(

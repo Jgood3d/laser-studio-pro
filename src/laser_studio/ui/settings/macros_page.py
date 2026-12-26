@@ -1,5 +1,5 @@
-"""Page « Macros » de la fenêtre Paramètres : l'éditeur des macros (MacroEditorDialog), posé comme un widget.
-« Enregistrer » remplace la liste (save), « Annuler les modifications » revient à la liste enregistrée.
+""""Macros" page of the Settings window: the macro editor (MacroEditorDialog), placed as a widget. "Save" replaces
+the list (save), "Cancel changes" goes back to the saved list.
 
     page = MacrosPage(lambda: MacroEditorDialog(*macros.editor_args()), macros.save)
 """
@@ -10,9 +10,9 @@ from laser_studio.i18n import tr
 
 
 class MacrosPage(QWidget):
-    """`make_editor()` : un éditeur neuf, rempli des macros enregistrées ; `save(macros)` : enregistre la liste
-    validée. L'éditeur n'est construit qu'au premier affichage de la page (et refait après chaque
-    enregistrement ou annulation)."""
+    """`make_editor()`: a new editor, filled with the saved macros; `save(macros)`: saves the validated list. The
+    editor is only built at the first display of the page (and remade after each save or cancel).
+    """
 
     HELP_PAGE = "aide/macros/"
 
@@ -25,12 +25,13 @@ class MacrosPage(QWidget):
         self._layout.setContentsMargins(0, 0, 0, 0)
 
     def showEvent(self, event):
+        """Build the editor at the first display."""
         if self.editor is None:
             self.reload()
         super().showEvent(event)
 
     def reload(self):
-        """Éditeur neuf, sur la liste enregistrée."""
+        """New editor, on the saved list."""
         if self.editor is not None:
             self.editor.setParent(None)
             self.editor.deleteLater()

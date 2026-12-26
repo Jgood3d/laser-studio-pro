@@ -1,8 +1,8 @@
-"""Onglet « Compagnon » du panneau du bas : choix du Compagnon, fichiers présents (miniature, nom, date,
-dimensions, lignes, durée estimée) avec « Envoyer le G-Code actuel », « Graver sur » une de ses machines,
-« Renommer » (ou double-clic) et « Supprimer », puis l'historique de
-ses gravures avec « Reprendre » pour une gravure interrompue. C'est une vue : elle émet des signaux, le
-contrôleur (controllers/compagnon_files.py) fait le travail et lui renvoie les résultats."""
+""""Compagnon" tab of the bottom panel: choice of the Compagnon, files present (thumbnail, name, date, dimensions,
+lines, estimated duration) with "Send the current G-Code", "Engrave on" one of its machines, "Rename" (or double
+click) and "Delete", then the history of its engravings with "Resume" for an interrupted engraving. It is a view:
+it emits signals, the controller (controllers/compagnon_files.py) does the work and sends it back the results.
+"""
 import datetime
 
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QSize, Qt, pyqtSignal
@@ -24,7 +24,7 @@ THUMBNAIL_SIZE = QSize(96, 72)        # colonne « Aperçu » : miniature de l'a
 
 
 def local_time(iso):
-    """Date ISO 8601 du Compagnon (UTC) -> « 01/12/2026 21:05 » à l'heure locale."""
+    """ISO 8601 date of the Compagnon (UTC) -> "01/12/2026 21:05" in local time."""
     try:
         return datetime.datetime.fromisoformat(iso).astimezone().strftime("%d/%m/%Y %H:%M")
     except (TypeError, ValueError):
@@ -32,7 +32,7 @@ def local_time(iso):
 
 
 def size_text(bounds):
-    """Dimensions lues dans le G-Code : « 40,0 × 20,0 mm »."""
+    """Dimensions read in the G-Code: "40,0 × 20,0 mm"."""
     if not bounds:
         return ""
     width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]
@@ -40,7 +40,7 @@ def size_text(bounds):
 
 
 def preview_thumbnail(preview_tab, size=256):
-    """Miniature PNG de l'aperçu 2D (Preview2DTab) quand il montre un G-Code, sinon None."""
+    """PNG thumbnail of the 2D preview (Preview2DTab) when it shows a G-Code, otherwise None."""
     widget = getattr(preview_tab, "plot_widget", None)
     if widget is None or not getattr(preview_tab, "_showing_gcode", False):
         return None
@@ -73,6 +73,8 @@ def _table(columns):
 
 
 class CompagnonTab(QWidget):
+    """Tab of the files and engravings of a Compagnon."""
+
     compagnon_selected = pyqtSignal(str)                   # id du Compagnon (relu aussitôt)
     start_requested = pyqtSignal(str, dict, dict)          # Compagnon, machine, fichier
     delete_requested = pyqtSignal(str, dict)               # Compagnon, fichier
@@ -154,6 +156,7 @@ class CompagnonTab(QWidget):
     # --- ce que le contrôleur affiche
 
     def set_compagnons(self, compagnons):
+        """Fill the list of Compagnons, keeping the selection."""
         current = self._compagnon_id
         self.compagnon_combo.blockSignals(True)
         self.compagnon_combo.clear()
@@ -172,6 +175,7 @@ class CompagnonTab(QWidget):
             self._compagnon_changed()
 
     def set_content(self, compagnon_id, files, machines, jobs):
+        """Show the files, machines and engravings of the displayed Compagnon."""
         if compagnon_id != self._compagnon_id:
             return                                        # réponse pour un Compagnon qui n'est plus affiché
         self._files, self._machines, self._jobs = files, machines, jobs
@@ -204,6 +208,7 @@ class CompagnonTab(QWidget):
         self._update_buttons()
 
     def set_thumbnail(self, compagnon_id, file_id, png):
+        """Show the thumbnail of a file."""
         if compagnon_id != self._compagnon_id:
             return
         pixmap = QPixmap()
@@ -216,6 +221,7 @@ class CompagnonTab(QWidget):
                 self.files_table.setRowHeight(row, THUMBNAIL_SIZE.height() + 4)
 
     def show_message(self, text):
+        """Show a message."""
         self.message_label.setText(text)
 
     # --- actions de l'utilisateur

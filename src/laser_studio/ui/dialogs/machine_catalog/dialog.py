@@ -1,5 +1,6 @@
-"""Catalogue des machines : liste par marque (avec recherche) et fiche du modèle choisi (surface, point,
-vitesse, laser, notes, sources). « Créer le profil » ferme la fenêtre ; chosen() donne le modèle."""
+"""Machine catalogue: list by brand (with search) and sheet of the chosen model (area, dot, speed, laser, notes,
+sources). "Create the profile" closes the window; chosen() gives the model.
+"""
 import html
 
 from PyQt6.QtCore import Qt
@@ -16,7 +17,7 @@ def _number(value):
 
 
 class MachineCatalogDialog(QDialog):
-    """`models` : liste de models.machine_catalog.MachineModel."""
+    """`models`: list of models.machine_catalog.MachineModel."""
 
     def __init__(self, models, parent=None):
         super().__init__(parent)
@@ -89,7 +90,7 @@ class MachineCatalogDialog(QDialog):
             self._show(None)
 
     def chosen(self):
-        """Modèle choisi (MachineModel), ou None."""
+        """Chosen model (MachineModel), or None."""
         return self._model_of(self.tree.currentItem())
 
     def _show(self, item, _previous=None):
