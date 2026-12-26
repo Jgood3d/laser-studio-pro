@@ -1,7 +1,7 @@
-"""Réglages de Stencil Studio (version Qt) : liste des réglages, modes, styles, bulles d'aide.
+"""Settings of Stencil Studio (Qt version): list of settings, modes, styles, tooltips.
 
-Écrit par tools/stencil_spec_sync.py depuis la page web (ui/studio.html), qui garde les siens tant
-qu'elle existe : ne pas modifier à la main, relancer le script.
+Written by `tools/stencil_spec_sync.py` from the web page (`ui/studio.html`), which keeps its own
+as long as it exists: do not edit by hand, run the script again.
 """
 
 SPEC = [{'g': 'Style',

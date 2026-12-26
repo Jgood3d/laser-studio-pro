@@ -1,6 +1,8 @@
-"""Mesure du temps d'ouverture de la fenêtre du Studio : « +1.23 s message »
-dans stencil_studio_timing.log (dossier temporaire) et sur la sortie
-standard, compté depuis le clic sur le menu."""
+"""Measure of the opening time of the Studio window.
+
+"+1.23 s message" lines in `stencil_studio_timing.log` (temporary folder) and on the standard output, counted
+from the click on the menu.
+"""
 import os
 import tempfile
 import time
@@ -9,11 +11,16 @@ _T0 = [None]
 
 
 def restart():
-    """Le compteur repart de zéro (clic sur le menu)."""
+    """Reset the counter (click on the menu)."""
     _T0[0] = None
 
 
 def log(msg):
+    """Record a timing message.
+
+    Args:
+        msg: Text of the step.
+    """
     now = time.perf_counter()
     if _T0[0] is None:
         _T0[0] = now

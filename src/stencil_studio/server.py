@@ -1,12 +1,13 @@
-"""Serveur local de Stencil Studio : sert la page (ui/studio.html) et son
-API (controllers/api.py), sur 127.0.0.1 seulement.
+"""Local server of Stencil Studio: serves the page (`ui/studio.html`) and its API, on 127.0.0.1 only.
 
-    python -m stencil_studio                  -> ouvre http://127.0.0.1:8765
+The API is `controllers/api.py`.
+
+    python -m stencil_studio                  -> opens http://127.0.0.1:8765
     python -m stencil_studio --port 9000 --no-browser
-    srv, port = start_server(8765)            # dans une autre application (fenêtre Qt de LSP)
+    srv, port = start_server(8765)            # inside another application (Qt window)
 
-Rien n'est envoyé sur Internet. Un seul serveur par processus : la session
-de travail (image, repères, cache) est partagée par ses requêtes.
+Nothing is sent over the Internet. A single server per process: the working session (image, marks, cache) is
+shared by its requests.
 """
 import argparse
 import json
@@ -38,7 +39,11 @@ PRESETS = PresetsStore()
 
 
 def check_versions():
-    """Affiche les versions des fichiers et signale un mélange (ex. paquet core ancien)."""
+    """Print the versions of the files and report a mix (old `core` package, for example).
+
+    Returns:
+        The list of warnings, empty if the versions match.
+    """
     ui_ver = "?"
     if os.path.isfile(UI_FILE):
         with open(UI_FILE, encoding="utf-8") as f:
@@ -51,9 +56,16 @@ def check_versions():
 
 
 class Handler(BaseHTTPRequestHandler):
+    """Requests of the Studio page and its `/api/` routes."""
+
     protocol_version = "HTTP/1.1"
 
     def log_message(self, *a):  # silence
+        """Silence the request log.
+
+        Args:
+            *a: Ignored.
+        """
         pass
 
     # -- helpers
@@ -76,9 +88,11 @@ class Handler(BaseHTTPRequestHandler):
         return self.rfile.read(int(self.headers.get("Content-Length") or 0))
 
     def _refused(self, u):
-        """Vrai (et réponse 403 envoyée) pour une requête qui ne vient pas de la page du Studio : nom d'hôte
-        autre que 127.0.0.1 / localhost (un site qui ferait pointer son nom vers 127.0.0.1), ou route /api/
-        sans le jeton de la page (en-tête X-Stencil-Token, ou paramètre t pour une image)."""
+        """Tell whether a request does not come from the Studio page, and then answer 403.
+
+        Refused: a host name other than 127.0.0.1 / localhost (a site pointing its name to 127.0.0.1), or an `/api/`
+        route without the token of the page (header `X-Stencil-Token`, or parameter `t` for an image).
+        """
         port = self.server.server_address[1]
         host_ok = self.headers.get("Host", "") in (f"127.0.0.1:{port}", f"localhost:{port}")
         token = self.headers.get("X-Stencil-Token") or parse_qs(u.query).get("t", [""])[0]
@@ -89,6 +103,7 @@ class Handler(BaseHTTPRequestHandler):
 
     # -- routes
     def do_GET(self):
+        """Serve the page, the languages, the catalogue, the saved settings and the image."""
         u = urlparse(self.path)
         session = API.session
         if self._refused(u):
@@ -120,6 +135,7 @@ class Handler(BaseHTTPRequestHandler):
             self._send(500, {"error": str(e)})
 
     def do_POST(self):
+        """Receive the image and marks, save the settings, compute previews, faces and exports."""
         u = urlparse(self.path)
         session = API.session
         if self._refused(u):
@@ -162,6 +178,14 @@ class Handler(BaseHTTPRequestHandler):
 
 
 def free_port(preferred):
+    """Find a free port on 127.0.0.1.
+
+    Args:
+        preferred: Port tried first.
+
+    Returns:
+        `preferred` if free, else a port chosen by the system.
+    """
     for port in (preferred, 0):
         with socket.socket() as s:
             try:
@@ -173,8 +197,16 @@ def free_port(preferred):
 
 
 def start_server(port=0):
-    """Démarre le serveur dans un thread (sans navigateur). Retourne (serveur, port) : pour l'intégrer dans une
-    autre application (fenêtre Qt de Laser Studio Pro). Arrêt : serveur.shutdown(); serveur.server_close()."""
+    """Start the server in a thread, without browser, to embed it in another application (Qt window).
+
+    Stop it with `server.shutdown(); server.server_close()`.
+
+    Args:
+        port: Wanted port, 0 for any.
+
+    Returns:
+        The pair (server, port used).
+    """
     port = free_port(port)
     srv = ThreadingHTTPServer(("127.0.0.1", port), Handler)
     srv.daemon_threads = True
@@ -183,6 +215,14 @@ def start_server(port=0):
 
 
 def main(argv=None):
+    """Run the server from the command line until Ctrl+C.
+
+    Args:
+        argv: Arguments, or None for those of the process.
+
+    Returns:
+        The exit code: 0, or 1 if `studio.html` is missing.
+    """
     ap = argparse.ArgumentParser(prog="python -m stencil_studio")
     ap.add_argument("--port", type=int, default=DEFAULT_PORT)
     ap.add_argument("--no-browser", action="store_true")

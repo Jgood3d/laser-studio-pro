@@ -1,8 +1,7 @@
-"""Mini système i18n : tr("English text") -> texte traduit.
+"""Minimal i18n system: `tr("English text")` gives the translated text.
 
-Les clés sont les textes sources en anglais (comme gettext). Si une
-traduction manque, le texte anglais est renvoyé : rien ne plante.
-Catalogues : locales/<langue>.json  (ex. fr.json, en.json)
+The keys are the English source texts (as with gettext). If a translation is missing the English text is
+returned: nothing crashes. Catalogues: `locales/<language>.json`.
 """
 import json
 import locale
@@ -23,7 +22,14 @@ _BUILTIN = {k: json.loads(v) for k, v in _BUILTIN_JSON.items()}
 
 
 def detect_language(default="en"):
-    """LASERCUT_LANG, sinon langue du système, sinon `default`."""
+    """Language to use: `LASERCUT_LANG`, else the language of the system, else `default`.
+
+    Args:
+        default: Language code returned when nothing is found.
+
+    Returns:
+        A two letter language code.
+    """
     env = os.environ.get("LASERCUT_LANG")
     if env:
         return env[:2].lower()
@@ -41,6 +47,11 @@ def detect_language(default="en"):
 
 
 def available_languages():
+    """Languages that can be chosen.
+
+    Returns:
+        The sorted language codes, "en" included.
+    """
     langs = {"en"} | set(_BUILTIN)
     try:
         langs |= {f[:-5] for f in os.listdir(_LOCALES_DIR) if f.endswith(".json")}
@@ -50,7 +61,14 @@ def available_languages():
 
 
 def set_language(lang):
-    """Charge le catalogue. Retourne la langue réellement active."""
+    """Load the catalogue of a language.
+
+    Args:
+        lang: Language code, or None for English.
+
+    Returns:
+        The language actually active ("en" if the asked one is unknown).
+    """
     global _catalog, _lang
     lang = (lang or "en")[:2].lower()
     cat = load_catalog(lang)
@@ -62,7 +80,14 @@ def set_language(lang):
 
 
 def load_catalog(lang):
-    """Catalogue brut d'une langue (dict). Vide si inconnue ou 'en'."""
+    """Raw catalogue of a language.
+
+    Args:
+        lang: Language code, or None for English.
+
+    Returns:
+        The dictionary English text to translation, empty if unknown or English.
+    """
     lang = (lang or "en")[:2].lower()
     try:
         with open(os.path.join(_LOCALES_DIR, f"{lang}.json"), encoding="utf-8") as f:
@@ -72,11 +97,24 @@ def load_catalog(lang):
 
 
 def get_language():
+    """Active language.
+
+    Returns:
+        Its two letter code.
+    """
     return _lang
 
 
 def tr(text, **kwargs):
-    """Traduit `text` puis applique str.format(**kwargs) si fourni."""
+    """Translate `text` then apply `str.format(**kwargs)` if values are given.
+
+    Args:
+        text: English text, used as the key.
+        **kwargs: Values of the fields of the text.
+
+    Returns:
+        The translated text; the English one is formatted if the translation has wrong fields.
+    """
     out = _catalog.get(text, text)
     if kwargs:
         try:
