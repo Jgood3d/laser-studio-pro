@@ -11,7 +11,7 @@ TEXTS = {
               "et les fait lui-même, même quand ce poste est éteint. Appairez-le une fois pour l'utiliser.",
         "en": "The Compagnon is a small computer (Raspberry Pi…) plugged into the engraver: it receives the jobs "
               "and engraves them itself, even when this computer is off. Pair it once to use it.",
-        "de": "Der Compagnon ist ein kleiner Rechner (Raspberry Pi…) am Gravierer: Er empfängt die Aufträge und "
+        "de": "Der Compagnon ist ein kleiner Rechner (Raspberry Pi…) am Lasergravierer: Er empfängt die Aufträge und "
               "graviert sie selbst, auch wenn dieser Rechner aus ist. Einmal koppeln, dann nutzen.",
         "es": "El Compagnon es un pequeño ordenador (Raspberry Pi…) conectado al grabador: recibe los trabajos y "
               "los graba él mismo, incluso con este ordenador apagado. Emparéjelo una vez para usarlo.",
@@ -198,7 +198,7 @@ TEXTS = {
         "en": "⚠ The Compagnon's Raspberry has a weak power supply (under-voltage or throttling): its link to the "
               "engraver may drop in the middle of an engraving. Replace its charger (5 V, 3 A minimum) or cable.",
         "de": "⚠ Der Raspberry des Compagnons ist unterversorgt (Unterspannung oder Drosselung): Die Verbindung zum "
-              "Gravierer kann mitten in der Gravur abreißen. Netzteil (5 V, mind. 3 A) oder Kabel ersetzen.",
+              "Lasergravierer kann mitten in der Gravur abreißen. Netzteil (5 V, mind. 3 A) oder Kabel ersetzen.",
         "es": "⚠ La Raspberry del Compagnon tiene poca alimentación (subtensión o limitación): su enlace con el "
               "grabador puede cortarse en plena grabación. Cambie el cargador (5 V, 3 A mínimo) o el cable.",
     },
@@ -307,7 +307,7 @@ TEXTS = {
     "follow.port_busy": {
         "fr": 'Graveuse occupée : fermez son onglet de suivi pour la choisir à nouveau.',
         "en": 'Engraver busy: close its job tab to choose it again.',
-        "de": 'Graviergerät belegt: Schließen Sie seinen Verfolgungs-Tab, um es wieder zu wählen.',
+        "de": 'Lasergravierer belegt: Schließen Sie seinen Verfolgungs-Tab, um ihn wieder zu wählen.',
         "es": 'Grabadora ocupada: cierre su pestaña de seguimiento para volver a elegirla.',
     },
     "follow.state_starting": {

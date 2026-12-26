@@ -69,6 +69,25 @@ class ImageSettingsPanelTests(_QtTest):
         panel.lines_per_mm_spin.setValue(12.0)
         self.assertEqual((len(received), resolution), (6, [(12.0,)]))
 
+    def test_algorithm_names_are_translated_but_the_saved_name_stays(self):
+        """Interface en anglais : la liste montre « Simple threshold (binary) », mais un ancien projet qui
+        enregistre « Seuil Simple (Binaire) » choisit toujours ce tramage, et un choix enregistre le nom d'origine."""
+        from laser_studio.i18n import language
+        from laser_studio.models.image_settings import ImageSettings
+        previous = language._current_lang
+        language._current_lang = "en"
+        self.addCleanup(setattr, language, "_current_lang", previous)
+        panel = self.make(ImageSettingsPanel)
+        settings = ImageSettings()
+        settings.update(algorithm="Seuil Simple (Binaire)")      # valeur d'un ancien projet
+        panel.bind_settings(settings)
+        combo = panel.algorithm_combo
+        self.assertEqual(combo.currentText(), "Simple threshold (binary)")
+        self.assertEqual(combo.itemText(combo.findData("Niveaux de Gris")), "Grayscale")
+        self.assertEqual(combo.itemText(combo.findData("Floyd-Steinberg")), "Floyd-Steinberg")
+        combo.setCurrentIndex(combo.findData("Niveaux de Gris"))
+        self.assertEqual(settings.algorithm, "Niveaux de Gris")
+
     def test_business_values(self):
         panel = self.make(ImageSettingsPanel)
         material = record(panel.material_changed)

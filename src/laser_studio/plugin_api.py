@@ -29,7 +29,7 @@ from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
 # Dans un plugin, les demander là où ils servent (dans la fonction), pas en tête d'un module chargé au démarrage.
 LENT_MODULES = {
     "boolean_ops": "laser_studio.vector.boolean_ops",          # union, intersection de tracés
-    "dithering": "laser_studio.image.dithering",               # tramages (ALGORITHMS), tons (apply_tone)
+    "dithering": "laser_studio.image.dithering",               # tramages (ALGORITHMS, algorithm_label), tons
     "library_image": "laser_studio.vector.library_image",      # image à graver d'un modèle de la bibliothèque
     "image_masks": "laser_studio.vector.image_masks",          # masque d'un objet, d'une pièce ; polygones d'un SVG
     "nesting": "laser_studio.vector.nesting",                  # imbrication des pièces d'une planche
