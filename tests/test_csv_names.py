@@ -1,5 +1,4 @@
 """Publipostage : lecture d'une liste de prénoms dans un CSV."""
-import os
 import unittest
 
 import support  # noqa: F401
