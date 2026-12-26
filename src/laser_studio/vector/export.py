@@ -97,6 +97,16 @@ def _usable(subpath):
 def _cubic_steps(p0, p1, p2, p3, flatness=FLATNESS_MM):
     """Number of segments replacing the cubic p0..p3 within `flatness` (classic bound of the deviation of the curve
     from its chord: 3/4 · max|second difference| / n²).
+
+    Args:
+        p0: start.
+        p1: first control point.
+        p2: second control point.
+        p3: end.
+        flatness: allowed deviation in mm.
+
+    Returns:
+        The number of segments.
     """
     def second(a, b, c):
         return math.hypot(a[0] - 2 * b[0] + c[0], a[1] - 2 * b[1] + c[1])
@@ -109,6 +119,13 @@ def _cubic_steps(p0, p1, p2, p3, flatness=FLATNESS_MM):
 def flatten(subpath, flatness=FLATNESS_MM):
     """Points [(x, y)] of a subpath, curves flattened. A closed subpath keeps its last point (equal to the first):
     it is up to the caller to remove it.
+
+    Args:
+        subpath: list of ("M" | "L" | curve) segments.
+        flatness: allowed deviation in mm.
+
+    Returns:
+        The points.
     """
     points = []
     current = None
@@ -131,7 +148,14 @@ def flatten(subpath, flatness=FLATNESS_MM):
 
 
 def bounds(layers):
-    """(xmin, ymin, xmax, ymax) in mm of everything exported (curves flattened), or None if there is nothing."""
+    """(xmin, ymin, xmax, ymax) in mm of everything exported (curves flattened), or None if there is nothing.
+
+    Args:
+        layers: export layers.
+
+    Returns:
+        (xmin, ymin, xmax, ymax), or None.
+    """
     xs, ys = [], []
     for layer in layers:
         for shape in layer.shapes:
@@ -200,6 +224,15 @@ def _write_items(parent, items, height_mm):
 def svg_text(items, width_mm, height_mm, title=""):
     """The drawing `items` (ExportShape and ExportGroup, from bottom to top) as SVG 1.1: 1 unit = 1 mm, `width` and
     `height` in mm. `title`: document name (<title> element), omitted if empty.
+
+    Args:
+        items: `ExportShape` and `ExportGroup` items.
+        width_mm: page width.
+        height_mm: page height.
+        title: document name.
+
+    Returns:
+        The SVG document.
     """
     # Espaces de noms écrits tels quels (xmlns, inkscape:…) : ET.register_namespace changerait tout le module ET.
     root = ET.Element("svg", {
@@ -219,6 +252,12 @@ def svg_text(items, width_mm, height_mm, title=""):
 def dxf_layer_names(layers):
     """DXF layer names, one per layer and all different: without accents or forbidden characters, 31 characters at
     most; "0" is reserved by AutoCAD, an empty name becomes "LAYER".
+
+    Args:
+        layers: export layers.
+
+    Returns:
+        One name per layer.
     """
     names, used = [], set()
     for layer in layers:
@@ -241,6 +280,12 @@ def aci_color(color):
     """AutoCAD color index of "#rrggbb": for a pure color, the closest hue among red, yellow, green, cyan, blue and
     magenta (a bright green must not fall on a gray); otherwise a gray (8, 9) or black (7, which is displayed
     white on a dark background).
+
+    Args:
+        color: "#rrggbb".
+
+    Returns:
+        The color index.
     """
     r, g, b = (int(_hex_color(color)[i:i + 2], 16) / 255 for i in (1, 3, 5))
     hue, saturation, value = colorsys.rgb_to_hsv(r, g, b)
@@ -259,6 +304,14 @@ def _pair(code, value):
 def dxf_text(layers, width_mm, height_mm):
     """The drawing as R12 DXF, in mm. The coordinates are those of the bed (origin at the bottom left, Y upwards),
     which is also the DXF direction: nothing is flipped.
+
+    Args:
+        layers: export layers.
+        width_mm: bed width.
+        height_mm: bed height.
+
+    Returns:
+        The DXF document.
     """
     names = dxf_layer_names(layers)
     out = []

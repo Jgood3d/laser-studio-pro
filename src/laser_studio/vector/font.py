@@ -42,7 +42,21 @@ class VectorFont:
     @staticmethod
     def generate_text_gcode(text, start_x, start_y, char_height=3.0, feed_rate=1500, power_val=500, laser_cmd="M3",
                             vertical=False):
-        """G-Code lines that engrave `text` from (start_x, start_y)."""
+        """G-Code lines that engrave `text` from (start_x, start_y).
+
+        Args:
+            text: text to engrave.
+            start_x: X of the start in mm.
+            start_y: Y of the start in mm.
+            char_height: height in mm.
+            feed_rate: speed in mm/min.
+            power_val: S value.
+            laser_cmd: "M3" or "M4".
+            vertical: write vertically.
+
+        Returns:
+            The G-Code lines.
+        """
         gcode = [f"; --- Étiquette Texte: '{text}' ---"]
         moves = LaserMoves(gcode)
         moves.laser(laser_cmd)

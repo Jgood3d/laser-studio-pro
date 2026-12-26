@@ -10,7 +10,14 @@ ALIGN_MODES = ("left", "right", "center_h", "top", "bottom", "middle_v")
 
 
 def group_bounds(objects):
-    """(left, bottom, right, top) in mm of all the objects together."""
+    """(left, bottom, right, top) in mm of all the objects together.
+
+    Args:
+        objects: drawing objects, at least one.
+
+    Returns:
+        (left, bottom, right, top) in mm.
+    """
     boxes = [obj.world_path().boundingRect() for obj in objects]
     return (min(b.left() for b in boxes), min(b.top() for b in boxes),
             max(b.right() for b in boxes), max(b.bottom() for b in boxes))
@@ -19,6 +26,14 @@ def group_bounds(objects):
 def align_offsets(objects, mode, bounds=None):
     """Move (dx, dy) of each object to align them (mode: ALIGN_MODES) on `bounds` (left, bottom, right, top) in mm:
     the first chosen object, the bed; by default the box of the whole set.
+
+    Args:
+        objects: drawing objects.
+        mode: one of `ALIGN_MODES`.
+        bounds: (left, bottom, right, top) in mm to align on, None for the box of the objects.
+
+    Returns:
+        One (dx, dy) per object, in mm.
     """
     boxes = [obj.world_path().boundingRect() for obj in objects]
     group_left, group_bottom, group_right, group_top = bounds or group_bounds(objects)
@@ -45,6 +60,14 @@ def distribute_offsets(objects, axis, gap=None):
     """[(object, move)] to distribute the objects with equal spacing on axis `axis` ("h": move in X, otherwise in
     Y), the two end objects staying in place; with `gap` (mm), this distance between two objects, the first one
     staying in place.
+
+    Args:
+        objects: drawing objects.
+        axis: "h" for X, otherwise Y.
+        gap: distance in mm between two objects, None to keep the end objects in place.
+
+    Returns:
+        [(object, move in mm), …].
     """
     boxes = [(obj, obj.world_path().boundingRect()) for obj in objects]
     moves = []
@@ -72,7 +95,14 @@ def distribute_offsets(objects, axis, gap=None):
 
 
 def shape_world_corners(obj):
-    """4 corners of the shape in machine coordinates (after local_path + world_transform)."""
+    """4 corners of the shape in machine coordinates (after local_path + world_transform).
+
+    Args:
+        obj: the shape.
+
+    Returns:
+        Four `QPointF` in mm.
+    """
     br = obj.local_path().boundingRect()
     locals_pts = [
         QPointF(br.left(), br.top()),
@@ -89,6 +119,13 @@ def shape_world_anchor(obj, anchor_id):
 
     - origin: placement point (x_mm, y_mm) = 1st point when drawing A→B
     - bl/br/tl/tr: corners of the world bounding box
+
+    Args:
+        obj: the shape.
+        anchor_id: "origin", "bl", "br", "tl" or "tr".
+
+    Returns:
+        The `QPointF` in mm.
     """
     if anchor_id == "origin":
         return QPointF(float(obj.x_mm), float(obj.y_mm))
@@ -106,7 +143,14 @@ def shape_world_anchor(obj, anchor_id):
 
 
 def resize_shape(obj, width_mm, height_mm, anchor_id=None):
-    """Change the size of a shape; with `anchor_id`, that corner (or the origin) stays fixed in the machine plane."""
+    """Change the size of a shape; with `anchor_id`, that corner (or the origin) stays fixed in the machine plane.
+
+    Args:
+        obj: the shape, modified in place.
+        width_mm: new width.
+        height_mm: new height.
+        anchor_id: fixed corner, see `shape_world_anchor`; None to fix nothing.
+    """
     if anchor_id is None:
         obj.width_mm = width_mm
         obj.height_mm = height_mm

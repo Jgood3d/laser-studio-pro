@@ -11,14 +11,29 @@ CLOSED_TOLERANCE_MM = 0.01
 
 
 def is_closed(poly, tolerance=CLOSED_TOLERANCE_MM):
-    """True if the path comes back to its starting point (at most `tolerance` mm apart)."""
+    """True if the path comes back to its starting point (at most `tolerance` mm apart).
+
+    Args:
+        poly: (x, y) points.
+        tolerance: distance in mm.
+
+    Returns:
+        True if closed.
+    """
     if len(poly) < 3:
         return False
     return math.hypot(poly[0][0] - poly[-1][0], poly[0][1] - poly[-1][1]) <= tolerance
 
 
 def closed_points(poly):
-    """Points of the closed contour, first point repeated at the end, without consecutive duplicate."""
+    """Points of the closed contour, first point repeated at the end, without consecutive duplicate.
+
+    Args:
+        poly: (x, y) points, at least one.
+
+    Returns:
+        The closed list of tuples.
+    """
     pts = [tuple(poly[0])]
     for p in poly[1:]:
         if math.hypot(p[0] - pts[-1][0], p[1] - pts[-1][1]) > 1e-9:
@@ -29,19 +44,43 @@ def closed_points(poly):
 
 
 def perimeter(poly):
-    """Length (mm) of the closed contour `poly`."""
+    """Length (mm) of the closed contour `poly`.
+
+    Args:
+        poly: (x, y) points.
+
+    Returns:
+        The length in mm.
+    """
     pts = closed_points(poly)
     return sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1))
 
 
 def lerp(a, b, t):
-    """Point located at fraction `t` of the segment going from `a` to `b`."""
+    """Point located at fraction `t` of the segment going from `a` to `b`.
+
+    Args:
+        a: (x, y).
+        b: (x, y).
+        t: fraction.
+
+    Returns:
+        (x, y).
+    """
     return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 
 
 def _restart_on_edge(pts, i, t):
     """The closed contour `pts` (see `closed_points`) restarted from the point located at fraction `t` of its side
     `i`, in the same direction of travel.
+
+    Args:
+        pts: closed contour.
+        i: index of the side.
+        t: fraction of the side.
+
+    Returns:
+        The new closed contour.
     """
     start = lerp(pts[i], pts[i + 1], t)
     body = pts[:-1]                                            # sommets sans le point de fermeture répété
@@ -67,6 +106,14 @@ def restart_at(poly, fraction, snap_edge_mm=1.0):
     that side (never in a corner, where the head slows down even more and where a lead in arc has no room). On a
     curve made of small sides, the point is taken as is. An open path, or a zero `fraction`, returns the original
     path unchanged.
+
+    Args:
+        poly: (x, y) points.
+        fraction: share of the perimeter.
+        snap_edge_mm: shortest side on which the start moves to the middle.
+
+    Returns:
+        The restarted contour, or `poly`.
     """
     if not is_closed(poly):
         return poly
@@ -95,6 +142,12 @@ def restart_mid_longest_edge(pts):
     """The closed contour `pts` (see `closed_points`) restarted from the middle of its longest side: a start in the
     middle of a straight side leaves room for the lead in arc on both sides (at the corner of a hole, it would go
     out of the hole).
+
+    Args:
+        pts: closed contour.
+
+    Returns:
+        The restarted contour.
     """
     n = len(pts) - 1
     i = max(range(n), key=lambda k: math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]))

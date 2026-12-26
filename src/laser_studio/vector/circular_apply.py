@@ -17,6 +17,12 @@ def _has_own_transform(obj):
     """True if the position and angle of the object are enough to move it (x_mm, y_mm, rotation_deg): a shape, a
     path, an image, a straight text. A group, or a text whose points are given in the coordinates of the drawing
     (text along a path), is converted into a path at each copy.
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        True if it can be moved and rotated as it is.
     """
     if isinstance(obj, TextObject):
         return not getattr(obj, "follow_points", None)
@@ -41,6 +47,16 @@ def circular_copies(objects, count, radius_mm=0.0, sweep_deg=ca.FULL_TURN, rotat
     included; the centre of the circle is `radius_mm` below the centre of the selection (see
     vector/circular_array.py). `rotate_copies`: each copy rotates with the circle. Return the new objects, item
     after item; empty if the selection has no path.
+
+    Args:
+        objects: drawing objects.
+        count: items in all, original included.
+        radius_mm: distance from the selection centre to the circle centre.
+        sweep_deg: arc covered, in degrees.
+        rotate_copies: rotate each copy with the circle.
+
+    Returns:
+        The new objects.
     """
     bounds = union_bounds([object_bounds(obj) for obj in objects])
     if bounds is None:
