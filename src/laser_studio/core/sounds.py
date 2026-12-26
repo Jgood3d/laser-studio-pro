@@ -25,6 +25,14 @@ PLAYERS = (("pw-play",), ("paplay",), ("aplay", "-q"), ("afplay",))
 def chime(notes, duration, volume=0.35):
     """WAV (bytes, 16 bit mono): the `notes` frequencies (Hz) played together during `duration` seconds, 5 ms attack
     (no click) then exponential fade, each note with its octave at 25 %.
+
+    Args:
+        notes: frequencies in Hz.
+        duration: in seconds.
+        volume: from 0 to 1.
+
+    Returns:
+        The content of the WAV file.
     """
     frames = bytearray()
     for i in range(int(RATE * duration)):
@@ -47,7 +55,14 @@ SOUNDS = {TICK: lambda: chime((880.0,), 0.18), GO: lambda: chime((659.25, 987.77
 
 
 def sound_file(name):
-    """WAV file of the sound `name`, written once in the temporary folder (players read a file)."""
+    """WAV file of the sound `name`, written once in the temporary folder (players read a file).
+
+    Args:
+        name: key of `SOUNDS`.
+
+    Returns:
+        The path of the file.
+    """
     path = os.path.join(tempfile.gettempdir(), f"laser-studio-pro-{name}.wav")
     if not os.path.isfile(path):
         with open(path, "wb") as f:
@@ -58,6 +73,12 @@ def sound_file(name):
 def play(name):
     """Play the sound `name` without waiting for the end. False if no audio player is available or if playback fails
     (the sound is only a comfort: never an exception).
+
+    Args:
+        name: key of `SOUNDS`.
+
+    Returns:
+        True if playback was started.
     """
     try:
         path = sound_file(name)

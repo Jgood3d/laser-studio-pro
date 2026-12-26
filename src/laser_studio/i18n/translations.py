@@ -46,6 +46,13 @@ TRANSLATIONS = _merge(TEXT_MODULES)
 def add_texts(texts, source):
     """Add the translations of a plugin (`source`: its name, for the message), all or nothing: an already defined key
     raises ValueError and nothing is added. tr() finds them as soon as they are added.
+
+    Args:
+        texts: translations by language, by key.
+        source: name of the plugin.
+
+    Raises:
+        ValueError: a key is already defined.
     """
     taken = sorted(set(texts) & set(TRANSLATIONS))
     if taken:

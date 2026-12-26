@@ -44,7 +44,11 @@ class CameraProfile:
     extra: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict:
-        """The profile as a JSON serializable dictionary."""
+        """The profile as a JSON serializable dictionary.
+
+        Returns:
+            The profile with its lens and alignment, None for those not done.
+        """
         return {
             "device_id": self.device_id,
             "display_name": self.display_name or self.device_id,
@@ -57,7 +61,14 @@ class CameraProfile:
 
     @classmethod
     def from_dict(cls, data: dict) -> CameraProfile:
-        """Profile read back from a to_dict() dictionary."""
+        """Profile read back from a to_dict() dictionary.
+
+        Args:
+            data: dictionary written by to_dict().
+
+        Returns:
+            The profile.
+        """
         lens = None
         if data.get("lens"):
             lens = LensCalibration.from_dict(data["lens"])
@@ -81,12 +92,26 @@ class CameraProfile:
 
 
 def profile_path(device_id: str) -> str:
-    """Path of the JSON file of the profile of `device_id`."""
+    """Path of the JSON file of the profile of `device_id`.
+
+    Args:
+        device_id: identifier of the camera.
+
+    Returns:
+        The path of the file, which may not exist.
+    """
     return os.path.join(_cameras_dir(), _safe_id(device_id) + ".json")
 
 
 def load_profile(device_id: str) -> CameraProfile | None:
-    """Profile of `device_id`, or None if it has none or the file is unreadable."""
+    """Profile of `device_id`, or None if it has none or the file is unreadable.
+
+    Args:
+        device_id: identifier of the camera.
+
+    Returns:
+        The profile, or None.
+    """
     path = profile_path(device_id)
     if not os.path.isfile(path):
         return None
@@ -99,7 +124,14 @@ def load_profile(device_id: str) -> CameraProfile | None:
 
 
 def save_profile(profile: CameraProfile) -> str:
-    """Write the profile and return the path of the file."""
+    """Write the profile and return the path of the file.
+
+    Args:
+        profile: profile to write.
+
+    Returns:
+        The path of the file.
+    """
     path = profile_path(profile.device_id)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
@@ -110,7 +142,11 @@ def save_profile(profile: CameraProfile) -> str:
 
 
 def list_profiles() -> list[CameraProfile]:
-    """All the profiles present on disk."""
+    """All the profiles present on disk.
+
+    Returns:
+        The readable profiles, sorted by file name.
+    """
     result = []
     for name in sorted(os.listdir(_cameras_dir())):
         if not name.endswith(".json"):
@@ -126,7 +162,14 @@ def list_profiles() -> list[CameraProfile]:
 
 
 def delete_profile(device_id: str) -> bool:
-    """Delete the profile of `device_id`; False if it had none."""
+    """Delete the profile of `device_id`; False if it had none.
+
+    Args:
+        device_id: identifier of the camera.
+
+    Returns:
+        True if a file was deleted.
+    """
     path = profile_path(device_id)
     if os.path.isfile(path):
         os.remove(path)

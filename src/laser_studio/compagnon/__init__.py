@@ -8,5 +8,11 @@ import datetime
 def default_file_name(now=None):
     """Name proposed for a G-Code sent to the Compagnon: "Laser Studio 2026-12-01 21:05", recognisable in the list
     of its files.
+
+    Args:
+        now: datetime to use, None for the current time.
+
+    Returns:
+        The name.
     """
     return f"Laser Studio {(now or datetime.datetime.now()):%Y-%m-%d %H:%M}"

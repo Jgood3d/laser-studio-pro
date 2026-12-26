@@ -129,6 +129,13 @@ def inhibit_sleep(reason: str = "Gravure en cours", keep_display: bool = False) 
 
     Return an object with `release()`. Always safe: on failure, returns a `NullInhibitor` (the engraving is not
     blocked).
+
+    Args:
+        reason: text shown by the system.
+        keep_display: True to also keep the screen on.
+
+    Returns:
+        The inhibitor to release.
     """
     try:
         platform = sys.platform
@@ -148,11 +155,23 @@ _factory = inhibit_sleep
 
 
 def set_inhibit_factory(factory) -> None:
-    """Replace `inhibit_sleep` (tests). Pass `None` to restore."""
+    """Replace `inhibit_sleep` (tests). Pass `None` to restore.
+
+    Args:
+        factory: called like inhibit_sleep(), None to restore it.
+    """
     global _factory
     _factory = factory if factory is not None else inhibit_sleep
 
 
 def create_inhibitor(reason: str = "Gravure en cours", keep_display: bool = False) -> SleepInhibitor:
-    """Like `inhibit_sleep`, but goes through the factory (can be overridden in tests)."""
+    """Like `inhibit_sleep`, but goes through the factory (can be overridden in tests).
+
+    Args:
+        reason: text shown by the system.
+        keep_display: True to also keep the screen on.
+
+    Returns:
+        The inhibitor to release.
+    """
     return _factory(reason, keep_display)

@@ -17,6 +17,14 @@ class _CommaNumber(float):
 def generator_error_text(prefix, error, generic_key=None):
     """Translated message of the generator error `error`, whose translation keys start with `prefix` (see the module
     docstring).
+
+    Args:
+        prefix: start of the translation keys of the generator.
+        error: generator error with its `code` and `info`.
+        generic_key: key used when the code has no translation, None for the generic text with the code.
+
+    Returns:
+        The message.
     """
     key = f"{prefix}.err.{error.code}"
     text = tr(key)
@@ -30,6 +38,13 @@ def generator_error_text(prefix, error, generic_key=None):
 def format_numbers(text, **values):
     """`text.format(**values)`, decimal numbers with a comma except in English; the text as is if the translation does
     not have the right fields.
+
+    Args:
+        text: format string.
+        values: values of its fields.
+
+    Returns:
+        The formatted text.
     """
     if get_current_language() != "en":
         values = {k: _CommaNumber(v) if isinstance(v, float) else v for k, v in values.items()}

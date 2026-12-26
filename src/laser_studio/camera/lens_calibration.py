@@ -24,7 +24,11 @@ class LensCalibration:
     _map2: np.ndarray | None = field(default=None, repr=False)
 
     def to_dict(self) -> dict:
-        """The calibration as a JSON serializable dictionary."""
+        """The calibration as a JSON serializable dictionary.
+
+        Returns:
+            The camera matrix, distortion coefficients, image size and reprojection error.
+        """
         return {
             "camera_matrix": self.camera_matrix.tolist(),
             "dist_coeffs": self.dist_coeffs.reshape(-1).tolist(),
@@ -34,7 +38,14 @@ class LensCalibration:
 
     @classmethod
     def from_dict(cls, data: dict) -> LensCalibration:
-        """Calibration read back from a to_dict() dictionary."""
+        """Calibration read back from a to_dict() dictionary.
+
+        Args:
+            data: dictionary written by to_dict().
+
+        Returns:
+            The calibration.
+        """
         return cls(
             camera_matrix=np.array(data["camera_matrix"], dtype=np.float64),
             dist_coeffs=np.array(data["dist_coeffs"], dtype=np.float64).reshape(-1, 1),
@@ -45,6 +56,13 @@ class LensCalibration:
     def _matrix_for(self, w: int, h: int) -> np.ndarray:
         """Camera matrix at size (w, h): calibrated at one resolution, used at another, it follows the scale (same
         field of view).
+
+        Args:
+            w: target width in pixels.
+            h: target height in pixels.
+
+        Returns:
+            The 3×3 camera matrix at that size.
         """
         mtx = self.camera_matrix.copy()
         iw, ih = self.image_size
@@ -54,13 +72,24 @@ class LensCalibration:
         return mtx
 
     def new_camera_matrix(self, size: tuple[int, int] | None = None) -> np.ndarray:
-        """Matrix of the RECTIFIED camera (that of the images returned by `undistort`) at the requested size."""
+        """Matrix of the RECTIFIED camera (that of the images returned by `undistort`) at the requested size.
+
+        Args:
+            size: (width, height) in pixels, None for the calibration size.
+
+        Returns:
+            The 3×3 matrix of the rectified camera.
+        """
         w, h = size or self.image_size
         new_mtx, _ = cv2.getOptimalNewCameraMatrix(self._matrix_for(w, h), self.dist_coeffs, (w, h), 1, (w, h))
         return new_mtx
 
     def ensure_maps(self, size: tuple[int, int] | None = None) -> None:
-        """Prepare the remap tables for the requested size (or image_size)."""
+        """Prepare the remap tables for the requested size (or image_size).
+
+        Args:
+            size: (width, height) in pixels, None for the calibration size.
+        """
         w, h = size or self.image_size
         if self._map1 is not None and self._map1.shape[:2] == (h, w):
             return
@@ -72,7 +101,15 @@ class LensCalibration:
 
 
 def undistort(image: np.ndarray, calib: LensCalibration) -> np.ndarray:
-    """Correct the distortion of a BGR or grayscale image."""
+    """Correct the distortion of a BGR or grayscale image.
+
+    Args:
+        image: BGR or grayscale image.
+        calib: lens calibration of the camera.
+
+    Returns:
+        The rectified image, same size.
+    """
     h, w = image.shape[:2]
     calib.ensure_maps((w, h))
     return cv2.remap(image, calib._map1, calib._map2, interpolation=cv2.INTER_LINEAR)
@@ -101,6 +138,17 @@ def calibrate_lens_from_images(
     the relative scale of the extrinsics, not the intrinsic matrix.
 
     Raise ValueError if there are not enough usable views (< 4).
+
+    Args:
+        images: views of the chessboard, BGR or grayscale.
+        pattern_size: inner corners (columns, rows).
+        square_size_mm: side of a square in mm.
+
+    Returns:
+        The lens calibration.
+
+    Raises:
+        ValueError: no image, or fewer than 4 usable views.
     """
     if not images:
         raise ValueError("Aucune image fournie pour la calibration optique")
@@ -150,6 +198,14 @@ def generate_chessboard_image(
     """Printable image of a chessboard (black/white) for the optical calibration.
 
     `pattern_size` = inner corners → the board has (cols+1) × (rows+1) squares.
+
+    Args:
+        pattern_size: inner corners (columns, rows).
+        square_px: side of a square in pixels.
+        margin_px: white margin around the board in pixels.
+
+    Returns:
+        The grayscale image of the board.
     """
     cols, rows = pattern_size[0] + 1, pattern_size[1] + 1
     w = cols * square_px + 2 * margin_px

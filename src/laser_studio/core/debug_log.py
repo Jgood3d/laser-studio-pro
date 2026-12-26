@@ -26,7 +26,11 @@ _GCODE_LINE_RE = re.compile(r'^(?:[GMSFTXYZIJKPNR][-+\d.]|\$|[?!~])', re.IGNOREC
 
 
 def get_logger():
-    """Logger of the engraving debug log, personal data hidden."""
+    """Logger of the engraving debug log, personal data hidden.
+
+    Returns:
+        The logger.
+    """
     return exchange_logger(LOGGER_NAME)
 
 
@@ -44,14 +48,22 @@ class MemoryLogHandler(logging.Handler):
         self.setFormatter(_FORMAT)
 
     def emit(self, record):
-        """Keep the formatted line of the record."""
+        """Keep the formatted line of the record.
+
+        Args:
+            record: log record.
+        """
         try:
             self.lines.append(self.format(record))
         except Exception:   # un message mal formé ne doit pas faire tomber l'appelant
             self.handleError(record)
 
     def text(self):
-        """The kept lines, one per line."""
+        """The kept lines, one per line.
+
+        Returns:
+            The log text.
+        """
         with self.lock:     # le port série écrit depuis d'autres fils pendant la lecture
             return "\n".join(self.lines)
 
@@ -60,7 +72,11 @@ _memory = None
 
 
 def install_memory_log():
-    """Plug in the in memory log (once only) and let INFO messages through."""
+    """Plug in the in memory log (once only) and let INFO messages through.
+
+    Returns:
+        The memory handler.
+    """
     global _memory
     logger = get_logger()
     if _memory is None:
@@ -72,7 +88,11 @@ def install_memory_log():
 
 
 def journal_text():
-    """Text of the diagnostic log: system and application, then the last messages."""
+    """Text of the diagnostic log: system and application, then the last messages.
+
+    Returns:
+        The text to show or copy.
+    """
     lines = hide_private_data(startup_report())
     if _memory is not None:
         lines += ["", _memory.text()]
@@ -80,7 +100,11 @@ def journal_text():
 
 
 def startup_report():
-    """Lines describing the installation: version, system, Python and Qt, folders, options."""
+    """Lines describing the installation: version, system, Python and Qt, folders, options.
+
+    Returns:
+        The lines of the report.
+    """
     # Importés ici : PyQt6 et la version ne servent qu'au rapport, pas aux outils sans interface.
     from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, QLocale
     from laser_studio.core.version import APP_VERSION
@@ -104,6 +128,9 @@ def startup_report():
 def setup_debug_logging():
     """Plug in the in memory log, and the detailed file if LASER_STUDIO_DEBUG is set. Return the path of the log file,
     or None if debugging is disabled.
+
+    Returns:
+        The path of the log file, or None.
     """
     logger = get_logger()
     install_memory_log()
@@ -135,6 +162,13 @@ def setup_debug_logging():
 def describe_gcode(text, sample=5):
     """Summary of a G-Code for the log: number of lines sent, first lines, and lines that do not look like G-Code
     (e.g. console messages copied with it).
+
+    Args:
+        text: G-Code.
+        sample: number of first lines to keep.
+
+    Returns:
+        The counts of lines and characters, the first lines, and up to 20 suspects as (number, text).
     """
     lines = [item.strip() for item in text.split("\n") if item.strip() and not item.startswith(";")]
     suspects = [(i + 1, line) for i, line in enumerate(lines) if not _GCODE_LINE_RE.match(line)]
@@ -148,7 +182,13 @@ def describe_gcode(text, sample=5):
 
 
 def log_gcode_summary(logger, label, text):
-    """Log the summary of the G-Code `text` (see describe_gcode), prefixed with `label`."""
+    """Log the summary of the G-Code `text` (see describe_gcode), prefixed with `label`.
+
+    Args:
+        logger: logger to write to.
+        label: prefix of the messages.
+        text: G-Code to summarise.
+    """
     info = describe_gcode(text)
     logger.info("%s : %d lignes à envoyer (%d caractères)", label, info["lines"], info["chars"])
     logger.debug("%s : premières lignes %r", label, info["first"])

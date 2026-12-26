@@ -10,7 +10,11 @@ SERVICE_TYPE = "_laserstudio._tcp.local."
 
 
 def available():
-    """True if zeroconf is installed."""
+    """True if zeroconf is installed.
+
+    Returns:
+        True when the library can be imported.
+    """
     try:
         import zeroconf  # noqa: F401
     except ImportError:
@@ -26,6 +30,12 @@ def _decode(properties):
 def browse(timeout=3.0):
     """Compagnons announced during `timeout` seconds: [{id, name, host, port, api}], one per identifier. [] if
     zeroconf is absent.
+
+    Args:
+        timeout: listening time in seconds.
+
+    Returns:
+        The Compagnons found, sorted by name.
     """
     if not available():
         return []
