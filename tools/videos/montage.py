@@ -34,6 +34,7 @@ from PyQt6.QtGui import (QColor, QFont, QFontDatabase, QFontMetrics, QGuiApplica
                          QPainter, QPen, QTextDocument)
 
 import touches as noms_touches                                               # noqa: E402
+import lecteur                                                               # noqa: E402
 import voix                                                                  # noqa: E402
 
 RESSOURCES = os.path.join(DEPOT, "src", "laser_studio", "resources")
@@ -723,10 +724,11 @@ def voix_du_film(tl, titre):
     try:
         voix.verifier(modele)
         numero = voix.locuteur(titre.get("locuteur"))
+        debit = voix.debit(titre.get("debit"))
     except voix.VoixIndisponible as erreur:
         sys.exit(str(erreur))
-    synthese = voix.Synthese(modele, numero)
-    print(f"Voix off : {len(textes)} textes ({os.path.basename(modele)}, locuteur {numero})")
+    synthese = voix.Synthese(modele, numero, debit=debit)
+    print(f"Voix off : {len(textes)} textes ({os.path.basename(modele)}, locuteur {numero}, débit {debit:g})")
     return {t: synthese(t) for t in textes}, voix.credit(modele, numero)
 
 
@@ -761,13 +763,47 @@ def audio(musique, places, total):
 
 
 # ---------------------------------------------------------------- full editing
-def monter(film_dir, sortie, musique=None, theme=None):
+def rafraichir(tl, chemin_scenario):
+    """Timeline `tl` mise à jour d'après le scénario, sans refilmer : en-tête (titre, voix, locuteur, débit…),
+    textes affichés et dits des étapes, cartes entières. Les étapes se suivent dans le même ordre que les marques
+    du tournage ; un scénario dont les étapes ont été ajoutées, retirées ou changées de nature lève ValueError
+    (il faut retourner)."""
+    scenario = lecteur.lire_fichier(chemin_scenario)
+    dossier = os.path.dirname(os.path.abspath(chemin_scenario))
+    # One mark per step or card of the scenario; captions added during engraving ("graver jusqu'à la fin")
+    # are also "etape" marks, but without a number: they do not count.
+    marques = [e for e in tl if e["cle"] in ("carte", "sans_texte") or (e["cle"] == "etape" and "numero" in e)]
+    if len(marques) != len(scenario.etapes):
+        raise ValueError(f"le scénario a {len(scenario.etapes)} étapes ou cartes, le tournage {len(marques)} : "
+                         "des étapes ont été ajoutées ou retirées, il faut retourner la vidéo")
+    for e, etape in zip(marques, scenario.etapes):
+        if (e["cle"] == "carte") != (etape.genre != "logiciel"):
+            raise ValueError(f"ligne {etape.ligne} : « {etape.titre} » n'est plus de la même nature (carte ou "
+                             "étape filmée) qu'au tournage : il faut retourner la vidéo")
+        if e["cle"] == "carte":
+            garde = {k: e[k] for k in ("t", "cle")}
+            e.clear()
+            e.update(garde, **lecteur.carte(etape, dossier))
+        else:
+            e.update(titre=etape.titre, numero=etape.numero, voix=etape.dit)
+            if e["cle"] == "etape":
+                e["texte"] = etape.texte
+    next(e for e in tl if e["cle"] == "titre").update(lecteur.marque_titre(scenario.meta))
+    return tl
+
+
+def monter(film_dir, sortie, musique=None, theme=None, scenario=None):
     qapp = QGuiApplication.instance() or QGuiApplication([])          # noqa: F841 (keeps the application alive)
     charger_polices()
     dossier = os.path.join(film_dir, "montage")
     os.makedirs(dossier, exist_ok=True)
     with open(os.path.join(film_dir, "timeline.json"), encoding="utf-8") as f:
         tl = json.load(f)
+    if scenario:
+        try:
+            tl = rafraichir(tl, scenario)
+        except (ValueError, lecteur.ErreurScenario) as erreur:
+            sys.exit(f"--scenario : {erreur}")
     titre, plans = plans_de(tl)
     voix_de, credit = voix_du_film(tl, titre)
     places = []                                                       # voice-over [(t, wav)] in the video
@@ -832,5 +868,8 @@ if __name__ == "__main__":
     parser.add_argument("sortie", help="vidéo .mp4 à produire")
     parser.add_argument("--musique", help="fichier audio mixé sous la vidéo (facultatif)")
     parser.add_argument("--theme", help="thème des couleurs du style plein (par défaut celui du scénario)")
+    parser.add_argument("--scenario", help="relire dans ce scénario l'en-tête (voix, locuteur, débit…) et les "
+                                           "textes, sans refilmer (mêmes étapes qu'au tournage)")
     args = parser.parse_args()
-    monter(os.path.abspath(args.film), os.path.abspath(args.sortie), args.musique, args.theme)
+    monter(os.path.abspath(args.film), os.path.abspath(args.sortie), args.musique, args.theme,
+           args.scenario and os.path.abspath(args.scenario))

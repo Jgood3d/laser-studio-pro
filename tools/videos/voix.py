@@ -6,8 +6,8 @@ Jamais la commande « piper » du PATH : sous Fedora, c'est un autre logiciel (r
     synthese = Synthese(modele("fr_FR-mls-medium"), 0)
     chemin, duree = synthese("Bonjour.")       # WAV dans build/videos/voix/, refait seulement si le texte change
 
-Réglages : LSP_PIPER (exécutable), LSP_PIPER_VOIX et LSP_PIPER_LOCUTEUR (voix et numéro du locuteur quand
-l'en-tête du scénario n'en donne pas).
+Réglages : LSP_PIPER (exécutable), LSP_PIPER_VOIX, LSP_PIPER_LOCUTEUR et LSP_PIPER_DEBIT (voix, numéro du
+locuteur et débit quand l'en-tête du scénario n'en donne pas).
 """
 import hashlib
 import json
@@ -50,6 +50,18 @@ def locuteur(numero=None):
         return int(valeur)
     except ValueError:
         raise VoixIndisponible(f"numéro de locuteur illisible : « {valeur} »") from None
+
+
+def debit(valeur=None):
+    """Débit de parole : `valeur` (en-tête « debit: »), sinon LSP_PIPER_DEBIT, sinon 1 ; 1,2 parle 20 % plus vite."""
+    valeur = valeur if valeur not in (None, "") else os.environ.get("LSP_PIPER_DEBIT") or 1
+    try:
+        nombre = float(str(valeur).replace(",", "."))
+    except ValueError:
+        nombre = 0
+    if not 0.5 <= nombre <= 2:
+        raise VoixIndisponible(f"débit de parole illisible ou hors de 0,5 à 2 : « {valeur} »")
+    return nombre
 
 
 def credit(chemin_modele, numero=0):
@@ -95,19 +107,22 @@ class Synthese:
     """texte → (chemin du WAV, durée). Cache par empreinte du texte et de la voix : rien n'est refait sans
     changement. `lancer` remplace subprocess.run dans les tests (faux synthétiseur)."""
 
-    def __init__(self, chemin_modele, numero=0, piper=None, cache=CACHE, lancer=subprocess.run):
-        self.modele, self.numero, self.piper = chemin_modele, numero, piper or executable()
+    def __init__(self, chemin_modele, numero=0, piper=None, cache=CACHE, lancer=subprocess.run, debit=1.0):
+        self.modele, self.numero, self.piper, self.debit = chemin_modele, numero, piper or executable(), debit
         self.cache, self.lancer = cache, lancer
 
     def __call__(self, texte):
         cle = f"{os.path.basename(self.modele)}\n{self.numero}\n{texte}"
+        if self.debit != 1:
+            cle += f"\n{self.debit}"                   # no rate: same hashes as before, cache kept
         empreinte = hashlib.sha256(cle.encode()).hexdigest()[:16]
         chemin = os.path.join(self.cache, f"{empreinte}.wav")
         if not os.path.isfile(chemin):
             os.makedirs(self.cache, exist_ok=True)
             provisoire = chemin + ".tmp.wav"
+            vitesse = ["--length-scale", f"{1 / self.debit:.3f}"] if self.debit != 1 else []
             self.lancer(["nice", "-n", "19", self.piper, "--model", self.modele, "--speaker", str(self.numero),
-                         "--output_file", provisoire],
+                         *vitesse, "--output_file", provisoire],
                         input=texte.encode(), check=True, stdout=subprocess.DEVNULL)
             os.replace(provisoire, chemin)
         return chemin, duree_wav(chemin)

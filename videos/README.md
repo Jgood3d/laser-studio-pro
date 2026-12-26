@@ -51,6 +51,18 @@ Pour remonter sans retourner (changer la musique ou le thème) :
 python tools/videos/montage.py build/videos/graver-un-rectangle-tournage build/videos/essai.mp4 --musique musique.ogg
 ```
 
+Avec `--scenario`, le remontage relit le scénario : l'en-tête (titre, sous-titre, voix, locuteur, débit…), les
+textes affichés, les textes dits et les cartes. Pratique pour corriger un texte ou essayer une autre voix sans
+refilmer (le temps du montage seul, deux à trois minutes pour la prise en main) :
+
+```bash
+python tools/videos/montage.py build/videos/01-prise-en-main-tournage build/videos/01-prise-en-main.mp4 \
+    --scenario videos/scenarios/01-prise-en-main.md
+```
+
+Les étapes doivent rester les mêmes qu'au tournage : une étape ou une carte ajoutée, retirée ou changée de
+nature (carte ↔ étape filmée), ou une action modifiée, demande de retourner.
+
 En cas d'erreur, le tournage s'arrête avec le numéro de ligne du scénario ; `erreur.png` (capture de l'écran) et
 `widgets-erreur.txt` (widgets visibles et leur texte) sont dans le dossier du tournage.
 
@@ -90,6 +102,7 @@ Entre deux lignes `---`, une clé par ligne (`clé: valeur`) :
 | `style` | `cadre` (par défaut) : capture réduite sur fond sombre, texte de l'étape dessous ; `plein` : capture plein écran, texte dans un bandeau |
 | `voix` | voix de Piper pour la voix off : un nom (`fr_FR-mls-medium`, cherché dans `~/.local/share/piper-voices/`) ou le chemin d'un `.onnx` ; par défaut `LSP_PIPER_VOIX`, sinon `fr_FR-mls-medium` |
 | `locuteur` | numéro du locuteur, pour une voix à plusieurs locuteurs (`fr_FR-mls-medium` en a 125) ; par défaut `LSP_PIPER_LOCUTEUR`, sinon 0 |
+| `debit` | débit de la voix off, de 0,5 à 2 : `1.2` parle 20 % plus vite, `0.9` plus lentement ; par défaut `LSP_PIPER_DEBIT`, sinon 1 |
 
 ### Étapes et textes
 
@@ -240,6 +253,7 @@ la ligne de crédit ajoutée d'office à la description YouTube. Pour une autre 
 | `LSP_PIPER` | exécutable de Piper | `~/.local/share/piper-venv/bin/piper` |
 | `voix:` (en-tête), sinon `LSP_PIPER_VOIX` | voix : nom dans `~/.local/share/piper-voices/` ou chemin d'un `.onnx` | `fr_FR-mls-medium` |
 | `locuteur:` (en-tête), sinon `LSP_PIPER_LOCUTEUR` | numéro du locuteur | `0` |
+| `debit:` (en-tête), sinon `LSP_PIPER_DEBIT` | débit de parole, de 0,5 à 2 (option `--length-scale` de Piper) | `1` |
 
 Si un scénario a des voix et que Piper ou la voix manquent, `tourner.py` s'arrête **avant** de filmer, avec ce
 qui manque et un renvoi à cette section (`montage.py` aussi, pour un remontage).
