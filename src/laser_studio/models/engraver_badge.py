@@ -26,6 +26,15 @@ def engraver_badge(state, *, hold, percent, follows):
     percentage)] of the active followed engravings, in launch order. Order: what requires acting on the panel
     engraver (alarm, silent, reconnection), its engraving, then the first followed engraving, then its idle
     state.
+
+    Args:
+        state: engraver state of the panel (`ms.*`).
+        hold: GRBL paused.
+        percent: progress of its engraving.
+        follows: [(state, percentage)] of the followed engravings.
+
+    Returns:
+        (kind, percentage or None, follow index or None), or None.
     """
     if state in (ms.ALARM, ms.UNRESPONSIVE, ms.RECONNECTING):
         return {ms.ALARM: ALARM, ms.UNRESPONSIVE: UNRESPONSIVE, ms.RECONNECTING: RECONNECTING}[state], None, None

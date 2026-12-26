@@ -35,6 +35,14 @@ def second_resume(step, *, resume, resume_outdated):
     """True if "Reprendre le job" (resume the job) is offered as a second button: an interrupted job is waiting
     (`resume`), but the settings have changed since it was sent (`resume_outdated`); the main button then leads a
     new engraving (step `step`), and the resume sends the G-Code back as it had left.
+
+    Args:
+        step: current step.
+        resume: an interrupted job can be resumed.
+        resume_outdated: settings changed since it was sent.
+
+    Returns:
+        True to offer the second button.
     """
     return resume and resume_outdated and step in NEW_JOB_STEPS
 
@@ -43,6 +51,13 @@ def header_pause(step, follow_states):
     """Pause / Resume button of the header, for ALL engravings: PAUSE if one is running (that of the panel, step
     `step`, or a followed engraving, `follow_states`: states of controllers/job_follow.py), RESUME if all are
     paused, None if there is nothing to pause. Mixed states: PAUSE first, the safest.
+
+    Args:
+        step: step of the panel engraver.
+        follow_states: states of the followed engravings.
+
+    Returns:
+        `PAUSE`, `RESUME` or None.
     """
     if step == PAUSE or any(state in ("starting", "running") for state in follow_states):
         return PAUSE
@@ -60,6 +75,21 @@ def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, ho
     settings changed since the interrupted job was sent, the normal path (new engraving) goes before its resume
     (second_resume). Resume comes after unlocking and homing, which safety imposes first, and after a computation
     in progress.
+
+    Args:
+        state: engraver state (`ms.*`).
+        homing_needed: homing supported and not done.
+        has_gcode: a G-Code is ready.
+        stale: it no longer matches the settings.
+        computing: computation in progress.
+        framed: framing done.
+        hold: GRBL paused.
+        resume: an interrupted job can be resumed.
+        empty: the drawing is empty.
+        resume_outdated: settings changed since that job.
+
+    Returns:
+        The next step.
     """
     if state == ms.STREAMING:
         return RESUME if hold else PAUSE

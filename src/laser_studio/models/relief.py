@@ -69,6 +69,12 @@ class ReliefSettings(SettingsModel):
     def update(self, **fields):
         """Like SettingsModel.update, with the bounds of relief engraving: layers, passes per layer and depth curve
         are brought into their ranges, speed and power remain positive.
+
+        Args:
+            **fields: settings to change.
+
+        Returns:
+            The changed settings.
         """
         bounds = {"levels": LEVELS_RANGE, "passes_per_level": PASSES_PER_LEVEL_RANGE, "gamma": GAMMA_RANGE,
                   "power": (0.0, 100.0), "speed": (1.0, 100000.0), "lines_mm": (0.5, 50.0),
@@ -105,6 +111,9 @@ class ReliefSettings(SettingsModel):
     def to_project(self):
         """Settings in the format of a saved project: `{"relief": {name: value}}`. The source image is not saved;
         neither are the lines/mm, they follow those of the placement.
+
+        Returns:
+            {"relief": {name: value}}.
         """
         return {self.PROJECT_KEY: {name: value for name, value in self._values.items()
                                    if name not in self.NOT_SAVED}}
@@ -112,6 +121,12 @@ class ReliefSettings(SettingsModel):
     def load_project(self, data):
         """Reapply a project; without "relief" key (old project) or for an absent setting, the default value. An
         unreadable setting is ignored (SettingsModel.update). Return what changed.
+
+        Args:
+            data: project dictionary.
+
+        Returns:
+            The changed settings.
         """
         saved = data.get(self.PROJECT_KEY) if isinstance(data, dict) else None
         saved = saved if isinstance(saved, dict) else {}

@@ -25,7 +25,11 @@ CSV_FIELDS = ("started_at", "result", "duration_s", "estimated_s", "lines", "ack
 
 
 def default_path():
-    """Path of the history file."""
+    """Path of the history file.
+
+    Returns:
+        The file path.
+    """
     return os.path.join(get_autosave_dir(), FILE_NAME)
 
 
@@ -39,7 +43,14 @@ class JobHistory(QObject):
         self.path = path or default_path()
 
     def append(self, entry):
-        """Add an engraving at the end of the file (never rewritten entirely: nothing gets lost)."""
+        """Add an engraving at the end of the file (never rewritten entirely: nothing gets lost).
+
+        Args:
+            entry: dictionary describing the engraving.
+
+        Returns:
+            False if writing failed.
+        """
         try:
             with open(self.path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -50,7 +61,11 @@ class JobHistory(QObject):
         return True
 
     def entries(self):
-        """Recorded engravings, from the oldest to the most recent."""
+        """Recorded engravings, from the oldest to the most recent.
+
+        Returns:
+            The list of entries, empty if the file cannot be read.
+        """
         try:
             with open(self.path, encoding="utf-8") as f:
                 lines = f.readlines()
@@ -78,7 +93,11 @@ class JobHistory(QObject):
         self.changed.emit()
 
     def export_csv(self, path):
-        """Write the history as CSV (";" separator, readable by a French spreadsheet). OSError on failure."""
+        """Write the history as CSV (";" separator, readable by a French spreadsheet). OSError on failure.
+
+        Args:
+            path: CSV file to write.
+        """
         with open(path, "w", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=CSV_FIELDS, delimiter=";", extrasaction="ignore")
             writer.writeheader()

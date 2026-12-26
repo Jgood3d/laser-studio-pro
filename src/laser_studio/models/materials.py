@@ -42,7 +42,14 @@ BUILTIN_LABELS = {
 
 
 def material_label(name):
-    """Displayed name of material `name`: translated for a supplied profile, as is for a user profile."""
+    """Displayed name of material `name`: translated for a supplied profile, as is for a user profile.
+
+    Args:
+        name: material name.
+
+    Returns:
+        The displayed name.
+    """
     return tr(BUILTIN_LABELS[name]) if name in BUILTIN_LABELS else name
 
 
@@ -77,19 +84,38 @@ class MaterialsModel(QObject):
     # -- lecture
 
     def names(self):
-        """Names of the materials, in order."""
+        """Names of the materials, in order.
+
+        Returns:
+            The list of names.
+        """
         return list(self.materials.keys())
 
     def get(self, name):
-        """Settings of material `name`, or None."""
+        """Settings of material `name`, or None.
+
+        Args:
+            name: material name.
+
+        Returns:
+            The settings, or None.
+        """
         return self.materials.get(name)
 
     def current_material(self):
-        """Settings of the chosen material, or None."""
+        """Settings of the chosen material, or None.
+
+        Returns:
+            The settings, or None.
+        """
         return self.materials.get(self.current)
 
     def to_dict(self):
-        """Copy of the list (to save it in a profile, a project)."""
+        """Copy of the list (to save it in a profile, a project).
+
+        Returns:
+            A deep copy.
+        """
         return copy.deepcopy(self.materials)
 
     # -- modification
@@ -97,6 +123,10 @@ class MaterialsModel(QObject):
     def set_materials(self, materials, current=None):
         """Replace the whole list. The chosen material becomes `current` if it exists, otherwise the previous one if
         it still exists, otherwise the first.
+
+        Args:
+            materials: {name: settings}, or None.
+            current: material to choose, or None.
         """
         self.materials = {name: self._complete(m) for name, m in (materials or {}).items()
                           if isinstance(m, dict)}
@@ -108,7 +138,14 @@ class MaterialsModel(QObject):
         self.changed.emit()
 
     def select(self, name):
-        """Choose material `name`. Return True if it changed."""
+        """Choose material `name`. Return True if it changed.
+
+        Args:
+            name: material name.
+
+        Returns:
+            True if the choice changed.
+        """
         if name not in self.materials or name == self.current:
             return False
         old, self.current = self.current, name
@@ -120,6 +157,13 @@ class MaterialsModel(QObject):
     def store(self, name, material):
         """Save `material` under `name`: added if it does not exist, replaced otherwise. Return True if something
         changed.
+
+        Args:
+            name: material name.
+            material: its settings.
+
+        Returns:
+            True if something changed.
         """
         material = self._complete(material)
         old = self.materials.get(name)
@@ -136,7 +180,14 @@ class MaterialsModel(QObject):
         return True
 
     def remove(self, name):
-        """Delete material `name`; False if it does not exist."""
+        """Delete material `name`; False if it does not exist.
+
+        Args:
+            name: material name.
+
+        Returns:
+            True if deleted.
+        """
         if name not in self.materials:
             return False
         del self.materials[name]

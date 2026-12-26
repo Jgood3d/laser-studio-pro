@@ -37,6 +37,12 @@ def processing_params(values):
     """Settings `values` (names of ImageSettings) in the format of the parameters of ImageProcessingWorker (bright,
     contrast, gamma, sharp, cartoon_r, cartoon_k, charcoal_r, charcoal_k, charcoal_s, invert, mirror_h, mirror_v,
     algo).
+
+    Args:
+        values: {ImageSettings name: value}.
+
+    Returns:
+        The worker parameters.
     """
     return {key: values[name] for name, key in PROJECT_KEYS.items() if name not in ("material_bg", "material")}
 
@@ -87,6 +93,12 @@ class ImageSettings(SettingsModel):
         """Like SettingsModel.update; a new background set alone (Separation, old code) erases the displayed
         material, otherwise the list would show a material that is no longer the right one. "dark" / "light" (old
         entries of the list, removed) are no longer materials: they are worth "none".
+
+        Args:
+            **fields: settings to change.
+
+        Returns:
+            The changed settings.
         """
         if fields.get("material") in ("dark", "light"):
             fields["material"] = ""
@@ -104,6 +116,13 @@ class ImageSettings(SettingsModel):
         Without `preset`: "dark" / "light" only set the background and the negative (black background -> negative
         enabled, the laser lightens what it burns; light background -> disabled), without displayed material; an
         unknown key (user material gone) changes nothing else.
+
+        Args:
+            material: material key, "dark", "light" or "".
+            preset: settings of the material, or None.
+
+        Returns:
+            The changed settings.
         """
         if not preset:
             if material in self.CHOICES["material_bg"]:
@@ -115,11 +134,19 @@ class ImageSettings(SettingsModel):
         return self.update(material=material, **fields)
 
     def material_preset(self):
-        """Current settings in the format of a material, to save them as a user material."""
+        """Current settings in the format of a material, to save them as a user material.
+
+        Returns:
+            {setting: value}.
+        """
         return {name: self._values[name] for name in self.MATERIAL_FIELDS}
 
     def processing_params(self):
-        """Settings in the format of the parameters of ImageProcessingWorker (see processing_params)."""
+        """Settings in the format of the parameters of ImageProcessingWorker (see processing_params).
+
+        Returns:
+            The worker parameters.
+        """
         return processing_params(self._values)
 
 
@@ -127,6 +154,12 @@ def project_values(data):
     """Image settings of an old project ("Graver une image" (engrave an image) tab), with the names of
     ImageSettings; an absent key takes its default value. Without "material_bg", the material is deduced from the
     saved negative.
+
+    Args:
+        data: image tab of an old project.
+
+    Returns:
+        {ImageSettings name: value}.
     """
     values = {name: data.get(key, ImageSettings.FIELDS[name][1]) for name, key in PROJECT_KEYS.items()}
     if "material_bg" not in data:

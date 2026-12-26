@@ -41,7 +41,14 @@ class Entry:
 
 
 def words(text):
-    """Words of `text`, lowercase and without accents: "Édition des nœuds" -> ["edition", "des", "noeuds"]."""
+    """Words of `text`, lowercase and without accents: "Édition des nœuds" -> ["edition", "des", "noeuds"].
+
+    Args:
+        text: any text.
+
+    Returns:
+        The list of words.
+    """
     text = unicodedata.normalize("NFD", text.casefold().translate(LIGATURES))
     return re.findall(r"[^\W_]+", "".join(ch for ch in text if not unicodedata.combining(ch)))
 

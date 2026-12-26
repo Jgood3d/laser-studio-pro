@@ -45,6 +45,9 @@ class VectorObject:
         default to make them match the Y up world coordinates, which also places the text anchor back correctly
         (the top of the text stays 'at the top'). Ticking 'Vertical mirror' cancels this inversion, producing a
         mirror relative to the normal rendering, as expected.
+
+        Returns:
+            The `QTransform`.
         """
         t = QTransform()
         t.translate(self.x_mm, self.y_mm)
@@ -55,13 +58,21 @@ class VectorObject:
         return t
 
     def world_path(self) -> QPainterPath:
-        """Path of the object in world coordinates."""
+        """Path of the object in world coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         return self.world_transform().map(self.local_path())
 
     # Ponts de maintien posés à la souris (outil Modifier › Pont) : gardés en fractions de la boîte du tracé local,
     # pour suivre l'objet quand il bouge, tourne ou change de taille ; relus par vector/layer_data.py.
     def world_tab_points(self):
-        """Tabs placed with the mouse, in mm (world coordinates)."""
+        """Tabs placed with the mouse, in mm (world coordinates).
+
+        Returns:
+            [(x, y), …] in mm.
+        """
         fractions = getattr(self, "tab_points", None)
         if not fractions:
             return []
@@ -71,7 +82,11 @@ class VectorObject:
         return [(p.x(), p.y()) for p in points]
 
     def set_world_tab_points(self, points):
-        """Replace the tabs placed with the mouse with `points` ((x, y) in mm, world coordinates)."""
+        """Replace the tabs placed with the mouse with `points` ((x, y) in mm, world coordinates).
+
+        Args:
+            points: (x, y) points in mm.
+        """
         inverse, ok = self.world_transform().inverted()
         box = self.local_path().boundingRect()
         if not ok or box.width() <= 0 or box.height() <= 0:
@@ -83,6 +98,9 @@ class VectorObject:
     def engraving_parts(self):
         """[(layer, world path)] to engrave: the whole object on its layer. A plain group gives those of its objects
         (each on its layer, with its fill). Nothing for a construction line.
+
+        Returns:
+            [(layer id, path), …].
         """
         return [] if self.is_construction() else [(self.layer_id, self.world_path())]
 
@@ -90,44 +108,78 @@ class VectorObject:
         """[(raster object, transformation)]: the images bound to this object, with the transformation that takes
         their local coordinates (see RasterObject) to the LOCAL coordinates of this object. Empty for an object
         without image.
+
+        Returns:
+            [(raster object, transformation), …].
         """
         return []
 
     def display_world_path(self):
-        """Displayed world path: that of the object (a group does not put its hidden objects in it)."""
+        """Displayed world path: that of the object (a group does not put its hidden objects in it).
+
+        Returns:
+            The `QPainterPath`.
+        """
         return self.world_path()
 
     def display_parts(self):
-        """[(layer, world path)] displayed: nothing for a hidden object (eye), otherwise engraving_parts."""
+        """[(layer, world path)] displayed: nothing for a hidden object (eye), otherwise engraving_parts.
+
+        Returns:
+            [(layer id, path), …].
+        """
         return [] if self.is_hidden() else [(self.layer_id, self.display_world_path())]
 
     def set_layer(self, layer_id):
-        """Change the layer of the object (and of all those of a group)."""
+        """Change the layer of the object (and of all those of a group).
+
+        Args:
+            layer_id: layer identifier.
+        """
         self.layer_id = layer_id
 
     # -- masquer, ignorer
 
     def is_hidden(self):
-        """Hidden from display (eye of the object list); it is still engraved."""
+        """Hidden from display (eye of the object list); it is still engraved.
+
+        Returns:
+            True if hidden.
+        """
         return bool(getattr(self, "hidden", False))
 
     def is_construction(self):
-        """Construction line (X key): drawn dashed, the drawing snaps to it, never engraved."""
+        """Construction line (X key): drawn dashed, the drawing snaps to it, never engraved.
+
+        Returns:
+            True for a construction line.
+        """
         return bool(getattr(self, "construction", False))
 
     def is_locked(self):
         """Locked (padlock of the object list): neither clicked nor transformed on the canvas; it is still engraved
         and can be chosen in the list.
+
+        Returns:
+            True if locked.
         """
         return bool(getattr(self, "locked", False))
 
     def is_ignored(self):
-        """On the "Ignoré" (ignored) layer: neither displayed, nor engraved, nor cut."""
+        """On the "Ignoré" (ignored) layer: neither displayed, nor engraved, nor cut.
+
+        Returns:
+            True if ignored.
+        """
         return self.layer_id == IGNORED_LAYER_ID
 
     def set_ignored(self, ignored, fallback_layer_id=None):
         """Put the object on the "Ignoré" (ignored) layer remembering its layer, or give it back (failing that
         `fallback_layer_id`, if the remembered layer no longer exists or was never noted).
+
+        Args:
+            ignored: ignore or give back.
+            fallback_layer_id: layer used without a remembered one.
         """
         if ignored and not self.is_ignored():
             self.saved_layer_id = self.layer_id
@@ -136,7 +188,11 @@ class VectorObject:
             self.layer_id = getattr(self, "saved_layer_id", None) or fallback_layer_id
 
     def to_dict(self):
-        """Object as a dictionary, as saved in a project."""
+        """Object as a dictionary, as saved in a project.
+
+        Returns:
+            The dictionary.
+        """
         d = dict(self.__dict__)
         d["kind"] = self.kind
         return d
@@ -144,12 +200,25 @@ class VectorObject:
     def deferred_dict(self):
         """to_dict() for the automatic save: same keys, but a value that takes long to compute is a function without
         arguments, to call in another thread (laser_common.files.json_pieces).
+
+        Returns:
+            The dictionary.
         """
         return self.to_dict()
 
     @staticmethod
     def from_dict(d):
-        """Object rebuilt from a to_dict() dictionary, of the class its "kind" designates."""
+        """Object rebuilt from a to_dict() dictionary, of the class its "kind" designates.
+
+        Args:
+            d: object dictionary.
+
+        Returns:
+            The object.
+
+        Raises:
+            ValueError: unknown kind.
+        """
         kind = d.get("kind")
         if kind == "group":
             return GroupObject.from_dict(d)
@@ -240,7 +309,11 @@ class TextObject(VectorObject):
         return font, metrics, self.size_mm / ref_height
 
     def text_advances_mm(self):
-        """Width of each letter, in mm (without spacing)."""
+        """Width of each letter, in mm (without spacing).
+
+        Returns:
+            One width per letter, in mm.
+        """
         _font, metrics, scale = self._font_metrics_scale()
         return [metrics.horizontalAdvance(ch) * scale for ch in self.shown_text]
 
@@ -252,6 +325,9 @@ class TextObject(VectorObject):
     def arc_baseline_radius_mm(self):
         """Real radius of the baseline of a text on a circle: the set radius, corrected by the anchoring (the top of
         the letters aims outwards, or at the centre for a text inside).
+
+        Returns:
+            The radius in mm.
         """
         _font, metrics, scale = self._font_metrics_scale()
         shift = self._anchor_shift_mm(metrics, scale)
@@ -267,6 +343,9 @@ class TextObject(VectorObject):
         """Welded letters: where two letters touch (tight spacing, script font), the even-odd rule of the editor
         would leave a hole not engraved (vector.fill_rule). Cached: the canvas asks for the path at every
         display, and welding compares two images.
+
+        Returns:
+            The `QPainterPath`.
         """
         key = tuple((name, repr(value)) for name, value in sorted(self.__dict__.items())
                     if name not in PLACEMENT_FIELDS) + (self.shown_text,)      # {date} change avec le jour
@@ -329,6 +408,14 @@ class TextObject(VectorObject):
         """Text placed on a circle: each letter remains rigid, placed and rotated according to
         `vector.text_on_arc.arc_placements` (the pure computation is tested without Qt). The path is built Y
         upwards, like the world coordinates, then put back Y downwards (local Qt coordinates).
+
+        Args:
+            font: the `QFont`.
+            metrics: its metrics.
+            scale: mm per font pixel.
+
+        Returns:
+            The `QPainterPath`.
         """
         chars = list(self.shown_text)
         advances = [metrics.horizontalAdvance(ch) * scale for ch in chars]
@@ -358,6 +445,14 @@ class TextObject(VectorObject):
         """Text placed along any path (copy of the contour of another object): each letter remains rigid, placed and
         rotated according to `vector.text_on_path.path_placements` (pure computation, tested without Qt). No
         re-anchoring: the origin of the object remains that of the path, so changing the text does not shift it.
+
+        Args:
+            font: the `QFont`.
+            metrics: its metrics.
+            scale: mm per font pixel.
+
+        Returns:
+            The `QPainterPath`, empty without a usable path.
         """
         chars = list(self.shown_text)
         advances = [metrics.horizontalAdvance(ch) * scale for ch in chars]
@@ -411,7 +506,11 @@ class ShapeObject(VectorObject):
         self.inner_ratio = inner_ratio      # étoile : rayon intérieur / rayon extérieur
 
     def local_path(self) -> QPainterPath:
-        """Path of the shape in local coordinates."""
+        """Path of the shape in local coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         path = QPainterPath()
         w, h = self.width_mm, self.height_mm
         radius = max(0.0, float(getattr(self, "corner_radius_mm", 0.0) or 0.0))
@@ -448,6 +547,9 @@ class ShapeObject(VectorObject):
     def vertices(self):
         """Vertices (x, y) of a regular polygon or star around (0, 0), one vertex at the top (Y downwards, local
         coordinates).
+
+        Returns:
+            [(x, y), …].
         """
         r = min(self.width_mm, self.height_mm) / 2.0
         if self.shape_type == self.SPIRAL:
@@ -468,6 +570,13 @@ class ShapeObject(VectorObject):
 def rounded_polygon_path(points, radius):
     """Closed polygon of `points` [(x, y)], each corner rounded with an arc of `radius` (bounded so as not to exceed
     half of the neighbouring sides); without radius, the polygon as is.
+
+    Args:
+        points: (x, y) vertices.
+        radius: corner radius.
+
+    Returns:
+        The `QPainterPath`.
     """
     path = QPainterPath()
     n = len(points)
@@ -524,25 +633,45 @@ class RasterObject(VectorObject):
         self.settings = dict(settings or {})
 
     def local_path(self) -> QPainterPath:
-        """The frame of the image (local origin at the bottom left, like a rectangle)."""
+        """The frame of the image (local origin at the bottom left, like a rectangle).
+
+        Returns:
+            The `QPainterPath`.
+        """
         path = QPainterPath()
         path.addRect(0.0, -self.height_mm, self.width_mm, self.height_mm)
         return path
 
     def engraving_parts(self):
-        """Nothing: an image is not engraved like a path (see raster_parts)."""
+        """Nothing: an image is not engraved like a path (see raster_parts).
+
+        Returns:
+            An empty list.
+        """
         return []
 
     def display_parts(self):
-        """Nothing: an image has no displayed path of its own."""
+        """Nothing: an image has no displayed path of its own.
+
+        Returns:
+            An empty list.
+        """
         return []
 
     def raster_parts(self):
-        """The image itself, unless it is ignored."""
+        """The image itself, unless it is ignored.
+
+        Returns:
+            [(self, identity)], empty if ignored.
+        """
         return [] if self.is_ignored() else [(self, QTransform())]
 
     def image_arrays(self):
-        """(gray, mask) uint8 of the image; decoded once (cache)."""
+        """(gray, mask) uint8 of the image; decoded once (cache).
+
+        Returns:
+            (gray, mask).
+        """
         from laser_studio.gcode.raster_objects import decode_image
         cache = self.__dict__.get("_arrays")
         if cache is None or cache[0] != self.image_b64:
@@ -553,6 +682,9 @@ class RasterObject(VectorObject):
     def cropped_arrays(self):
         """(gray, mask) of the kept part of the image: its cropping `settings["crop"]` (left, top, right, bottom, in
         pixels of the saved image, which stays whole so that the frame can be widened later).
+
+        Returns:
+            (gray, mask).
         """
         gray, alpha = self.image_arrays()
         crop = self.settings.get("crop")
@@ -562,7 +694,11 @@ class RasterObject(VectorObject):
         return gray, alpha
 
     def engraving_gray(self):
-        """Image to engrave: the kept part with its photo adjustments (`settings`), at its resolution; cached."""
+        """Image to engrave: the kept part with its photo adjustments (`settings`), at its resolution; cached.
+
+        Returns:
+            The uint8 array.
+        """
         # import ici : le modèle reste chargeable sans PIL ni numba (tests, démarrage)
         from laser_studio.image.dithering import apply_settings
         gray, _alpha = self.cropped_arrays()
@@ -574,12 +710,21 @@ class RasterObject(VectorObject):
         return cache[1]
 
     def lines_mm(self):
-        """Engraving resolution specific to the image (lines/mm), or 0: that of the job."""
+        """Engraving resolution specific to the image (lines/mm), or 0: that of the job.
+
+        Returns:
+            Lines per mm, or 0.
+        """
         return float(self.settings.get("lines_mm") or 0.0)
 
     def set_image(self, gray, alpha=None, encoded=None):
         """Replace the image (uint8 arrays). `encoded`: encode_image(gray, alpha) already done (in a separate
         thread, by Separation); the arrays are then kept as is, without rereading them from the PNG.
+
+        Args:
+            gray: uint8 image.
+            alpha: uint8 mask, or None.
+            encoded: result of `encode_image`, or None.
         """
         from laser_studio.gcode.raster_objects import encode_image
         self.image_b64 = encoded or encode_image(gray, alpha)
@@ -594,6 +739,9 @@ class RasterObject(VectorObject):
     def place_like(self, world):
         """Take over, from `world` (QTransform local coordinates -> bed, mirror included), the position, rotation
         and mirrors of the object: to free the image from a flipped group.
+
+        Args:
+            world: `QTransform` from local coordinates to the bed.
         """
         angle = math.atan2(world.m12(), world.m11())
         det = world.m11() * world.m22() - world.m12() * world.m21()
@@ -603,14 +751,25 @@ class RasterObject(VectorObject):
         self.x_mm, self.y_mm = world.dx(), world.dy()
 
     def to_dict(self):
-        """Image object as a dictionary, without its caches."""
+        """Image object as a dictionary, without its caches.
+
+        Returns:
+            The dictionary.
+        """
         d = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
         d["kind"] = self.kind
         return d
 
     @staticmethod
     def from_dict(d):
-        """Image object rebuilt from a to_dict() dictionary."""
+        """Image object rebuilt from a to_dict() dictionary.
+
+        Args:
+            d: object dictionary.
+
+        Returns:
+            The `RasterObject`.
+        """
         obj = RasterObject.__new__(RasterObject)
         obj.__dict__.update({k: v for k, v in d.items() if k != "kind"})
         obj.__dict__.setdefault("image_b64", "")
@@ -635,7 +794,11 @@ class SvgPathObject(VectorObject):
         self.scale_y = scale_y
 
     def local_path(self) -> QPainterPath:
-        """Path of the object, scaled, in local coordinates."""
+        """Path of the object, scaled, in local coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         sx = getattr(self, "scale_x", 1.0)
         sy = getattr(self, "scale_y", 1.0)
         if sx == 1.0 and sy == 1.0:
@@ -645,11 +808,19 @@ class SvgPathObject(VectorObject):
         return t.map(self._local_path_data)
 
     def to_dict(self):
-        """Object as a dictionary, as saved in a project."""
+        """Object as a dictionary, as saved in a project.
+
+        Returns:
+            The dictionary.
+        """
         return {key: value() if callable(value) else value for key, value in self.deferred_dict().items()}
 
     def deferred_dict(self):
-        """Like to_dict, the nodes being computed later (see VectorObject.deferred_dict)."""
+        """Like to_dict, the nodes being computed later (see VectorObject.deferred_dict).
+
+        Returns:
+            The dictionary, with functions for the long values.
+        """
         d = dict(self.__dict__)
         path = QPainterPath(d.pop("_local_path_data"))      # copie (partagée par Qt) : l'objet peut changer ensuite
         d["kind"] = self.kind
@@ -661,7 +832,14 @@ class SvgPathObject(VectorObject):
 
     @staticmethod
     def from_dict(d):
-        """Path object rebuilt from a to_dict() dictionary (old polyline format included)."""
+        """Path object rebuilt from a to_dict() dictionary (old polyline format included).
+
+        Args:
+            d: object dictionary.
+
+        Returns:
+            The `SvgPathObject`.
+        """
         obj = SvgPathObject.__new__(SvgPathObject)
         data = dict(d)
         polys = data.pop("_local_polys", [])
@@ -699,7 +877,11 @@ class SketchObject(VectorObject):
         self.sketch = sketch if sketch is not None else sketch_model.empty()
 
     def local_path(self) -> QPainterPath:
-        """Path of the sketch in local coordinates."""
+        """Path of the sketch in local coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         # Repère local en Y vers le bas (convention des objets, retournée par world_transform) : y changé de signe.
         path = QPainterPath()
         points = self.sketch["points"]
@@ -715,18 +897,38 @@ class SketchObject(VectorObject):
         return path
 
     def sketch_to_world(self, x, y):
-        """Point of the sketch (mm) -> bed (mm)."""
+        """Point of the sketch (mm) -> bed (mm).
+
+        Args:
+            x: sketch X in mm.
+            y: sketch Y.
+
+        Returns:
+            (x, y) on the bed.
+        """
         p = self.world_transform().map(QPointF(x, -y))
         return p.x(), p.y()
 
     def world_to_sketch(self, x, y):
-        """Point of the bed (mm) -> sketch (mm)."""
+        """Point of the bed (mm) -> sketch (mm).
+
+        Args:
+            x: bed X in mm.
+            y: bed Y.
+
+        Returns:
+            (x, y) in the sketch.
+        """
         inverse, _ok = self.world_transform().inverted()
         p = inverse.map(QPointF(x, y))
         return p.x(), -p.y()
 
     def to_dict(self):
-        """Object as a dictionary, with its own copy of the sketch."""
+        """Object as a dictionary, with its own copy of the sketch.
+
+        Returns:
+            The dictionary.
+        """
         d = dict(self.__dict__)
         d["sketch"] = sketch_model.copy_sketch(self.sketch)
         d["kind"] = self.kind
@@ -773,7 +975,11 @@ class GroupObject(VectorObject):
     # -- géométrie
 
     def is_boolean(self):
-        """True if the group applies a boolean operation to its objects."""
+        """True if the group applies a boolean operation to its objects.
+
+        Returns:
+            True for a boolean operation.
+        """
         return self.operation != boolean_ops.GROUP
 
     def invalidate(self):
@@ -781,7 +987,14 @@ class GroupObject(VectorObject):
         self._combined = None
 
     def set_operation(self, operation):
-        """Change the operation of the group; ValueError if unknown."""
+        """Change the operation of the group; ValueError if unknown.
+
+        Args:
+            operation: one of `OPERATIONS`.
+
+        Raises:
+            ValueError: unknown operation.
+        """
         if operation not in boolean_ops.OPERATIONS:
             raise ValueError(f"opération inconnue : {operation!r}")
         self.operation = operation
@@ -791,7 +1004,15 @@ class GroupObject(VectorObject):
         self.invalidate()
 
     def move_child(self, child, step):
-        """Raise (`step` > 0) or lower an object of the group; True if it moved."""
+        """Raise (`step` > 0) or lower an object of the group; True if it moved.
+
+        Args:
+            child: object of the group.
+            step: positive to raise, negative to lower.
+
+        Returns:
+            True if it moved.
+        """
         index = next((i for i, c in enumerate(self.children) if c is child), None)
         if index is None:
             return False
@@ -809,7 +1030,11 @@ class GroupObject(VectorObject):
         return QTransform(1, 0, 0, -1, -self.origin[0], self.origin[1])
 
     def raster_parts(self):
-        """The images of the objects of the group (subgroups included), towards the local coordinates of the group."""
+        """The images of the objects of the group (subgroups included), towards the local coordinates of the group.
+
+        Returns:
+            [(raster object, transformation), …].
+        """
         to_local = self._to_local()
         parts = []
         for child in self.children:
@@ -820,23 +1045,38 @@ class GroupObject(VectorObject):
         return parts
 
     def placement(self):
-        """Transformation that takes the objects from their place at grouping to their current place."""
+        """Transformation that takes the objects from their place at grouping to their current place.
+
+        Returns:
+            The `QTransform`.
+        """
         return self._to_local() * self.world_transform()
 
     def combined_path(self):
-        """Path of the objects at their place at grouping, combined according to the operation (cached)."""
+        """Path of the objects at their place at grouping, combined according to the operation (cached).
+
+        Returns:
+            The `QPainterPath`.
+        """
         if self._combined is None:
             # Un objet ignoré ne compte pas dans l'opération (ni à l'affichage, ni à la gravure).
             self._combined = boolean_ops.combine([c.world_path() for c in self._active_children()], self.operation)
         return QPainterPath(self._combined)
 
     def local_path(self) -> QPainterPath:
-        """Combined path in the local coordinates of the group."""
+        """Combined path in the local coordinates of the group.
+
+        Returns:
+            The `QPainterPath`.
+        """
         return self._to_local().map(self.combined_path())
 
     def full_local_path(self):
         """Contour of all the objects of the group, ignored ones included (local coordinates): to show an ignored
         group just chosen in the list.
+
+        Returns:
+            The `QPainterPath`.
         """
         def gather(group):
             path = QPainterPath()
@@ -851,6 +1091,9 @@ class GroupObject(VectorObject):
     def display_local_path(self):
         """Displayed path (local coordinates): like local_path, without the objects hidden with an eye (they are
         still engraved).
+
+        Returns:
+            The `QPainterPath`.
         """
         if not self._has_hidden():
             return self.local_path()
@@ -863,11 +1106,19 @@ class GroupObject(VectorObject):
         return any(c.is_hidden() or (isinstance(c, GroupObject) and c._has_hidden()) for c in self.children)
 
     def display_world_path(self):
-        """Displayed path in world coordinates."""
+        """Displayed path in world coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         return self.world_transform().map(self.display_local_path())
 
     def display_parts(self):
-        """[(layer, world path)] displayed; nothing for a hidden group."""
+        """[(layer, world path)] displayed; nothing for a hidden group.
+
+        Returns:
+            [(layer id, path), …].
+        """
         if self.is_hidden():
             return []
         if self.is_boolean():
@@ -878,6 +1129,9 @@ class GroupObject(VectorObject):
     def local_parts(self):
         """[(layer, local path)] displayed of each object of a plain group (each in the color of its layer, without
         hidden or ignored objects); [] for a boolean operation.
+
+        Returns:
+            [(layer id, path), …].
         """
         if self.is_boolean():
             return []
@@ -886,7 +1140,11 @@ class GroupObject(VectorObject):
                 for layer, path in child.display_parts() if layer != IGNORED_LAYER_ID]
 
     def engraving_parts(self):
-        """[(layer, world path)] to engrave; nothing for a construction line."""
+        """[(layer, world path)] to engrave; nothing for a construction line.
+
+        Returns:
+            [(layer id, path), …].
+        """
         if self.is_construction():
             return []
         if self.is_boolean():
@@ -895,20 +1153,33 @@ class GroupObject(VectorObject):
         return [(layer, placement.map(path)) for child in self.children for layer, path in child.engraving_parts()]
 
     def set_layer(self, layer_id):
-        """Put the group and all its objects on layer `layer_id`."""
+        """Put the group and all its objects on layer `layer_id`.
+
+        Args:
+            layer_id: layer identifier.
+        """
         self.layer_id = layer_id
         for child in self.children:
             child.set_layer(layer_id)
         self.invalidate()
 
     def is_ignored(self):
-        """Ignored when all its objects are (or the group itself, empty group)."""
+        """Ignored when all its objects are (or the group itself, empty group).
+
+        Returns:
+            True if ignored.
+        """
         if not self.children:
             return self.layer_id == IGNORED_LAYER_ID
         return all(child.is_ignored() for child in self.children)
 
     def set_ignored(self, ignored, fallback_layer_id=None):
-        """Ignore (or give back) the whole group: each object remembers and finds again its own layer."""
+        """Ignore (or give back) the whole group: each object remembers and finds again its own layer.
+
+        Args:
+            ignored: ignore or give back.
+            fallback_layer_id: layer used without a remembered one.
+        """
         for child in self.children:
             child.set_ignored(ignored, fallback_layer_id)
         self.child_ignored_changed()
@@ -924,6 +1195,9 @@ class GroupObject(VectorObject):
     def _active_children(self):
         """Objects of the group that are not on the "Ignoré" (ignored) layer and have a geometry: a bound image does
         not count in the contour of the group (unless it has only that), so that parts nest.
+
+        Returns:
+            The objects.
         """
         active = [child for child in self.children if not child.is_ignored()]
         shaped = [child for child in active if not child.is_attachment]
@@ -932,6 +1206,9 @@ class GroupObject(VectorObject):
     def released_children(self):
         """The objects of the group, each at its current place (ungroup). A flipped (mirrored) group gives frozen
         paths; otherwise each object keeps its nature (text, shape…), moved and rotated.
+
+        Returns:
+            The released objects.
         """
         placement = self.placement()
         mirrored = placement.determinant() < 0
@@ -959,11 +1236,19 @@ class GroupObject(VectorObject):
     # -- enregistrement
 
     def to_dict(self):
-        """Group as a dictionary, with those of its objects."""
+        """Group as a dictionary, with those of its objects.
+
+        Returns:
+            The dictionary.
+        """
         return {**self.deferred_dict(), "children": [child.to_dict() for child in self.children]}
 
     def deferred_dict(self):
-        """Like to_dict, with deferred values (see VectorObject.deferred_dict)."""
+        """Like to_dict, with deferred values (see VectorObject.deferred_dict).
+
+        Returns:
+            The dictionary.
+        """
         d = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
         d["kind"] = self.kind
         d["children"] = [child.deferred_dict() for child in self.children]
@@ -972,7 +1257,14 @@ class GroupObject(VectorObject):
 
     @staticmethod
     def from_dict(d):
-        """Group rebuilt from a to_dict() dictionary."""
+        """Group rebuilt from a to_dict() dictionary.
+
+        Args:
+            d: group dictionary.
+
+        Returns:
+            The `GroupObject`.
+        """
         obj = GroupObject.__new__(GroupObject)
         data = {k: v for k, v in d.items() if k not in ("kind", "children")}
         obj.__dict__.update(data)
