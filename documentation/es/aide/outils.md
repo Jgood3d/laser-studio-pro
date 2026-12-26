@@ -17,7 +17,8 @@ La biblioteca de modelos y los generadores tienen cada uno su página:
 - [Bola de Navidad](outil-boule-de-noel.md): bola con nombre y motivos;
 - [Llavero](outil-porte-cles.md): nombre o imagen, en serie;
 - [Posavasos](outil-dessous-de-verre.md): redondo o cuadrado, texto o imagen;
-- [Guirnalda / Nombre](outil-guirlande.md): letras para colgar o para apoyar.
+- [Guirnalda / Nombre](outil-guirlande.md): letras para colgar o para apoyar;
+- [Stencil Studio](outil-stencil.md): una foto o un dibujo se convierte en una placa para recortar.
 
 ### La ventana de los generadores
 
@@ -105,8 +106,8 @@ La pestaña **Separación de color / vidrio** prepara una imagen en color sobre 
 graba en el vidrio, el color se imprime en una película transparente pegada detrás. La parte que se graba
 llega al lienzo de *Preparar* como imagen, con los ajustes del vidrio (fondo negro, negativo, espejo), que
 se pueden cambiar como los de cualquier imagen. Una simulación muestra el resultado retroiluminado, y una
-cuadrícula de prueba ayuda a ajustar la ganancia de punto. Véase también
-[La separación de color / vidrio](../reference/separation-couleur-verre.md).
+cuadrícula de prueba ayuda a ajustar la ganancia de punto. Véase
+[Separación de color / vidrio](outil-separation.md).
 
 ## Ajustar la máquina
 
@@ -335,4 +336,4 @@ Si el grabador está **en pausa** al conectar (estado «Hold»), la consola lo i
 
 ---
 
-*Stencil Studio, el taller de plantillas y efectos de luz, tiene su propia documentación aparte.*
+*La versión anterior de Stencil Studio (menú **Herramientas › Stencil Studio**), el taller de plantillas y efectos de luz, tiene su propia documentación aparte.*
