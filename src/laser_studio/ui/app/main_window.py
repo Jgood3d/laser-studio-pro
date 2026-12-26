@@ -29,6 +29,7 @@ from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
 from laser_studio.controllers.machine_connection import MachineConnection
 from laser_studio.controllers.project import PROJECT_EXTENSION, ProjectController
+from laser_studio.core.constants import HELP_HOME
 from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import machine_preferences, ui_preferences
 from laser_studio.i18n import tr
@@ -411,7 +412,9 @@ class FullLaserStudio(QMainWindow):
         self.statusBar().machine_clicked.connect(lambda: self.tabs.show_bottom_page("machine"))
         self.tab_vector_editor.vectorize_requested.connect(lambda: self.tabs.show(self.tab_png2svg))
         # Aide
-        actions.documentation_requested.connect(controller.show_documentation)
+        # F1 : la page d'aide de l'onglet affiché s'il en a une (HELP_PAGE), sinon l'accueil de l'aide.
+        actions.documentation_requested.connect(lambda: controller.show_documentation(
+            getattr(self.main_tabs_view.currentWidget(), "HELP_PAGE", HELP_HOME)))
         self.first_steps = FirstStepsController(self.connection, {
             "machine": self.tab_machine_params.catalog_requested.emit,
             "connect": lambda: (self.tabs.show_bottom_page("machine"), self.engraver.ensure_connected()),
@@ -538,7 +541,7 @@ class FullLaserStudio(QMainWindow):
         a = self.app_actions
         rotate = [a.image_rotate_left, a.image_rotate_right]
         self.separation_floating_toolbar = FloatingToolBar(
-            [*rotate, None, a.image_delete], self.tab_separation.preview_tabs, top_margin=34)
+            [*rotate, None, a.image_delete], self.tab_separation.preview, top_margin=8)
         self.png2svg_floating_toolbar = FloatingToolBar(
             [*rotate, None, a.image_delete], self.tab_png2svg.converter.splitter)
         self.relief_floating_toolbar = FloatingToolBar(
@@ -621,7 +624,8 @@ class FullLaserStudio(QMainWindow):
         self.separation_image = SeparationImage(self.vector_editor, overscan_margin=self.job.overscan_margin,
                                                 parent=self)
         self.tab_separation, self.separation = build_separation_tab(
-            self.separation_image, self.job, self.dialogs, self.image_actions, self)
+            self.separation_image, self.job, self.dialogs, self.image_actions, self,
+            current_gcode=lambda: self.tab_console_gcode.gcode())
         tabs.addTab(self.tab_separation, tr("sep.tab_title"))
         tabs.addTab(self.tab_vector_editor, tr("ui.tab_vector_editor"))
         tabs.addTab(self.layers_tab, tr("tab.layers"))

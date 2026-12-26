@@ -22,7 +22,7 @@ class ToolbarDefaultsTests(unittest.TestCase):
             return toolbar_config.load_toolbar_actions()
 
     def test_nothing_stored_gives_the_reduced_bar(self):
-        self.assertEqual(self.load([]), ["open_project", "estimate"])
+        self.assertEqual(self.load([]), ["open_project", "estimate", "camera_live"])
 
     def test_old_default_gives_the_reduced_bar(self):
         self.assertEqual(self.load(list(toolbar_config.OLD_DEFAULT_ACTIONS)), list(toolbar_config.DEFAULT_ACTIONS))

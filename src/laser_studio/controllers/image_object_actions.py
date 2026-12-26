@@ -35,17 +35,18 @@ def remembered_algorithm():
     return algorithm if algorithm in ALGORITHMS else DEFAULT_ALGORITHM
 
 
-def legacy_image_object(gray, frame, values, lines_mm, layer_id):
+def legacy_image_object(gray, frame, values, lines_mm, layer_id, encoded=None):
     """Image de l'ancien onglet « Graver une image » d'un projet (tableau uint8) en objet du canevas : à son
     cadre `frame` (x, y, largeur, hauteur en mm, repère du canevas), avec ses réglages `values` (ImageSettings :
-    to_dict), sa résolution `lines_mm`, sur le calque `layer_id`. Ses miroirs deviennent ceux de l'objet."""
+    to_dict), sa résolution `lines_mm`, sur le calque `layer_id`. Ses miroirs deviennent ceux de l'objet.
+    `encoded` : encode_image(gray) déjà fait (dans un fil à part)."""
     from laser_studio.gcode.raster_objects import encode_image   # import ici : comme RasterObject.set_image
     x, y, width, height = frame
     settings = {k: v for k, v in values.items()
                 if k in DEFAULTS and k not in ("algorithm", "mirror_h", "mirror_v") and v != DEFAULTS[k]}
     if lines_mm:
         settings["lines_mm"] = float(lines_mm)
-    obj = RasterObject(image_b64=encode_image(gray), width_mm=width, height_mm=height,
+    obj = RasterObject(image_b64=encoded or encode_image(gray), width_mm=width, height_mm=height,
                        algo=values.get("algorithm") or DEFAULT_ALGORITHM, name=LEGACY_IMAGE_NAME,
                        settings=settings, layer_id=layer_id, x_mm=x, y_mm=y,
                        mirror_h=bool(values.get("mirror_h")), mirror_v=bool(values.get("mirror_v")))

@@ -104,6 +104,7 @@ TITRES_MENU = {
     "Porte-clés": ("Keychain", "Schlüsselanhänger", "Llavero"),
     "Dessous de verre": ("Coaster", "Untersetzer", "Posavasos"),
     "Guirlande / Prénom": ("Garland / Name", "Girlande / Name", "Guirnalda / Nombre"),
+    "Stencil Studio": ("Stencil Studio", "Stencil Studio", "Stencil Studio"),
     "Matériel": ("Hardware", "Hardware", "Hardware"),
     "Graveurs compatibles": ("Compatible engravers", "Kompatible Gravierer", "Grabadores compatibles"),
     "Erreurs et alarmes GRBL": ("GRBL errors and alarms", "GRBL-Fehler und -Alarme", "Errores y alarmas de GRBL"),

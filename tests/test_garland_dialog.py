@@ -23,6 +23,8 @@ def _qt_setup(cls):
     load_bundled_fonts()
     from laser_studio.plugin_loader import tool_plugins
     tool_plugins()                                           # textes des outils
+    from laser_studio.i18n import language
+    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
 
 
 @unittest.skipIf(QApplication is None, "PyQt6 non importable ici")

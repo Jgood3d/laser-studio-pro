@@ -133,7 +133,7 @@ class WindowState(QObject):
             **{key: value for model in self._profile_models() for key, value in model.to_profile().items()},
             "materials_db": dict(w.materials.materials),
             "material": w.materials.model.current or "",
-            "layers": w.layer_manager.to_list(),
+            "layers": w.layer_manager.persistent_list(),
         }
 
     def apply_machine_profile(self, profile):
@@ -164,7 +164,7 @@ class WindowState(QObject):
         calques) et matériau choisi, réglages mécaniques (décalage des lignes retour, surbalayage,
         homing)."""
         w = self.window
-        return {"layers": w.layer_manager.to_list(),
+        return {"layers": w.layer_manager.persistent_list(),
                 "materials_db": dict(w.materials.materials),
                 "material": w.materials.model.current or "",
                 **w.grbl.mechanical_values()}

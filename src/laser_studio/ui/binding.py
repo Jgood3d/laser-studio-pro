@@ -15,6 +15,8 @@ from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (QAbstractSlider, QAbstractSpinBox, QCheckBox, QComboBox,
                              QDoubleSpinBox, QLineEdit, QPlainTextEdit, QSpinBox, QTextEdit)
 
+from laser_studio.ui.widgets.form_controls import ChoiceButtons
+
 
 def _accessors(widget):
     """(lire, écrire, signal de changement) selon le type du champ."""
@@ -24,7 +26,7 @@ def _accessors(widget):
         return widget.value, widget.setValue, widget.valueChanged
     if isinstance(widget, (QCheckBox, QAction)):
         return widget.isChecked, widget.setChecked, widget.toggled
-    if isinstance(widget, QComboBox):
+    if isinstance(widget, (QComboBox, ChoiceButtons)):
         return widget.currentIndex, widget.setCurrentIndex, widget.currentIndexChanged
     if isinstance(widget, QLineEdit):
         return widget.text, widget.setText, widget.textChanged

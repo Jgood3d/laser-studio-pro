@@ -87,16 +87,8 @@ nav = [
     { "Porte-clés" = "aide/outil-porte-cles.md" },
     { "Dessous de verre" = "aide/outil-dessous-de-verre.md" },
     { "Guirlande / Prénom" = "aide/outil-guirlande.md" },
-  ] },
-  { "Matériel" = [
-    { "Graveurs compatibles" = "materiel/graveurs-compatibles.md" },
-    { "Erreurs et alarmes GRBL" = "materiel/erreurs-grbl.md" },
-    { "Compagnon" = "compagnon.md" },
-  ] },
-  { "Besoin d'aide ?" = [
-    { "Questions fréquentes" = "faq.md" },
-    { "Obtenir de l'aide" = "obtenir-de-l-aide.md" },
-    { "Glossaire" = "glossaire.md" },
+    { "Stencil Studio" = "aide/outil-stencil.md" },
+    { "Séparation couleur / verre" = "aide/outil-separation.md" },
   ] },
   { "Nouveautés" = [
     "nouveautes/index.md",

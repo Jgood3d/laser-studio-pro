@@ -560,12 +560,18 @@ class RasterObject(VectorObject):
         """Résolution de gravure propre à l'image (lignes/mm), ou 0 : celle du job."""
         return float(self.settings.get("lines_mm") or 0.0)
 
-    def set_image(self, gray, alpha=None):
-        """Remplace l'image (tableaux uint8)."""
+    def set_image(self, gray, alpha=None, encoded=None):
+        """Remplace l'image (tableaux uint8). `encoded` : encode_image(gray, alpha) déjà fait (dans un fil à part,
+        par la Séparation) ; les tableaux sont alors gardés tels quels, sans les relire du PNG."""
         from laser_studio.gcode.raster_objects import encode_image
-        self.image_b64 = encode_image(gray, alpha)
+        self.image_b64 = encoded or encode_image(gray, alpha)
         self.__dict__.pop("_arrays", None)
         self.__dict__.pop("_preview", None)
+        if encoded:
+            import numpy as np      # import ici : comme encode_image, seulement quand une image change
+            gray = np.array(gray, dtype=np.uint8)
+            alpha = np.full(gray.shape, 255, np.uint8) if alpha is None else np.array(alpha, dtype=np.uint8)
+            self.__dict__["_arrays"] = (self.image_b64, gray, alpha)
 
     def place_like(self, world):
         """Reprend, à partir de `world` (QTransform du repère local -> plateau, miroir compris), la position, la
