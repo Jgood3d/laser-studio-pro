@@ -53,7 +53,8 @@ from .stats import stats_message
 
 # Rendus proposés, dans cet ordre (la gravure de photo reste dans la page web : l'onglet image de LSP la fait mieux).
 MODES = ("stencil", "halftone", "lines", "lowpoly", "layers", "qr")
-# Styles du pochoir en boutons ; « » : réglages de départ.
+# Styles du pochoir en boutons ; « » : réglages de départ. Les autres rendus ont leur style de la page web
+# (spec.presets_for), sous les mêmes boutons.
 STENCIL_STYLES = ("", "portrait", "lineart", "cartoon", "silhouette")
 STYLE_LABELS = {"": "Standard", "portrait": "Portrait", "lineart": "Line art", "cartoon": "Cartoon",
                 "silhouette": "Silhouette"}
@@ -229,6 +230,18 @@ class StencilPage(QDialog):
         self.style_buttons.currentIndexChanged.connect(
             lambda _i: self.apply_style(self.style_buttons.currentData()))
         form.addRow(self.tr_("Style"), self.style_buttons)
+        # Autres rendus : leur style prédéfini de la page web (« Partir d'un style »), ou « Standard ».
+        preset_labels = dict(self.spec.item("preset")["opts"])
+        self.mode_styles = {}
+        for mode in MODES[1:]:
+            buttons = ChoiceButtons(columns=2)
+            buttons.addItem(self.tr_("Standard"), "")
+            for name in self.spec.presets_for(mode):
+                buttons.addItem(self.tr_(preset_labels[name]), name)
+            buttons.currentIndexChanged.connect(
+                lambda _i, m=mode, b=buttons: self.apply_style(b.currentData(), m))
+            form.addRow(self.tr_("Style"), buttons)
+            self.mode_styles[mode] = buttons
         self.style_auto = QLabel()
         self.style_auto.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self.style_auto.setWordWrap(True)
@@ -551,8 +564,7 @@ class StencilPage(QDialog):
         if key in FRAME_KEYS and key != "zoom":
             self.source_view.refresh_frame()
         if key == "output" and value == "qr" and not self.service.session.has_image():
-            self._blank_image()
-            return
+            self._blank_image()                         # puis les lignes du code QR, comme pour les autres rendus
         self._sync_zoom()
         self._refresh()
         self.schedule()
@@ -564,20 +576,22 @@ class StencilPage(QDialog):
             self.state[key] = value
             self.column.set_value(key, value)
 
-    def apply_style(self, style):
-        """Style du pochoir : ses réglages remplacent les actuels ; « Standard » remet les réglages de départ que
-        les styles changent."""
+    def apply_style(self, style, mode="stencil"):
+        """Style `style` of the rendering `mode` (presets of the web page): its settings replace the current ones;
+        « Standard » ("") puts back the starting values of the settings that the styles of this rendering change."""
         if style:
             values = self.spec.presets.get(style, {})
         else:
-            keys = {k for name in STENCIL_STYLES if name for k in self.spec.presets[name]}
+            names = STENCIL_STYLES if mode == "stencil" else self.spec.presets_for(mode)
+            keys = {k for name in names if name for k in self.spec.presets[name]} - {"output"}
             values = {k: DEFAULT_SETTINGS[k] for k in keys if k in DEFAULT_SETTINGS}
         for key, value in values.items():
             self.state[key] = value
             self.column.set_value(key, value)
         self.state["style"] = style
-        self.state["output"] = "stencil"
+        self.state["output"] = mode
         self.source_view.refresh_frame()
+        self._sync_zoom()
         self._refresh()
         self.schedule()
 
@@ -598,6 +612,10 @@ class StencilPage(QDialog):
             blocked = widget.blockSignals(True)
             widget.setCurrentIndex(max(0, widget.findData(value)))
             widget.blockSignals(blocked)
+        for buttons in self.mode_styles.values():
+            blocked = buttons.blockSignals(True)
+            buttons.setCurrentIndex(max(0, buttons.findData(self.state.get("style", ""))))
+            buttons.blockSignals(blocked)
         blocked = self.backlight_check.blockSignals(True)
         self.backlight_check.setChecked(bool(self.state.get("backlight")))
         self.backlight_check.blockSignals(blocked)
@@ -612,6 +630,8 @@ class StencilPage(QDialog):
         self.column.show_mode(mode, self.state)
         form = self.column.sections["render"].form
         form.setRowVisible(self.style_buttons, mode == "stencil")
+        for other, buttons in self.mode_styles.items():
+            form.setRowVisible(buttons, other == mode)
         form.setRowVisible(self.style_auto, mode == "stencil" and bool(self.style_auto.text()))
         isolate = bool(self.state.get("isolate"))
         for index, (tool, _label, only) in enumerate(TOOLS):

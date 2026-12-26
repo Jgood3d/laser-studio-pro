@@ -106,6 +106,28 @@ class StencilPageTests(unittest.TestCase):
         self.assertFalse(page.column.alerts["details"].isHidden())         # 0,5 mm entre trous : sur une chute
         self.assertIn("Trous", page.page_state.status)
 
+    def test_styles_of_the_other_renderings(self):
+        page = self.page()
+        form = page.column.sections["render"].form
+        self.assertEqual(sorted(page.mode_styles), ["halftone", "layers", "lines", "lowpoly", "qr"])
+        for mode, buttons in page.mode_styles.items():
+            page.mode_buttons.setCurrentIndex(page.mode_buttons.findData(mode))
+            self.assertTrue(form.isRowVisible(buttons), mode)
+            self.assertFalse(form.isRowVisible(page.style_buttons))
+            self.assertTrue(all(not form.isRowVisible(b) for m, b in page.mode_styles.items() if m != mode))
+            buttons.setCurrentIndex(1)                                     # le style de la page web
+            for key, value in page.spec.presets[mode].items():
+                self.assertEqual(page.state[key], value, (mode, key))
+            self.assertEqual(page.state["style"], mode)
+            buttons.setCurrentIndex(0)                                     # « Standard » : réglages de départ
+            for key in page.spec.presets[mode]:
+                expected = mode if key == "output" else DEFAULT_SETTINGS[key]
+                self.assertEqual(page.state[key], expected, (mode, key))
+        page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("halftone"))
+        page.mode_styles["halftone"].setCurrentIndex(1)
+        page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("lines"))
+        self.assertEqual(page.mode_styles["lines"].currentIndex(), 0)       # le style d'un autre rendu : Standard
+
     def test_column_is_short(self):
         page = self.page()
         self.app.processEvents()
