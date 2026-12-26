@@ -11,7 +11,7 @@ try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QDesktopServices, QIcon, QShortcut
     from PyQt6.QtWidgets import QApplication, QDialog, QLineEdit, QVBoxLayout
-    from laser_studio.core.constants import DOC_URL
+    from laser_studio.ui.help import doc_url
     from laser_studio.i18n import tr
     from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry, PageState
 except ImportError:  # PyQt6 manquant
@@ -231,7 +231,7 @@ class GeneratorsShellTests(unittest.TestCase):
             f1 = [shortcut for shortcut in window.findChildren(QShortcut) if shortcut.key().toString() == "F1"]
             f1[0].activated.emit()
         self.assertEqual([call.args[0].toString() for call in open_url.call_args_list],
-                         [DOC_URL + "aide/outil-porte-cles/"] * 2)
+                         [doc_url("aide/outil-porte-cles/")] * 2)
 
     def test_help_gives_the_address_when_the_browser_does_not_open(self):
         from PyQt6.QtWidgets import QMessageBox
@@ -241,7 +241,7 @@ class GeneratorsShellTests(unittest.TestCase):
                 mock.patch.object(QMessageBox, "exec", lambda box: shown.append(box.text())):
             self.assertFalse(open_documentation("aide/outil-boite/"))
         self.assertEqual(len(shown), 1)
-        self.assertIn(DOC_URL + "aide/outil-boite/", shown[0])
+        self.assertIn(doc_url("aide/outil-boite/"), shown[0])
 
     def test_page_state_only_signals_real_changes(self):
         state = PageState()

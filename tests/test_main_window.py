@@ -20,7 +20,8 @@ try:
     from PyQt6.QtGui import QDesktopServices, QKeySequence
     from PyQt6.QtWidgets import QApplication, QMessageBox, QToolBar
     from laser_studio.core import preferences
-    from laser_studio.core.constants import DOC_URL, HELP_HOME
+    from laser_studio.core.constants import HELP_HOME
+    from laser_studio.ui.help import doc_url
     from laser_studio.i18n import language, tr
     from laser_studio.ui.app import main_window
     from job_fakes import destroy_window
@@ -400,7 +401,7 @@ class MainWindowTests(unittest.TestCase):
         self.assertEqual(w.app_actions.documentation.shortcut(), QKeySequence(QKeySequence.StandardKey.HelpContents))
         with mock.patch.object(QDesktopServices, "openUrl", return_value=True) as open_url:
             w.app_actions.documentation.trigger()
-        self.assertEqual(open_url.call_args.args[0], QUrl(DOC_URL + HELP_HOME))
+        self.assertEqual(open_url.call_args.args[0], QUrl(doc_url(HELP_HOME)))
 
     # -- fermeture, projet
 
