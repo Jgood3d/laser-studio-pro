@@ -20,7 +20,7 @@ FILE_COLUMNS = ("compagnon.tab.col_preview", "compagnon.tab.col_name", "compagno
                 "compagnon.tab.col_lines", "compagnon.tab.col_duration")
 JOB_COLUMNS = ("compagnon.tab.col_date", "compagnon.tab.col_name", "compagnon.tab.col_machine",
                "compagnon.tab.col_status", "compagnon.tab.col_duration")
-THUMBNAIL_SIZE = QSize(96, 72)        # colonne « Aperçu » : miniature de l'aperçu 2D envoyée avec le fichier
+THUMBNAIL_SIZE = QSize(96, 72)        # "Aperçu" (preview) column: thumbnail of the 2D preview sent with the file
 
 
 def local_time(iso):
@@ -97,13 +97,13 @@ def _table(columns):
 class CompagnonTab(QWidget):
     """Tab of the files and engravings of a Compagnon."""
 
-    compagnon_selected = pyqtSignal(str)                   # id du Compagnon (relu aussitôt)
-    start_requested = pyqtSignal(str, dict, dict)          # Compagnon, machine, fichier
-    delete_requested = pyqtSignal(str, dict)               # Compagnon, fichier
-    rename_requested = pyqtSignal(str, dict)               # Compagnon, fichier
-    resume_requested = pyqtSignal(str, dict, dict)         # Compagnon, machine, gravure interrompue
-    thumbnail_needed = pyqtSignal(str, str)                # Compagnon, fichier
-    upload_requested = pyqtSignal(str)                     # Compagnon : y envoyer le G-Code actuel
+    compagnon_selected = pyqtSignal(str)                   # Compagnon id (read again right away)
+    start_requested = pyqtSignal(str, dict, dict)          # Compagnon, machine, file
+    delete_requested = pyqtSignal(str, dict)               # Compagnon, file
+    rename_requested = pyqtSignal(str, dict)               # Compagnon, file
+    resume_requested = pyqtSignal(str, dict, dict)         # Compagnon, machine, interrupted engraving
+    thumbnail_needed = pyqtSignal(str, str)                # Compagnon, file
+    upload_requested = pyqtSignal(str)                     # Compagnon: send the current G-Code to it
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -175,7 +175,7 @@ class CompagnonTab(QWidget):
         layout.addWidget(self.message_label)
         self.set_compagnons([])
 
-    # --- ce que le contrôleur affiche
+    # --- what the controller displays
 
     def set_compagnons(self, compagnons):
         """Fill the list of Compagnons, keeping the selection.
@@ -210,13 +210,13 @@ class CompagnonTab(QWidget):
             jobs: engraving records.
         """
         if compagnon_id != self._compagnon_id:
-            return                                        # réponse pour un Compagnon qui n'est plus affiché
+            return                                        # reply for a Compagnon that is no longer shown
         self._files, self._machines, self._jobs = files, machines, jobs
         self.files_table.setRowCount(0)
         for row, record in enumerate(files):
             self.files_table.insertRow(row)
             duration = record.get("estimated_seconds")
-            self.files_table.setItem(row, 0, _item("", record["id"]))          # miniature, posée à son arrivée
+            self.files_table.setItem(row, 0, _item("", record["id"]))          # thumbnail, set when it arrives
             for column, text in enumerate((record["name"], local_time(record["created"]), size_text(record["bounds"]),
                                            str(record["lines"]), duration_text(duration) if duration else ""), 1):
                 self.files_table.setItem(row, column, _item(text))
@@ -267,7 +267,7 @@ class CompagnonTab(QWidget):
         """
         self.message_label.setText(text)
 
-    # --- actions de l'utilisateur
+    # --- user actions
 
     def _compagnon_changed(self, *_args):
         self._compagnon_id = self.compagnon_combo.currentData()

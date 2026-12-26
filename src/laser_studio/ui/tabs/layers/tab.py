@@ -8,9 +8,9 @@ from laser_studio.models.materials import material_label
 from laser_studio.ui.utils import palette_icon
 from laser_studio.ui.tabs.layers.layer_table import LayerManagerWidget
 
-# Icône (pack Breeze embarqué) et infobulle de chaque action de la barre, dans
-# l'ordre de LayerManagerWidget.layer_actions : ajouter, supprimer, monter,
-# descendre.
+# Icon (bundled Breeze pack) and tooltip of each action of the bar, in
+# the order of LayerManagerWidget.layer_actions: add, delete, move up,
+# move down.
 LAYER_ACTION_ICONS = (
     ("list-add", "layers.add_tip"),
     ("list-remove", "layers.remove_tip"),
@@ -18,7 +18,7 @@ LAYER_ACTION_ICONS = (
     ("go-down", "layers.move_down_tip"),
 )
 
-# Actions des profils matériaux : (nom du signal, icône, libellé en infobulle).
+# Actions of material profiles: (signal name, icon, label in tooltip).
 MATERIAL_ACTIONS = (
     ("new_material_requested", "document-new", "material.new"),
     ("delete_material_requested", "edit-delete", "material.delete"),
@@ -51,8 +51,8 @@ class LayersTab(QWidget):
     """
 
     layers_changed = pyqtSignal()
-    # Matériau choisi dans la liste PAR L'UTILISATEUR (pas quand la liste est
-    # remplie par programme : projet ouvert, profil machine choisi).
+    # Material chosen in the list BY THE USER (not when the list is
+    # filled by the program: project opened, machine profile chosen).
     material_selected = pyqtSignal(int)
     new_material_requested = pyqtSignal()
     material_colors_requested = pyqtSignal()
@@ -72,7 +72,7 @@ class LayersTab(QWidget):
         ):
             action.setIcon(palette_icon(icon, self.palette()))
             action.setToolTip(tr(tip_key))
-        # Actions des calques : barre verticale collée à droite du tableau, entre lui et le volet des réglages.
+        # Layer actions: vertical bar stuck to the right of the table, between it and the settings side panel.
         self.actions_toolbar = QToolBar()
         self.actions_toolbar.setOrientation(Qt.Orientation.Vertical)
         self.actions_toolbar.setIconSize(QSize(20, 20))
@@ -83,7 +83,7 @@ class LayersTab(QWidget):
         layout.addWidget(self._materials_toolbar(material_names))
         layout.addWidget(self.layer_widget, 1)
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def refresh(self):
         """Rebuild the list after a change of the layers."""
@@ -115,10 +115,10 @@ class LayersTab(QWidget):
         )
         for name in material_names:
             self.material_combo.addItem(material_label(name), name)
-        # activated : choix de l'utilisateur seulement (voir material_selected).
+        # activated: user choice only (see material_selected).
         self.material_combo.activated.connect(self.material_selected)
         toolbar.addWidget(self.material_combo)
-        # « Couleurs… » collé à la liste, écrit en toutes lettres : il agit sur le profil choisi.
+        # "Couleurs…" (colours) stuck to the list, written out in full: it acts on the chosen profile.
         self.colors_action = toolbar.addAction(palette_icon("color-management", self.palette()),
                                                tr("material.colors"))
         self.colors_action.setToolTip(tr("material.colors_tip"))

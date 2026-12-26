@@ -31,7 +31,7 @@ class JobQueueTab(QWidget):
     remove_selected_requested = pyqtSignal()
     clear_requested = pyqtSignal()
     run_requested = pyqtSignal()
-    # Les jobs ont été réordonnés par glisser-déposer dans la liste.
+    # The jobs were reordered by drag and drop in the list.
     reordered = pyqtSignal()
 
     def __init__(self, parent=None):
@@ -76,7 +76,7 @@ class JobQueueTab(QWidget):
         layout.addWidget(self.status_label)
         return panel
 
-    # -- liste des jobs
+    # -- list of jobs
 
     def add_job(self, name):
         """Add a job at the end of the list.
@@ -131,7 +131,7 @@ class JobQueueTab(QWidget):
         """
         self.queue_list.setCurrentRow(row)
 
-    # -- état
+    # -- state
 
     def set_status(self, text):
         """Set the status text.

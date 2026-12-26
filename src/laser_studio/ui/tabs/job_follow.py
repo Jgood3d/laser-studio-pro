@@ -17,7 +17,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPus
 from laser_studio.i18n import tr
 from laser_studio.ui.tabs.preview_2d import Preview2DTab
 
-# États de controllers/job_follow.py -> clé du texte affiché.
+# States of controllers/job_follow.py -> key of the displayed text.
 STATE_KEYS = {"starting": "follow.state_starting", "running": "follow.state_running",
               "paused": "follow.state_paused", "finished": "follow.state_finished",
               "cancelled": "follow.state_cancelled", "interrupted": "follow.state_interrupted",
@@ -33,20 +33,20 @@ class JobFollowTab(QWidget):
     stop_requested = pyqtSignal()
     emergency_stop_requested = pyqtSignal()
     resume_in_panel_requested = pyqtSignal()
-    done_acknowledged = pyqtSignal()                     # « OK » de la boîte de fin de gravure
+    done_acknowledged = pyqtSignal()                     # "OK" of the end of engraving dialog
 
     def __init__(self, machine_label, gcode_text, layer_colors=None, parent=None, *, resumable=()):
         super().__init__(parent)
-        # États d'où la gravure se reprend depuis « Graver » : USB, arrêtée avant la fin (le port y retourne) ;
-        # Compagnon, interrompue seulement (il ne reprend pas une gravure annulée).
+        # States allowing a resume from "Graver": USB, stopped before the end (the port goes back to it);
+        # Compagnon, interrupted only (it does not resume a cancelled engraving).
         self.resumable = resumable
-        self.done_box = None                                 # boîte de fin de gravure ouverte
+        self.done_box = None                                 # end of engraving dialog open
         self.machine_label = machine_label
         self._gcode_text, self._layer_colors = gcode_text, layer_colors
         self.state = "starting"
         self.machine_name = QLabel(f"<b>{machine_label}</b>")
         self.state_label = QLabel()
-        self.queue_label = QLabel()                          # file d'attente : « Job 2/5 : nom »
+        self.queue_label = QLabel()                          # queue: "Job 2/5: name"
         self.queue_label.hide()
         self._queue_position = None
         self.progress_bar = QProgressBar()
@@ -68,7 +68,7 @@ class JobFollowTab(QWidget):
         for widget in (self.pause_button, self.stop_button, self.emergency_button, self.resume_in_panel_button):
             header.addWidget(widget)
         self.preview = Preview2DTab(None)
-        self.preview.job_stats_panel.hide()                  # statistiques de préparation : rien à montrer ici
+        self.preview.job_stats_panel.hide()                  # preparation statistics: nothing to show here
         self.preview.display_options_changed.connect(self._draw)
         layout = QVBoxLayout(self)
         layout.addLayout(header)
@@ -95,7 +95,7 @@ class JobFollowTab(QWidget):
         self.queue_label.setText(tr("follow.queue_job").format(index=index, count=count, name=name))
         self.queue_label.show()
         self._gcode_text = gcode_text
-        self._draw()                                         # même G-Code que le job d'avant : tracé remis à zéro
+        self._draw()                                         # same G-Code as the previous job: path reset to zero
         self.progress_bar.setValue(0)
 
     def title(self):

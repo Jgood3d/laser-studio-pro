@@ -13,7 +13,7 @@ try:
     from PyQt6.QtSvg import QSvgRenderer
 
     HAS_SVG_WIDGET = True
-except ImportError:  # sans QtSvgWidgets, le widget affiche un simple QLabel
+except ImportError:  # without QtSvgWidgets, the widget shows a simple QLabel
     HAS_SVG_WIDGET = False
 
 
@@ -44,7 +44,7 @@ class ZoomableSvgView(QGraphicsView):
         Args:
             event: Qt change event.
         """
-        if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
+        if event.type() == QEvent.Type.PaletteChange:      # theme changed on the fly
             self.setBackgroundBrush(theme_color("canvas", "#ffffff"))
         super().changeEvent(event)
 

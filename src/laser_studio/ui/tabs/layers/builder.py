@@ -24,8 +24,8 @@ def build_layers_tab(layers, machine, machines, state, dialogs, parent):
     """
     materials_db = dict(DEFAULT_MATERIALS_DB)
     tab = LayersTab(layers, materials_db.keys(), focal_getter=lambda: machine.focal)
-    # Profils matériaux (barre d'outils de l'onglet) : un matériau mémorise les réglages des
-    # calques ; le choisir dans la liste met le tableau à jour (WindowState.apply_job_settings).
+    # Material profiles (tab toolbar): a material stores the settings of the
+    # layers; choosing it in the list updates the table (WindowState.apply_job_settings).
     materials = MaterialsController(
         parent,
         tab.material_combo,
@@ -40,15 +40,15 @@ def build_layers_tab(layers, machine, machines, state, dialogs, parent):
     tab.delete_material_requested.connect(materials.delete_selected)
     tab.export_materials_requested.connect(materials.export_materials)
     tab.import_materials_requested.connect(materials.import_materials)
-    # Matériaux et matériau choisi : rangés dans le profil de la machine active et écrits sur
-    # disque (voir WindowState.machine_memory), pour les retrouver au prochain démarrage. Connecté après
-    # le contrôleur : enregistré une fois la liste à jour.
+    # Materials and chosen material: stored in the profile of the active machine and written to
+    # disk (see WindowState.machine_memory), to find them again on the next startup. Connected after
+    # the controller: saved once the list is up to date.
     for signal in (tab.material_selected, tab.new_material_requested, tab.material_colors_requested,
                    tab.delete_material_requested, tab.import_materials_requested):
         signal.connect(machines.schedule_persist)
-    # Chaque changement de calque est aussitôt recopié dans le matériau choisi (plus de bouton
-    # « Enregistrer »), PUIS les calques et les matériaux sont rangés dans le profil de la
-    # machine active.
+    # Each layer change is immediately copied into the chosen material (no more
+    # "Enregistrer" (save) button), THEN the layers and materials are stored in the profile of the
+    # active machine.
     layers.changed.connect(state.store_layers_in_material)
     layers.changed.connect(machines.schedule_persist)
     return tab, materials
