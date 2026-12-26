@@ -180,7 +180,7 @@ def _make_box_stack(res, p):
         opening_polys = _polys(opening, ppm, p)
     screws = _screw_points(body, ppm, wall, int(p.box_screws))
     hh = res.hang_holes or []
-    screws = [(x, y) for x, y in screws if all(np.hypot(x - hx, y - hy) > hr + 8.0 for hx, hy, hr in hh)]  # far from the eyelet
+    screws = [(x, y) for x, y in screws if all(np.hypot(x - hx, y - hy) > hr + 8.0 for hx, hy, hr in hh)]  # away from the eyelet
     pilot = [_circle(x, y, 0.4 * scr_d) for x, y in screws]       # pilot hole (wood screw)
     clear = [_circle(x, y, 0.55 * scr_d) for x, y in screws]      # clearance hole in the back
     cable = []
@@ -317,7 +317,7 @@ def _wall_piece(name, Lp, H, t, n_rows, ends, tabs, flex_ivs, pitch, pt, slit=2.
     `ends` gives ("corner" or "seam") for the start and the end; `tabs` is [(xc, length)].
     """
     h = H / n_rows
-    e0, e1 = ext if ext else (t / 2, t / 2)       # protrusion of the corner fingers (t/2 at 90°, larger at acute angles)
+    e0, e1 = ext if ext else (t / 2, t / 2)       # reach of the corner fingers (t/2 at 90°, larger at acute angles)
     left, right = [], []
     for i in range(n_rows):
         if ends[0] == "corner":
