@@ -147,7 +147,7 @@ caméras apparaissent dans la liste (« Compagnon Atelier / Webcam ») et
 s'utilisent comme une webcam du poste, assistants compris. Chaque image est
 une photo prise par le Compagnon au moment de la demande.
 
-**Outils › Vue caméra en direct…** ouvre l'image de la caméra choisie dans
+**Job › Vue caméra en direct…** ouvre l'image de la caméra choisie dans
 **Fichier › Paramètres › Caméra**, dans une fenêtre à part : on peut la garder ouverte
 pendant la gravure, la poser sur un second écran et l'agrandir. **Corriger
 la déformation** applique la calibration de l'objectif (grisé tant qu'il

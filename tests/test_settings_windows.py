@@ -126,6 +126,9 @@ class AppMenusTests(unittest.TestCase):
     def test_job_queue_in_job_menu(self):
         a = self.actions
         self.assertIn(a.job_queue, self.menu_bar.job_menu.actions())
+        # Vue caméra en direct : suivre la gravure, dans le menu Job et plus dans Outils.
+        self.assertIn(a.camera_live, self.menu_bar.job_menu.actions())
+        self.assertNotIn(a.camera_live, self.menu_bar.tools_menu.actions())
         self.assertEqual(a.job_queue.text(), self.tr("menu.view.job_queue"))
         received = self.record(a.job_queue_requested)
         a.job_queue.trigger()
@@ -169,11 +172,11 @@ class AppMenusTests(unittest.TestCase):
                                                                  self.actions.quit])
         self.assertEqual(self.actions.machine_params_window.text(), tr("menu.file.settings"))
         self.assertEqual(self.texts(self.menu_bar.tools_menu),
-                         [tr("tab.test_matrix"), tr("menu.tools.stencil_studio"), tr("menu.tools.stencil_studio_qt"),
-                          tr("sep.tab_title"),
-                          tr("png2svg.tab_title"), tr("relief.tab_title"), tr("menu.tools.camera_live"),
-                          tr("menu.tools.library"),
-                          tr("menu.tools.import_vector"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
+                         [tr("tab.test_matrix"), tr("menu.tools.stencil_studio"), tr("sep.tab_title"),
+                          tr("png2svg.tab_title"), tr("relief.tab_title"),
+                          tr("menu.tools.import_vector"), tr("ui.vector_generators")])
+        self.assertEqual(self.texts(self.menu_bar.tools_menu.generators_menu),
+                         [tr("menu.tools.library"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
                           tr("menu.tools.ornament"), tr("menu.tools.keychain"), tr("menu.tools.coaster"),
                           tr("menu.tools.garland")])
         # Historique des gravures : menu Fichier ; macros : fenêtre Paramètres.
@@ -181,10 +184,10 @@ class AppMenusTests(unittest.TestCase):
 
     def test_toolbar_reuses_the_menu_actions(self):
         # Mêmes QAction que le menu pour les boutons présents par défaut (#190) : la barre réduite.
-        # Caméra et outils vectoriels sont au catalogue, pas dans DEFAULT_ACTIONS.
+        # Réglages de la caméra et outils vectoriels sont au catalogue, pas dans DEFAULT_ACTIONS.
         a = self.actions
         in_toolbar = set(self.toolbar.actions())
-        for action in (a.open_project, a.estimate, a.fullscreen):
+        for action in (a.open_project, a.estimate, a.camera_live, a.fullscreen):
             self.assertIn(action, in_toolbar, action.text())
         self.assertNotIn(a.quit, in_toolbar)
         self.assertNotIn(a.camera, in_toolbar)
@@ -196,7 +199,12 @@ class AppMenusTests(unittest.TestCase):
         self.assertFalse(set(a.vector_tool_actions) & in_toolbar)
         tools = self.menu_bar.tools_menu.actions()
         self.assertFalse(any(x.isSeparator() for x in tools))
-        self.assertTrue(set(a.vector_tool_actions) <= set(tools))
+        # Les générateurs (bibliothèque comprise) dans le sous-menu Générateurs, l'import juste avant.
+        self.assertIn(a.vector_import, tools)
+        generators = self.menu_bar.tools_menu.generators_menu
+        self.assertIn(generators.menuAction(), tools)
+        self.assertEqual(generators.actions(), [x for x in a.vector_tool_actions if x is not a.vector_import])
+        self.assertEqual(len(generators.actions()), len(a.generator_actions))
         self.assertIn(a.save_project, self.menu_bar.file_menu.actions())
 
     def test_toolbar_order_image_and_gcode(self):
