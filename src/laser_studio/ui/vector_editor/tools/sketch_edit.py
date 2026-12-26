@@ -33,16 +33,16 @@ HIT_PX = 7.0
 LABEL_OFFSET_PX = 14.0
 GLYPHS = {"horizontal": "H", "vertical": "V", "parallel": "∥", "perpendicular": "⊥", "equal": "=",
           "midpoint": "◇", "fix": "⚓"}
-# Touches des contraintes et des cotes, pendant l'édition d'un croquis : (touche, Maj enfoncée) -> commande de
-# controllers/sketch_actions.py. Les contraintes demandent Maj : les lettres seules restent celles des outils (L trait,
-# R rectangle, C cercle, P polygone, V sélection).
+# Keys of constraints and dimensions, during sketch editing: (key, Shift pressed) -> command of
+# controllers/sketch_actions.py. Constraints require Shift: letters alone stay those of the tools (L line,
+# R rectangle, C circle, P polygon, V selection).
 SHIFT = True
 KEYS = {(Qt.Key.Key_H, SHIFT): "sketch_horizontal", (Qt.Key.Key_V, SHIFT): "sketch_vertical",
         (Qt.Key.Key_P, SHIFT): "sketch_parallel", (Qt.Key.Key_L, SHIFT): "sketch_perpendicular",
         (Qt.Key.Key_E, SHIFT): "sketch_equal", (Qt.Key.Key_M, SHIFT): "sketch_midpoint",
         (Qt.Key.Key_F, SHIFT): "sketch_fix", (Qt.Key.Key_D, False): "sketch_dimension",
         (Qt.Key.Key_Delete, False): "sketch_unconstrain", (Qt.Key.Key_Backspace, False): "sketch_unconstrain"}
-# Outils qui dessinent dans le croquis ouvert (traits droits et cercles) ; un autre outil ferme le croquis.
+# Tools that draw in the open sketch (straight lines and circles); another tool closes the sketch.
 SKETCH_TOOLS = ("polyline", "rect", "rect3", "polygon", "star", "circle", "circle2", "circle3", "measure")
 
 
@@ -62,7 +62,7 @@ class SketchOverlay(QGraphicsItem):
         self.setZValue(2500)
         self.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         self._rect = QRectF()
-        self.zoom = None                # zoom de la vue au dernier calcul du cadre
+        self.zoom = None                # view zoom at the last computation of the frame
 
     def update_shape(self, rect):
         """Frame recomputed (lines or zoom changed). Qt requires prepareGeometryChange before any change of the
@@ -75,7 +75,7 @@ class SketchOverlay(QGraphicsItem):
         self.prepareGeometryChange()
         views = self.scene().views() if self.scene() is not None else []
         self.zoom = abs(views[0].transform().m11()) if views else 1.0
-        m = 80 / max(self.zoom, 0.01)                # place des signes et des cotes autour des traits
+        m = 80 / max(self.zoom, 0.01)                # room for the signs and dimensions around the strokes
         self._rect = rect.adjusted(-m, -m, m, m)
         self.update()
 
@@ -100,7 +100,7 @@ class SketchOverlay(QGraphicsItem):
         if obj is None:
             return
         sketch, state = obj.sketch, editor.state
-        fixed_color = theme_color("canvas_selection", "#ffffff")      # comme le cadre de sélection (item.py)
+        fixed_color = theme_color("canvas_selection", "#ffffff")      # like the selection frame (item.py)
         scene = editor.scene_point
         for k, (i, j) in enumerate(sketch["lines"]):
             chosen = ("l", k) in editor.chosen
@@ -120,7 +120,7 @@ class SketchOverlay(QGraphicsItem):
             color = CHOSEN_COLOR if chosen else fixed_color if i in state.fixed_points else FREE_COLOR
             painter.setPen(_pen(color, POINT_PX + (2 if chosen else 0)))
             painter.drawPoint(scene(i))
-        # Signes et cotes : à taille fixe, dans le repère de l'écran.
+        # Signs and dimensions: at fixed size, in the screen frame.
         to_device = painter.worldTransform()
         painter.save()
         painter.resetTransform()
@@ -142,20 +142,20 @@ class SketchEditor:
         self.active = False
         self.obj_id = None
         self.overlay = None
-        self.chosen = set()             # {("p" | "l" | "c", indice)}
+        self.chosen = set()             # {("p" | "l" | "c", index)}
         self.state = sketch_model.Analysis()
-        self._drag = None               # (croquis au départ, {point: (x, y) au départ}, point de départ croquis)
+        self._drag = None               # (sketch at the start, {point: (x, y) at the start}, sketch starting point)
         self._moved = False
         canvas.document.objects_reset.connect(self._document_changed)
         canvas.document.objects_changed.connect(lambda _objects: self._document_changed())
-        # Zoom changé (signal émis pendant le dessin : le cadre change juste après) : marge des cotes recalculée.
+        # Zoom changed (signal emitted during drawing: the frame changes just after): dimension margin recomputed.
         canvas.view_changed.connect(lambda: QTimer.singleShot(0, self._view_changed))
 
     def _view_changed(self):
         if self.overlay is not None and self.overlay.zoom != abs(self.canvas.transform().m11()):
             self._update_overlay()
 
-    # -- entrer / sortir
+    # -- enter / leave
 
     @property
     def obj(self):
@@ -203,7 +203,7 @@ class SketchEditor:
             return
         obj = self.obj
         if obj is not None and not obj.sketch["points"]:
-            # Croquis neuf resté vide : retiré (sans étape d'annulation : celle de sa création le précède).
+            # New sketch left empty: removed (without undo step: that of its creation precedes it).
             self.canvas.document.remove(obj)
         if self.overlay is not None and self.overlay.scene() is not None:
             self.canvas.scene_obj.removeItem(self.overlay)
@@ -222,7 +222,7 @@ class SketchEditor:
         if not self.active or self._drag is not None:
             return
         if self.obj is None:
-            self.exit()                  # croquis supprimé (ou annulé jusqu'avant sa création)
+            self.exit()                  # sketch deleted (or undone back to before its creation)
         else:
             self.refresh()
 
@@ -251,7 +251,7 @@ class SketchEditor:
             rect = rect.united(QRectF(c.x() - r, c.y() - r, 2 * r, 2 * r))
         self.overlay.update_shape(rect)
 
-    # -- repères
+    # -- markers
 
     def scene_point(self, i, sketch=None):
         """Scene position of the point `i` of the sketch.
@@ -328,7 +328,7 @@ class SketchEditor:
                     text = f"{c['value']} ?"
                 if kind == "diameter":
                     center, radius = sketch["circles"][refs[0][1]]
-                    r = self.scene_length(radius) * abs(to_device.m11()) * 0.71       # en haut à droite du cercle
+                    r = self.scene_length(radius) * abs(to_device.m11()) * 0.71       # top right of the circle
                     at = device(center) + QPointF(r + 6, -r - 6)
                     text = "⌀ " + text
                 else:
@@ -353,7 +353,7 @@ class SketchEditor:
                     out.append((glyph, device(ref[1]) + QPointF(5, 14), GLYPH_COLOR))
         return out
 
-    # -- souris
+    # -- mouse
 
     def hit(self, view_pos):
         """Reference under `view_pos` (view): a point first, then a line, then a circle; None otherwise.
@@ -432,7 +432,7 @@ class SketchEditor:
         dx, dy = x - origin[0], y - origin[1]
         pinned = {i: (px + dx, py + dy) for i, (px, py) in start_points.items()}
         result = sketch_model.solve(start_sketch, self.canvas.document.parameters, pinned=pinned)
-        if result.ok:                    # sinon : une contrainte l'interdit, le croquis reste à la dernière place
+        if result.ok:                    # otherwise: a constraint forbids it, the sketch stays at the last place
             obj = self.obj
             obj.sketch = result.sketch
             self._moved = True
@@ -454,7 +454,7 @@ class SketchEditor:
             self.canvas.document.notify_changed([obj])
             self.refresh()
         else:
-            self.canvas.document.drop_last_snapshot()        # un simple clic : rien à annuler
+            self.canvas.document.drop_last_snapshot()        # a simple click: nothing to undo
 
     def double_click(self, event):
         """Double click on a dimension: modify it. True if the event is taken (always, while editing).
@@ -513,7 +513,7 @@ class SketchEditor:
         else:
             for sub in path_ops.world_subpaths(obj):
                 if any(n.handle_in is not None or n.handle_out is not None for n in sub.nodes):
-                    self.canvas.command_requested.emit("sketch_curves_refused")    # message du contrôleur
+                    self.canvas.command_requested.emit("sketch_curves_refused")    # controller message
                     return False
                 polylines.append([target.world_to_sketch(n.x, n.y) for n in sub.nodes])
                 closed.append(sub.closed)

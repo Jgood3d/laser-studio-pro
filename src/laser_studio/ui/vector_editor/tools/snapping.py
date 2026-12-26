@@ -12,7 +12,7 @@ from laser_studio.vector import guide_lines
 from laser_studio.vector.snap_targets import ALIGN, CENTER, END, INTERSECTION, KINDS, MID, QUADRANT, SnapTargets
 
 GUIDE = "guide"
-# Rayon d'accroche au choix (menu « Accroche ») : pixels à l'écran, quel que soit le zoom.
+# Choice of snap radius ("Accroche" (snap) menu): screen pixels, whatever the zoom.
 RADIUS_PX = {"small": 6.0, "medium": 12.0, "large": 20.0}
 SNAP_COLOR = "#ffc800"
 ALIGN_COLOR = "#ff5ad2"
@@ -37,7 +37,7 @@ def _symbol(kind):
         path.lineTo(0, r + 1)
         path.lineTo(-r - 1, 0)
         path.closeSubpath()
-    else:                                           # intersection, alignement, guide : une croix
+    else:                                           # intersection, alignment, guide: a cross
         path.moveTo(-r, -r)
         path.lineTo(r, r)
         path.moveTo(-r, r)
@@ -56,8 +56,8 @@ class EndpointSnap:
         self.suspended = False
         self.radius_px = RADIUS_PX["medium"]
         self.kinds = set(KINDS)
-        self.kind = None            # genre de la dernière accroche (symbole montré par show)
-        self.refs = []              # cibles alignées de la dernière accroche (lignes pointillées)
+        self.kind = None            # kind of the last snap (symbol shown by show)
+        self.refs = []              # aligned targets of the last snap (dotted lines)
         self._targets = None
         self._marker = None
         self._label = None
@@ -140,7 +140,7 @@ class EndpointSnap:
             return canvas.mm_to_scene(*canvas.grid_point(x, y)), False
         return scene_pos, False
 
-    # -- repères à l'écran
+    # -- on-screen markers
 
     def _make(self):
         scene = self.canvas.scene_obj

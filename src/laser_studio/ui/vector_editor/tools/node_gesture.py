@@ -23,7 +23,7 @@ from laser_studio.vector import bezier_nodes, path_edit
 from laser_studio.vector.bezier_nodes import Subpath
 
 MAX_BEVEL_SEGMENTS = 50
-SCALE_FLOOR_PX = 40.0       # S lancé près du milieu des nœuds : un pixel de souris ne doit pas tout agrandir
+SCALE_FLOOR_PX = 40.0       # S started near the middle of the nodes: one mouse pixel must not enlarge everything
 PROPORTIONAL_KINDS = ("move", "scale", "rotate")
 AXES = {Qt.Key.Key_X: "x", Qt.Key.Key_Y: "y"}
 
@@ -40,17 +40,17 @@ class NodeGesture:
     def __init__(self, editor, kind):
         self.editor = editor
         self.kind = kind
-        self.axis = None            # "x" ou "y" : déplacement ou échelle sur un seul axe
-        self.segments = 1           # biseau : droites par coin
-        self.factor = 1.0           # échelle en cours, pour l'indice
-        self.turn = 0.0             # rotation menée par la souris (radians, repère de la scène)
-        self.fields = DimensionInput(["value"])     # valeur tapée
+        self.axis = None            # "x" or "y": move or scale on a single axis
+        self.segments = 1           # chamfer: lines per corner
+        self.factor = 1.0           # current scale, for the hint
+        self.turn = 0.0             # rotation driven by the mouse (radians, scene frame)
+        self.fields = DimensionInput(["value"])     # typed value
         self.selected = set(editor.selected)
         self.selected_segments = set(editor.selected_segments)
         self.start = {}
         self._take_start()
-        self.before = None          # (sous-tracés, nœuds, segments) d'avant E, qui a ajouté un nœud au départ
-        self.origin = None          # souris (scène) au premier mouvement : le geste ne saute pas
+        self.before = None          # (subpaths, nodes, segments) from before E, which added a node at the start
+        self.origin = None          # mouse (scene) on the first move: the gesture does not jump
         self.mouse = None
         self.shift = False
 
@@ -59,7 +59,7 @@ class NodeGesture:
         editor = self.editor
         touched = range(len(editor.subpaths)) if editor.proportional else {pi for pi, _vi in self.selected}
         self.start = {pi: _copy(editor.subpaths[pi]) for pi in touched}
-        self._distances = None      # {nœud non choisi: distance (mm) au nœud choisi le plus proche}
+        self._distances = None      # {unchosen node: distance (mm) to the nearest chosen node}
 
     def hint(self):
         """Hint of the gesture, with its current value.
@@ -83,7 +83,7 @@ class NodeGesture:
         """
         return self.editor.proportional and self.kind in PROPORTIONAL_KINDS
 
-    # -- réglages
+    # -- settings
 
     def key(self, event):
         """Key during the gesture: axis, typed value, G G, O. The others do nothing.
@@ -167,7 +167,7 @@ class NodeGesture:
         if self.kind == "rotate":
             center = self.pivot()
             before, now = (math.atan2(p.y() - center.y(), p.x() - center.x()) for p in (self.mouse, scene_pos))
-            self.turn += math.remainder(now - before, math.tau)     # suivi pas à pas : plus d'un tour est possible
+            self.turn += math.remainder(now - before, math.tau)     # followed step by step: over one turn is possible
         self.mouse, self.shift = scene_pos, shift
         self.update()
 
@@ -202,7 +202,7 @@ class NodeGesture:
                 return [(self.start[pi].nodes[vi].x, self.start[pi].nodes[vi].y) for pi, vi in keys]
             others = [(pi, vi) for pi, sub in self.start.items() for vi in range(len(sub.nodes))
                       if (pi, vi) not in self.selected]
-            from scipy.spatial import cKDTree     # import local : 0,12 s au démarrage, pour l'édition proportionnelle
+            from scipy.spatial import cKDTree     # local import: 0.12 s at startup, for proportional editing
             found = cKDTree(points(self.selected)).query(points(others))[0] if others else ()
             self._distances = dict(zip(others, found))
         radius = self.editor.proportional_radius
@@ -224,7 +224,7 @@ class NodeGesture:
         for (pi, vi), part in self.weights().items():
             before, node = self.start[pi].nodes[vi], editor.subpaths[pi].nodes[vi]
             bezier_nodes.move_node(editor.subpaths[pi], vi, *moved((before.x, before.y), part))
-            if node.kind != "auto":                 # les poignées suivent aussi, sinon la courbe se pincerait
+            if node.kind != "auto":                 # the handles follow too, otherwise the curve would pinch
                 node.handle_in = before.handle_in and moved(before.handle_in, part)
                 node.handle_out = before.handle_out and moved(before.handle_out, part)
 
@@ -255,7 +255,7 @@ class NodeGesture:
     def _move(self):
         editor, canvas, typed = self.editor, self.editor.canvas, self.fields.value(0)
         snap = canvas.snap
-        if typed is not None:                       # mm, vers la droite (X, ou sans axe) ou vers le haut (Y)
+        if typed is not None:                       # mm, to the right (X, or without axis) or upwards (Y)
             zero, end = canvas.mm_to_scene(0, 0), canvas.mm_to_scene(*((0, typed) if self.axis == "y" else (typed, 0)))
             dx, dy = end.x() - zero.x(), end.y() - zero.y()
             snap.hide()
@@ -284,7 +284,7 @@ class NodeGesture:
         target = editor.scene_to_local(self._target(lead))
         pi, vi = lead
         sub = self.start[pi]
-        best = None                                 # (distance², part du segment, côté)
+        best = None                                 # (distance², part of the segment, side)
         for side in sides[lead]:
             i = vi if side == "next" else (vi - 1) % len(sub.nodes)
             t, distance = bezier_nodes.nearest_t(sub.segment(i), target.x(), target.y())
@@ -292,7 +292,7 @@ class NodeGesture:
             if best is None or distance < best[0]:
                 best = (distance, part, side)
         _distance, part, side = best
-        part = min(part, 0.999)                     # jamais tout à fait sur le voisin : M les réunit
+        part = min(part, 0.999)                     # never quite on the neighbour: M joins them
         forward = side if len(sides[lead]) == 2 else "next"
         for (pi, vi), where in sides.items():
             if (pi, vi) == lead:
@@ -318,7 +318,7 @@ class NodeGesture:
     def _rotate(self):
         center, typed, turn = self.pivot(), self.fields.value(0), self.turn
         if typed is not None:
-            turn = -math.radians(typed)             # sens trigonométrique ; l'axe Y de la scène descend
+            turn = -math.radians(typed)             # trigonometric direction; the scene Y axis goes down
         elif self.shift:
             step = math.radians(modifiers.ANGLE_STEP)
             turn = round(turn / step) * step
