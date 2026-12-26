@@ -36,6 +36,12 @@ class ActionSearchController(QObject):
     def run(self, entry):
         """Launch `entry`, if it is still possible: the state may have changed since the list was displayed
         (engraver unplugged, engraving finished…). False, with the reason in the status bar, otherwise.
+
+        Args:
+            entry: entry of the action search.
+
+        Returns:
+            True if the action was launched.
         """
         reason = entry.why()
         if reason:

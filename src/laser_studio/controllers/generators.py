@@ -76,7 +76,11 @@ class GeneratorsController:
         self.last_generator = last if isinstance(last, str) and last else None   # outil affiché à la fermeture
 
     def commands(self):
-        """Commands of the tab (VectorEditorTab.command) handled by this controller."""
+        """Commands of the tab (VectorEditorTab.command) handled by this controller.
+
+        Returns:
+            Functions by command name.
+        """
         return {"generators": self.open_generators, "jig": self.open_jig_generator,
                 **{kind: (lambda kind=kind: self.open_generators(kind))
                    for kind in (tool.key for tool in tool_plugins())}}
@@ -85,6 +89,9 @@ class GeneratorsController:
         """Launch, in a separate thread, the work the tools do in advance (ToolPlugin.preload: library thumbnails),
         only once per application launch. An error is noted in the log: the tool will redo it at opening. Return
         the launched thread, or None.
+
+        Returns:
+            The thread started, or None.
         """
         global _preloaded
         if _preloaded:
@@ -112,6 +119,9 @@ class GeneratorsController:
     def context(self):
         """What the application lends to the tools (plugin_api.ToolContext), with the current state of the
         interface.
+
+        Returns:
+            A new tool context.
         """
         return ToolContext(self.editor, self.layout, busy=self._busy, image_frame=self._image_frame,
                            job_offset=self._job_offset, set_job_offset=self._set_job_offset)
@@ -120,6 +130,9 @@ class GeneratorsController:
         """Generators window, opened on `kind` (the key of a tool; by default the last used); the accepted tool
         makes its parts and adds them to the editor. A tool whose `request` returns None has no page; asked
         directly, it shows its `unavailable` message.
+
+        Args:
+            kind: key of a tool, None for the last used.
         """
         if not self.editor.require_layers():
             return
@@ -150,7 +163,14 @@ class GeneratorsController:
         tool_plugin(kind).build(ctx, choice)
 
     def saved_settings(self, key):
-        """Last settings of tool `key`: those of this session, otherwise the saved ones, otherwise None."""
+        """Last settings of tool `key`: those of this session, otherwise the saved ones, otherwise None.
+
+        Args:
+            key: key of the tool.
+
+        Returns:
+            The settings, or None.
+        """
         if key not in self.settings:
             self.settings[key] = _load_settings(key)
         return self.settings[key]
@@ -158,6 +178,10 @@ class GeneratorsController:
     def remember_settings(self, key, settings):
         """Keep the settings of tool `key` for the next opening, and for the next launch if they can be written as
         JSON (otherwise: this session only).
+
+        Args:
+            key: key of the tool.
+            settings: settings of the tool, None is ignored.
         """
         if settings is None:
             return

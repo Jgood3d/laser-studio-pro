@@ -37,6 +37,13 @@ LAYER_SETTING_CASTS = (
 def settings_from(source, defaults=None):
     """Settings of LAYER_SETTING_CASTS present in `source`, converted to their type (see
     models.layers.validated_settings).
+
+    Args:
+        source: dictionary that may hold layer settings.
+        defaults: values used for the missing or invalid ones.
+
+    Returns:
+        The validated settings.
     """
     keys = {key for key, _cast in LAYER_SETTING_CASTS}
     return validated_settings({k: v for k, v in source.items() if k in keys}, defaults)
@@ -50,6 +57,14 @@ def apply_saved_layers(layer_manager, saved_layers, full=False):
     existing layers, found by identifier then, failing that, by position. Layers are neither added, removed nor
     renamed: otherwise canvas objects would lose their layer and would no longer be engraved. A profile without
     remembered layers (old profile) changes nothing.
+
+    Args:
+        layer_manager: layers of the application.
+        saved_layers: layer dictionaries of the machine profile.
+        full: True to replace the whole list.
+
+    Returns:
+        True if there were remembered layers.
     """
     if not saved_layers or not isinstance(saved_layers, list):
         return False

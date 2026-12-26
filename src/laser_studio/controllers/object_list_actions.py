@@ -18,6 +18,13 @@ class ObjectListActions:
         """Move objects up (`step` > 0) or down: [(group or None, object)]. An object at the top level of the stack
         changes place in the document; an object of a group, in its group (the order matters for a difference).
         Return True if something moved (otherwise, no undo step).
+
+        Args:
+            entries: pairs (group or None, object).
+            step: positive to move up, negative to move down.
+
+        Returns:
+            True if something moved.
         """
         editor, document = self.editor, self.editor.document
         top = [obj for parent, obj in entries if parent is None]
@@ -40,7 +47,12 @@ class ObjectListActions:
         return changed
 
     def rename(self, obj, name):
-        """Name given in the list (empty: default name)."""
+        """Name given in the list (empty: default name).
+
+        Args:
+            obj: object to rename.
+            name: new name, empty for the default one.
+        """
         name = name.strip()
         if name == (getattr(obj, "name", "") or ""):
             return
@@ -50,6 +62,10 @@ class ObjectListActions:
     def set_visible(self, obj, visible):
         """Eye: hide the object from display (it is still engraved), at the top of the stack or in a group (the
         group is drawn again without it).
+
+        Args:
+            obj: object concerned.
+            visible: False to hide it.
         """
         if obj.is_hidden() == (not visible):
             return
@@ -59,12 +75,20 @@ class ObjectListActions:
         editor.document.notify_changed([object_tree.refresh_ancestors(editor.document.objects, obj)])
 
     def toggle_locked(self, obj):
-        """Padlock: lock the object (neither clicked nor transformed on the canvas) or unlock it."""
+        """Padlock: lock the object (neither clicked nor transformed on the canvas) or unlock it.
+
+        Args:
+            obj: object concerned.
+        """
         self.set_locked_objects([obj], not obj.is_locked())
 
     def set_locked_objects(self, objects, locked):
         """Lock or unlock `objects` (one undo step); a locked object leaves the canvas selection, so as to have no
         transform frame any more.
+
+        Args:
+            objects: objects concerned.
+            locked: True to lock them.
         """
         objects = [obj for obj in objects if obj.is_locked() != locked]
         if not objects:
@@ -80,6 +104,9 @@ class ObjectListActions:
         """Laser head: put the object on the "Ignored" layer (neither shown, engraved nor cut) remembering its
         layer, or give it back. A group ignores or gives back all its objects; the groups containing the object
         are recomputed.
+
+        Args:
+            obj: object concerned.
         """
         editor = self.editor
         editor.canvas.push_undo_snapshot()
@@ -90,6 +117,10 @@ class ObjectListActions:
     def delete(self, group, obj):
         """Trash: delete `obj` from the drawing (`group` None), or remove it from its group (an emptied group
         disappears in turn).
+
+        Args:
+            group: group of the object, or None.
+            obj: object to delete.
         """
         self._delete([(group, obj)])
 
@@ -97,6 +128,9 @@ class ObjectListActions:
         """Delete key in the list: [(group or None, object)], like the trash of each row, in one undo step. An
         object whose group is chosen too goes with it. Nothing is chosen afterwards: a second press does not take
         the group away.
+
+        Args:
+            entries: pairs (group or None, object).
         """
         chosen, objects = {id(obj) for _group, obj in entries}, self.editor.document.objects
         self._delete([(group, obj) for group, obj in entries

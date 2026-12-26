@@ -51,7 +51,11 @@ class VectorImporter:
             self.import_file(path)
 
     def import_file(self, path):
-        """Import the SVG, DXF or image file `path` (also called by drag and drop)."""
+        """Import the SVG, DXF or image file `path` (also called by drag and drop).
+
+        Args:
+            path: path of the file.
+        """
         editor = self.editor
         if not editor.require_layers():
             return
@@ -93,6 +97,12 @@ class VectorImporter:
         """Image `path` as an image object of the canvas: at its original size (according to its resolution, 96 DPI
         by default), reduced to fit on the bed, on the engraving layer, neutral photo settings. Return the
         object, or None (unreadable file, or placement cancelled).
+
+        Args:
+            path: path of the image.
+
+        Returns:
+            The image object, or None.
         """
         editor = self.editor
         try:
@@ -116,6 +126,12 @@ class VectorImporter:
     def image_file_object(self, path):
         """Image object of the file `path`, made as import_image but not laid yet (a tool lays it with its parts:
         ToolContext.image_object). None if the file is unreadable (the error is shown).
+
+        Args:
+            path: path of the image.
+
+        Returns:
+            The image object, or None.
         """
         try:
             gray, dpi = open_grayscale_image(path)
@@ -128,6 +144,14 @@ class VectorImporter:
         """Image object of a grayscale image (PIL): original size reduced to the bed, engraving layer, last chosen
         algorithm, resolution fitted on the focal, preset offered by the material of the project
         (ImageObjectActions.material). Return (object, dpi, reduced).
+
+        Args:
+            gray: PIL image in grayscale.
+            dpi: resolution of the file.
+            name: name of the object.
+
+        Returns:
+            The tuple (object, dpi used, True if reduced to the bed).
         """
         editor = self.editor
         w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
@@ -142,6 +166,13 @@ class VectorImporter:
     def paste_image(self, data, center_mm):
         """Ctrl+V of an image copied elsewhere (screenshot, browser…): `data`, its bytes (PNG), becomes an image
         object centred on `center_mm`, without placement question. Return the object, or None.
+
+        Args:
+            data: bytes of the image.
+            center_mm: (x, y) of the centre in mm.
+
+        Returns:
+            The image object, or None.
         """
         editor = self.editor
         try:
@@ -166,6 +197,12 @@ class VectorImporter:
         layers according to their original layer (LAYER_n layers created if needed), not laid yet. Raises an
         error if the file is unreadable or empty. Used by import_stencil_export and by the Stencil Studio tool
         (plugin_api.stencil_export_objects).
+
+        Args:
+            path: SVG or DXF file of Stencil Studio.
+
+        Returns:
+            The pair (objects, routing statistics).
         """
         editor = self.editor
         default_layer = editor.layers.default_svg_layer()
@@ -191,6 +228,9 @@ class VectorImporter:
         """SVG or DXF file exported by Stencil Studio: objects stored into the LSP layers according to their
         original layer (controllers/stencil_import.py), in one undo step. On failure, standard import
         (import_file), which explains the problem. The temporary file is then deleted.
+
+        Args:
+            path: SVG or DXF file of Stencil Studio.
         """
         editor = self.editor
         try:

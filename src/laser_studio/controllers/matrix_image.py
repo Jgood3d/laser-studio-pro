@@ -56,6 +56,13 @@ class MatrixImageController:
     def _real_width_mm(image, dpi):
         """Real width according to the resolution of the image if it is plausible, otherwise None (the entered width
         is kept).
+
+        Args:
+            image: PIL image.
+            dpi: resolution of the file, a number or an (x, y) pair.
+
+        Returns:
+            The width in mm, or None.
         """
         try:
             dpi_x = float(dpi[0] if isinstance(dpi, (tuple, list)) else dpi)
@@ -80,7 +87,11 @@ class MatrixImageController:
         )
 
     def on_image_test_toggled(self, checked):
-        """Test from an image ticked with no chosen image: take that of the canvas, if there is one."""
+        """Test from an image ticked with no chosen image: take that of the canvas, if there is one.
+
+        Args:
+            checked: state of the box.
+        """
         if (
             checked
             and self._page.source_image is None
@@ -94,6 +105,12 @@ class MatrixImageController:
         Cropped then processed like an image engraving (settings of the canvas image), at `lines_mm` lines/mm.
         Return {arr, w_mm, h_mm, grayscale}, or None (message shown). Short computation (a few hundred pixels per
         side): done here, without thread.
+
+        Args:
+            lines_mm: resolution in lines per mm.
+
+        Returns:
+            The tile with `arr`, `w_mm`, `h_mm` and `grayscale`, or None.
         """
         # Import tardif : controllers/workers dépend de Qt et de numba.
         from laser_studio.controllers.workers import ImageProcessingWorker

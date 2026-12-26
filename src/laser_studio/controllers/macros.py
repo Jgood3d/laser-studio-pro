@@ -15,7 +15,14 @@ from laser_studio.models import machine_state as ms
 
 
 def macro_error_text(error):
-    """Translated message of a MacroError (key `macros.err.<code>`)."""
+    """Translated message of a MacroError (key `macros.err.<code>`).
+
+    Args:
+        error: macro error.
+
+    Returns:
+        The message.
+    """
     return generator_error_text("macros", error)
 
 
@@ -33,11 +40,22 @@ class MacroController:
         self._profiles = profiles
 
     def visible(self):
-        """(rank, macro) of the macros of the displayed machine profile."""
+        """(rank, macro) of the macros of the displayed machine profile.
+
+        Returns:
+            The pairs (rank, macro).
+        """
         return self.model.visible_for(self._profile_name())
 
     def run(self, index):
-        """Send the macro of rank `index` (rank in the complete list)."""
+        """Send the macro of rank `index` (rank in the complete list).
+
+        Args:
+            index: rank in the complete list.
+
+        Returns:
+            True if the macro was sent.
+        """
         if not 0 <= index < len(self.model.macros):
             return False
         macro = self.model.macros[index]
@@ -59,6 +77,9 @@ class MacroController:
     def editor_args(self):
         """(macros, profiles, read_file, write_file) to fill the editor; first warns if the macros file was
         unreadable (it is only replaced on saving).
+
+        Returns:
+            The tuple (macros, profiles, read_file, write_file).
         """
         if self.model.load_error is not None:
             self.dialogs.warning(tr("macros.title"), tr("macros.load_error").format(
@@ -66,7 +87,14 @@ class MacroController:
         return list(self.model.macros), list(self._profiles()), self.read_file, self.write_file
 
     def save(self, macros):
-        """The list validated in the editor replaces the old one and is saved; False on failure."""
+        """The list validated in the editor replaces the old one and is saved; False on failure.
+
+        Args:
+            macros: new list of macros.
+
+        Returns:
+            True on success.
+        """
         try:
             self.model.set_macros(macros)
         except OSError as error:
@@ -76,13 +104,25 @@ class MacroController:
 
     @staticmethod
     def read_file(path):
-        """Macros of a file to import; raises MacroError (message by macro_error_text) or OSError."""
+        """Macros of a file to import; raises MacroError (message by macro_error_text) or OSError.
+
+        Args:
+            path: file to read.
+
+        Returns:
+            The macros of the file.
+        """
         with open(path, encoding="utf-8") as f:
             return load_macros(f.read())
 
     @staticmethod
     def write_file(path, macros):
-        """Export `macros` to `path` (OSError on failure)."""
+        """Export `macros` to `path` (OSError on failure).
+
+        Args:
+            path: file to write.
+            macros: macros to export.
+        """
         with open(path, "w", encoding="utf-8") as f:
             f.write(dump_macros(macros))
 

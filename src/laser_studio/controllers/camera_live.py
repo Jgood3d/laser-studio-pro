@@ -19,7 +19,14 @@ FRAME_INTERVAL = 0.1        # 10 images par seconde au plus (une webcam locale) 
 
 
 def bgr_to_qimage(frame):
-    """BGR (OpenCV) image as a QImage independent of the numpy array."""
+    """BGR (OpenCV) image as a QImage independent of the numpy array.
+
+    Args:
+        frame: BGR array of the camera.
+
+    Returns:
+        A copy as an RGB `QImage`.
+    """
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     h, w, ch = rgb.shape
     return QImage(rgb.data, w, h, ch * w, QImage.Format.Format_RGB888).copy()
@@ -32,7 +39,12 @@ class CameraLiveFeed(QObject):
     failed = pyqtSignal(str)
 
     def __init__(self, camera, parent=None):
-        """`camera`: CameraController (camera of the active profile, lens correction)."""
+        """`camera`: CameraController (camera of the active profile, lens correction).
+
+        Args:
+            camera: camera controller.
+            parent: Qt parent.
+        """
         super().__init__(parent)
         self.camera = camera
         self.undistort = False

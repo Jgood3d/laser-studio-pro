@@ -106,6 +106,12 @@ class JobQueueController:
     def _unique_name(self, base_name):
         """Unique name in the queue: two jobs added within the same second had the same name, and reordering (by
         name) failed.
+
+        Args:
+            base_name: wanted name of the job.
+
+        Returns:
+            The name, numbered if already taken.
         """
         existing = {job["name"] for job in self.jobs}
         if base_name not in existing:

@@ -39,7 +39,11 @@ class LaserViewController(QObject):
         return self.editor.canvas.laser_view
 
     def set_enabled(self, on):
-        """"Vue laser" (laser view) box of the tab."""
+        """"Vue laser" (laser view) box of the tab.
+
+        Args:
+            on: state of the box.
+        """
         self.enabled = bool(on)
         if self.enabled:
             self.refresh()
@@ -48,7 +52,11 @@ class LaserViewController(QObject):
             self.view.clear()
 
     def schedule(self, *_args):
-        """The drawing, a layer or the bed changed: computation again soon (if the view is shown)."""
+        """The drawing, a layer or the bed changed: computation again soon (if the view is shown).
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         if self.enabled:
             self._timer.start()
 

@@ -37,11 +37,19 @@ class StartupSafetyPolicy:
         self._environ = os.environ if environ is None else environ
 
     def disabled(self):
-        """True if NOWARNING disables the warning."""
+        """True if NOWARNING disables the warning.
+
+        Returns:
+            True if the environment variable is set.
+        """
         return self._environ.get(DISABLE_ENV, "") not in ("", "0")
 
     def hidden(self):
-        """True if the user ticked "Ne plus afficher" (do not show again)."""
+        """True if the user ticked "Ne plus afficher" (do not show again).
+
+        Returns:
+            The state of the box.
+        """
         return _as_bool(self._settings.get(HIDDEN_KEY, False))
 
     def should_show_at_launch(self):
@@ -49,6 +57,9 @@ class StartupSafetyPolicy:
 
         Always, unless the box is ticked: then only one startup out of REMINDER_EVERY (this startup counts).
         Never with NOWARNING.
+
+        Returns:
+            True if the warning must be shown.
         """
         if self.disabled():
             return False
@@ -67,6 +78,9 @@ class StartupSafetyPolicy:
     def record(self, hide):
         """The user validated the warning, "Ne plus afficher" box ticked (`hide`) or not. The count of startups
         starts again from zero.
+
+        Args:
+            hide: state of the box.
         """
         self._settings.set(HIDDEN_KEY, bool(hide))
         self._settings.set(COUNT_KEY, 0)

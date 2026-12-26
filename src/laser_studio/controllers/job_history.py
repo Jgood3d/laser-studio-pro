@@ -38,6 +38,13 @@ def duration_factor(entries, profile):
     """(factor, number of engravings): median of real duration / estimated duration over the last finished
     engravings of the machine profile `profile` (entries of JobHistory, oldest to newest); None as long as there
     are fewer than FACTOR_MIN_JOBS. Simulations do not count.
+
+    Args:
+        entries: history entries, oldest first.
+        profile: name of the machine profile.
+
+    Returns:
+        The pair (factor, number of engravings), or None.
     """
     ratios = [entry["duration_s"] / entry["estimated_s"] for entry in entries
               if entry.get("result") == DONE and entry.get("profile") == profile and not entry.get("simulation")
@@ -74,16 +81,34 @@ class JobHistoryRecorder:
     def for_connection(self, connection):
         """Recorder of an engraving sent by another connection (follow tab of a USB engraver): same history, same
         context and same estimated durations.
+
+        Args:
+            connection: other machine connection.
+
+        Returns:
+            A new recorder.
         """
         return JobHistoryRecorder(self.history, connection, context=self._context, clock=self._clock,
                                   estimates=self._estimates)
 
     def remember_estimate(self, gcode_text, _lines=0, _avg_power=0.0, seconds=0.0):
-        """G-Code generated (signal JobController.generated): its estimated duration, found again if it is sent."""
+        """G-Code generated (signal JobController.generated): its estimated duration, found again if it is sent.
+
+        Args:
+            gcode_text: G-Code generated.
+            _lines: unused.
+            _avg_power: unused.
+            seconds: estimated duration in seconds.
+        """
         self._estimates = {_key(gcode_text): float(seconds)}
 
     def job_started(self, gcode_text, resumed_from_line=None):
-        """`resumed_from_line`: resume of a stopped engraving, at this line of the G-Code (noted in the entry)."""
+        """`resumed_from_line`: resume of a stopped engraving, at this line of the G-Code (noted in the entry).
+
+        Args:
+            gcode_text: G-Code sent.
+            resumed_from_line: line where a stopped engraving resumes, None for a new one.
+        """
         started = self._clock()
         entry = {"started_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(started)),
                  "estimated_s": self._estimates.get(_key(gcode_text))}
@@ -102,6 +127,12 @@ class JobHistoryRecorder:
     def job_ended(self, clean_finish):
         """Add the finished engraving to the history (result, duration, statistics). Return the entry, or None if no
         engraving was being recorded.
+
+        Args:
+            clean_finish: True if the engraving ran to its end.
+
+        Returns:
+            The history entry, or None.
         """
         if self._current is None:
             return None
@@ -126,7 +157,15 @@ class JobHistoryRecorder:
 
 
 def export_history(history, dialogs):
-    """Export the history as CSV, into the file chosen by the user. Return the path, or None."""
+    """Export the history as CSV, into the file chosen by the user. Return the path, or None.
+
+    Args:
+        history: job history.
+        dialogs: dialogs of the application.
+
+    Returns:
+        The path of the file, or None.
+    """
     path = dialogs.save_file(tr("history.export"), "historique-gravures.csv", tr("history.csv_filter"))
     if not path:
         return None
@@ -139,7 +178,15 @@ def export_history(history, dialogs):
 
 
 def clear_history(history, dialogs):
-    """Clear the history, after confirmation (No by default). Return True if it was cleared."""
+    """Clear the history, after confirmation (No by default). Return True if it was cleared.
+
+    Args:
+        history: job history.
+        dialogs: dialogs of the application.
+
+    Returns:
+        True if the history was cleared.
+    """
     if not dialogs.confirm_default_no(tr("history.title"), tr("history.clear_question")):
         return False
     history.clear()

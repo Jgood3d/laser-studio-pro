@@ -38,21 +38,37 @@ class FirstStepsController(QObject):
         connection.state_changed.connect(lambda _state: self.changed.emit())
 
     def should_show_at_launch(self):
-        """At the first start, and then as long as the "Afficher au démarrage" (show at startup) box stays ticked."""
+        """At the first start, and then as long as the "Afficher au démarrage" (show at startup) box stays ticked.
+
+        Returns:
+            True if the window must be shown.
+        """
         return self.settings.get_bool(SHOW_KEY, True)
 
     def set_show_at_launch(self, show):
-        """Remember whether the window shows at startup."""
+        """Remember whether the window shows at startup.
+
+        Args:
+            show: state of the box.
+        """
         self.settings.set(SHOW_KEY, bool(show))
 
     def run(self, step):
-        """Run step `step` (a key of STEPS)."""
+        """Run step `step` (a key of STEPS).
+
+        Args:
+            step: key of `STEPS`.
+        """
         self._launched.add(step)
         self.actions[step]()
         self.changed.emit()
 
     def done(self):
-        """State of each step: {key: done}."""
+        """State of each step: {key: done}.
+
+        Returns:
+            True for each step done, by step key.
+        """
         # Graveur muet : la connexion est à refaire (rallumer le graveur), comme débranché.
         connected = self.connection.is_connected() and self.connection.state != ms.UNRESPONSIVE
         return {

@@ -106,12 +106,19 @@ class LaunchController(QObject):
         return self.engraver.homing_supported is True and not self.homing_skipped
 
     def resume_wanted(self):
-        """An interrupted job to offer: resume point of EngraverController (that of F8), not declined here."""
+        """An interrupted job to offer: resume point of EngraverController (that of F8), not declined here.
+
+        Returns:
+            True if a resume must be offered.
+        """
         return self.engraver.resume_point is not None and not self.resume_declined
 
     def resume_outdated(self):
         """True if the settings changed since the interrupted job was sent (USB): its G-Code is no longer that of
         the up to date drawing.
+
+        Returns:
+            True if the G-Code of the resume point is stale.
         """
         point = self.engraver.resume_point
         return isinstance(point, tuple) and self.job.is_stale(point[0])
@@ -130,7 +137,11 @@ class LaunchController(QObject):
         self.refresh()
 
     def refresh(self, *_args):
-        """Recompute the step and emit changed, as well as the resume signals, if something differs."""
+        """Recompute the step and emit changed, as well as the resume signals, if something differs.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         if self.homing_skipped and self.connection.state == ms.ALARM:
             self.homing_skipped = False                   # alarme : l'origine est de nouveau demandée
         step = self._compute_step()
@@ -151,7 +162,11 @@ class LaunchController(QObject):
         self.refresh()
 
     def forget_homing_skip(self, *_args):
-        """Ask for homing again (lost connection or position)."""
+        """Ask for homing again (lost connection or position).
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         self.homing_skipped = False
         self.refresh()
 
@@ -180,12 +195,20 @@ class LaunchController(QObject):
         self.refresh()
 
     def forget_framing(self, *_args):
-        """The framing is no longer valid: ask for it again."""
+        """The framing is no longer valid: ask for it again.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         self.framed = False
         self.refresh()
 
     def note_framed(self, *_args):
-        """A framing has just been asked (this block, the bottom panel or the toolbar): counted if it could be sent."""
+        """A framing has just been asked (this block, the bottom panel or the toolbar): counted if it could be sent.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         if self.connection.can(ms.JOG):
             self.framed = True
         self.refresh()
@@ -223,6 +246,9 @@ class LaunchController(QObject):
         """Pause / Resume button of the header (controllers/pause_all.py), without role change delay: does ONLY
         `wanted` (ls.PAUSE: pause; ls.RESUME: leave pause, never the resume of an interrupted job), and only if
         the step recomputed at click is that one. Otherwise (frame, launch, homing…): nothing, noted in the log.
+
+        Args:
+            wanted: `ls.PAUSE` or `ls.RESUME`.
         """
         step = self._compute_step()
         if step == wanted == ls.PAUSE:
