@@ -35,6 +35,8 @@ from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 class CameraPage(QWidget):
     """`make_controller()` : le CameraController (créé à la première demande)."""
 
+    HELP_PAGE = "aide/camera/"
+
     def __init__(self, make_controller, parent=None):
         super().__init__(parent)
         self._make_controller = make_controller
