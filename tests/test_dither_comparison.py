@@ -37,6 +37,11 @@ class DitherComparisonDialogTests(unittest.TestCase):
             [(p.width(), p.height()) for p in pixmaps], [(30, 20)] * 3
         )
 
+    def test_an_ampersand_shows_as_is(self):
+        # « & » seul serait pris pour un raccourci clavier : « Jarvis, Judice _Ninke ».
+        dialog = self.make(["Jarvis, Judice & Ninke"])
+        self.assertEqual(dialog.findChildren(QPushButton)[0].text(), "Jarvis, Judice && Ninke")
+
     def test_choosing_emits_the_algorithm_and_closes(self):
         dialog = self.make(["Stucki", "Atkinson"])
         chosen = []
