@@ -1,6 +1,7 @@
-"""Tons -> matière : seuil d'Otsu, gris de travail, masque des tons, nettoyage des petits détails.
+"""Tones to material: Otsu threshold, working grey, tone mask, cleaning of the small details.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
@@ -9,6 +10,14 @@ from .params import REF_SIZE
 
 
 def otsu_value(values):
+    """Otsu threshold of a set of grey levels.
+
+    Args:
+        values: Array of levels 0..255.
+
+    Returns:
+        The threshold, 127.0 if there is no value.
+    """
     hist = np.bincount(values.astype(np.uint8).ravel(), minlength=256).astype(np.float64)
     total = hist.sum()
     if total == 0:
@@ -29,8 +38,16 @@ def otsu_value(values):
 
 
 def tone_gray(rgb, source):
-    """Image de tons (0 = noir). 'darkest' : le canal le plus sombre -> les couleurs saturées
-    (rouge, bleu...) deviennent sombres, donc pleines ; 'mix' : moyenne des deux."""
+    """Image of tones (0 = black).
+
+    Args:
+        rgb: Image as an RGB uint8 array.
+        source: "luminance", "darkest" (darkest channel: saturated colours such as red or blue become dark, so
+            plain) or any other value for the mean of both ("mix").
+
+    Returns:
+        The grey uint8 image.
+    """
     lum = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     if source == "luminance":
         return lum
@@ -41,6 +58,16 @@ def tone_gray(rgb, source):
 
 
 def tone_mask(gray, p, subject=None):
+    """Turn the tones into material by a global or local threshold.
+
+    Args:
+        gray: Grey uint8 image.
+        p: Settings (`Params`): smoothing, contrast, blur, threshold, `mode` and `invert`.
+        subject: Mask of the area used to compute the automatic threshold, or None.
+
+    Returns:
+        The pair (uint8 mask with 1 = material, global threshold used).
+    """
     ref = max(gray.shape) / REF_SIZE
     g = gray
     for _ in range(int(round(p.texture))):  # lisse les textures, garde les contours
@@ -72,6 +99,7 @@ def tone_mask(gray, p, subject=None):
 
 
 def _remove_small(mask, min_area):
+    """Remove the connected parts of the mask smaller than `min_area` px."""
     n, lab, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=4)
     keep = np.zeros(n, dtype=np.uint8)
     keep[1:] = stats[1:, cv2.CC_STAT_AREA] >= min_area
@@ -79,12 +107,11 @@ def _remove_small(mask, min_area):
 
 
 def _keep_strokes(thin, opened, d):
-    """Parmi les morceaux de matière plus étroits que d (px), garde ceux qui sont de vrais traits :
-    - assez grands (surface >= 2 d²), ou
-    - longs (plus de 2,5 d), ou
-    - qui relient au moins deux zones épaisses (le jambage fin entre deux boucles d'une écriture).
-    Les petites bosses qui bordent une forme épaisse (touchent une seule zone, courtes) sont supprimées.
-    Avant : seule la surface comptait, donc un trait fin et sinueux était coupé en points."""
+    """Among the parts of material narrower than `d` px, keep the real strokes.
+
+    A stroke is big enough (area of at least 2 d²), long (2.5 d or more), or links at least two thick areas (the
+    thin leg between two loops of handwriting). The small bumps along a thick shape are removed.
+    """
     n, lab, st, _ = cv2.connectedComponentsWithStats(thin, connectivity=8)
     if n <= 1:
         return thin
@@ -107,9 +134,17 @@ def _keep_strokes(thin, opened, d):
 
 
 def clean_mask(mat, px_per_mm, min_feature_mm, keep_thin=True):
-    """Rend la matière découpable : comble les trous trop fins et traite la matière trop étroite.
-    keep_thin=True : les traits plus fins que le détail minimal sont épaissis (dessins au trait) ;
-    sinon ils sont supprimés."""
+    """Make the material cuttable: fill the holes that are too thin and handle the material that is too narrow.
+
+    Args:
+        mat: Material mask (1 = material).
+        px_per_mm: Scale of the mask.
+        min_feature_mm: Smallest detail that can be cut, in mm.
+        keep_thin: True to thicken the thinner strokes (line drawings), False to remove them.
+
+    Returns:
+        The cleaned uint8 mask.
+    """
     d = max(3, int(round(min_feature_mm * px_per_mm)))
     k = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (d, d))
     closed = cv2.morphologyEx(mat, cv2.MORPH_CLOSE, k)

@@ -1,6 +1,7 @@
-"""Réglages (Params) et résultat (Result) d'un pochoir, version du calcul.
+"""Settings (`Params`) and result (`Result`) of a stencil, version of the computation.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 from dataclasses import asdict, dataclass, fields
 import numpy as np
@@ -14,6 +15,12 @@ REF_SIZE = 1200.0  # taille de référence : les réglages en pixels sont exprim
 
 @dataclass
 class Params:
+    """All the settings of a stencil.
+
+    Lengths are in mm unless the field name or its comment says otherwise; `blur`, `smooth` and `simplify` are
+    in pixels of a 1200 px image (`REF_SIZE`). The meaning and allowed values of each field are given next to it.
+    """
+
     size_mm: float = 100.0        # taille finale (plus grand côté)
     output: str = "stencil"        # stencil (formes + ponts) | halftone (trame de points pour les photos)
     dot_pitch_mm: float = 1.6     # halftone : pas de la trame
@@ -134,12 +141,29 @@ class Params:
 
     @classmethod
     def unknown_keys(cls, d):
-        """Réglages reçus que cette version de core.py ne connaît pas."""
+        """List the received settings that this version of the computation does not know.
+
+        Args:
+            d: Settings received, as a dictionary, or None.
+
+        Returns:
+            The unknown keys, sorted.
+        """
         names = {f.name for f in fields(cls)}
         return sorted(k for k in (d or {}) if k not in names)
 
     @classmethod
     def from_dict(cls, d):
+        """Build the settings from a dictionary, ignoring the unknown keys.
+
+        Values are taken as they are, without type conversion.
+
+        Args:
+            d: Settings by field name, or None for the default settings.
+
+        Returns:
+            The new `Params`.
+        """
         names = {f.name: f.type for f in fields(cls)}
         out = {}
         for k, v in (d or {}).items():
@@ -148,11 +172,22 @@ class Params:
         return cls(**out)
 
     def to_dict(self):
+        """Return the settings as a dictionary.
+
+        Returns:
+            A deep copy of every field, by name.
+        """
         return asdict(self)
 
 
 @dataclass
 class Result:
+    """Result of the computation of a stencil.
+
+    The masks are uint8 arrays (1 = material) of the same size as the computed image, enlarged by the eyelet
+    when there is one. Lengths are in mm; the meaning of the optional fields is given next to each.
+    """
+
     rgb: np.ndarray
     gray: np.ndarray
     subject: object

@@ -1,6 +1,7 @@
-"""Cadrage de la photo : conversion en RGB, cadre, rotation, recadrage, masque de la zone valide.
+"""Framing of the photo: conversion to RGB, frame, rotation, cropping, mask of the valid area.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
@@ -9,7 +10,14 @@ from scipy import ndimage as ndi
 
 
 def to_rgb(img):
-    """Image PIL -> RGB (transparence sur fond blanc, orientation EXIF appliquée)."""
+    """Convert a PIL image to RGB (transparency on a white background, EXIF orientation applied).
+
+    Args:
+        img: PIL image in any mode.
+
+    Returns:
+        A PIL image in RGB mode.
+    """
     from PIL import ImageOps
     img = ImageOps.exif_transpose(img)
     if img.mode in ("RGBA", "LA", "P"):
@@ -21,7 +29,19 @@ def to_rgb(img):
 
 
 def frame_box(W, H, fr):
-    """Cadre {cx, cy, w, aspect} (fractions) -> boîte entière (l, t, r, b) dans l'image."""
+    """Turn a frame given in fractions into a box in pixels of the image.
+
+    Args:
+        W: Width of the image in px.
+        H: Height of the image in px.
+        fr: Frame dictionary: `cx`, `cy` (centre) and `w` (width) as fractions of the image, `aspect`
+            (width / height, clamped between 0.1 and 10), `full` for the whole image, `free` for a free
+            placement, `rot` in degrees.
+
+    Returns:
+        The integer box (left, top, right, bottom). With `free` or a rotation it may extend beyond the photo
+        (empty margins); otherwise it is kept inside.
+    """
     if fr.get("full"):  # image complète : ratio exact de l'original, cadre = toute l'image
         return 0, 0, W, H
     if fr.get("free") or float(fr.get("rot", 0) or 0) % 360 != 0:  # placement libre (ou cadre tourné) : le cadre peut déborder de la photo (marges vides)
@@ -49,7 +69,16 @@ def frame_box(W, H, fr):
 
 
 def rot_maps(box, shape_hw, rot):
-    """Cartes (x, y) en pixels de la photo, pour chaque pixel d'un cadre `box` tourné de `rot` degrés (sens horaire)."""
+    """Maps of photo coordinates for every pixel of a frame rotated by `rot` degrees (clockwise).
+
+    Args:
+        box: Frame (left, top, right, bottom) in px of the photo, before rotation.
+        shape_hw: (height, width) of the output in px.
+        rot: Rotation of the frame in degrees.
+
+    Returns:
+        The pair (x map, y map) as float32 arrays, usable with `cv2.remap`.
+    """
     l, t, r, b = box
     h, w = shape_hw
     a = np.radians(rot)
@@ -63,7 +92,17 @@ def rot_maps(box, shape_hw, rot):
 
 
 def crop_resize_rot(img, box, work, rot):
-    """Comme crop_resize pour un cadre tourné : le contenu du cadre est remis droit ; hors photo = blanc."""
+    """Like `crop_resize` for a rotated frame: its content is straightened, white outside the photo.
+
+    Args:
+        img: PIL image.
+        box: Frame (left, top, right, bottom) in px, before rotation.
+        work: Length in px of the long side of the result.
+        rot: Rotation of the frame in degrees, clockwise.
+
+    Returns:
+        The RGB uint8 array.
+    """
     l, t, r, b = box
     W, H = img.size
     s = work / float(max(r - l, b - t))
@@ -86,7 +125,17 @@ def crop_resize_rot(img, box, work, rot):
 
 
 def crop_resize(img, box, work, rot=0.0):
-    """Découpe `box` dans l'image PIL puis réduit pour que le grand côté = `work` px."""
+    """Cut `box` out of the PIL image and resize it so that its long side is `work` px.
+
+    Args:
+        img: PIL image.
+        box: Frame (left, top, right, bottom) in px; the parts outside the photo are white.
+        work: Length in px of the long side of the result.
+        rot: Rotation of the frame in degrees, clockwise.
+
+    Returns:
+        The image as a uint8 array.
+    """
     if rot and float(rot) % 360 != 0:
         return crop_resize_rot(img, box, work, float(rot))
     l, t, r, b = box
@@ -107,7 +156,15 @@ def crop_resize(img, box, work, rot=0.0):
 
 
 def fill_outside(rgb, valid):
-    """Prolonge les bords de la photo dans les marges (évite de faux contours à la limite de la photo)."""
+    """Extend the edges of the photo into the margins (avoids false outlines at the border of the photo).
+
+    Args:
+        rgb: Framed image.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+
+    Returns:
+        The filled image, or `rgb` itself when there is nothing to fill.
+    """
     if valid is None or not valid.any():
         return rgb
     _, (iy, ix) = ndi.distance_transform_edt(valid == 0, return_indices=True)
@@ -115,7 +172,18 @@ def fill_outside(rgb, valid):
 
 
 def valid_mask(box, W, H, shape_hw, rot=0.0):
-    """1 = pixel qui vient de la photo ; None si le cadre est entièrement dans la photo."""
+    """Mask of the pixels of the frame that come from the photo.
+
+    Args:
+        box: Frame (left, top, right, bottom) in px of the photo.
+        W: Width of the photo in px.
+        H: Height of the photo in px.
+        shape_hw: (height, width) of the framed image in px.
+        rot: Rotation of the frame in degrees, clockwise.
+
+    Returns:
+        A uint8 mask (1 = from the photo), or None if the frame is entirely inside the photo.
+    """
     l, t, r, b = box
     if rot and float(rot) % 360 != 0:
         mx, my = rot_maps(box, shape_hw, float(rot))
@@ -133,7 +201,15 @@ def valid_mask(box, W, H, shape_hw, rot=0.0):
 
 
 def codes_from_rgb(arr, alpha=None):
-    """Repères peints : vert = sujet (1), rouge = fond (2), sinon 0."""
+    """Read the painted marks: green = subject (1), red = background (2), otherwise 0.
+
+    Args:
+        arr: RGB or RGBA image of the marks.
+        alpha: Alpha channel of the marks; pixels at 100 or less are ignored. None to ignore nothing.
+
+    Returns:
+        A uint8 array of codes 0, 1 or 2.
+    """
     r, g, b = (arr[..., i].astype(int) for i in range(3))
     ok = np.ones(r.shape, bool) if alpha is None else alpha > 100
     codes = np.zeros(r.shape, np.uint8)

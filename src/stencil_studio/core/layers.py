@@ -1,6 +1,7 @@
-"""Pochoir multicouche : une plaque par couleur, picots de calage, gravure de chaque couche.
+"""Multilayer stencil: one plate per colour or tone, alignment pins, engraving of the details.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
@@ -15,7 +16,7 @@ LAYER_COLORS = ["#ff3b30", "#34c759", "#0a84ff", "#ff9f0a", "#bf5af2", "#64d2ff"
 
 
 def _layer_domain(rgb, p, subject, valid):
-    """Zone du sujet pour le multicouche : celle donnée, sinon IA / fond uni, sinon tout le cadre."""
+    """Subject area of a multilayer stencil: the given one, else AI or plain background, else the whole frame."""
     if subject is not None:
         return subject.astype(np.uint8)
     filled = fill_outside(rgb, valid)
@@ -28,7 +29,14 @@ def _layer_domain(rgb, p, subject, valid):
 
 
 def parse_picks(txt):
-    """'#rrggbb,#rrggbb' -> liste de tuples RGB (0 à 8 couleurs), sans doublons proches en Lab."""
+    """Parse the colours picked with the eyedropper, without near duplicates in Lab.
+
+    Args:
+        txt: Text of the form "#rrggbb,#rrggbb"; None or "" gives no colour. Malformed entries are ignored.
+
+    Returns:
+        A list of at most 8 (r, g, b) tuples.
+    """
     out = []
     for t in str(txt or "").split(","):
         t = t.strip().lstrip("#")
@@ -50,6 +58,20 @@ def parse_picks(txt):
 
 
 def layers_masks_color(rgb, p, subject, valid, dom=None, meta=None):
+    """One plate per dominant colour, from the back to the front.
+
+    Args:
+        rgb: Framed image as an RGB uint8 array.
+        p: Settings (`Params`); uses `ml_layers`, `ml_picks`, `ml_color_auto`, `ml_order` and `ml_invert`.
+        subject: Mask of the subject, or None.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+        dom: Subject area already computed, or None to compute it.
+        meta: Dictionary that receives `ml_ignored` (vivid colours left out), or None.
+
+    Returns:
+        The triple (masks, colours, order): material mask of each plate, (r, g, b) of each plate, and the
+        index of its colour in the palette sorted by lightness.
+    """
     h, w = rgb.shape[:2]
     dom = _layer_domain(rgb, p, subject, valid) if dom is None else dom
     n = int(min(8, max(2, p.ml_layers)))
@@ -76,9 +98,21 @@ def layers_masks_color(rgb, p, subject, valid, dom=None, meta=None):
 
 
 def layers_masks(rgb, p, subject, valid, dom=None):
-    """Une plaque par couche (1 = matière), de l'arrière vers l'avant. La couche 1 est pleine ; chaque couche suivante est
-    percée là où l'image est assez sombre (ou claire si ml_invert) : plus on avance vers l'avant, plus les ouvertures
-    sont grandes, donc les zones sombres sont les plus profondes (effet de relief avec ombres)."""
+    """One plate per layer (1 = material), from the back to the front, split by tones.
+
+    Layer 1 is plain; each following one is pierced where the image is dark enough (or light with `ml_invert`):
+    the further to the front, the bigger the openings, so the dark areas are the deepest (relief with shadows).
+
+    Args:
+        rgb: Framed image as an RGB uint8 array.
+        p: Settings (`Params`); `ml_layers` is clamped between 2 and 8.
+        subject: Mask of the subject, or None.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+        dom: Subject area already computed, or None to compute it.
+
+    Returns:
+        The list of uint8 masks.
+    """
     h, w = rgb.shape[:2]
     gray = tone_gray(fill_outside(rgb, valid), p.tone_source)
     g = cv2.GaussianBlur(gray, (0, 0), max(1.0, 0.004 * max(h, w))).astype(np.float32)
@@ -94,7 +128,7 @@ def layers_masks(rgb, p, subject, valid, dom=None):
 
 
 def _pin_points(base_sheet, ring_px, ppm, pin_mm):
-    """3 points bien écartés au milieu de la bordure (présente et pleine dans toutes les couches)."""
+    """Three well separated points in the middle of the border (present and plain in every layer)."""
     sh = (base_sheet > 0).astype(np.uint8)
     pad = cv2.copyMakeBorder(sh, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=0)
     dist = cv2.distanceTransform(pad, cv2.DIST_L2, 5)[1:-1, 1:-1]
@@ -112,7 +146,7 @@ def _pin_points(base_sheet, ring_px, ppm, pin_mm):
 
 
 def _layer_engraving(gray, region, p, ppm):
-    """Détails sombres à graver (traits du visage, yeux...) : contraste local, limités à la zone pleine de la plaque de devant."""
+    """Dark details to engrave (face lines, eyes...): local contrast, limited to the material of the front plate."""
     h, w = gray.shape
     g = cv2.GaussianBlur(gray, (0, 0), max(1.0, 0.0015 * max(h, w)))
     block = (int(0.04 * max(h, w)) | 1)

@@ -1,6 +1,7 @@
-"""Low poly : maillage de triangles (poutres et facettes pleines) à partir de la photo.
+"""Low poly: triangle mesh (beams and plain facets) built from the photo.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
@@ -9,7 +10,7 @@ from .tones import otsu_value
 
 
 def _poisson_points(dom_xy, rad, k, seeds, rng, max_cand):
-    """Semis de Poisson à rayon variable (dart throwing) ; `seeds` = points imposés (contour)."""
+    """Poisson sampling with a variable radius (dart throwing); `seeds` are imposed points (outline)."""
     cs = max(2.0, float(k * rad.max()))
     grid = {}
 
@@ -41,7 +42,7 @@ def _poisson_points(dom_xy, rad, k, seeds, rng, max_cand):
 
 
 def _contour_points(dom, step):
-    """Sommets le long du contour du domaine : angles (approxPolyDP) + points intermédiaires tous les ~step px."""
+    """Vertices along the outline of the domain: corners (`approxPolyDP`) and points about every `step` px."""
     cnts, _ = cv2.findContours(dom.astype(np.uint8), cv2.RETR_LIST, cv2.CHAIN_APPROX_NONE)
     pts = []
     for c in cnts:
@@ -61,7 +62,7 @@ def _contour_points(dom, step):
 
 
 def _geo_seeds(dom, gray, p, area):
-    """Sommets 'géométriques' : silhouette simplifiée en polygone + polygones des taches sombres (yeux, nez, oreilles)."""
+    """Geometric vertices: silhouette simplified to a polygon and polygons of the dark spots (eyes, nose, ears)."""
     eps = max(1.0, float(p.lp_simplify) * 0.01 * np.sqrt(area))
     pts = []
     cnts, _ = cv2.findContours(dom.astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
@@ -87,8 +88,10 @@ def _geo_seeds(dom, gray, p, area):
 
 
 def _dark_threshold(gd, invert=False):
-    """Seuil des facettes pleines : Otsu à deux niveaux (la classe la plus sombre, ou la plus claire si invert),
-    pour ne remplir que les vraies zones sombres (yeux, cheveux, ombres) et pas tous les tons moyens."""
+    """Threshold of the plain facets: two-level Otsu (darkest class, or lightest with `invert`).
+
+    Only the really dark areas (eyes, hair, shadows) get filled, not all the mid tones.
+    """
     g8 = gd.astype(np.uint8).ravel()
     t1 = otsu_value(g8)
     part = g8[g8 > t1] if invert else g8[g8 < t1]
@@ -98,9 +101,22 @@ def _dark_threshold(gd, invert=False):
 
 
 def lowpoly_mask(rgb, p, domain, ppm, guides=None):
-    """Matière (1) d'un décor low poly : arêtes du maillage de Delaunay (poutres de lp_beam_mm) + une part
-    lp_fill_pct des triangles pleins (les plus sombres). Les sommets suivent les contours de l'image.
-    Retourne (masque, nb_sommets, nb_triangles)."""
+    """Material of a low poly decoration: beams along the Delaunay mesh and facets chosen by their tone.
+
+    The vertices follow the outlines of the image. `lp_style` gives the facets: "wire" (beams only), "solid"
+    (dark facets filled) or "shade" (a hole in each facet sized after its tone).
+
+    Args:
+        rgb: Framed image as an RGB uint8 array.
+        p: Settings (`Params`).
+        domain: Mask of the area to mesh, or None for the whole image (also used if it is under 50 px).
+        ppm: Scale in px per mm.
+        guides: Hand placed vertices and edges, `{"pts": [(x, y)], "edges": [(x1, y1, x2, y2)]}` in fractions
+            of the image, or None.
+
+    Returns:
+        The triple (mask with 1 = material, number of vertices, number of triangles).
+    """
     from scipy.spatial import Delaunay
     h, w = rgb.shape[:2]
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY).astype(np.float32)

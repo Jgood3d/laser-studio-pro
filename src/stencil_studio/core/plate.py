@@ -1,6 +1,7 @@
-"""Plaque : formes, texte dans l'anneau, œillet, ponts qui retiennent les îlots, contours vectoriels.
+"""Plate: shapes, text in the ring, eyelet, bridges holding the islands, vector outlines.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import os
 import cv2
@@ -13,7 +14,7 @@ GENERIC_SHAPES = ("oval", "rrect", "heart", "star", "tree")
 
 
 def _poly_unit(shape):
-    """Contour normalisé (0..1 dans les deux axes) d'une forme décorative."""
+    """Normalised outline (0..1 on both axes) of a decorative shape."""
     if shape == "tree":   # sapin : trois étages et un tronc, pointe en haut
         half = [(0.5, 0.0), (0.70, 0.30), (0.60, 0.30), (0.82, 0.58), (0.70, 0.58), (0.96, 0.86), (0.58, 0.86), (0.58, 1.0)]
         pts = np.array(half + [(1.0 - x, y) for x, y in half[::-1]], float)
@@ -33,7 +34,16 @@ def _poly_unit(shape):
 
 
 def shape_inside(shape, h, w):
-    """Masque uint8 de la plaque (1 = matière possible) pour la forme choisie, dans un cadre h x w."""
+    """Mask of the plate for a shape, in an h x w frame.
+
+    Args:
+        shape: "circle", "oval", "rrect", "heart", "star" or "tree"; any other value fills the frame.
+        h: Height of the frame in px.
+        w: Width of the frame in px.
+
+    Returns:
+        A uint8 mask (1 = possible material).
+    """
     if shape == "circle":
         yy, xx = np.mgrid[0:h, 0:w]
         R = min(h, w) / 2 - 1
@@ -56,6 +66,18 @@ def shape_inside(shape, h, w):
 
 
 def apply_shape(mat, shape, ring_mm, px_per_mm):
+    """Cut the material to the shape of the plate and add its outer ring.
+
+    Args:
+        mat: Material mask (1 = material).
+        shape: Shape of the plate; "none" (or unknown) leaves the material as it is.
+        ring_mm: Width of the ring in mm (at least 2 px).
+        px_per_mm: Scale of the mask.
+
+    Returns:
+        The pair (new mask, anchor): the anchor is an (x, y) pixel of the ring, from which the bridges find the
+        main body, or None without shape.
+    """
     h, w = mat.shape
     ring = max(2, int(round(ring_mm * px_per_mm)))
     if shape == "circle":
@@ -83,12 +105,26 @@ def apply_shape(mat, shape, ring_mm, px_per_mm):
 
 
 def text_supported(p):
-    """Le texte suit l'anneau : formes régulières seulement (pas d'angles rentrants)."""
+    """Tell whether the text can follow the ring: regular shapes only (no re-entrant angle).
+
+    Args:
+        p: Settings (`Params`).
+
+    Returns:
+        True for a circle, oval, rounded rectangle or rectangle.
+    """
     return p.shape in ("circle", "oval", "rrect", "rect")
 
 
 def effective_ring(p):
-    """Largeur d'anneau réelle : s'élargit automatiquement pour contenir le texte."""
+    """Actual width of the ring: it widens by itself to hold the text.
+
+    Args:
+        p: Settings (`Params`).
+
+    Returns:
+        The width in mm.
+    """
     r = p.ring_mm
     if text_supported(p) and ((p.text_top or "").strip() or (p.text_bottom or "").strip()):
         r = max(r, p.text_size_mm + 3.0)
@@ -111,7 +147,7 @@ def _load_font(px, path=""):
 
 
 def _ring_path(inside, ring_px, clockwise):
-    """Ligne médiane de l'anneau (polyligne fermée lissée), sens horaire ou antihoraire à l'écran."""
+    """Middle line of the ring (smoothed closed polyline), clockwise or not on screen; None if too small."""
     d = cv2.distanceTransform(inside, cv2.DIST_L2, 5)
     reg = (d >= ring_px / 2.0).astype(np.uint8)
     cnts, _ = cv2.findContours(reg, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
@@ -130,8 +166,11 @@ def _ring_path(inside, ring_px, clockwise):
 
 
 def _text_mask(inside, txt, where, p, ppm, ring_px):
-    """Masque (1 = trou) du texte posé sur la ligne médiane de l'anneau. where : top | bottom.
-    Retourne (masque, texte réduit ?)."""
+    """Mask (1 = hole) of the text laid on the middle line of the ring; `where` is "top" or "bottom".
+
+    Returns:
+        The pair (mask or None if the ring is too small, True if the text was shrunk).
+    """
     from PIL import ImageDraw
     h, w = inside.shape
     path = _ring_path(inside, ring_px, clockwise=(where == "top"))
@@ -197,8 +236,10 @@ def _text_mask(inside, txt, where, p, ppm, ring_px):
 
 
 def _bridge_counters(plate, T, ppm, bw_mm):
-    """Retire le texte (T = trou) de la plaque et relie par un petit pont les centres de lettres
-    (A, O, B, D, P, R...) qui sinon tomberaient à la découpe."""
+    """Remove the text (T = hole) from the plate and bridge the centres of the letters.
+
+    Without these small bridges the counters of A, O, B, D, P, R... would drop out when cutting.
+    """
     m = ((plate > 0) & (T == 0)).astype(np.uint8)
     n, lab, st, _ = cv2.connectedComponentsWithStats(m, connectivity=4)
     if n <= 2:
@@ -219,7 +260,7 @@ def _bridge_counters(plate, T, ppm, bw_mm):
 
 
 def _eyelet_dirs(p, w, h):
-    """Directions (vecteurs unitaires, repère écran) des œillets demandés."""
+    """Directions (unit vectors, screen coordinates) of the requested eyelets."""
     cornerish = p.shape in ("rect", "none", "rrect")
 
     def corner(sx, sy):
@@ -236,8 +277,20 @@ def _eyelet_dirs(p, w, h):
 
 
 def decorate(plate, inside, p, ppm, ring_mm):
-    """Texte courbe dans l'anneau et œillet(s) d'accroche. plate : matière (1) dans le repère de l'image.
-    Retourne (plaque agrandie, (gauche, haut, droite, bas) en px, zone de l'œillet ou None, infos)."""
+    """Add the curved text in the ring and the hanging eyelet(s).
+
+    Args:
+        plate: Material mask (1 = material) in the frame of the image.
+        inside: Mask of the shape of the plate.
+        p: Settings (`Params`).
+        ppm: Scale in px per mm.
+        ring_mm: Actual width of the ring in mm.
+
+    Returns:
+        The tuple (plate, pad, tab, info): the plate, possibly enlarged by the eyelets; the margins added
+        (left, top, right, bottom) in px; the eyelet area mask or None; a dictionary of statistics (`text`,
+        `text_scaled`, `text_ignored`, `hang`, `hang_holes` as (x, y, radius) in px).
+    """
     h, w = plate.shape
     info = {}
     plate = plate.copy()
@@ -316,11 +369,24 @@ def _pad_img(a, pad, value=0):
 
 
 def add_bridges(mat, anchor, bridge_mm, px_per_mm, min_island_mm2=3.0, max_bridge_mm=8.0, max_iter=250):
-    """Relie chaque îlot de matière au corps principal, du plus proche au plus lointain.
-    La pièce principale grandit au fil des ponts : un îlot loin du corps peut être relié via
-    un îlot plus proche. Ne sont supprimés que : les îlots trop petits, et ceux qu'aucun pont
-    de longueur <= max_bridge_mm ne peut atteindre à la fin.
-    Retourne (matière, ponts, nb reliés, nb supprimés)."""
+    """Connect every island of material to the main body, from the nearest to the farthest.
+
+    The main piece grows with the bridges, so an island far from the body can be reached through a nearer one.
+    Only the islands that are too small are removed, and those that no bridge of length `max_bridge_mm` can
+    reach in the end.
+
+    Args:
+        mat: Material mask (1 = material), modified in place.
+        anchor: (x, y) pixel of the main body, or None to take the largest piece.
+        bridge_mm: Width of the bridges in mm (at least 2 px).
+        px_per_mm: Scale of the mask.
+        min_island_mm2: Smaller islands are removed.
+        max_bridge_mm: Longest allowed bridge in mm.
+        max_iter: Maximum number of passes.
+
+    Returns:
+        The tuple (material, mask of the bridges, number of islands linked, number removed).
+    """
     thick = max(2, int(round(bridge_mm * px_per_mm)))
     max_dist = max_bridge_mm * px_per_mm
     min_area = min_island_mm2 * px_per_mm ** 2
@@ -369,6 +435,16 @@ def add_bridges(mat, anchor, bridge_mm, px_per_mm, min_island_mm2=3.0, max_bridg
 
 
 def extract_contours(mat, smooth, simplify):
+    """Extract the outlines of a mask, holes included, as polylines.
+
+    Args:
+        mat: uint8 mask (non zero = material).
+        smooth: Sigma of the smoothing along the outline, in points; 0 for none.
+        simplify: Tolerance of the simplification in px; 0 for none.
+
+    Returns:
+        A list of (N, 2) arrays of (x, y) points in pixels.
+    """
     cnts, _ = cv2.findContours(mat, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     polys = []
     for c in cnts:
