@@ -99,6 +99,16 @@ def _is_disc(polys) -> bool:
 def _grid(pieces: list[list[Polygon]], sheet_w: float, sheet_h: float, gap: float, origin=(0.0, 0.0)):
     """Grid arrangement, in order, from the 1st row (at the top) downwards: straight, or staggered when all parts
     are discs. A cell has the size of the largest part. NestResult of the nesting.
+
+    Args:
+        pieces: for each part, its list of cut contours.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap: space between parts in mm.
+        origin: (x, y) of the bottom left corner of the sheet.
+
+    Returns:
+        A `NestResult`, parts without a slot in `unplaced`.
     """
     boxes = [_bbox(p) for p in pieces]
     cw = max(b[2] - b[0] for b in boxes)
@@ -130,6 +140,19 @@ def arrange(pieces: list[list[Polygon]], sheet_w: float, sheet_h: float, gap: fl
             origin=(0.0, 0.0), progress=None):
     """The best arrangement of a sheet: that of the nesting or of the grid which places the most parts (on a tie,
     the nesting, which is tighter).
+
+    Args:
+        pieces: for each part, its list of cut contours.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap: space between parts in mm.
+        angles: rotations allowed for the nesting in degrees, None for quarter turns.
+        cell: grid step of the nesting in mm.
+        origin: (x, y) of the bottom left corner of the sheet.
+        progress: progress callback of the nesting, or None.
+
+    Returns:
+        A `NestResult`.
     """
     grid = _grid(pieces, sheet_w, sheet_h, gap, origin)
     if not grid.unplaced:
@@ -151,6 +174,22 @@ def build_sheet(
 ) -> SheetPlan:
     """Arrange the coasters of `entries` on the sheet, then on other sheets placed on the right if needed, and
     prepare cuts + engravings. `compose` false: no raster image (preview).
+
+    Args:
+        entries: models of the series with their number of copies.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap_mm: space between parts in mm.
+        angles: rotations allowed for the nesting, None for quarter turns.
+        cell: grid step of the nesting in mm.
+        progress: progress callback of the nesting, or None.
+        compose: False to skip the raster image.
+
+    Returns:
+        The `SheetPlan`.
+
+    Raises:
+        SheetError: empty series, nothing fits, or unreadable image.
     """
     if not entries:
         raise SheetError("empty")
@@ -264,7 +303,14 @@ def _clone(res, fn) -> CoasterResult:
 
 
 def save_image(plan: SheetPlan) -> str:
-    """Save the raster image of the board to a temporary file and return its path ("" without image)."""
+    """Save the raster image of the board to a temporary file and return its path ("" without image).
+
+    Args:
+        plan: `SheetPlan`; the path is also set on its `result`.
+
+    Returns:
+        The path of the PNG, or "" without image.
+    """
     if plan.image is None:
         return ""
     path = sr.save_temp(plan.image, "planche_dessous_verre.png", prefix="lsp_planche_coaster_")

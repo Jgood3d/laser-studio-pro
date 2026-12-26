@@ -95,6 +95,16 @@ def _validate_image(p: ImageCoasterParams) -> None:
 def _inside_shape(shape: str, half: float, radius: float, x: float, y: float) -> bool:
     """(x, y), measured from the centre, is in the shape: circle of radius `half`, or square of half side `half`
     whose corners have the radius `radius`.
+
+    Args:
+        shape: "circle" or "rounded_square".
+        half: radius or half side in mm.
+        radius: corner radius in mm.
+        x: X from the centre in mm.
+        y: Y from the centre in mm.
+
+    Returns:
+        True if the point is inside, edge included.
     """
     if shape == "circle":
         return math.hypot(x, y) <= half
@@ -110,6 +120,18 @@ def _inside_shape(shape: str, half: float, radius: float, x: float, y: float) ->
 def _fit_scale(shape: str, half: float, radius: float, w: float, h: float, off_x: float, off_y: float) -> float:
     """Largest factor (<= 1) which keeps the four corners of the w × h box, offset by (off_x, off_y), in the shape.
     The shapes are convex: the corners are enough.
+
+    Args:
+        shape: "circle" or "rounded_square".
+        half: radius or half side in mm.
+        radius: corner radius in mm.
+        w: box width in mm.
+        h: box height in mm.
+        off_x: X of the box centre from the shape centre in mm.
+        off_y: Y of the box centre from the shape centre in mm.
+
+    Returns:
+        The factor, between 0 and 1.
     """
     def fits(scale: float) -> bool:
         hw, hh = scale * w / 2.0, scale * h / 2.0
@@ -133,6 +155,12 @@ def _fit_scale(shape: str, half: float, radius: float, w: float, h: float, off_x
 def _usable_shape(params: CoasterParams) -> tuple[float, float]:
     """(half side or radius, corner radius) of the zone where the image can fit: the shape, minus the border and a
     margin. With a decorative border, its deepest hollow is taken (tightest case).
+
+    Args:
+        params: `CoasterParams`.
+
+    Returns:
+        The pair (radius or half side, corner radius) in mm.
     """
     border = float(params.border_depth_mm) if params.border != "smooth" else 0.0
     half_full = params.size_mm / 2.0
@@ -151,6 +179,16 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
     """Closed paths of the vectorized image, in mm (Y down), at the height VECTOR_REF_HEIGHT_MM, with the size
     (width, height) of the image in this reference. Result cached: moving or zooming the image does not vectorize
     again. Returns None on failure (the warning is in `warnings`).
+
+    Args:
+        path: image file.
+        settings: `ConversionSettings`; anything else takes the defaults.
+        warnings: list the warning codes are appended to.
+        brightness: brightness correction.
+        contrast: contrast correction.
+
+    Returns:
+        The tuple (closed polygons, width in mm, height in mm), or None on failure.
     """
     try:
         from PIL import Image
@@ -203,6 +241,15 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
 def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: float):
     """Clip the vector engraving to NEAR_CUT_MM inside the cut (outer contour minus the hole): nothing is engraved
     outside the part, nor up to the edge. Returns (paths, warnings).
+
+    Args:
+        art: vector engraving contours in mm.
+        outer: outer contour of the part.
+        hole: hole contour, or None.
+        hole_r: hole radius in mm.
+
+    Returns:
+        The pair (contours, warning codes).
     """
     if not art:
         return art, []
@@ -315,7 +362,20 @@ def build_image_coaster(
     bold: bool = True,
     italic: bool = False,
 ) -> CoasterResult:
-    """Shape + border + hole + text + image engraving."""
+    """Shape + border + hole + text + image engraving.
+
+    Args:
+        params: `CoasterParams` whose `image` is set.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `CoasterResult`, bottom left corner at (0, 0).
+
+    Raises:
+        CoasterError: invalid parameters, or no image.
+    """
     _validate(params)
     img = params.image
     if img is None:
@@ -367,6 +427,12 @@ def build_image_coaster(
 def piece_origin(result) -> tuple[float, float]:
     """Bottom left corner of the cut of a part: (0, 0) for a single coaster, the position in the grid for a part of
     a batch.
+
+    Args:
+        result: `CoasterResult` of a part.
+
+    Returns:
+        The pair (x, y) in mm, (0, 0) without contour.
     """
     base = getattr(result, "base_contours", None) or []
     xs = [x for poly in base for x, _ in poly]
@@ -381,6 +447,14 @@ def compose_piece_raster(result, ppm: float = 0.0):
 
     Resolution: that of the image in its box, bounded like the board (MIN_PPM..MAX_PPM, MAX_PIXELS). Returns
     (PIL.Image mode L, width_mm, height_mm) or None.
+
+    Args:
+        result: `CoasterResult` with `image_path` and `image_box`.
+        ppm: pixels per mm, 0 for that of the image.
+
+    Returns:
+        The tuple (`PIL.Image`, width in mm, height in mm), or None without image or if it cannot be
+        composed.
     """
     import numpy as np
     from PIL import Image
@@ -451,7 +525,15 @@ def compose_piece_raster(result, ppm: float = 0.0):
 
 
 def coaster_texture(piece):
-    """Coaster engraved as raster: the whole part, like the engraving (`compose_piece_raster`)."""
+    """Coaster engraved as raster: the whole part, like the engraving (`compose_piece_raster`).
+
+    Args:
+        piece: `CoasterResult` of a part.
+
+    Returns:
+        The tuple (image, x, y, width, height), position and size in mm, or None if it is not engraved
+        as raster.
+    """
     if getattr(piece, "engrave", "") != "raster":
         return None
     from laser_studio.plugin_api import plate_texture   # PIL : au premier aperçu 3D
