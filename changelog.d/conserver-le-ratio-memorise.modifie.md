@@ -1,0 +1,1 @@
+Éditeur vectoriel : le bouton « Conserver le ratio » (chaîne à droite de Largeur et Hauteur) est fermé dès la première utilisation et garde le dernier choix d'une session à l'autre, au lieu de repartir ouvert à chaque démarrage.

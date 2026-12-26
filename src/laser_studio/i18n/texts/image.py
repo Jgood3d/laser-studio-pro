@@ -246,11 +246,50 @@ TEXTS = {
     "img.filter_cartoon": {
         "fr": "Effet BD", "en": "Comic effect", "de": "Comic-Effekt", "es": "Efecto cómic",
     },
+    "img.filter_charcoal": {
+        "fr": "Fusain", "en": "Charcoal", "de": "Kohle", "es": "Carboncillo",
+    },
     "img.filter_tip": {
-        "fr": "Filtre appliqué à l'image avant le tramage. « Effet BD » ouvre ses réglages ; choisir « Effet BD » à nouveau permet de les modifier.",
-        "en": "Filter applied to the image before dithering. \"Comic effect\" opens its settings; choosing it again lets you change them.",
-        "de": "Filter, der vor der Rasterung auf das Bild angewendet wird. „Comic-Effekt“ öffnet seine Einstellungen; erneut wählen, um sie zu ändern.",
-        "es": "Filtro aplicado a la imagen antes del tramado. «Efecto cómic» abre sus ajustes; elegirlo de nuevo permite cambiarlos.",
+        "fr": "Filtre appliqué à l'image avant le tramage, un seul à la fois. « Effet BD » et « Fusain » ouvrent leurs réglages ; choisir le filtre actif à nouveau permet de les modifier.",
+        "en": "Filter applied to the image before dithering, one at a time. \"Comic effect\" and \"Charcoal\" open their settings; choosing the active filter again lets you change them.",
+        "de": "Filter, der vor der Rasterung auf das Bild angewendet wird, immer nur einer. „Comic-Effekt“ und „Kohle“ öffnen ihre Einstellungen; den aktiven Filter erneut wählen, um sie zu ändern.",
+        "es": "Filtro aplicado a la imagen antes del tramado, uno a la vez. «Efecto cómic» y «Carboncillo» abren sus ajustes; elegir de nuevo el filtro activo permite cambiarlos.",
+    },
+    "img.charcoal_title": {
+        "fr": "Fusain", "en": "Charcoal", "de": "Kohle", "es": "Carboncillo",
+    },
+    "img.charcoal_intro": {
+        "fr": "Transforme l'image en dessin au fusain : traits gras sur les contours, ombres estompées.",
+        "en": "Turns the image into a charcoal drawing: bold strokes on the outlines, smudged shadows.",
+        "de": "Verwandelt das Bild in eine Kohlezeichnung: kräftige Striche an den Konturen, verwischte Schatten.",
+        "es": "Convierte la imagen en un dibujo al carboncillo: trazos gruesos en los contornos, sombras difuminadas.",
+    },
+    "img.charcoal_radius": {
+        "fr": "Rayon du trait", "en": "Stroke radius", "de": "Strichradius", "es": "Radio del trazo",
+    },
+    "img.charcoal_black": {
+        "fr": "Noirceur", "en": "Blackness", "de": "Schwärze", "es": "Negrura",
+    },
+    "img.charcoal_smudge": {
+        "fr": "Estompage", "en": "Smudging", "de": "Verwischen", "es": "Difuminado",
+    },
+    "img.charcoal_radius_tip": {
+        "fr": "Fusain : épaisseur des traits, en mm sur la pièce. Petit rayon : traits fins et détaillés ; grand rayon : traits larges et simplifiés.",
+        "en": "Charcoal: stroke thickness, in mm on the piece. Small radius: thin, detailed strokes; large radius: broad, simplified strokes.",
+        "de": "Kohle: Strichstärke in mm auf dem Werkstück. Kleiner Radius: feine, detailreiche Striche; großer Radius: breite, vereinfachte Striche.",
+        "es": "Carboncillo: grosor de los trazos, en mm sobre la pieza. Radio pequeño: trazos finos y detallados; radio grande: trazos anchos y simplificados.",
+    },
+    "img.charcoal_black_tip": {
+        "fr": "Fusain : intensité du trait. Bas : crayon pâle et fin ; haut : fusain gras et très noir.",
+        "en": "Charcoal: stroke intensity. Low: pale, thin pencil; high: bold, very black charcoal.",
+        "de": "Kohle: Intensität des Strichs. Niedrig: blasser, feiner Bleistift; hoch: kräftige, tiefschwarze Kohle.",
+        "es": "Carboncillo: intensidad del trazo. Bajo: lápiz pálido y fino; alto: carboncillo grueso y muy negro.",
+    },
+    "img.charcoal_smudge_tip": {
+        "fr": "Fusain : part des tons de la photo qui remplit les ombres, comme un fusain passé au doigt. 0 % : traits seuls sur fond blanc ; haut : plus de modelé.",
+        "en": "Charcoal: share of the photo's tones that fills the shadows, like charcoal rubbed with a finger. 0%: strokes only on a white background; high: more shading.",
+        "de": "Kohle: Anteil der Fototöne, der die Schatten füllt, wie mit dem Finger verwischte Kohle. 0 %: nur Striche auf weißem Grund; hoch: mehr Schattierung.",
+        "es": "Carboncillo: parte de los tonos de la foto que rellena las sombras, como un carboncillo difuminado con el dedo. 0 %: solo trazos sobre fondo blanco; alto: más sombreado.",
     },
     "img.cartoon_title": {
         "fr": "Effet BD", "en": "Comic effect", "de": "Comic-Effekt", "es": "Efecto cómic",

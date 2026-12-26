@@ -17,6 +17,7 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QLabel, QLineEdit,
                              QSpinBox, QToolButton, QWidget)
 
+from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.models.image_settings import ImageSettings
 from laser_studio.ui.vector_editor.image.resolution_box import RESOLUTION_FOCAL, RESOLUTION_LMM
@@ -30,6 +31,7 @@ from laser_studio.ui.widgets.font_combo import FontComboBox
 # Nœuds choisis dont X (ou Y) diffère de plus que l'affichage (2 décimales) : valeur du premier, en rouge.
 MIXED_TOLERANCE_MM = 0.005
 MIXED_COLOR = "#e74c3c"
+KEEP_RATIO_PREF = "vector_keep_ratio"      # « conserver le ratio » : dernier choix, mémorisé
 
 
 @dataclass
@@ -93,7 +95,9 @@ class VectorPropertiesPanel(QObject):
         widgets.rotation.valueChanged.connect(self.on_position_changed)
         widgets.layer.currentIndexChanged.connect(self.on_layer_changed)
         self._ratio = None                # largeur / hauteur gardée par « conserver le ratio »
-        self._keep_ratio = False          # choix de l'utilisateur, rendu après une sélection avec du texte
+        # Choix de l'utilisateur, rendu après une sélection avec du texte ; mémorisé d'une session à l'autre, et
+        # conservé (proportions liées) la toute première fois.
+        self._keep_ratio = ui_preferences().get_bool(KEEP_RATIO_PREF, True)
         widgets.width.valueChanged.connect(self.on_width_changed)
         widgets.height.valueChanged.connect(self.on_height_changed)
         widgets.ratio_lock.toggled.connect(self.on_ratio_lock_toggled)
@@ -374,6 +378,7 @@ class VectorPropertiesPanel(QObject):
 
     def on_ratio_lock_toggled(self, checked):
         self._keep_ratio = checked
+        ui_preferences().set(KEEP_RATIO_PREF, checked)
         self._remember_ratio()
 
     def _remember_ratio(self):
