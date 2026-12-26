@@ -1,10 +1,10 @@
-"""Contour du sujet d'une image gravée (RasterObject), pour découper autour d'elle.
+"""Contour of the subject of an engraved image (RasterObject), to cut around it.
 
-Le sujet est la pièce de l'image quand elle est découpée (zones transparentes), sinon ce qui se distingue du fond
-(image.relief.subject_mask, comme la découpe en silhouette du relief). Le contour est rendu en mm dans le repère
-local de l'image ; l'appelant le place avec `world_transform()` (rotation, miroirs, position).
+The subject is the part of the image when it is cut out (transparent areas), otherwise what stands out from the
+background (image.relief.subject_mask, like the silhouette cut of the relief). The contour is returned in mm in
+the local coordinates of the image; the caller places it with `world_transform()` (rotation, mirrors, position).
 
-    path = silhouette_local(raster_object)      # QPainterPath fermé, ou None si l'image est unie
+    path = silhouette_local(raster_object)      # closed QPainterPath, or None if the image is uniform
 """
 import cv2
 import numpy as np
@@ -22,16 +22,17 @@ ALPHA_KEPT = 128
 
 
 def _mask(gray, alpha):
-    """Masque uint8 (1 = sujet) : la pièce si l'image est découpée, sinon le sujet repéré dans les niveaux de gris."""
+    """uint8 mask (1 = subject): the part if the image is cut out, otherwise the subject found in the gray levels."""
     if alpha.min() < ALPHA_KEPT <= alpha.max():
         return (alpha >= ALPHA_KEPT).astype(np.uint8)
     return subject_mask(gray).astype(np.uint8)
 
 
 def silhouette_local(obj):
-    """Contour extérieur du sujet de `obj` (trous bouchés) : QPainterPath fermé, en mm dans le repère local de
-    l'image (origine en bas à gauche, Y vers le haut côté plateau, comme `obj.local_path()`) ; None si rien à
-    entourer (image unie)."""
+    """Outer contour of the subject of `obj` (holes filled): closed QPainterPath, in mm in the local coordinates of
+    the image (origin bottom left, Y upwards on the bed side, like `obj.local_path()`); None if there is nothing
+    to surround (uniform image).
+    """
     gray, alpha = obj.cropped_arrays()
     mask = _mask(gray, alpha)
     height, width = mask.shape

@@ -1,17 +1,19 @@
-"""Guirlande de lettres ou prénom à poser : arguments de la fenêtre et fabrication des pièces."""
+"""Garland of letters or name to stand: arguments of the window and making of the parts."""
 from laser_studio.plugin_api import (
     GENERATOR_OFFSET_MM, compound_path_object, format_numbers, generator_error_text, raster_algo, tr,
 )
 
 
 def request(ctx, saved):
+    """Arguments of the window: layers, saved settings and bed size."""
     # Le plateau : la page dit si l'ensemble y tient.
     return ctx.layers, saved, (ctx.bed_w, ctx.bed_h)
 
 
 def build(ctx, choice):
-    """Une pièce par lettre (ou mot), avec ses pieds ou son socle. Les avertissements (déjà dits dans la page) suivent
-    la notification ; plus grand que la feuille, l'ensemble est sélectionné et l'imbrication proposée."""
+    """One part per letter (or word), with its feet or its base. The warnings (already said in the page) follow the
+    notification; larger than the sheet, the whole is selected and nesting is offered.
+    """
     from . import generator as garland_generator   # à la première utilisation (polices, Qt)
 
     try:
@@ -48,9 +50,10 @@ def build(ctx, choice):
 
 
 def rasters_by_piece(ctx, result, params):
-    """Image de la guirlande en raster : compose une image au format de l'ensemble (hors des lettres : blanc)
-    puis la découpe par pièce : {indice de la pièce: image} (raster.piece_rasters). Chaque image
-    est liée à sa pièce (RasterObject), donc suit ses déplacements, rotations et imbrications. None : impossible."""
+    """Image of the garland as raster: compose an image in the format of the whole (outside the letters: white) then
+    cut it per part: {index of the part: image} (raster.piece_rasters). Each image is linked to its part
+    (RasterObject), so it follows its moves, rotations and nestings. None: impossible.
+    """
     from . import raster as garland_raster
 
     try:
@@ -70,15 +73,16 @@ def rasters_by_piece(ctx, result, params):
 
 def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, rasters=None,
                        algo=""):
-    """Guirlande ou prénom à poser -> objets vectoriels : le dessin gravé de chaque pièce d'abord, puis sa découpe.
+    """Garland or name to stand -> vector objects: the engraved drawing of each part first, then its cut.
 
-    Une pièce (lettre, mot, pied, socle plat) = UN objet de découpe : son contour et ses trous (trous d'accroche,
-    contreformes, encoches, fentes, dessin ajouré) y restent ensemble, donc rien n'est découpé deux fois. Le dessin
-    gravé d'une pièce est un objet à part, sur le calque de gravure.
+    A part (letter, word, foot, flat base) = ONE cutting object: its contour and its holes (hanging holes,
+    counters, notches, slots, openwork drawing) stay together in it, so nothing is cut twice. The engraved
+    drawing of a part is a separate object, on the engraving layer.
 
-    `rasters` : {indice de la pièce: (gris, masque, x, y, largeur, hauteur)} (raster.piece_rasters) :
-    l'image raster d'une pièce est liée à sa découpe dans un groupe, donc elle se déplace, pivote et s'imbrique
-    avec elle. `algo` : tramage propre à chaque RasterObject ("" = le dernier choisi)."""
+    `rasters`: {index of the part: (gray, mask, x, y, width, height)} (raster.piece_rasters): the raster image of
+    a part is linked to its cut in a group, so it moves, rotates and nests with it. `algo`: dithering specific to
+    each RasterObject ("" = the last chosen).
+    """
     from laser_studio.plugin_api import vector_objects   # Qt : chargé à la première pièce
 
     engraved, cut = [], []

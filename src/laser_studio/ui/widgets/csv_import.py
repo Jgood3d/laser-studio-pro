@@ -1,5 +1,6 @@
-"""Import d'une liste de prénoms depuis un fichier CSV (publipostage) : choix du fichier, de la colonne, de
-l'en-tête, aperçu. `add_csv_button(form, edit)` ajoute le bouton sous une zone « un prénom par ligne »."""
+"""Import of a list of first names from a CSV file (mail merge): choice of the file, of the column, of the header,
+preview. `add_csv_button(form, edit)` adds the button under a "one first name per line" area.
+"""
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QLabel, QPlainTextEdit,
     QPushButton, QVBoxLayout,
@@ -10,7 +11,7 @@ from laser_studio.vector import csv_names
 
 
 class CsvImportDialog(QDialog):
-    """Lit : `names()` (la liste à importer) une fois acceptée."""
+    """Read: `names()` (the list to import) once accepted."""
 
     def __init__(self, parent, rows, limit=csv_names.MAX_NAMES):
         super().__init__(parent)
@@ -72,11 +73,12 @@ class CsvImportDialog(QDialog):
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(bool(names))
 
     def names(self):
+        """The chosen list of names."""
         return self._extract()[0]
 
 
 def import_names(parent, limit=csv_names.MAX_NAMES):
-    """Demande un fichier, puis la colonne : la liste de noms, ou None (annulé, fichier vide ou illisible)."""
+    """Ask for a file, then the column: the list of names, or None (cancelled, empty or unreadable file)."""
     path, _ = QFileDialog.getOpenFileName(parent, tr("csv.open"), "", tr("csv.filter"))
     if not path:
         return None
@@ -96,8 +98,9 @@ def import_names(parent, limit=csv_names.MAX_NAMES):
 
 
 def add_csv_button(form, edit, limit=csv_names.MAX_NAMES):
-    """Ajoute à `form` (QFormLayout) un bouton « Importer un CSV… » qui remplace le contenu de `edit`
-    (QPlainTextEdit « un prénom par ligne ») par la liste choisie. Renvoie le bouton."""
+    """Add to `form` (QFormLayout) an "Import a CSV…" button which replaces the content of `edit` (QPlainTextEdit
+    "one first name per line") with the chosen list. Returns the button.
+    """
     button = QPushButton(tr("csv.button"))
     button.setToolTip(tr("csv.button_tip"))
 

@@ -1,6 +1,6 @@
-"""Étape suivante du lancement d'une gravure, pour le bouton du bloc de lancement de « Graver » : ce que
-l'utilisateur doit faire maintenant (se connecter, faire l'origine, calculer, cadrer, lancer…). Sans Qt,
-testable seul ; l'état du graveur vient de models/machine_state.py.
+"""Next step of the launch of an engraving, for the button of the launch block of "Graver" (engrave): what the user
+must do now (connect, set the origin, compute, frame, launch…). Without Qt, testable alone; the engraver state
+comes from models/machine_state.py.
 
     launch_step(ms.READY, homing_needed=False, has_gcode=True, stale=False, computing=False, framed=False,
                 hold=False, resume=False)                                        # FRAME
@@ -32,16 +32,18 @@ NEW_JOB_STEPS = {COMPUTE, RECOMPUTE, COMPUTING, EMPTY, FRAME, LAUNCH}
 
 
 def second_resume(step, *, resume, resume_outdated):
-    """Vrai si « Reprendre le job » est proposé en second bouton : un job interrompu attend (`resume`), mais les
-    réglages ont changé depuis son envoi (`resume_outdated`) ; le bouton principal mène alors une nouvelle gravure
-    (étape `step`), et la reprise renvoie le G-Code tel qu'il était parti."""
+    """True if "Reprendre le job" (resume the job) is offered as a second button: an interrupted job is waiting
+    (`resume`), but the settings have changed since it was sent (`resume_outdated`); the main button then leads a
+    new engraving (step `step`), and the resume sends the G-Code back as it had left.
+    """
     return resume and resume_outdated and step in NEW_JOB_STEPS
 
 
 def header_pause(step, follow_states):
-    """Bouton Pause / Reprendre de l'en-tête, pour TOUTES les gravures : PAUSE si l'une tourne (celle du panneau,
-    étape `step`, ou une gravure suivie, `follow_states` : états de controllers/job_follow.py), RESUME si toutes
-    sont en pause, None s'il n'y a rien à mettre en pause. États mêlés : PAUSE d'abord, le plus sûr."""
+    """Pause / Resume button of the header, for ALL engravings: PAUSE if one is running (that of the panel, step
+    `step`, or a followed engraving, `follow_states`: states of controllers/job_follow.py), RESUME if all are
+    paused, None if there is nothing to pause. Mixed states: PAUSE first, the safest.
+    """
     if step == PAUSE or any(state in ("starting", "running") for state in follow_states):
         return PAUSE
     if step == RESUME or "paused" in follow_states:
@@ -51,13 +53,14 @@ def header_pause(step, follow_states):
 
 def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, hold, resume=False, empty=False,
                 resume_outdated=False):
-    """Étape suivante. `state` : état du graveur (ms.*) ; `homing_needed` : la machine gère le homing et il
-    n'est pas fait ; `has_gcode` / `stale` : un G-Code est prêt / il ne correspond plus aux réglages ;
-    `computing` : calcul en cours ; `framed` : cadrage fait depuis le dernier G-Code ou le dernier changement
-    de position ; `hold` : GRBL en pause (Hold) ; `resume` : un job interrompu peut être repris (F8) ; `empty` :
-    le dessin est vide ; `resume_outdated` : les réglages ont changé depuis l'envoi du job interrompu, le parcours
-    normal (nouvelle gravure) passe avant sa reprise (second_resume). La reprise vient après le déverrouillage et
-    l'origine, que la sécurité impose avant, et après un calcul en cours."""
+    """Next step. `state`: engraver state (ms.*); `homing_needed`: the machine supports homing and it is not done;
+    `has_gcode` / `stale`: a G-Code is ready / it no longer matches the settings; `computing`: computation in
+    progress; `framed`: framing done since the last G-Code or last position change; `hold`: GRBL paused (Hold);
+    `resume`: an interrupted job can be resumed (F8); `empty`: the drawing is empty; `resume_outdated`: the
+    settings changed since the interrupted job was sent, the normal path (new engraving) goes before its resume
+    (second_resume). Resume comes after unlocking and homing, which safety imposes first, and after a computation
+    in progress.
+    """
     if state == ms.STREAMING:
         return RESUME if hold else PAUSE
     if state == ms.ALARM:

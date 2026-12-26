@@ -1,5 +1,5 @@
-"""Pages de réglages réunies dans une fenêtre, comme les paramètres de VS Code : la liste des catégories à
-gauche, la page choisie à droite, chacune dans sa zone défilante.
+"""Settings pages gathered in one window, like the settings of VS Code: the list of categories on the left, the
+chosen page on the right, each in its scrollable area.
 
     categories = SettingsCategories([("machine_params", "Paramètres du graveur", page), ("grbl", "GRBL", page2)])
     categories.show_page("grbl")
@@ -18,8 +18,9 @@ MIN_WIDTH, MIN_HEIGHT = 1180, 720
 
 
 class SettingsCategories(QWidget):
-    """`pages` : (clé, titre, page déjà construite) ; les pages restent les mêmes objets, le code qui lit
-    leurs widgets continue de fonctionner."""
+    """`pages`: (key, title, already built page); the pages remain the same objects, the code which reads their
+    widgets keeps working.
+    """
 
     scrolls_itself = True       # SettingsWindow ne l'enveloppe pas dans une seconde zone défilante
 
@@ -54,8 +55,9 @@ class SettingsCategories(QWidget):
         open_documentation(getattr(self._pages[self.list.currentRow()], "HELP_PAGE", HELP_HOME), self)
 
     def show_page(self, key):
-        """Affiche la page `key` (et la sélectionne dans la liste)."""
+        """Show the page `key` (and select it in the list)."""
         self.list.setCurrentRow(self.keys.index(key))
 
     def current_key(self):
+        """Key of the displayed page."""
         return self.keys[self.list.currentRow()]

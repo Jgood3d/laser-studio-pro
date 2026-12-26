@@ -1,23 +1,15 @@
-"""Croquis paramétrique, sans Qt : des points, des segments et des cercles liés par des contraintes (horizontal,
-parallèle, même longueur…), des cotes qui pilotent (« 80 », « 2 * epaisseur + 1 ») et des paramètres nommés.
+"""Parametric sketch, without Qt: points, segments and circles linked by constraints (horizontal, parallel, same
+length…), driving dimensions ("80", "2 * thickness + 1") and named parameters.
 
-    sketch = from_geometry([[(0, 0), (80, 0), (80, 40), (0, 40)]], [True], [])      # rectangle : H et V posés
+    sketch = from_geometry([[(0, 0), (80, 0), (80, 40), (0, 40)]], [True], [])      # rectangle: H and V set
     sketch["constraints"].append({"type": "length", "refs": [["l", 0]], "value": "100"})
-    result = solve(sketch, {"epaisseur": "3"})       # result.ok, result.sketch (points recalculés)
-    state = analyse(result.sketch, {})               # degrés de liberté restants, points et cercles fixés
+    result = solve(sketch, {"thickness": "3"})       # result.ok, result.sketch (points recomputed)
+    state = analyse(result.sketch, {})               # remaining degrees of freedom, fixed points and circles
 
-Un croquis est un dict prêt pour le JSON :
-- "points" : [[x, y]] en mm ; "lines" : [[i, j]] (indices de points) ; "circles" : [[centre, rayon]] ;
-- "constraints" : [{"type", "refs", "value"}] ; une référence est ["p" | "l" | "c", indice] ; "value" : expression
-  d'une cote (texte), ou pour "fix" la position tenue.
-
-Types : horizontal, vertical (un segment) ; parallel, perpendicular, equal (deux segments, ou equal sur deux
-cercles) ; length (un segment), distance (deux points), diameter (un cercle) : cotes ; midpoint (un point, un
-segment) ; fix (un point).
-
-Résolution : Gauss-Newton au plus petit déplacement (moindres carrés de norme minimale), Jacobienne par
-différences finies — assez rapide pour les quelques dizaines de traits d'une pièce. Les degrés de liberté se lisent
-sur le noyau de la Jacobienne : une coordonnée qui n'y figure pas ne peut plus bouger (dessinée en noir).
+A sketch is a JSON ready dict:
+- "points": [[x, y]] in mm; "lines": [[i, j]] (point indices); "circles": [[centre, radius]];
+- "constraints": [{"type", "refs", "value"}]; a reference is ["p" | "l" | "c", index]; "value": expression of a
+  dimension (text), or for "fix" the held position.
 """
 import ast
 import math
@@ -37,7 +29,7 @@ SOLVED_TOL = 1e-6              # résidu maximal d'un croquis résolu (mm)
 
 
 class ExpressionError(ValueError):
-    """Cote ou paramètre illisible (texte du message : la raison, pour l'utilisateur)."""
+    """Unreadable dimension or parameter (text of the message: the reason, for the user)."""
 
 
 # -- paramètres et expressions
@@ -47,8 +39,9 @@ _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.m
 
 
 def evaluate(expr, params, _seen=()):
-    """Valeur de `expr` (« 80 », « 2 * epaisseur + 0,1 ») avec les paramètres `params` {nom: expression}. Seuls les
-    nombres, + - * / ** %, les parenthèses et les noms des paramètres sont permis."""
+    """Value of `expr` ("80", "2 * thickness + 0,1") with the parameters `params` {name: expression}. Only numbers,
+    + - * / ** %, parentheses and parameter names are allowed.
+    """
     text = re.sub(r"(\d),(\d)", r"\1.\2", str(expr).strip())       # 0,1 comme 0.1
     try:
         tree = ast.parse(text, mode="eval")
@@ -78,8 +71,9 @@ def evaluate(expr, params, _seen=()):
 
 
 def parse_parameters(text):
-    """« nom = expression », une par ligne → ({nom: expression}, [lignes illisibles]). Une ligne vide ou qui
-    commence par # est ignorée ; chaque expression doit se calculer."""
+    """"name = expression", one per line → ({name: expression}, [unreadable lines]). An empty line or one starting
+    with # is ignored; each expression must compute.
+    """
     params, bad = {}, []
     for line in str(text or "").splitlines():
         line = line.strip()
@@ -100,28 +94,30 @@ def parse_parameters(text):
 
 
 def format_parameters(params):
-    """Les paramètres en texte, un « nom = expression » par ligne."""
+    """The parameters as text, one "name = expression" per line."""
     return "\n".join(f"{name} = {expr}" for name, expr in params.items())
 
 
 # -- construction
 
 def empty():
-    """Un croquis vide."""
+    """An empty sketch."""
     return {"points": [], "lines": [], "circles": [], "constraints": []}
 
 
 def from_geometry(polylines, closed, circles, tol=MERGE_TOL_MM):
-    """Croquis d'après des contours droits (`polylines` [[(x, y)]], `closed` [bool]) et des cercles [(cx, cy, r)] :
-    les bouts confondus ne font qu'un point, les segments presque horizontaux ou verticaux le deviennent, et deux
-    segments qui se suivent presque d'équerre (hors axes) reçoivent « perpendiculaire »."""
+    """Sketch from straight contours (`polylines` `[[(x, y)]]`, `closed` [bool]) and circles [(cx, cy, r)]:
+    coincident ends make a single point, nearly horizontal or vertical segments become so, and two consecutive
+    segments nearly at right angles (off the axes) receive "perpendiculaire" (perpendicular).
+    """
     return merge(empty(), polylines, closed, circles, tol)
 
 
 def merge(sketch, polylines, closed, circles, tol=MERGE_TOL_MM, angle_tol=AXIS_TOL_DEG):
-    """Copie de `sketch` avec ces contours et cercles en plus (dessinés dans le croquis ouvert), mêmes règles que
-    from_geometry : un bout posé sur un point du croquis s'y raccroche ; `angle_tol` (degrés) : écart toléré pour
-    poser horizontal, vertical et perpendiculaire."""
+    """Copy of `sketch` with these contours and circles added (drawn in the open sketch), same rules as
+    from_geometry: an end placed on a point of the sketch attaches to it; `angle_tol` (degrees): tolerated
+    deviation to set horizontal, vertical and perpendicular.
+    """
     sketch = copy_sketch(sketch)
 
     def point(x, y):
@@ -168,7 +164,7 @@ def _line_angle(sketch, k):
 
 
 def chains(sketch):
-    """Contours à tracer : [(indices de points, fermé)], les segments mis bout à bout là où ils se touchent."""
+    """Contours to draw: [(point indices, closed)], the segments chained where they touch."""
     unused = set(range(len(sketch["lines"])))
     by_point = {}
     for k, (i, j) in enumerate(sketch["lines"]):
@@ -210,7 +206,7 @@ def _fixed_points(sketch):
 
 
 def _layout(sketch):
-    """Variables du calcul : [(genre, indice, composante)] ; les points fixés n'en sont pas."""
+    """Variables of the computation: [(kind, index, component)]; fixed points are not among them."""
     fixed = _fixed_points(sketch)
     variables = [("p", i, axis) for i in range(len(sketch["points"])) if i not in fixed for axis in (0, 1)]
     variables += [("c", k, 1) for k in range(len(sketch["circles"]))]
@@ -268,13 +264,13 @@ def _residuals(sketch, values, points, radii):
 
 
 def dimension_values(sketch, params):
-    """{indice de contrainte : valeur} des cotes ; ExpressionError si une ne se calcule pas."""
+    """{constraint index: value} of the dimensions; ExpressionError if one does not compute."""
     return {n: evaluate(c["value"], params) for n, c in enumerate(sketch["constraints"]) if c["type"] in DIMENSIONS}
 
 
 @dataclass
 class SolveResult:
-    """Résultat d'une résolution des contraintes."""
+    """Result of a constraint solving."""
     ok: bool
     sketch: dict
     residual: float = 0.0
@@ -292,8 +288,9 @@ def _jacobian(fun, x, eps=1e-6):
 
 
 def solve(sketch, params, pinned=None, iterations=60):
-    """Positions qui respectent toutes les contraintes, au plus près des actuelles. `pinned` {point: (x, y)} : points
-    tenus pendant le calcul (le point glissé à la souris). Le croquis donné n'est pas modifié."""
+    """Positions that respect all the constraints, as close as possible to the current ones. `pinned` {point: (x,
+    y)}: points held during the computation (the point dragged with the mouse). The given sketch is not modified.
+    """
     try:
         values = dimension_values(sketch, params)
     except ExpressionError as error:
@@ -335,19 +332,20 @@ def solve(sketch, params, pinned=None, iterations=60):
 
 @dataclass
 class Analysis:
-    """Ce qui reste libre dans un croquis, et ce qui est déjà fixé."""
+    """What remains free in a sketch, and what is already fixed."""
     dof: int = 0                                  # degrés de liberté restants (0 : entièrement contraint)
     fixed_points: set = field(default_factory=set)
     fixed_circles: set = field(default_factory=set)
 
     def line_fixed(self, sketch, k):
-        """Les deux extrémités du segment `k` sont fixées."""
+        """Both ends of segment `k` are fixed."""
         return all(i in self.fixed_points for i in sketch["lines"][k])
 
 
 def analyse(sketch, params):
-    """Ce qui peut encore bouger : le noyau de la Jacobienne des contraintes. Un point dont aucune direction libre
-    ne déplace les coordonnées est fixé (dessiné en noir)."""
+    """What can still move: the kernel of the Jacobian of the constraints. A point whose coordinates no free
+    direction moves is fixed (drawn in black).
+    """
     try:
         values = dimension_values(sketch, params)
     except ExpressionError:
@@ -380,7 +378,7 @@ def analyse(sketch, params):
 
 
 def copy_sketch(sketch):
-    """Copie indépendante d'un croquis."""
+    """Independent copy of a sketch."""
     return {"points": [list(p) for p in sketch["points"]], "lines": [list(line) for line in sketch["lines"]],
             "circles": [list(c) for c in sketch["circles"]],
             "constraints": [{"type": c["type"], "refs": [list(r) for r in c["refs"]],
@@ -390,8 +388,9 @@ def copy_sketch(sketch):
 # -- modifications
 
 def add_constraint(sketch, kind, refs, value=None, params=None):
-    """Croquis résolu avec une contrainte de plus, ou None si elle contredit les autres (ou ne se calcule pas).
-    « fix » tient le point à sa place actuelle."""
+    """Solved sketch with one more constraint, or None if it contradicts the others (or does not compute). "fix"
+    holds the point at its current place.
+    """
     if kind not in TYPES:
         raise ValueError(kind)
     work = copy_sketch(sketch)
@@ -406,7 +405,7 @@ def add_constraint(sketch, kind, refs, value=None, params=None):
 
 
 def remove_constraints(sketch, refs):
-    """Copie du croquis sans les contraintes qui portent sur une des références `refs`."""
+    """Copy of the sketch without the constraints bearing on one of the `refs` references."""
     wanted = {tuple(r) for r in refs}
     work = copy_sketch(sketch)
     work["constraints"] = [c for c in work["constraints"] if not wanted & {tuple(r) for r in c["refs"]}]
@@ -414,8 +413,9 @@ def remove_constraints(sketch, refs):
 
 
 def scaled(sketch, factor_x, factor_y):
-    """Croquis mis à l'échelle (cadre de transformation) : points, rayons (facteur moyen) et cotes, pour que les
-    cotes restent vraies (« 80 » devient « 160 », une expression est multipliée)."""
+    """Sketch scaled (transformation frame): points, radii (average factor) and dimensions, so that the dimensions
+    remain true ("80" becomes "160", an expression is multiplied).
+    """
     work = copy_sketch(sketch)
     work["points"] = [[x * factor_x, y * factor_y] for x, y in work["points"]]
     mean = (abs(factor_x) + abs(factor_y)) / 2
@@ -441,7 +441,7 @@ def scaled(sketch, factor_x, factor_y):
 
 
 def measure(sketch, kind, refs):
-    """Valeur actuelle d'une cote (mm), pour la proposer avant de la taper."""
+    """Current value of a dimension (mm), to propose it before typing it."""
     points = sketch["points"]
     if kind == "length":
         i, j = sketch["lines"][refs[0][1]]

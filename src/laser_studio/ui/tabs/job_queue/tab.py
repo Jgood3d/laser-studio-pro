@@ -1,4 +1,4 @@
-"""Onglet « File d'attente »."""
+""""Queue" tab."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
@@ -14,19 +14,17 @@ from laser_studio.i18n import tr
 
 
 class JobQueueTab(QWidget):
-    """File d'attente des jobs. Le G-Code envoyé est suivi dans le panneau
-    machine (SentGcodeLog), sous les onglets.
+    """Queue of jobs. The sent G-Code is followed in the machine panel (SentGcodeLog), under the tabs.
 
-    Elle ne gère pas la file : ses boutons et le glisser-déposer émettent
-    des signaux, auxquels la fenêtre (plus tard un contrôleur) s'abonne :
+    It does not manage the queue: its buttons and drag and drop emit signals, to which the window (later a
+    controller) subscribes:
 
         tab = JobQueueTab()
         tab.run_requested.connect(queue.run)
         tab.reordered.connect(queue.on_reordered)
 
-    Son état se règle par des méthodes : liste des jobs (add_job,
-    remove_job, set_jobs...), texte d'état, bouton « Lancer ». Les éléments
-    restent accessibles (queue_list, run_button, status_label).
+    Its state is set by methods: list of jobs (add_job, remove_job, set_jobs...), status text, "Run" button. The
+    elements stay accessible (queue_list, run_button, status_label).
     """
 
     add_current_requested = pyqtSignal()
@@ -45,7 +43,7 @@ class JobQueueTab(QWidget):
     # -- construction
 
     def _queue_panel(self):
-        """Liste des jobs, réordonnable, et ses boutons."""
+        """List of jobs, reorderable, and its buttons."""
         panel = QWidget()
         layout = QVBoxLayout(panel)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -81,35 +79,40 @@ class JobQueueTab(QWidget):
     # -- liste des jobs
 
     def add_job(self, name):
+        """Add a job at the end of the list."""
         self.queue_list.addItem(name)
 
     def remove_job(self, row):
+        """Remove the job of this row."""
         self.queue_list.takeItem(row)
 
     def set_jobs(self, names):
-        """Remplace la liste par ces noms, dans cet ordre."""
+        """Replace the list with these names, in this order."""
         self.queue_list.clear()
         for name in names:
             self.queue_list.addItem(name)
 
     def job_names(self):
-        """Noms des jobs, dans l'ordre affiché."""
+        """Names of the jobs, in the displayed order."""
         return [
             self.queue_list.item(row).text()
             for row in range(self.queue_list.count())
         ]
 
     def selected_row(self):
-        """Ligne sélectionnée, ou -1."""
+        """Selected row, or -1."""
         return self.queue_list.currentRow()
 
     def select_job(self, row):
+        """Select the job of this row."""
         self.queue_list.setCurrentRow(row)
 
     # -- état
 
     def set_status(self, text):
+        """Set the status text."""
         self.status_label.setText(text)
 
     def set_run_enabled(self, enabled):
+        """Enable or disable the "Run" button."""
         self.run_button.setEnabled(enabled)

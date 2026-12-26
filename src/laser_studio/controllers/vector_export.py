@@ -1,16 +1,16 @@
-"""Export du dessin de l'éditeur vectoriel en SVG ou en DXF (Fichier › Exporter le dessin vectoriel).
+"""Export of the drawing of the vector editor as SVG or DXF (File › Export the vector drawing).
 
-La mise en forme des fichiers est dans vector/export.py (sans Qt) ; ici on rassemble ce qui sera gravé ou
-découpé, on demande où l'enregistrer et on écrit :
+The formatting of the files is in vector/export.py (without Qt); here what will be engraved or cut is gathered,
+where to save it is asked and it is written:
 
     exporter = VectorExporter(editor)        # editor.exporter
-    exporter.export("svg")                   # ou "dxf" ; renvoie le chemin enregistré, ou "" si rien n'a été écrit
+    exporter.export("svg")                   # or "dxf"; returns the saved path, or "" if nothing was written
 
-Ce qui part dans le fichier est ce que le G-Code gravera : les objets des calques actifs, chacun dans la couleur de
-son calque (un groupe booléen donne son tracé résultant). Le SVG garde l'arbre du dessin (groupes, noms, ordre) ;
-le DXF range les tracés par calque. Les objets sur le calque « Ignoré » et ceux d'un calque
-désactivé n'y sont pas ; un objet masqué par l'œil, lui, y est (il reste gravé). Les images gravées (raster)
-ne sont pas exportées : le fichier est vectoriel, et l'utilisateur en est prévenu.
+What goes into the file is what the G-Code will engrave: the objects of the active layers, each in the colour of
+its layer (a boolean group gives its resulting path). The SVG keeps the tree of the drawing (groups, names,
+order); the DXF sorts paths by layer. Objects on the "Ignored" layer and those of a disabled layer are not there;
+an object hidden with the eye is (it is still engraved). Engraved images (raster) are not exported: the file is
+vector, and the user is warned.
 """
 import os
 
@@ -39,16 +39,18 @@ MODE_COLORS = {
 
 
 def export_color(layer):
-    """Couleur d'un calque dans le fichier : la sienne si LSP la relit comme le même rôle (le rouge de la découpe,
-    le vert du marquage), sinon la couleur conventionnelle de son mode. Le bleu du calque Gravure, par exemple,
-    serait réimporté en découpe (une teinte inconnue va au calque par défaut) : il sort en noir."""
+    """Colour of a layer in the file: its own if LSP reads it back as the same role (red for cutting, green for
+    marking), otherwise the conventional colour of its mode. The blue of the Engraving layer, for instance, would
+    be imported back as cutting (an unknown hue goes to the default layer): it comes out black.
+    """
     role, conventional = MODE_COLORS.get(layer.mode, (None, "#000000"))
     return layer.color if color_role(layer.color) == role else conventional
 
 
 def path_to_subpaths(path):
-    """Sous-tracés d'un QPainterPath, en segments neutres ("M", x, y) / ("L", x, y) / ("C", x1, y1, x2, y2, x, y).
-    Les courbes de Bézier restent des courbes ; un sous-tracé réduit à un point est écarté."""
+    """Subpaths of a QPainterPath, as neutral segments ("M", x, y) / ("L", x, y) / ("C", x1, y1, x2, y2, x, y).
+    Bézier curves stay curves; a subpath reduced to a point is discarded.
+    """
     subpaths, current = [], None
     index, count = 0, path.elementCount()
     while index < count:
@@ -68,9 +70,9 @@ def path_to_subpaths(path):
 
 
 def collect_layers(objects, layers):
-    """(calques à exporter, nombre d'images raster laissées de côté). Un calque garde sa place et son nom, sa
-    couleur s'il en a une que LSP relit (voir export_color) ; les calques désactivés ou vides ne sont pas dans
-    le résultat."""
+    """(layers to export, number of raster images left aside). A layer keeps its place and name, its colour if it
+    has one which LSP reads back (see export_color); disabled or empty layers are not in the result.
+    """
     by_id = {layer.id: export.ExportLayer(layer.name, export_color(layer), layer.mode == MODE_FILL)
              for layer in layers.layers if layer.enabled}
     skipped_rasters = 0
@@ -88,9 +90,10 @@ def collect_layers(objects, layers):
 
 
 def collect_tree(objects, layers):
-    """(arbre du dessin pour le SVG : ExportShape et ExportGroup dans l'ordre des objets, nombre d'images raster
-    laissées de côté). Mêmes tracés que collect_layers ; un simple groupe reste un groupe (vide : omis), un groupe
-    booléen donne son tracé résultant."""
+    """(tree of the drawing for the SVG: ExportShape and ExportGroup in the order of the objects, number of raster
+    images left aside). Same paths as collect_layers; a plain group stays a group (empty: omitted), a boolean
+    group gives its resulting path.
+    """
     paints = {layer.id: (export_color(layer), layer.mode == MODE_FILL) for layer in layers.layers if layer.enabled}
 
     def items(obj, outer):
@@ -124,13 +127,13 @@ FORMATS = {
 
 
 class VectorExporter:
-    """`editor` : VectorEditorController (document, calques, machine, boîtes de dialogue)."""
+    """`editor`: VectorEditorController (document, layers, machine, dialog boxes)."""
 
     def __init__(self, editor):
         self.editor = editor
 
     def export(self, kind):
-        """Enregistre le dessin en `kind` (« svg » ou « dxf ») dans un fichier choisi par l'utilisateur."""
+        """Save the drawing as `kind` ("svg" or "dxf") into a file chosen by the user."""
         editor = self.editor
         collect, write, file_filter = FORMATS[kind]
         content, skipped_rasters = collect(editor.document.closed_objects(), editor.layers)

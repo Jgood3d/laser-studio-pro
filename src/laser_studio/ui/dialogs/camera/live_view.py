@@ -1,5 +1,6 @@
-"""Fenêtre « Vue caméra en direct » (non modale) : l'image de la caméra active, à la taille de la fenêtre. Les
-images viennent de CameraLiveFeed (controllers/camera_live.py), démarré à l'ouverture et arrêté à la fermeture."""
+""""Live camera view" window (not modal): the image of the active camera, at the size of the window. The images come
+from CameraLiveFeed (controllers/camera_live.py), started on opening and stopped on closing.
+"""
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtWidgets import QCheckBox, QDialog, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QVBoxLayout
@@ -8,6 +9,8 @@ from laser_studio.i18n import tr
 
 
 class CameraLiveWindow(QDialog):
+    """Window of the live camera view."""
+
     closed = pyqtSignal()
     undistort_toggled = pyqtSignal(bool)
     restart_requested = pyqtSignal()
@@ -44,6 +47,7 @@ class CameraLiveWindow(QDialog):
         layout.addLayout(bottom)
 
     def show_frame(self, image, fps):
+        """Show an image and the frame rate."""
         self._pixmap = QPixmap.fromImage(image)
         self.btn_restart.hide()
         self.lbl_status.setText(tr("camera.live.status").format(width=image.width(), height=image.height(),
@@ -51,6 +55,7 @@ class CameraLiveWindow(QDialog):
         self._fit()
 
     def show_error(self, message):
+        """Show an error message and the restart button."""
         self._pixmap = None
         self.image.setText(message)
         self.lbl_status.clear()
@@ -62,9 +67,11 @@ class CameraLiveWindow(QDialog):
                                                      Qt.TransformationMode.SmoothTransformation))
 
     def resizeEvent(self, event):
+        """Fit the image to the new size."""
         super().resizeEvent(event)
         self._fit()
 
     def done(self, result):            # fermeture (bouton, Échap) : la caméra doit s'arrêter
+        """Close the window, emitting closed so that the camera stops."""
         self.closed.emit()
         super().done(result)

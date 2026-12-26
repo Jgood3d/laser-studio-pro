@@ -1,12 +1,12 @@
-"""Gravure en relief : G-Code d'une carte de couches, passe après passe — sans Qt.
+"""Relief engraving: G-Code of a layer map, pass after pass — without Qt.
 
-Le laser diode retire à chaque passage environ la même épaisseur de matière (voir image/relief.py) : la passe k
-grave, à vitesse et puissance constantes, tous les points dont la profondeur atteint la couche k. Chaque passe est
-une gravure d'image comme les autres (gcode.raster.raster_image_gcode : lignes balayées aller / retour,
-surbalayage, décalage des lignes retour, balayage incliné), avec le tableau de la passe (image.relief.pass_mask).
-Les passes vont de la plus large (couche 1) à la plus étroite : la matière s'enfonce d'abord sur toute la surface,
-et la tête n'a plus qu'une petite zone profonde à reprendre à la fin. Une découpe autour du relief (rectangle ou
-ellipse) peut suivre, avec les réglages d'un calque de découpe : la pièce ne bouge plus quand elle est coupée.
+The diode laser removes about the same thickness of material at each pass (see image/relief.py): pass k engraves,
+at constant speed and power, all the points whose depth reaches layer k. Each pass is an image engraving like the
+others (gcode.raster.raster_image_gcode: lines scanned back and forth, overscan, shift of the return lines,
+inclined scan), with the array of the pass (image.relief.pass_mask). The passes go from the widest (layer 1) to the
+narrowest: the material first sinks over the whole surface, and the head only has a small deep area left to redo at
+the end. A cut around the relief (rectangle or ellipse) may follow, with the settings of a cutting layer: the part
+no longer moves when it is cut.
 """
 import dataclasses
 import math
@@ -42,9 +42,10 @@ HATCH_MODES = {
 
 
 def relief_cut_polygon(shape, x0, y0, width_mm, height_mm, margin_mm=0.0):
-    """Contour fermé (liste de points en mm, plateau : origine bas-gauche) de la découpe autour d'un relief dont le
-    coin bas-gauche est en (x0, y0) : rectangle de la taille du relief, ou ellipse inscrite (un cercle si la largeur
-    égale la hauteur), agrandi de `margin_mm` de chaque côté. Dernier point = premier."""
+    """Closed contour (list of points in mm, bed: origin bottom left) of the cut around a relief whose bottom left
+    corner is at (x0, y0): rectangle of the size of the relief, or inscribed ellipse (a circle if the width equals
+    the height), enlarged by `margin_mm` on each side. Last point = first.
+    """
     margin = max(float(margin_mm), 0.0)
     if shape == CUT_ELLIPSE:
         cx, cy = x0 + width_mm / 2.0, y0 + height_mm / 2.0
@@ -61,17 +62,18 @@ def relief_cut_polygon(shape, x0, y0, width_mm, height_mm, margin_mm=0.0):
 
 
 def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None, hatch=HATCH_REVERSE):
-    """G-Code du relief `level_map` (image.relief.to_levels : uint8, 0 = surface intacte), à la taille
-    params.width_mm x params.height_mm (JobParams), coin bas-gauche en gcode.raster.image_origin(params).
+    """G-Code of the relief `level_map` (image.relief.to_levels: uint8, 0 = intact surface), at size params.width_mm x
+    params.height_mm (JobParams), bottom left corner at gcode.raster.image_origin(params).
 
-    `params` : réglages du job (voir JobController.build_params) dont la vitesse (speed_engrave) et la puissance
-    (power_engrave) sont celles du relief ; le tableau doit avoir une valeur par point gravé (largeur x
-    lignes/mm colonnes). `passes_per_level` : chaque couche est gravée ce nombre de fois de suite, pour creuser
-    plus profond sans ajouter de couches. `progress` : fonction appelée avec l'avancement (0 à 100).
+    `params`: job settings (see JobController.build_params) whose speed (speed_engrave) and power (power_engrave)
+    are those of the relief; the array must have one value per engraved point (width x lines/mm columns).
+    `passes_per_level`: each layer is engraved this number of times in a row, to dig deeper without adding layers.
+    `progress`: function called with the progress (0 to 100).
 
-    Un relief sans aucun point à graver donne un G-Code sans passe (en-tête et fin seulement).
+    A relief without any point to engrave gives a G-Code without passes (header and end only).
 
-    Renvoie un GcodeResult."""
+    Return a GcodeResult.
+    """
     level_map = np.asarray(level_map)
     if level_map.ndim != 2 or level_map.size == 0:
         raise ValueError("carte des couches vide")
@@ -148,10 +150,11 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None,
 
 
 def relief_estimate(level_map, params, passes_per_level=1):
-    """Estimation rapide de la gravure d'un relief, sans générer le G-Code : (passes, secondes). Le temps compte la
-    longueur gravée de chaque passe et le surbalayage de chaque ligne qui a quelque chose à graver, mais ni les
-    accélérations ni les déplacements à vide : le temps exact est celui du G-Code généré. Les fractions de points et de
-    lignes gravés ne dépendent pas de la résolution : une carte réduite (aperçu) donne la même estimation."""
+    """Quick estimate of the engraving of a relief, without generating the G-Code: (passes, seconds). The time counts
+    the engraved length of each pass and the overscan of each line that has something to engrave, but neither
+    accelerations nor idle moves: the exact time is that of the generated G-Code. The fractions of engraved points
+    and lines do not depend on the resolution: a reduced map (preview) gives the same estimate.
+    """
     level_map = np.asarray(level_map)
     if level_map.ndim != 2 or level_map.size == 0:
         return 0, 0.0

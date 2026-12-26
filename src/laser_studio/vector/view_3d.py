@@ -1,12 +1,13 @@
-"""Aperçu 3D sans Qt, commun à la boîte et aux plaques (porte-clés, boules, dessous de verre, guirlande) :
-faces planes (`Face`), matières (`MATERIALS`), projection (`project_point`) et ordre de dessin de l'arrière vers
-l'avant (`visible_faces`, algorithme du peintre). Le modèle de la boîte est dans le plugin de la boîte
-(model_3d.py), celui des plaques dans vector/plate_3d.py."""
+"""3D preview without Qt, common to the box and the plates (keychain, ornaments, coaster, garland): flat faces
+(`Face`), materials (`MATERIALS`), projection (`project_point`) and back to front drawing order (`visible_faces`,
+painter's algorithm). The model of the box is in the box plugin (model_3d.py), that of the plates in
+vector/plate_3d.py.
+"""
 import math
 
 
 class Face:
-    """Polygone plan de l'espace (`points`, avec éventuellement des `holes`), de normale sortante `normal`."""
+    """Flat polygon in space (`points`, possibly with `holes`), of outward normal `normal`."""
     __slots__ = ("points", "holes", "normal", "name")
 
     def __init__(self, points, holes, normal, name):
@@ -30,8 +31,7 @@ DEFAULT_MATERIAL = "plywood"
 # Caméra
 # ----------------------------------------------------------------------
 def project_point(point, yaw, pitch):
-    """(x, y, z) -> (écran x, écran y vers le haut, profondeur) ; la profondeur croît en s'éloignant de
-    l'observateur."""
+    """(x, y, z) -> (screen x, screen y upwards, depth); depth increases moving away from the observer."""
     cy, sy = math.cos(yaw), math.sin(yaw)
     cp, sp = math.cos(pitch), math.sin(pitch)
     x, y, z = point
@@ -41,7 +41,7 @@ def project_point(point, yaw, pitch):
 
 
 def view_gradient(yaw, pitch):
-    """Gradient de la profondeur : une face dont la normale lui est opposée regarde l'observateur."""
+    """Gradient of the depth: a face whose normal is opposed to it looks at the observer."""
     return (math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), -math.sin(pitch))
 
 
@@ -49,7 +49,7 @@ _LIGHT = tuple(c / math.sqrt(0.45 ** 2 + 0.6 ** 2 + 0.75 ** 2) for c in (-0.45, 
 
 
 def visible_faces(faces, yaw, pitch):
-    """[(face, points écran, trous écran, luminosité 0..1)] de l'arrière vers l'avant, faces de dos écartées."""
+    """[(face, screen points, screen holes, brightness 0..1)] from back to front, back faces discarded."""
     grad = view_gradient(yaw, pitch)
     light = _LIGHT
     small = _small_parts(faces, yaw, pitch)
@@ -72,8 +72,9 @@ _SMALL_MM = 30.0
 
 
 def _small_parts(faces, yaw, pitch):
-    """{nom: profondeur du centre} des pièces de moins de _SMALL_MM dans toutes les directions (plaques de
-    charnière, d'aimant) : trier leurs faces une à une les mélange."""
+    """{name: depth of the centre} of the parts smaller than _SMALL_MM in all directions (hinge and magnet plates):
+    sorting their faces one by one scrambles them.
+    """
     boxes = {}
     for face in faces:
         for q in face.points:

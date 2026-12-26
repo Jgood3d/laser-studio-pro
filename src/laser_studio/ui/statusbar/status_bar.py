@@ -1,4 +1,4 @@
-"""Barre d'état de la fenêtre principale : messages, progression, durée estimée et état du graveur."""
+"""Status bar of the main window: messages, progress, estimated duration and engraver state."""
 
 import math
 
@@ -21,9 +21,9 @@ ENGRAVING_COLOR = STATE_COLORS["Run"]
 STALE_MARK = '<span style="color:#e6a700">⚠</span>&nbsp;'
 
 def status_text(text):
-    """Message sur une ligne pour la barre d'état : repères de console
-    (« >>> », « !!! », « ; ») et cadres « --- … --- » retirés, lignes
-    jointes par « — »."""
+    """One line message for the status bar: console marks (">>> ", "!!!", "; ") and "--- … ---" frames removed,
+    lines joined by "—".
+    """
     lines = []
     for line in str(text).splitlines():
         line = line.strip()
@@ -39,7 +39,7 @@ def status_text(text):
 
 
 class _HintLabel(QLabel):
-    """Une ligne, raccourcie par « … » à la largeur qu'on lui laisse ; le texte entier en infobulle."""
+    """One line, shortened with "…" to the width left to it; the whole text in a tooltip."""
 
     def __init__(self):
         super().__init__()
@@ -62,21 +62,21 @@ class _HintLabel(QLabel):
 
 
 class StatusBar(QStatusBar):
-    """Barre d'état : messages d'information et progression de la génération.
+    """Status bar: information messages and progress of the generation.
 
-    Les messages passent par un libellé à part, et non par showMessage() de
-    Qt, qui masquerait la progression. Utilisation :
+    Messages go through a separate label, and not through the showMessage() of Qt, which would hide the progress.
+    Usage:
 
         window.setStatusBar(StatusBar(window))
         window.statusBar().show_info("Image chargée", "/chemin/image.png")
-        window.statusBar().show_log(">>> Connecté sur COM3")   # texte de journal : « Connecté sur COM3 »
+        window.statusBar().show_log(">>> Connecté sur COM3")   # log text: "Connecté sur COM3"
         window.statusBar().show_progress(40, "Génération en cours… 40%")
         window.statusBar().hide_progress(delay_ms=1500)
-        window.statusBar().show_busy("Lecture du G-Code…")      # "" : effacé
-        window.statusBar().set_duration("Temps Estimé: 12 min 30 s")    # None : rien
-        window.statusBar().set_machine("Idle", 12.5, 30.0)                 # None : déconnecté
-        window.statusBar().set_engravings(2)       # gravures en cours dans leurs onglets, ajoutées à l'état
-        window.statusBar().set_hint("Clic : choisir · …")   # indice de l'outil de l'éditeur ; "" : aucun
+        window.statusBar().show_busy("Lecture du G-Code…")      # "": erased
+        window.statusBar().set_duration("Temps Estimé: 12 min 30 s")    # None: nothing
+        window.statusBar().set_machine("Idle", 12.5, 30.0)                 # None: disconnected
+        window.statusBar().set_engravings(2)       # running engravings in their tabs, added to the state
+        window.statusBar().set_hint("Clic : choisir · …")   # hint of the editor tool; "": none
     """
 
     # Clic sur la pastille du graveur : la fenêtre ouvre l'onglet « Graveur » du panneau du bas.
@@ -116,10 +116,9 @@ class StatusBar(QStatusBar):
         self.progress_hide_timer = self._progress_hide_timer()
 
     def show_info(self, text, tooltip=None):
-        """Affiche `text` pendant STATUS_BAR_MESSAGE_DURATION millisecondes.
+        """Show `text` for STATUS_BAR_MESSAGE_DURATION milliseconds.
 
-        L'infobulle donne `tooltip` (texte complet, par exemple avec le
-        chemin du fichier) ou, à défaut, `text`.
+        The tooltip gives `tooltip` (full text, for instance with the file path) or, failing that, `text`.
         """
         self.message_label.setText(text)
         self.message_label.setToolTip(tooltip or text)
@@ -128,8 +127,9 @@ class StatusBar(QStatusBar):
         self._show_hint()
 
     def set_hint(self, text):
-        """Indice de l'outil actif de l'éditeur vectoriel, sur une ligne (raccourci, entier en infobulle) ; "" :
-        aucun (autre onglet). Un message passe devant ; l'indice revient quand il s'efface."""
+        """Hint of the active tool of the vector editor, on one line (shortened, whole in a tooltip); "": none
+        (other tab). A message goes before it; the hint comes back when the message is erased.
+        """
         self.hint_label.set_full_text(text)
         self._show_hint()
 
@@ -137,19 +137,18 @@ class StatusBar(QStatusBar):
         self.hint_label.setVisible(bool(self.hint_label.full_text) and not self.message_label.text())
 
     def show_log(self, text):
-        """Message d'une action écrit pour un journal (plusieurs lignes, repères « >>> », « ; »,
-        cadres « --- ») : une ligne dans la barre (status_text), le texte complet en infobulle.
-        Rien n'est affiché s'il ne reste aucun texte."""
+        """Message of an action written for a log (several lines, ">>> " and "; " marks, "---" frames): one line in
+        the bar (status_text), the full text in a tooltip. Nothing is shown if no text remains.
+        """
         short = status_text(text)
         if short:
             self.show_info(short, str(text).strip())
 
     def show_progress(self, percent, text):
-        """Affiche la progression : barre à `percent` %, libellé `text`.
+        """Show the progress: bar at `percent` %, label `text`.
 
-        Annule un masquage encore en attente (hide_progress avec délai) :
-        une nouvelle génération lancée juste après la précédente reste
-        visible.
+        Cancels a hiding still pending (hide_progress with delay): a new generation launched right after the
+        previous one stays visible.
         """
         self.progress_hide_timer.stop()
         self.progress_bar.setValue(percent)
@@ -157,13 +156,15 @@ class StatusBar(QStatusBar):
         self.progress_label.setText(text)
 
     def show_busy(self, text):
-        """Tâche longue sans pourcentage (« Lecture du G-Code… ») à la place de la progression ; "" l'efface."""
+        """Long task without percentage ("Lecture du G-Code…" (reading the G-Code)) instead of the progress; ""
+        erases it.
+        """
         self.progress_hide_timer.stop()
         self.progress_bar.setVisible(False)
         self.progress_label.setText(text)
 
     def hide_progress(self, delay_ms=0):
-        """Masque la progression, tout de suite ou après `delay_ms` ms."""
+        """Hide the progress, right away or after `delay_ms` ms."""
         if delay_ms:
             self.progress_hide_timer.start(delay_ms)
         else:
@@ -171,17 +172,20 @@ class StatusBar(QStatusBar):
             self._hide_progress_now()
 
     def set_duration(self, text):
-        """Durée estimée du dernier G-Code généré (texte prêt à afficher) ; None la masque."""
+        """Estimated duration of the last generated G-Code (text ready to show); None hides it."""
         self.duration_label.setText(text or "")
         self.duration_label.setVisible(bool(text))
 
     def set_gcode_stale(self, stale):
-        """« G-Code à régénérer » : le G-Code affiché ne correspond plus aux réglages (JobController)."""
+        """"G-Code à régénérer" (to generate again): the displayed G-Code no longer matches the settings
+        (JobController).
+        """
         self.stale_label.setVisible(bool(stale))
 
     def set_machine(self, state, x=None, y=None):
-        """Pastille de l'état GRBL (couleurs du panneau machine) et position de la tête ; `state` None :
-        graveur déconnecté (ou libre : ses gravures sont parties dans leurs onglets, voir set_engravings)."""
+        """Pill of the GRBL state (colours of the machine panel) and head position; `state` None: engraver
+        disconnected (or free: its engravings have gone into their tabs, see set_engravings).
+        """
         self._machine = (state, x, y)
         engravings = ""
         if self._engravings:
@@ -199,12 +203,14 @@ class StatusBar(QStatusBar):
         self.machine_label.setText(f'<span style="color:{color}">●</span>&nbsp;{text}')
 
     def set_engravings(self, count):
-        """Nombre de gravures en cours dans leurs onglets : à la place de « Graveur déconnecté » quand le panneau
-        est libre, sinon ajouté à l'état de la graveuse du panneau."""
+        """Number of engravings running in their tabs: instead of "Engraver disconnected" when the panel is free,
+        otherwise added to the state of the engraver of the panel.
+        """
         self._engravings = count
         self.set_machine(*self._machine)
 
     def eventFilter(self, watched, event):
+        """Emit machine_clicked or regenerate_clicked on a click on the corresponding label."""
         if event.type() == QEvent.Type.MouseButtonRelease and watched in (self.machine_label, self.stale_label):
             (self.machine_clicked if watched is self.machine_label else self.regenerate_clicked).emit()
             return True
@@ -215,7 +221,7 @@ class StatusBar(QStatusBar):
         self.progress_label.setText("")
 
     def _message_label(self):
-        """Libellé des messages : il prend la place libre, quitte à rogner."""
+        """Label of the messages: it takes the free room, even if it has to clip."""
         label = AutoHideLabel("")
         label.setSizePolicy(
             QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred
@@ -223,7 +229,7 @@ class StatusBar(QStatusBar):
         return label
 
     def _progress_bar(self):
-        """Barre de progression, masquée hors génération."""
+        """Progress bar, hidden outside generation."""
         bar = QProgressBar()
         bar.setRange(0, 100)
         bar.setValue(0)
@@ -232,14 +238,14 @@ class StatusBar(QStatusBar):
         return bar
 
     def _message_timer(self):
-        """Minuterie qui efface le message une fois le délai écoulé."""
+        """Timer which erases the message once the delay has elapsed."""
         timer = QTimer(self)
         timer.setSingleShot(True)
         timer.timeout.connect(lambda: self.show_info(""))
         return timer
 
     def _progress_hide_timer(self):
-        """Minuterie du masquage différé de la progression (annulable)."""
+        """Timer of the delayed hiding of the progress (cancellable)."""
         timer = QTimer(self)
         timer.setSingleShot(True)
         timer.timeout.connect(self._hide_progress_now)

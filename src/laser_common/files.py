@@ -1,5 +1,6 @@
-"""Écriture sûre des fichiers de données (autosave, file d'attente...) :
-atomique, et en arrière-plan pour ne pas figer l'interface."""
+"""Safe writing of data files (autosave, job queue...): atomic, and in the background so that the interface does not
+freeze.
+"""
 import collections
 import json
 import os
@@ -8,12 +9,11 @@ import time
 
 
 def atomic_write_text(path, text, encoding="utf-8"):
-    """Écrit `text` dans `path` de façon atomique : le contenu est d'abord
-    écrit et vidé sur disque dans un fichier voisin « .tmp », puis ce fichier
-    REMPLACE l'ancien d'un seul coup (os.replace). Un plantage, une coupure de
-    courant ou un disque plein en cours d'écriture laisse donc l'ancien
-    fichier intact au lieu d'un fichier tronqué — précieux pour l'autosave et
-    la file d'attente, qui servent justement à se remettre d'un incident."""
+    """Write `text` to `path` atomically: the content is first written and flushed to disk in a neighbouring ".tmp"
+    file, then that file REPLACES the old one in a single step (os.replace). A crash, a power cut or a full disk
+    during the write therefore leaves the old file intact instead of a truncated one — valuable for the autosave
+    and the job queue, whose very purpose is to recover from an incident.
+    """
     tmp_path = path + ".tmp"
     try:
         with open(tmp_path, "w", encoding=encoding) as f:
@@ -30,9 +30,9 @@ def atomic_write_text(path, text, encoding="utf-8"):
 
 
 def atomic_write_json(path, data, **dump_kwargs):
-    """Sérialise `data` en JSON puis l'écrit de façon atomique (voir
-    atomic_write_text). La sérialisation se fait AVANT toute écriture : une
-    donnée non sérialisable ne touche donc jamais au fichier existant."""
+    """Serialize `data` to JSON then write it atomically (see atomic_write_text). Serialization happens BEFORE any
+    write: non serializable data therefore never touches the existing file.
+    """
     atomic_write_text(path, json.dumps(data, **dump_kwargs))
 
 
@@ -42,9 +42,10 @@ WORK_S, PAUSE_S = 0.004, 0.004
 
 
 def json_pieces(value):
-    """Le texte de json.dumps(value), par petits morceaux : json.dumps garde le verrou de Python du début à la
-    fin, et figerait l'interface même dans un thread. Une valeur peut être une fonction sans argument, appelée
-    ici (valeur longue à calculer)."""
+    """The text of json.dumps(value), in small pieces: json.dumps holds the Python lock from start to end, and would
+    freeze the interface even from a thread. A value may be a function without arguments, called here (value that
+    takes long to compute).
+    """
     if callable(value):
         value = value()
     if isinstance(value, dict) and all(isinstance(key, str) for key in value):
@@ -77,8 +78,9 @@ def json_pieces(value):
 
 
 def background_json(value):
-    """Le texte de json.dumps(value), pour un thread d'arrière-plan : il travaille par petits morceaux et fait des
-    pauses, pour laisser le verrou de Python à l'interface. Le temps passé à attendre ce verrou ne compte pas."""
+    """The text of json.dumps(value), for a background thread: it works in small pieces and pauses, to leave the
+    Python lock to the interface. The time spent waiting for that lock does not count.
+    """
     pieces, start = [], time.thread_time()
     for piece in json_pieces(value):
         pieces.append(piece)
@@ -89,20 +91,18 @@ def background_json(value):
 
 
 class BackgroundFileWriter:
-    """Écrit des fichiers de données (autosave, file d'attente...) dans un
-    thread à part, un à la fois, pour ne jamais figer l'interface : la mise en
-    forme du contenu (encodage PNG, JSON) ET l'écriture disque se font hors du
-    fil de l'interface. Mesuré : ~0,6 s pour une image de 3000 px, ~1,3 s à
-    5000 px, jusqu'à ~0,4 s à chaque modification d'une file de 60 Mo.
+    """Write data files (autosave, job queue...) in a separate thread, one at a time, so that the interface never
+    freezes: formatting the content (PNG encoding, JSON) AND writing to disk both happen off the interface thread.
+    Measured: ~0.6 s for a 3000 px image, ~1.3 s at 5000 px, up to ~0.4 s on each change of a 60 MB queue.
 
-    - submit(path, produce) : `produce()` (appelée DANS le thread) renvoie le
-      texte à écrire. Si plusieurs demandes arrivent pour un même chemin avant
-      que la première ne démarre, seule la dernière est écrite.
-    - L'écriture est atomique (fichier « .tmp » puis os.replace).
-    - discard(path) : annule l'écriture en attente, invalide celle en cours et
-      supprime le fichier (ex. autosave devenu inutile après un enregistrement).
-    - wait_idle(timeout) : attend la fin des écritures (à appeler à la fermeture).
-    - pop_error(path) : renvoie (une fois) la dernière erreur d'écriture."""
+    - submit(path, produce): `produce()` (called IN the thread) returns the text to write. If several requests
+      arrive for the same path before the first one starts, only the last one is written.
+    - The write is atomic (".tmp" file then os.replace).
+    - discard(path): cancels the pending write, invalidates the running one and deletes the file (e.g. an autosave
+      made useless by a save).
+    - wait_idle(timeout): waits for the writes to finish (to call on closing).
+    - pop_error(path): returns (once) the last write error.
+    """
 
     def __init__(self):
         self._cond = threading.Condition()
@@ -113,8 +113,9 @@ class BackgroundFileWriter:
         self._running = False
 
     def submit(self, path, produce):
-        """Demande l'écriture de `path` ; `produce()`, appelée dans le thread d'écriture, renvoie le texte. Remplace
-        une demande en attente sur le même chemin."""
+        """Request the writing of `path`; `produce()`, called in the writing thread, returns the text. Replaces a
+        pending request on the same path.
+        """
         with self._cond:
             self._pending[path] = (produce, self._generation.get(path, 0))
             if not self._running:
@@ -123,7 +124,7 @@ class BackgroundFileWriter:
             self._cond.notify_all()
 
     def discard(self, path):
-        """Annule les écritures de `path` (en attente ou en cours) et supprime le fichier."""
+        """Cancel the writes of `path` (pending or running) and delete the file."""
         with self._cond:
             self._generation[path] = self._generation.get(path, 0) + 1
             self._pending.pop(path, None)
@@ -136,12 +137,12 @@ class BackgroundFileWriter:
                 pass
 
     def wait_idle(self, timeout=None):
-        """Attend la fin des écritures ; faux si `timeout` (secondes) expire avant."""
+        """Wait for the writes to finish; false if `timeout` (seconds) expires first."""
         with self._cond:
             return self._cond.wait_for(lambda: not self._pending and not self._busy, timeout)
 
     def pop_error(self, path):
-        """Dernière erreur d'écriture de `path`, puis l'oublie ; None s'il n'y en a pas."""
+        """Last write error of `path`, then forget it; None if there is none."""
         with self._cond:
             return self._errors.pop(path, None)
 
@@ -184,5 +185,5 @@ _BACKGROUND_WRITER = BackgroundFileWriter()
 
 
 def get_background_writer():
-    """Écrivain de fichiers en arrière-plan partagé par toute l'application."""
+    """Background file writer shared by the whole application."""
     return _BACKGROUND_WRITER

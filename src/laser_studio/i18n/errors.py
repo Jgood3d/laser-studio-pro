@@ -1,19 +1,23 @@
-"""Message traduit d'une erreur de générateur (boîte, puzzle, boule de Noël, porte-clés, gabarit).
+"""Translated message of a generator error (box, puzzle, Christmas ornament, keychain, jig).
 
-Chaque générateur lève une exception qui porte un `code` et un dictionnaire `info` ; le texte est la clé
-`<préfixe>.err.<code>` remplie avec `info`. Clé inconnue : `generic_key` si elle est donnée, sinon
-`<préfixe>.error` suivi du code entre parenthèses. Les nombres décimaux prennent la virgule, sauf en anglais."""
+Each generator raises an exception carrying a `code` and an `info` dictionary; the text is the
+`<prefix>.err.<code>` key filled with `info`. Unknown key: `generic_key` if given, otherwise `<prefix>.error`
+followed by the code in parentheses. Decimal numbers take a comma, except in English.
+"""
 from laser_studio.i18n import get_current_language, tr
 
 
 class _CommaNumber(float):
-    """Nombre écrit avec une virgule décimale par `format` (« 2,0 mm » et non « 2.0 mm »)."""
+    """Number written with a decimal comma by `format` ("2,0 mm" and not "2.0 mm")."""
 
     def __format__(self, spec):
         return float.__format__(self, spec).replace(".", ",")
 
 
 def generator_error_text(prefix, error, generic_key=None):
+    """Translated message of the generator error `error`, whose translation keys start with `prefix` (see the module
+    docstring).
+    """
     key = f"{prefix}.err.{error.code}"
     text = tr(key)
     if text == key:
@@ -24,8 +28,9 @@ def generator_error_text(prefix, error, generic_key=None):
 
 
 def format_numbers(text, **values):
-    """`text.format(**values)`, les nombres décimaux avec une virgule sauf en anglais ; le texte tel quel si la
-    traduction n'a pas les bons champs."""
+    """`text.format(**values)`, decimal numbers with a comma except in English; the text as is if the translation does
+    not have the right fields.
+    """
     if get_current_language() != "en":
         values = {k: _CommaNumber(v) if isinstance(v, float) else v for k, v in values.items()}
     try:

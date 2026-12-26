@@ -1,10 +1,10 @@
-"""Recherche d'une action par son nom (F3) : correspondance du texte tapé, sans Qt, testable seule.
+"""Search for an action by its name (F3): matching of the typed text, without Qt, testable alone.
 
     entries = [Entry("Cadrer", "Job", shortcut="F6", run=...), ...]
-    search(entries, "cadr", synonyms)        # les entrées qui conviennent, les meilleures d'abord
+    search(entries, "cadr", synonyms)        # the matching entries, the best first
 
-Ni les accents ni les majuscules ne comptent. Chaque mot tapé doit se retrouver dans le nom de l'action, dans
-l'endroit où elle se trouve, ou dans un mot de sens voisin (`synonyms`, texte traduit « search.synonyms »).
+Neither accents nor capitals count. Each typed word must be found in the name of the action, in the place where
+it is, or in a word of close meaning (`synonyms`, translated text "search.synonyms").
 """
 import re
 import unicodedata
@@ -24,10 +24,10 @@ def _possible():
 
 @dataclass
 class Entry:
-    """Une ligne de la recherche. `place` : où se trouve l'action ; `why()` : pourquoi elle est impossible en ce
-    moment ("" : possible), relu au moment de la lancer ; `run()` : la lance ; `shows` : `run` ne fait que montrer
-    le bouton ou le réglage, sans l'actionner ; `checked` : option cochée ; `source` : l'action ou le widget
-    d'origine."""
+    """A line of the search. `place`: where the action is; `why()`: why it is impossible right now ("": possible),
+    reread when launching it; `run()`: launches it; `shows`: `run` only shows the button or setting, without
+    activating it; `checked`: option ticked; `source`: the original action or widget.
+    """
     label: str
     place: str
     run: Callable[[], object]
@@ -41,7 +41,7 @@ class Entry:
 
 
 def words(text):
-    """Mots de `text`, en minuscules et sans accents : « Édition des nœuds » -> ["edition", "des", "noeuds"]."""
+    """Words of `text`, lowercase and without accents: "Édition des nœuds" -> ["edition", "des", "noeuds"]."""
     text = unicodedata.normalize("NFD", text.casefold().translate(LIGATURES))
     return re.findall(r"[^\W_]+", "".join(ch for ch in text if not unicodedata.combining(ch)))
 
@@ -51,7 +51,7 @@ def _starts(candidates, token):
 
 
 def _score(token, label, place, synonyms):
-    """0 (un mot du nom) à 4 (un mot de sens voisin) : le plus petit est le meilleur ; None, rien de commun."""
+    """0 (a word of the name) to 4 (a word of close meaning): the smallest is the best; None, nothing in common."""
     if token in label:
         return 0
     if _starts(label, token):
@@ -65,8 +65,9 @@ def _score(token, label, place, synonyms):
 
 
 def search(entries, query, synonyms=""):
-    """Entrées qui conviennent à `query`, les meilleures d'abord (toutes, dans leur ordre, si rien n'est tapé).
-    `synonyms` : groupes de mots voisins, « lancer graver envoyer | couper decouper »."""
+    """Entries matching `query`, the best first (all, in their order, if nothing is typed). `synonyms`: groups of
+    close words, "lancer graver envoyer | couper decouper".
+    """
     tokens = words(query)
     if not tokens:
         return list(entries)

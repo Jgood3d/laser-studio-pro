@@ -1,7 +1,6 @@
-"""Transformations chiffrées de la sélection : fenêtre « Transformer… » (Ctrl+Maj+M : déplacer, échelle,
-rotation, inclinaison, en plusieurs copies) et mise à l'échelle d'après une mesure (outil Mesure) ; guides tapés
-(position et angle). Calcul dans vector/group_transform.py et vector/guide_lines.py ; chaque transformation est
-une étape d'annulation.
+"""Numeric transformations of the selection: "Transformer…" (transform) window (Ctrl+Shift+M: move, scale, rotation,
+skew, in several copies) and scaling from a measure (Measure tool); typed guides (position and angle).
+Computation in vector/group_transform.py and vector/guide_lines.py; each transformation is an undo step.
 
     transforms = TransformActions(editor)        # editor.transforms
     transforms.transform_dialog()
@@ -12,15 +11,16 @@ from laser_studio.vector import group_transform, guide_lines
 
 
 class TransformActions:
-    """`editor` : VectorEditorController (sélection transformable, document, canevas, boîtes de dialogue)."""
+    """`editor`: VectorEditorController (transformable selection, document, canvas, dialog boxes)."""
 
     def __init__(self, editor):
         self.editor = editor
         self._last = [0.0, 0.0, 100.0, 0.0, 0.0, 0]    # dernières valeurs de « Transformer… »
 
     def apply(self, objects, dx, dy, scale_pct, angle_deg, skew_deg):
-        """`objects` mis à l'échelle, inclinés et tournés autour de leur centre, puis déplacés. Renvoie les objets
-        résultants (une inclinaison change les objets en tracés)."""
+        """`objects` scaled, skewed and rotated around their centre, then moved. Return the resulting objects (a
+        skew turns objects into paths).
+        """
         center = group_transform.group_center(objects)
         if scale_pct != 100.0:
             factor = scale_pct / 100.0
@@ -37,8 +37,9 @@ class TransformActions:
         return objects
 
     def transform_dialog(self):
-        """« Transformer… » : les valeurs saisies s'appliquent à la sélection ; avec des copies, chaque copie
-        reçoit la transformation de la précédente (une rangée qui tourne, rétrécit…), l'original reste."""
+        """"Transformer…": the entered values apply to the selection; with copies, each copy receives the
+        transformation of the previous one (a row which turns, shrinks…), the original remains.
+        """
         editor = self.editor
         objects = editor.transformable()
         if not objects:
@@ -69,8 +70,9 @@ class TransformActions:
         return result
 
     def edit_guide(self, index, x_mm, y_mm):
-        """Guide tapé : `index` -1 en ajoute un passant par le point cliqué (x, y) ; sinon le guide `index`
-        (double-clic dessus) se règle. Angle 0 : horizontal, 90 : vertical, entre les deux : incliné."""
+        """Typed guide: `index` -1 adds one through the clicked point (x, y); otherwise the guide `index` (double
+        click on it) is adjusted. Angle 0: horizontal, 90: vertical, in between: tilted.
+        """
         document = self.editor.document
         x, y, angle = (x_mm, y_mm, 0.0) if index < 0 else guide_lines.as_angle(document.guides[index])
         if index >= 0 and document.guides[index][0] != "a":
@@ -82,9 +84,10 @@ class TransformActions:
             document.set_guide(index, guide_lines.from_angle(*values))
 
     def scale_by_measure(self):
-        """« Mettre à l'échelle d'après la mesure… » : la dernière mesure (outil Mesure) prise sur un objet
-        importé vaut, en vrai, la longueur saisie ; la sélection est agrandie ou réduite d'autant, autour de son
-        centre (un plan à la mauvaise échelle remis à la bonne cote)."""
+        """"Mettre à l'échelle d'après la mesure…" (scale from the measure): the last measure (Measure tool) taken
+        on an imported object is worth, in reality, the entered length; the selection is enlarged or reduced
+        accordingly, around its centre (a plan at the wrong scale brought back to the right size).
+        """
         editor = self.editor
         measured = editor.canvas.measure.last_length
         objects = editor.transformable()

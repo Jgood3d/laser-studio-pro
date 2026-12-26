@@ -1,10 +1,10 @@
-"""Machine d'un Compagnon vue par MachineConnection : ouverture, commandes et gravures par l'API, état suivi
-par le flux d'événements.
+"""Machine of a Compagnon seen by MachineConnection: opening, commands and engravings through the API, state
+followed through the event stream.
 
-Le flux est lu dans un thread ; après une coupure (Compagnon éteint, Wi-Fi perdu), il est relancé toutes les
-RETRY_SECONDS secondes et la machine est notée « ne répond pas » en attendant : à la reprise, l'état complet
-(« snapshot ») remet tout d'aplomb. Les commandes partent elles aussi en arrière-plan : l'interface ne se fige
-jamais. Résultats par signaux, reçus dans le thread de l'interface.
+The stream is read in a thread; after a cut (Compagnon switched off, Wi-Fi lost), it is relaunched every
+RETRY_SECONDS seconds and the machine is noted "not answering" meanwhile: on resumption, the complete state
+("snapshot") sets everything straight. Commands are also sent in the background: the interface never freezes.
+Results through signals, received in the interface thread.
 """
 import threading
 
@@ -21,15 +21,17 @@ RETRY_SECONDS = 2.0
 
 
 def is_remote_port(port):
+    """True if `port` designates a machine of a Compagnon."""
     return bool(port) and port.startswith(REMOTE_PREFIX)
 
 
 def remote_port(compagnon_id, machine_id):
+    """Port label of the machine `machine_id` of the Compagnon `compagnon_id`."""
     return f"{REMOTE_PREFIX}{compagnon_id}/{machine_id}"
 
 
 def split_remote_port(port):
-    """« compagnon:<id>/<machine> » -> (id du Compagnon, id de la machine) ; None si ce n'en est pas un."""
+    """"compagnon:<id>/<machine>" -> (Compagnon id, machine id); None if it is not one."""
     if not is_remote_port(port) or "/" not in port:
         return None
     compagnon_id, machine_id = port[len(REMOTE_PREFIX):].split("/", 1)
@@ -42,16 +44,18 @@ REFUSAL_KEYS = {"forbidden": "remote.admin_only", "homing_required": "remote.hom
 
 
 def refusal_text(error):
-    """Refus du Compagnon, traduit : « réservé à l'administrateur » pour la console et les réglages, reprise
-    refusée (origine à refaire, déjà reprise)."""
+    """Refusal of the Compagnon, translated: "reserved to the administrator" for the console and the settings,
+    resume refused (origin to set again, already resumed).
+    """
     key = REFUSAL_KEYS.get(getattr(error, "code", None))
     return tr(key) if key else tr("remote.refused").format(message=error)
 
 
 class RemoteMachine(QObject):
-    """Signaux : status(dict : état complet de la machine) ; position(x, y, z) ; job_progress(dict) ;
-    job_finished(dict : fiche d'historique) ; failed(message traduit) : commande refusée ou Compagnon injoignable ;
-    output(texte) : échanges de la console (« > commande » / « < réponse »)."""
+    """Signals: status(dict: complete state of the machine); position(x, y, z); job_progress(dict);
+    job_finished(dict: history record); failed(translated message): command refused or Compagnon unreachable;
+    output(text): console exchanges ("> command" / "< reply").
+    """
     status = pyqtSignal(dict)
     position = pyqtSignal(float, float, float)
     job_progress = pyqtSignal(dict)
@@ -71,9 +75,10 @@ class RemoteMachine(QObject):
     # --- ouverture
 
     def open(self, connect=True):
-        """Connecte la machine (bloquant, quelques secondes au plus) et commence à suivre son état ; renvoie
-        son état. Lève CompagnonError si le Compagnon refuse ou ne répond pas. Sans `connect` : suit seulement
-        ses événements (onglet de suivi d'une gravure), sans appel bloquant ; renvoie None."""
+        """Connect the machine (blocking, a few seconds at most) and start following its state; return its state.
+        Raises CompagnonError if the Compagnon refuses or does not answer. Without `connect`: only follow its
+        events (follow tab of an engraving), without blocking call; return None.
+        """
         machine = self.client.connect_machine(self.machine_id) if connect else None
         self._generation += 1
         self._listening = True
@@ -82,8 +87,9 @@ class RemoteMachine(QObject):
         return machine
 
     def close(self, disconnect=True):
-        """Ne suit plus la machine et, avec `disconnect`, la déconnecte sur le Compagnon (en arrière-plan ;
-        refusé par le Compagnon pendant une gravure, qui continue)."""
+        """Stop following the machine and, with `disconnect`, disconnect it on the Compagnon (in the background;
+        refused by the Compagnon during an engraving, which goes on).
+        """
         self._listening = False
         self._generation += 1
         self.client.close_events()                    # le thread du flux s'arrête tout de suite
@@ -91,7 +97,7 @@ class RemoteMachine(QObject):
             self.run(lambda: self.client.disconnect_machine(self.machine_id), report=False)
 
     def settings(self):
-        """Réglages GRBL ({"$22": "1", …}), bloquant ; {} si le Compagnon ne répond pas."""
+        """GRBL settings ({"$22": "1", …}), blocking; {} if the Compagnon does not answer."""
         try:
             return self.client.machine_settings(self.machine_id)
         except CompagnonError:
@@ -101,7 +107,7 @@ class RemoteMachine(QObject):
     # --- commandes
 
     def run(self, action, on_success=None, report=True):
-        """Exécute `action()` (appel de l'API) en arrière-plan ; un refus devient le signal failed."""
+        """Run `action()` (API call) in the background; a refusal becomes the failed signal."""
         def task():
             try:
                 result = action()
@@ -120,8 +126,9 @@ class RemoteMachine(QObject):
         threading.Thread(target=task, name="compagnon-commande", daemon=True).start()
 
     def console(self, lines):
-        """Lignes brutes envoyées dans l'ordre par la console du Compagnon (administrateur) ; chaque échange part
-        dans le signal output, comme la console d'un graveur USB."""
+        """Raw lines sent in order through the console of the Compagnon (administrator); each exchange goes into the
+        output signal, like the console of a USB engraver.
+        """
         since = self._last_stop
 
         def send_all():
@@ -133,22 +140,24 @@ class RemoteMachine(QObject):
         self.run(send_all)
 
     def console_sync(self, line):
-        """Une ligne brute, réponse attendue (bloquant, quelques secondes au plus) : texte de la réponse, ou du
-        refus traduit."""
+        """One raw line, reply awaited (blocking, a few seconds at most): text of the reply, or of the translated
+        refusal.
+        """
         try:
             return self.client.command(self.machine_id, "command", {"line": line})["response"]
         except CompagnonError as e:
             return refusal_text(e)
 
     def command(self, action, payload=None):
-        """Pilotage : home, unlock, resume, jog, jog/cancel, frame, zero, goto-zero, reset."""
+        """Control: home, unlock, resume, jog, jog/cancel, frame, zero, goto-zero, reset."""
         if action == "reset":
             self._last_stop = object()
         self.run(lambda: self.client.command(self.machine_id, action, payload))
 
     def start_job(self, gcode, name, on_started, on_refused, **info):
-        """Envoie le G-Code et lance sa gravure ; `info` : thumbnail, estimated_seconds (jointes au fichier) ;
-        `on_started(job)` ou `on_refused(message)` (thread d'arrière-plan)."""
+        """Send the G-Code and launch its engraving; `info`: thumbnail, estimated_seconds (attached to the file);
+        `on_started(job)` or `on_refused(message)` (background thread).
+        """
         since = self._last_stop
 
         def task():
@@ -165,9 +174,10 @@ class RemoteMachine(QObject):
         threading.Thread(target=task, name="compagnon-envoi", daemon=True).start()
 
     def resume_from(self, job_id, on_refused):
-        """Reprend la gravure interrompue `job_id` ; le Compagnon vérifie l'origine et qu'elle n'a pas déjà été
-        reprise. `on_refused(code, message traduit)` (thread d'arrière-plan) ; une fois lancée, la gravure se
-        suit comme une autre gravure trouvée en cours (job_progress)."""
+        """Resume the interrupted engraving `job_id`; the Compagnon checks the origin and that it has not already
+        been resumed. `on_refused(code, translated message)` (background thread); once launched, the engraving is
+        followed like any other engraving found running (job_progress).
+        """
         since = self._last_stop
 
         def task():
@@ -180,9 +190,10 @@ class RemoteMachine(QObject):
         threading.Thread(target=task, name="compagnon-reprise", daemon=True).start()
 
     def last_interrupted_job(self):
-        """(gravure à reprendre ou None, le Compagnon vérifie-t-il la reprise lui-même), bloquant : à appeler
-        en arrière-plan. Seule la dernière gravure de la machine compte : si une autre a suivi, la pièce a
-        sans doute changé ; une gravure déjà reprise ou annulée ne se reprend pas."""
+        """(engraving to resume or None, whether the Compagnon checks the resume itself), blocking: to call in the
+        background. Only the last engraving of the machine counts: if another one followed, the part has probably
+        changed; an engraving already resumed or cancelled is not resumed.
+        """
         checks = "resume_checks" in self.client.discover().get("features", [])
         jobs = self.client.jobs(self.machine_id)
         last = jobs[0] if jobs else None
@@ -191,15 +202,16 @@ class RemoteMachine(QObject):
         return last, checks
 
     def job_action(self, action):
-        """Gravure en cours : pause, resume, cancel."""
+        """Running engraving: pause, resume, cancel."""
         self.run(lambda: self.client.job_action(self.machine_id, action))
 
     def _stop_again(self, since):
-        """Arrêt d'urgence demandé pendant que le Compagnon lançait la gravure : il a pu arriver avant elle."""
+        """Emergency stop asked while the Compagnon was launching the engraving: it may have arrived before it."""
         if self._last_stop is not since:
             self.client.emergency_stop(self.machine_id)
 
     def emergency_stop(self):
+        """Ask the Compagnon for an emergency stop of the machine."""
         self._last_stop = object()
         self.run(lambda: self.client.emergency_stop(self.machine_id))
 

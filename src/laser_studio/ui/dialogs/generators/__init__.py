@@ -1,12 +1,13 @@
-"""Fenêtre unique des outils de l'éditeur vectoriel (bibliothèque, boîte, puzzle, porte-clés…) et contrat
-facultatif de leurs pages (PageState, prêté aux plugins par plugin_ui).
+"""Single window of the tools of the vector editor (library, box, puzzle, keychain…) and optional contract of their
+pages (PageState, lent to plugins by plugin_ui).
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry
 
     dialog = GeneratorsDialog(parent, [PageEntry("box", "Boîte", icon, make_box_dialog,
-                                                 description="Boîte à encoches", group="Créer"), ...], start="box")
+                                                 description="Boîte à encoches", group="Créer"), ...],
+                                                 start="box")
     if dialog.exec():
         kind, page = dialog.chosen, dialog.page(dialog.chosen)
 """

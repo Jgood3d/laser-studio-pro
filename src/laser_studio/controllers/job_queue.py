@@ -1,8 +1,8 @@
-"""File d'attente de jobs : plusieurs gravures envoyées au laser l'une après
-l'autre, sans reconfigurer ni relancer entre chaque.
+"""Job queue: several engravings sent to the laser one after the other, without reconfiguring nor relaunching
+between each.
 
-La file est sauvegardée sur disque à chaque modification et restaurée au
-démarrage (voir save / load), pour ne pas la perdre à la fermeture.
+The queue is saved to disk at each change and restored at startup (see save / load), so as not to lose it on
+closing.
 """
 
 import datetime
@@ -24,7 +24,7 @@ QUEUE_FILENAME = "laser_studio_pro_queue.json"
 
 @dataclass
 class Engraver:
-    """Ce que la file demande au graveur (voir EngraverController)."""
+    """What the queue asks of the engraver (see EngraverController)."""
 
     # Le port est-il ouvert ?
     is_connected: Callable[[], bool]
@@ -53,7 +53,7 @@ class Engraver:
 
 
 class JobQueueController:
-    """Liste des jobs, sauvegarde, et enchaînement des envois.
+    """List of the jobs, saving, and chaining of the sendings.
 
         queue = JobQueueController(
             tab, self, engraver,
@@ -63,11 +63,10 @@ class JobQueueController:
         )
         tab.run_requested.connect(queue.run)
 
-    `tab` : l'onglet File d'attente (JobQueueTab). `parent` : fenêtre des
-    messages. `engraver` : voir Engraver. `current_gcode()` : G-Code
-    affiché dans la console, ajouté par « Ajouter le G-Code actuel ».
-    `log_to_console(text)` : message pour l'utilisateur (barre d'état). `sent_log` : suivi du
-    G-Code envoyé (SentGcodeLog : clear_lines, append_lines).
+    `tab`: the Queue tab (JobQueueTab). `parent`: window of the messages. `engraver`: see Engraver.
+    `current_gcode()`: G-Code shown in the console, added by "Ajouter le G-Code actuel" (add the current G-Code).
+    `log_to_console(text)`: message for the user (status bar). `sent_log`: tracking of the sent G-Code
+    (SentGcodeLog: clear_lines, append_lines).
     """
 
     def __init__(self, tab, parent, engraver, current_gcode, log_to_console, sent_log, dialogs=None):
@@ -89,7 +88,7 @@ class JobQueueController:
     # -- liste
 
     def add_current_gcode(self):
-        """Ajoute le G-Code de la console à la file, sous un nom horodaté."""
+        """Add the G-Code of the console to the queue, under a time stamped name."""
         gcode = self._current_gcode()
         if not gcode.strip():
             self._dialogs.warning(tr("queue.empty_title"), tr("queue.no_gcode"))
@@ -105,8 +104,9 @@ class JobQueueController:
         self.save()
 
     def _unique_name(self, base_name):
-        """Nom unique dans la file : deux jobs ajoutés dans la même seconde
-        portaient le même nom, et le réordonnancement (par nom) échouait."""
+        """Unique name in the queue: two jobs added within the same second had the same name, and reordering (by
+        name) failed.
+        """
         existing = {job["name"] for job in self.jobs}
         if base_name not in existing:
             return base_name
@@ -116,6 +116,7 @@ class JobQueueController:
         return f"{base_name} ({n})"
 
     def remove_selected(self):
+        """Remove the selected job from the queue."""
         row = self._tab.selected_row()
         if row < 0:
             return
@@ -125,14 +126,16 @@ class JobQueueController:
         self.save()
 
     def clear(self):
+        """Empty the queue and save it."""
         self.jobs = []
         self._tab.set_jobs([])
         self._update_status()
         self.save()
 
     def on_reordered(self):
-        """Après un glisser-déposer dans la liste : la file suit l'ordre
-        affiché (jobs réappariés par nom, unique)."""
+        """After a drag and drop in the list: the queue follows the displayed order (jobs matched again by their
+        unique name).
+        """
         by_name = {job["name"]: job for job in self.jobs}
         new_order = [
             by_name[name] for name in self._tab.job_names() if name in by_name
@@ -151,8 +154,7 @@ class JobQueueController:
     # -- sauvegarde
 
     def save(self):
-        """Sauvegarde silencieuse : une erreur ici ne doit jamais
-        interrompre l'utilisateur (comme la sauvegarde automatique)."""
+        """Silent save: an error here must never interrupt the user (like the automatic save)."""
         try:
             path = os.path.join(get_autosave_dir(), QUEUE_FILENAME)
             writer = get_background_writer()
@@ -169,7 +171,7 @@ class JobQueueController:
             log.exception("File d'attente : sauvegarde impossible")
 
     def load(self):
-        """Restaure la file de la session précédente (au démarrage)."""
+        """Restore the queue of the previous session (at startup)."""
         path = os.path.join(get_autosave_dir(), QUEUE_FILENAME)
         if not os.path.exists(path):
             return
@@ -194,9 +196,9 @@ class JobQueueController:
     # -- envoi
 
     def run(self):
-        """Envoie les jobs l'un après l'autre : dès qu'un job se termine
-        proprement, le suivant démarre. Une erreur ou une interruption
-        arrête la file (pas d'envoi en aveugle du reste)."""
+        """Send the jobs one after the other: as soon as a job ends cleanly, the next one starts. An error or an
+        interruption stops the queue (the rest is not sent blindly).
+        """
         engraver = self._engraver
         log.info(
             "File : clic sur « Lancer la file » (%d job(s), port ouvert=%s)",
@@ -275,7 +277,7 @@ class JobQueueController:
             self._on_job_finished(False)            # graveur occupé : la file s'arrête
 
     def _on_tab_state(self, state):
-        """État du suivi de la file (onglet de gravure) : à la fin, comme l'envoi par la file elle-même."""
+        """State of the follow of the queue (engraving tab): at the end, as for sending by the queue itself."""
         if state not in ("finished", "cancelled", "interrupted", "refused"):
             return
         log.info("File : fin dans l'onglet de gravure, état %s", state)

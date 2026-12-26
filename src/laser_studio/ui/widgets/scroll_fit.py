@@ -1,10 +1,11 @@
-"""Zone de réglages à défilement : assez large pour montrer toute la colonne, sans barre horizontale."""
+"""Scrolling settings area: wide enough to show the whole column, without horizontal bar."""
 from PyQt6.QtWidgets import QApplication, QScrollArea
 
 
 def fit_scroll_width(scroll: QScrollArea, max_screen_ratio: float = 0.6) -> None:
-    """Fixe la largeur minimale de `scroll` à celle de son contenu (plus la barre verticale), bornée à une part de
-    l'écran : la colonne de gauche des générateurs n'est plus coupée à droite."""
+    """Set the minimum width of `scroll` to that of its content (plus the vertical bar), bounded to a share of the
+    screen: the left column of the generators is no longer cut on the right.
+    """
     widget = scroll.widget()
     if widget is None:
         return

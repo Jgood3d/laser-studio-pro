@@ -1,11 +1,10 @@
-"""Modèles prédéfinis de boules de Noël (galerie du générateur), sans Qt.
+"""Predefined models of Christmas baubles (gallery of the generator), without Qt.
 
-Un modèle n'est qu'un jeu de réglages du générateur : motif, disposition, bande du prénom, remplissage, bois de
-renne… Il ne touche ni au diamètre, ni à la largeur de l'anneau, ni au prénom, à la police ou aux calques : ce sont
-ceux de l'utilisateur. Appliquer un modèle, c'est donc recopier ces réglages dans le formulaire, qui reste
-entièrement modifiable ensuite.
+A model is only a set of settings of the generator: motif, layout, name band, fill, reindeer antlers… It touches
+neither the diameter, nor the width of the ring, nor the name, font or layers: those are the user's. Applying a
+model is therefore copying these settings into the form, which stays entirely modifiable afterwards.
 
-`key` sert aussi de clé de traduction : `ornament.preset.<key>`.
+`key` is also the translation key: `ornament.preset.<key>`.
 """
 from __future__ import annotations
 
@@ -13,6 +12,8 @@ from typing import NamedTuple
 
 
 class Preset(NamedTuple):
+    """A predefined model: key and settings."""
+
     key: str
     settings: dict[str, object]
 

@@ -1,6 +1,6 @@
-"""Page « Matrice de test » : réglages de la grille de calibrage.
+""""Test matrix" page: settings of the calibration grid.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.settings.test_matrix import TestMatrixPage
 

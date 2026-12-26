@@ -1,10 +1,10 @@
-"""Sélection à la souris, dans le vide, sans outil : cadre et lasso.
+"""Mouse selection, in empty space, without tool: rubber band and lasso.
 
-- Cadre tiré de gauche à droite : les objets entièrement dedans (cadre bleu) ; de droite à gauche : ceux qu'il
-  touche (cadre vert), comme dans Fusion et AutoCAD. Le cadre lui-même est celui de QGraphicsView.
-- Alt + glisser dans le vide : lasso à main levée, les objets entièrement dedans ; Maj l'ajoute à la sélection.
-- Alt + clic sur un objet, sans le déplacer : choisit celui du dessous (puis le suivant à chaque clic, en boucle) ;
-  Alt + glisser reste la copie (tools/moving.py, qui appelle pick_below au relâchement).
+- Frame pulled from left to right: the objects entirely inside (blue frame); from right to left: those it touches
+  (green frame), as in Fusion and AutoCAD. The frame itself is that of QGraphicsView.
+- Alt + drag in empty space: freehand lasso, the objects entirely inside; Shift adds to the selection.
+- Alt + click on an object, without moving it: choose the one below (then the next at each click, in a loop); Alt
+  + drag stays the copy (tools/moving.py, which calls pick_below on release).
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPalette, QPen, QPolygonF
@@ -15,7 +15,7 @@ CROSSING_COLOR = "#2fbf71"    # de droite à gauche : objets touchés
 
 
 class SelectionGestures:
-    """`canvas` : VectorCanvasView."""
+    """`canvas`: VectorCanvasView."""
 
     def __init__(self, canvas):
         self.canvas = canvas
@@ -42,7 +42,7 @@ class SelectionGestures:
     # -- lasso
 
     def press(self, event):
-        """Alt + clic gauche dans le vide : début du lasso. True si l'événement est pris."""
+        """Alt + left click in empty space: start of the lasso. True if the event is taken."""
         canvas = self.canvas
         if not (event.modifiers() & Qt.KeyboardModifier.AltModifier) \
                 or canvas.object_at(event.position().toPoint()) is not None:
@@ -59,12 +59,13 @@ class SelectionGestures:
         return True
 
     def current_below(self, view_pos):
-        """Élément choisi le plus haut sous `view_pos`, ou None : à noter avant que le clic change la sélection."""
+        """Topmost chosen item under `view_pos`, or None: to note before the click changes the selection."""
         return next((item for item in self.canvas.objects_at(view_pos) if item.isSelected()), None)
 
     def pick_below(self, view_pos, current=None):
-        """Choisit seul, parmi les objets empilés sous `view_pos`, celui sous `current` (le premier sous le pointeur
-        si `current` n'y est pas, en boucle). Renvoie son élément, ou None sans objet."""
+        """Choose alone, among the objects stacked under `view_pos`, the one below `current` (the first under the
+        pointer if `current` is not there, in a loop). Return its item, or None without object.
+        """
         stack = self.canvas.objects_at(view_pos)
         if not stack:
             return None
@@ -74,6 +75,7 @@ class SelectionGestures:
         return item
 
     def move(self, event):
+        """Extend the lasso; True if one is being drawn."""
         if self.lasso is None:
             return False
         self.points.append(self.canvas.mapToScene(event.position().toPoint()))
@@ -82,14 +84,16 @@ class SelectionGestures:
         return True
 
     def _path(self):
-        """Le lasso fermé, en coordonnées de la scène (garder les points : un QPainterPath réduit à son départ
-        est rendu vide par le QGraphicsPathItem)."""
+        """The closed lasso, in scene coordinates (keep the points: a QPainterPath reduced to its start is returned
+        empty by the QGraphicsPathItem).
+        """
         path = QPainterPath()
         path.addPolygon(QPolygonF(self.points))
         path.closeSubpath()
         return path
 
     def release(self, event):
+        """Finish the lasso and select the objects inside; True if one was being drawn."""
         if self.lasso is None:
             return False
         canvas = self.canvas

@@ -1,4 +1,4 @@
-"""Boîte à encoches."""
+"""Finger jointed box."""
 from types import SimpleNamespace
 
 from laser_studio.plugin_api import ToolPlugin

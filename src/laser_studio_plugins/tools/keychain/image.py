@@ -1,23 +1,22 @@
-"""Porte-clés à partir d'une image : silhouette de découpe + gravure de l'image (sans Qt).
+"""Keychain from an image: cutting silhouette + engraving of the image (without Qt).
 
-Même repère que `generator.py` : mm, Y vers le haut, coin bas-gauche de la pièce en (0, 0). Tout le calcul se
-fait sur un masque (OpenCV) : image -> masque de l'objet -> bordure (transformée de distance) -> vides comblés ->
-îlots reliés -> anneau -> contours. Pas de QPainterPath, donc testable sans interface. Le porte-clés prénom
-(`generator.py`) passe par les mêmes étapes (`grow`, `fill_voids`, `weld_ring`, `contours_mm`) une fois le texte
-dessiné dans un masque.
+Same reference as `generator.py`: mm, Y up, bottom left corner of the part at (0, 0). All the computation is done
+on a mask (OpenCV): image -> mask of the object -> border (distance transform) -> voids filled -> islands linked
+-> ring -> contours. No QPainterPath, so testable without interface. The name keychain (`generator.py`) goes
+through the same steps (`grow`, `fill_voids`, `weld_ring`, `contours_mm`) once the text is drawn in a mask.
 
-Deux façons de graver l'image dans la silhouette (`ImageKeychainParams.engrave`) :
-  - "vector" : l'image est vectorisée avec `image.vectorize` (mêmes réglages que l'onglet PNG -> SVG) ; les
-    tracés fermés sont dans `art_contours` (calque Gravure, remplissage pair-impair) ;
-  - "raster" : rien n'est vectorisé ; l'image à graver couvre TOUTE la pièce (bordure et anneau compris) : `crop_px`
-    est cette zone dans l'image source (elle déborde de l'image : le blanc, qui ne brûle pas, complète) et
-    `image_box` son rectangle dans la pièce (x, y, largeur, hauteur en mm, soit la pièce à une fraction de pixel
-    près). Comme l'image est ancrée dans le repère du job, poser la pièce entière sur son cadre la place comme
-    n'importe quel import : aucune coordonnée négative, aucun décalage du job.
-  - "none"   : silhouette seule.
+Two ways to engrave the image in the silhouette (`ImageKeychainParams.engrave`):
+  - "vector": the image is vectorized with `image.vectorize` (same settings as the PNG -> SVG tab); the closed
+    paths are in `art_contours` (Engrave layer, even-odd fill);
+  - "raster": nothing is vectorized; the image to engrave covers the WHOLE part (border and ring included):
+    `crop_px` is this area in the source image (it goes beyond the image: white, which does not burn, fills in)
+    and `image_box` its rectangle in the part (x, y, width, height in mm, that is the part to within a fraction
+    of a pixel). As the image is anchored in the job reference, placing the whole part on its box places it like
+    any import: no negative coordinate, no job offset.
+  - "none": silhouette alone.
 
-Le résultat est un `ImageKeychainGeometry` ; `build_image_keychain()` en fait un `KeychainResult` (importé à la
-demande : `generator.py` charge Qt).
+The result is an `ImageKeychainGeometry`; `build_image_keychain()` makes a `KeychainResult` of it (imported on
+demand: `generator.py` loads Qt).
 """
 from __future__ import annotations
 
@@ -58,13 +57,13 @@ _MASK_LOCK = threading.Lock()            # l'aperçu calcule dans un fil, « Imp
 
 
 def clear_image_cache() -> None:
-    """Oublie les images lues et leurs masques (fenêtre fermée : jusqu'à 4 grandes photos, environ 200 Mo)."""
+    """Forget the read images and their masks (window closed: up to 4 large photos, about 200 MB)."""
     with _MASK_LOCK:
         _MASK_CACHE.clear()
 
 
 class KeychainImageError(ValueError):
-    """Paramètres ou image invalides (le code sert de clé de traduction `keychain.err.<code>`)."""
+    """Invalid parameters or image (the code is the translation key `keychain.err.<code>`)."""
 
     def __init__(self, code: str, **info):
         super().__init__(code)
@@ -74,6 +73,8 @@ class KeychainImageError(ValueError):
 
 @dataclass
 class ImageKeychainParams:
+    """Input parameters of an image keychain."""
+
     image_path: str = ""
     height_mm: float = 30.0           # hauteur de l'image dans la pièce
     margin_mm: float = 3.0            # bordure autour de l'objet
@@ -100,6 +101,8 @@ class ImageKeychainParams:
 
 @dataclass
 class ImageKeychainGeometry:
+    """Geometry of an image keychain: contours, size, raster box and crop."""
+
     base_contours: list[Polygon]      # contour extérieur d'abord, puis le trou d'anneau : calque Découpe
     art_contours: list[Polygon]       # gravure vectorielle (vide en raster / sans gravure)
     width: float
@@ -148,7 +151,7 @@ def _validate(p: ImageKeychainParams) -> None:
 
 
 def _load_rgba(path: str) -> np.ndarray:
-    """L'image en RGBA. Erreur à l'utilisateur : le nom du fichier seulement ; le détail technique va au journal."""
+    """The image as RGBA. Error to the user: the file name only; the technical detail goes to the log."""
     try:
         return np.array(Image.open(path).convert("RGBA"))
     except FileNotFoundError as e:
@@ -160,8 +163,9 @@ def _load_rgba(path: str) -> np.ndarray:
 
 
 def ai_mask(rgba: np.ndarray) -> np.ndarray:
-    """Masque du sujet (255 = sujet) par le détourage IA commun (plugin_api.subject_mask, onnxruntime facultatif).
-    Pour une photo ou une illustration au fond chargé, où le contraste seul ne sépare rien."""
+    """Mask of the subject (255 = subject) by the common AI cut out (plugin_api.subject_mask, onnxruntime optional).
+    For a photo or an illustration with a busy background, where contrast alone separates nothing.
+    """
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
     rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)   # aplati sur fond blanc
     m, missing = subject_mask(rgb)
@@ -173,10 +177,12 @@ def ai_mask(rgba: np.ndarray) -> np.ndarray:
 
 
 def background_contrast_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarray:
-    """Masque (255) de tout ce qui s'écarte de la couleur de fond, estimée sur le bord de l'image (médiane).
+    """Mask (255) of everything which departs from the background colour, estimated on the border of the image
+    (median).
 
-    Contrairement à Otsu sur le gris, ce masque suit les traits fins et colorés (slogan, filets) et ne dépend pas
-    d'un fond blanc : un fond uni quelconque marche. Les pixels transparents comptent comme du fond."""
+    Unlike Otsu on gray, this mask follows thin and coloured strokes (slogan, rules) and does not depend on a
+    white background: any plain background works. Transparent pixels count as background.
+    """
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
     rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.float32)      # aplati sur blanc
     border = np.concatenate([rgb[0, :], rgb[-1, :], rgb[:, 0], rgb[:, -1]])
@@ -187,8 +193,9 @@ def background_contrast_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarra
 
 
 def thin_feature_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarray:
-    """Traits fins (sombres sur clair ou clairs sur sombre), indépendamment du fond : chapeau haut-de-forme et
-    « black-hat » sur le gris. Marche aussi sur un fond en dégradé, où la couleur de fond n'est pas une constante."""
+    """Thin strokes (dark on light or light on dark), independently of the background: top hat and "black-hat" on
+    the gray. Also works on a gradient background, where the background colour is not a constant.
+    """
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
     rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
@@ -200,9 +207,10 @@ def thin_feature_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarray:
 
 
 def _drop_background_blobs(mask: np.ndarray) -> np.ndarray:
-    """Retire du masque de contraste les très grandes plages (dégradé, cadre, fond non uni) : elles ne sont pas du
-    texte ni un motif. Une plage est écartée si elle couvre plus de 35 % de l'image ou si elle en occupe presque
-    toute la largeur ET toute la hauteur (cadre). Le texte et les motifs, eux, restent des composantes modestes."""
+    """Remove from the contrast mask the very large areas (gradient, frame, non plain background): they are neither
+    text nor a motif. An area is discarded if it covers more than 35 % of the image or if it takes almost the
+    whole width AND the whole height (frame). Text and motifs remain modest components.
+    """
     h, w = mask.shape
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
     out = np.zeros_like(mask)
@@ -216,8 +224,9 @@ def _drop_background_blobs(mask: np.ndarray) -> np.ndarray:
 
 
 def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams, cache: dict | None = None) -> np.ndarray:
-    """Masque de l'objet (255 = objet), à la résolution de l'image : IA, ou alpha / contraste (seuil réglable).
-    `cache` (entrée de _MASK_CACHE) garde le détourage IA, le plus long, pour les autres seuils."""
+    """Mask of the object (255 = object), at the resolution of the image: AI, or alpha / contrast (adjustable
+    threshold). `cache` (entry of _MASK_CACHE) keeps the AI cut out, the longest, for the other thresholds.
+    """
     if p.mask_source in ("ai", "ai_text"):
         ai = cache.get("ai") if cache is not None else None
         if ai is None:
@@ -253,8 +262,9 @@ def _file_key(path: str):
 
 
 def _image_and_mask(p: ImageKeychainParams, need_mask: bool) -> tuple[np.ndarray, np.ndarray | None]:
-    """Image lue (RGBA) et, si `need_mask`, masque de l'objet à la résolution de l'image : repris de _MASK_CACHE
-    quand le fichier et les réglages du masque n'ont pas changé."""
+    """Read image (RGBA) and, if `need_mask`, mask of the object at the resolution of the image: taken from
+    _MASK_CACHE when the file and the settings of the mask have not changed.
+    """
     fkey = _file_key(p.image_path)
     if fkey is None:                                         # fichier absent : _load_rgba donne l'erreur claire
         rgba = _load_rgba(p.image_path)
@@ -281,7 +291,7 @@ def _image_and_mask(p: ImageKeychainParams, need_mask: bool) -> tuple[np.ndarray
 
 
 def _smooth(mask: np.ndarray, radius_mm: float) -> np.ndarray:
-    """Lisse le contour d'un masque (flou gaussien puis seuil) : arrondit les pointes, comble les petits creux."""
+    """Smooth the contour of a mask (Gaussian blur then threshold): rounds the tips, fills the small hollows."""
     sigma = max(0.5, radius_mm * PX_PER_MM / 2.0)
     k = int(sigma * 6) | 1
     blurred = cv2.GaussianBlur(mask, (k, k), sigma)
@@ -298,8 +308,9 @@ def _rounded_rect(mask: np.ndarray, x0: int, y0: int, x1: int, y1: int, r: int) 
 
 
 def _frame_shape(mask: np.ndarray, p: ImageKeychainParams, ox: int, oy: int, iw_px: int, ih_px: int) -> None:
-    """Contour tiré du cadre de l'image (rectangle, rectangle arrondi, ellipse) + la bordure : pour une photo ou
-    une image pleine page, où il n'y a pas de silhouette à suivre."""
+    """Contour drawn from the box of the image (rectangle, rounded rectangle, ellipse) + the border: for a photo or
+    a full page image, where there is no silhouette to follow.
+    """
     m = int(round(p.margin_mm * PX_PER_MM))
     x0, y0, x1, y1 = ox - m, oy - m, ox + iw_px + m - 1, oy + ih_px + m - 1
     if p.shape == "rectangle":
@@ -321,7 +332,7 @@ def _drop_specks(mask: np.ndarray) -> np.ndarray:
 
 
 def fill_voids(mask: np.ndarray) -> np.ndarray:
-    """Comble les vides intérieurs (entre deux lettres, dans un « o ») : on garde l'enveloppe pleine."""
+    """Fill the inner voids (between two letters, in an "o"): the full envelope is kept."""
     inv = cv2.bitwise_not(mask)
     flood = inv.copy()
     h, w = mask.shape
@@ -331,16 +342,18 @@ def fill_voids(mask: np.ndarray) -> np.ndarray:
 
 
 def grow(mask: np.ndarray, radius_px: float) -> np.ndarray:
-    """Bordure : tout pixel à `radius_px` au plus de l'objet. La transformée de distance coûte le même temps quel que
-    soit le rayon (4 ms au lieu de 160 ms pour une dilatation par un disque de 3 mm)."""
+    """Border: every pixel at most `radius_px` from the object. The distance transform takes the same time whatever
+    the radius (4 ms instead of 160 ms for a dilation by a disc of 3 mm).
+    """
     dist = cv2.distanceTransform(cv2.bitwise_not(mask), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
     return np.where(dist <= radius_px, 255, 0).astype(np.uint8)
 
 
 def bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
-    """Relie chaque îlot au plus gros par le trait le plus court, du point de l'îlot le plus proche de la pièce au
-    point de la pièce le plus proche (un îlot libre tomberait à la découpe) : le point d'un « i » descend sur sa
-    lettre, une lettre ou un mot trop écarté rejoint son voisin, sans trait en travers de la pièce."""
+    """Link each island to the largest one by the shortest stroke, from the point of the island closest to the part
+    to the closest point of the part (a free island would fall at cutting): the dot of an "i" goes down onto its
+    letter, a letter or a word too far apart joins its neighbour, without a stroke across the part.
+    """
     n, labels, stats, cents = cv2.connectedComponentsWithStats(mask, connectivity=8)
     if n <= 2:
         return mask
@@ -368,9 +381,10 @@ def bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
 
 
 def weld_ring(base: np.ndarray, position: str, r_out: float, r_in: float, overlap: float) -> None:
-    """Soude l'anneau à la pièce (en place, pixels, Y vers le bas) et perce son trou. L'anneau est centré sur le
-    milieu du cadre, puis rapproché jusqu'à mordre de `overlap` la pièce elle-même, pas son cadre : un îlot ou une
-    lettre penchée qui élargit le cadre le laissait flotter à côté, et il tombait à la découpe."""
+    """Weld the ring to the part (in place, pixels, Y down) and drill its hole. The ring is centred on the middle of
+    the box, then brought closer until it bites `overlap` into the part itself, not its box: an island or a
+    slanted letter widening the box left it floating beside, and it fell at cutting.
+    """
     m = base.T if position == "Haut" else base               # « Haut » : en haut de l'image, colonnes <-> lignes
     if position == "Droite":
         m = m[:, ::-1]                                       # « Droite » : même calcul, image retournée
@@ -394,7 +408,7 @@ def weld_ring(base: np.ndarray, position: str, r_out: float, r_in: float, overla
 
 
 def contours_mm(mask: np.ndarray, canvas_h_mm: float, ppm: float = PX_PER_MM) -> list[Polygon]:
-    """Contours fermés du masque (extérieurs et trous), en mm, Y vers le haut, du plus grand au plus petit."""
+    """Closed contours of the mask (outer and holes), in mm, Y up, from the largest to the smallest."""
     cs, _ = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     eps = SIMPLIFY_MM * ppm
     out: list[Polygon] = []
@@ -413,7 +427,7 @@ def _area(poly: Polygon) -> float:
 
 # --------------------------------------------------------------------------------------------------------------
 def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
-    """Silhouette de découpe (+ anneau) et gravure vectorielle éventuelle, d'après l'image de `p`."""
+    """Cutting silhouette (+ ring) and vector engraving if any, from the image of `p`."""
     _validate(p)
     rgba, subject = _image_and_mask(p, p.shape in ("silhouette", "envelope"))
     ih, iw = rgba.shape[:2]
@@ -540,8 +554,9 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
 
 
 def build_image_keychain(p: ImageKeychainParams):
-    """`KeychainResult` (le même type que le porte-clés prénom) : `base_contours` en Découpe, `text_contours` =
-    gravure vectorielle de l'image en Gravure. Attributs en plus : `image_box`, `image_path`, `engrave`."""
+    """`KeychainResult` (the same type as the name keychain): `base_contours` as Cut, `text_contours` = vector
+    engraving of the image as Engrave. Extra attributes: `image_box`, `image_path`, `engrave`.
+    """
     from .generator import KeychainError, KeychainResult
 
     try:

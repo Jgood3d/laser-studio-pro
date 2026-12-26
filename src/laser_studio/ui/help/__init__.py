@@ -1,4 +1,4 @@
-"""Documentation en ligne : ouvre une page du site (DOC_URL) dans le navigateur du système."""
+"""Online documentation: open a page of the site (DOC_URL) in the browser of the system."""
 
 from urllib.parse import urljoin
 
@@ -13,15 +13,16 @@ __all__ = ["doc_url", "open_documentation"]
 
 
 def doc_url(page=HELP_HOME, language=None):
-    """Adresse complète de `page`, lien relatif au site (« aide/outil-boite/ »), dans la langue de l'interface
-    (`language` : celle-là plutôt) : le site français est à la racine, chaque traduction dans son dossier."""
+    """Complete address of `page`, link relative to the site ("aide/outil-boite/"), in the language of the interface
+    (`language`: that one instead): the French site is at the root, each translation in its folder.
+    """
     language = language or get_current_language()
     folder = f"{language}/" if language in DOC_LANGUAGES else ""
     return urljoin(DOC_URL + folder, page)
 
 
 def open_documentation(page=HELP_HOME, parent=None):
-    """Ouvre `page` du site dans le navigateur ; s'il ne s'ouvre pas, donne l'adresse à recopier."""
+    """Open `page` of the site in the browser; if it does not open, give the address to copy."""
     url = doc_url(page)
     if QDesktopServices.openUrl(QUrl(url)):
         return True

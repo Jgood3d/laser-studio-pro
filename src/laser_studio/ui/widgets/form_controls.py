@@ -1,6 +1,6 @@
-"""Briques des fenêtres de réglages (générateurs) : section repliable, choix en boutons côte à côte, curseur lié
-à un champ numérique, alerte sous une rubrique, ligne police + Gras + Italique, onglets Plan / 3D. Prêtées aux
-plugins par plugin_ui."""
+"""Bricks of the settings windows (generators): foldable section, choice as buttons side by side, slider linked to a
+numeric field, alert under a heading, font + Bold + Italic row, Plan / 3D tabs. Lent to plugins by plugin_ui.
+"""
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QFontDatabase
 from PyQt6.QtWidgets import (QButtonGroup, QCheckBox, QFormLayout, QFrame, QGridLayout, QHBoxLayout, QLabel,
@@ -14,7 +14,7 @@ SPIN_WIDTH = 104             # champ à droite d'un curseur (px)
 
 
 class Section(QWidget):
-    """Titre cliquable (flèche) au-dessus d'un formulaire `form` ; repliée, seule la ligne du titre reste."""
+    """Clickable title (arrow) above a form `form`; folded, only the title row remains."""
 
     toggled = pyqtSignal(bool)                  # True : dépliée
 
@@ -41,9 +41,11 @@ class Section(QWidget):
         self.set_expanded(expanded)
 
     def is_expanded(self) -> bool:
+        """True if the section is unfolded."""
         return self._expanded
 
     def set_expanded(self, expanded):
+        """Fold or unfold the section."""
         if expanded == self._expanded:
             return
         self._expanded = expanded
@@ -53,10 +55,10 @@ class Section(QWidget):
 
 
 class ChoiceButtons(QWidget):
-    """Choix exclusif en boutons côte à côte (au lieu d'une liste déroulante), lu comme une QComboBox :
-    `addItem(texte, donnée, infobulle)`, `currentData()`, `findData()`, `setCurrentIndex()`, `currentIndexChanged`.
-    `columns` : boutons en grille de cette largeur, qui occupent toute la ligne (couvercles de la boîte) ; 0 : une
-    seule rangée, à gauche."""
+    """Exclusive choice as buttons side by side (instead of a drop-down list), read like a QComboBox: `addItem(text,
+    data, tooltip)`, `currentData()`, `findData()`, `setCurrentIndex()`, `currentIndexChanged`. `columns`:
+    buttons in a grid of this width, which take the whole row (lids of the box); 0: a single row, on the left.
+    """
 
     currentIndexChanged = pyqtSignal(int)
 
@@ -76,6 +78,7 @@ class ChoiceButtons(QWidget):
         self._row.setContentsMargins(0, 0, 0, 0)
 
     def addItem(self, text, data, tip=""):
+        """Add a choice."""
         button = QPushButton()                  # QPushButton : le thème colore celui qui est coché
         button.setText(text)
         button.setToolTip(tip)
@@ -90,31 +93,37 @@ class ChoiceButtons(QWidget):
             button.setChecked(True)
 
     def count(self):
+        """Number of choices."""
         return len(self._data)
 
     def currentIndex(self):
+        """Index of the checked choice."""
         return self._group.checkedId()
 
     def currentData(self):
+        """Data of the checked choice, or None."""
         index = self.currentIndex()
         return self._data[index] if 0 <= index < len(self._data) else None
 
     def findData(self, data):
+        """Index of the choice holding `data`, or -1."""
         return self._data.index(data) if data in self._data else -1
 
     def setCurrentIndex(self, index):
+        """Check the choice `index`."""
         button = self._group.button(index)
         if button is not None:
             button.setChecked(True)
 
     def button(self, index):
-        """Le bouton n° `index` (infobulle, nom accessible…), ou None."""
+        """Button number `index` (tooltip, accessible name…), or None."""
         return self._group.button(index)
 
 
 def with_slider(spin, scale=10):
-    """Curseur + champ sur une ligne, pour un réglage qu'on ajuste à l'œil. Le champ reste la valeur lue (le curseur
-    le suit et le règle) ; `scale` : crans du curseur par unité du champ (10 pour une décimale)."""
+    """Slider + field on one row, for a setting adjusted by eye. The field remains the value read (the slider
+    follows and sets it); `scale`: notches of the slider per unit of the field (10 for one decimal).
+    """
     slider = QSlider(Qt.Orientation.Horizontal)
     slider.setRange(round(spin.minimum() * scale), round(spin.maximum() * scale))
     slider.setValue(round(spin.value() * scale))
@@ -133,8 +142,9 @@ def with_slider(spin, scale=10):
 
 
 class Alert(QFrame):
-    """Alerte sous une rubrique : ce qui ne va pas (ambre du thème) et, quand la correction est simple, le bouton qui
-    la fait. Ligne pleine largeur du formulaire `form`, cachée sans alerte."""
+    """Alert under a heading: what is wrong (theme amber) and, when the fix is simple, the button which does it.
+    Full width row of the form `form`, hidden without alert.
+    """
 
     def __init__(self, form):
         super().__init__()
@@ -154,7 +164,7 @@ class Alert(QFrame):
         self.show_alert([])
 
     def show_alert(self, lines, fix=None):
-        """`lines` : textes de l'alerte ([] : cachée) ; `fix` : (texte du bouton, fonction) ou None."""
+        """`lines`: texts of the alert ([]: hidden); `fix`: (button text, function) or None."""
         self.label.setText("\n".join(lines))
         self._fix = fix[1] if fix else None
         self.button.setText(fix[0] if fix else "")
@@ -163,14 +173,15 @@ class Alert(QFrame):
 
 
 def has_italic(family):
-    """Vrai si la police a un style italique (ou oblique) : sinon Qt pencherait les lettres à la main."""
+    """True if the font has an italic (or oblique) style: otherwise Qt would slant the letters by hand."""
     return any("italic" in style.lower() or "oblique" in style.lower() for style in QFontDatabase.styles(family))
 
 
 class FontRow(QWidget):
-    """Police + « Gras » + « Italique » sur une ligne de formulaire. Réglages gardés sous les clés « font », « bold »
-    et « italic » (`settings()`, `set_settings()`). « Italique » est grisé quand la police n'a pas d'italique : il
-    reste coché dans les réglages, mais `value()` ne le donne plus. `changed` : l'un des trois a changé."""
+    """Font + "Bold" + "Italic" on one form row. Settings kept under the keys "font", "bold" and "italic"
+    (`settings()`, `set_settings()`). "Italic" is greyed out when the font has no italic: it remains ticked in
+    the settings, but `value()` no longer gives it. `changed`: one of the three has changed.
+    """
 
     changed = pyqtSignal()
 
@@ -191,17 +202,19 @@ class FontRow(QWidget):
         self.italic.toggled.connect(self.changed)
 
     def value(self):
-        """(famille, gras, italique) pour dessiner le texte."""
+        """(family, bold, italic) to draw the text."""
         return (self.combo.currentFont().family(), self.bold.isChecked(),
                 self.italic.isChecked() and self.italic.isEnabled())
 
     def settings(self):
+        """Settings of the row, to remember."""
         return {"font": self.combo.currentFont().family(), "bold": self.bold.isChecked(),
                 "italic": self.italic.isChecked()}
 
     def set_settings(self, saved):
-        """Recopie les réglages (clés absentes : police du projet, gras, pas d'italique), sans émettre `changed` à
-        chaque champ : un seul `changed` à la fin."""
+        """Copy the settings (missing keys: font of the project, bold, no italic), without emitting `changed` for
+        each field: a single `changed` at the end.
+        """
         for widget in (self.combo, self.bold, self.italic):
             widget.blockSignals(True)
         self.combo.setCurrentFont(QFont(saved.get("font") or TEXT_FONT))
@@ -219,9 +232,10 @@ class FontRow(QWidget):
 
 
 class PlanAnd3DTabs(QTabWidget):
-    """Onglets « Plan » et « 3D » d'un aperçu. La vue 3D n'est construite (`build_3d()`) que quand son onglet est
-    affiché : après `invalidate()` (le plan a changé), elle est refaite tout de suite si on la regarde, sinon à
-    l'ouverture de l'onglet. D'autres onglets peuvent suivre (`addTab`)."""
+    """"Plan" and "3D" tabs of a preview. The 3D view is only built (`build_3d()`) when its tab is shown: after
+    `invalidate()` (the plan has changed), it is rebuilt at once if it is being looked at, otherwise when the tab
+    is opened. Other tabs may follow (`addTab`).
+    """
 
     def __init__(self, plan, view_3d, build_3d, parent=None):
         super().__init__(parent)
@@ -233,9 +247,11 @@ class PlanAnd3DTabs(QTabWidget):
         self.currentChanged.connect(self._build_if_needed)
 
     def showing_3d(self):
+        """True if the 3D tab is shown."""
         return self.currentWidget() is self.view_3d
 
     def invalidate(self):
+        """The plan has changed: the 3D view must be rebuilt."""
         self._dirty = True
         self._build_if_needed()
 

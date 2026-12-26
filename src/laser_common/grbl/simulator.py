@@ -1,20 +1,19 @@
-"""Graveur GRBL simulé, pour tester l'application sans machine.
+"""Simulated GRBL engraver, to test the application without a machine.
 
-Activé par la variable d'environnement LASER_STUDIO_SIMULATION : un port « SIMULATION » apparaît alors dans la
-liste des ports, et s'y connecter ouvre SimulatedGrblSerial au lieu d'un vrai port série. La valeur
-de la variable est le facteur de vitesse de la simulation : LASER_STUDIO_SIMULATION=1 (temps réel),
-LASER_STUDIO_SIMULATION=20 (vingt fois plus vite).
+Enabled by the LASER_STUDIO_SIMULATION environment variable: a "SIMULATION" port then appears in the port list, and
+connecting to it opens SimulatedGrblSerial instead of a real serial port. The value of the variable is the speed
+factor of the simulation: LASER_STUDIO_SIMULATION=1 (real time), LASER_STUDIO_SIMULATION=20 (twenty times faster).
 
-SimulatedGrblSerial imite la partie de pyserial utilisée par l'application (write, readline,
-in_waiting, is_open, reset_input_buffer, flush, close) et le protocole GRBL 1.1 :
-- une réponse « ok » / « error:N » par ligne, et un planificateur de 15 mouvements : les « ok »
-  n'arrivent que quand il y a de la place, comme sur une vraie carte ;
-- des mouvements G0/G1/G2/G3 qui prennent le temps qu'ils prendraient (distance / vitesse) ; G92 (origine de
-  travail, sans mouvement ; le rapport d'état donne la position machine, MPos) ;
-- les commandes temps réel : « ? » (rapport d'état), « ! » (pause), « ~ » (reprise),
-  Ctrl+X (reset, ALARM:3 si la machine bougeait), annulation de jog (0x85) ;
-- les commandes $ : $$ (réglages, modifiables par $N=valeur), $H (homing), $X (déverrouillage),
-  $I (version), $J= (jog, état « Jog » pendant le mouvement).
+SimulatedGrblSerial imitates the part of pyserial used by the application (write, readline, in_waiting, is_open,
+reset_input_buffer, flush, close) and the GRBL 1.1 protocol:
+- one "ok" / "error:N" reply per line, and a planner of 15 moves: the "ok" only arrive when there is room, as on a
+  real board;
+- G0/G1/G2/G3 moves that take the time they would take (distance / speed); G92 (work origin, no move; the status
+  report gives the machine position, MPos);
+- real time commands: "?" (status report), "!" (pause), "~" (resume), Ctrl+X (reset, ALARM:3 if the machine was
+  moving), jog cancel (0x85);
+- $ commands: $$ (settings, changeable with $N=value), $H (homing), $X (unlock), $I (version), $J= (jog, "Jog"
+  state during the move).
 """
 import os
 import re
@@ -45,7 +44,7 @@ _LINE_RE = re.compile(r"(?:[A-Z][-+]?(?:\d+\.?\d*|\.\d+))+")
 
 
 def simulation_speed():
-    """Facteur de vitesse lu dans LASER_STUDIO_SIMULATION, ou None si la simulation est désactivée."""
+    """Speed factor read from LASER_STUDIO_SIMULATION, or None if the simulation is disabled."""
     value = os.environ.get("LASER_STUDIO_SIMULATION", "").strip().lower()
     if value in ("", "0", "false", "no", "non"):
         return None
@@ -57,12 +56,12 @@ def simulation_speed():
 
 
 def simulation_enabled():
-    """Vrai si le graveur simulé est demandé (variable LASER_STUDIO_SIMULATION)."""
+    """True if the simulated engraver is requested (LASER_STUDIO_SIMULATION variable)."""
     return simulation_speed() is not None
 
 
 class _Block:
-    """Mouvement (ou pause G4, ou cycle de homing) du planificateur."""
+    """Move (or G4 pause, or homing cycle) of the planner."""
 
     def __init__(self, target, duration, feed, laser, ack_when_done=False, jog=False):
         self.target = target
@@ -75,7 +74,7 @@ class _Block:
 
 
 class SimulatedGrblSerial:
-    """Faux port série qui se comporte comme une carte GRBL 1.1 (voir le docstring du module)."""
+    """Fake serial port that behaves like a GRBL 1.1 board (see the module docstring)."""
     axes = 3                       # axes du rapport d'état ; 2 : graveur sans Z (Longer Ray5)
 
     def __init__(self, port=SIMULATED_PORT, baudrate=115200, timeout=1, speed=1.0):
@@ -110,14 +109,15 @@ class SimulatedGrblSerial:
     # --- interface pyserial -------------------------------------------------------------
     @property
     def in_waiting(self):
-        """Octets de réponse prêts à lire."""
+        """Reply bytes ready to be read."""
         with self._lock:
             self._advance()
             return len(self._out)
 
     def write(self, data):
-        """Reçoit les octets comme GRBL : commandes temps réel traitées tout de suite, lignes mises en file. Lève
-        OSError si le port est fermé."""
+        """Receive the bytes like GRBL: real time commands handled right away, lines queued. Raise OSError if the port
+        is closed.
+        """
         if not self.is_open:
             raise OSError("port simulé fermé")
         with self._lock:
@@ -145,7 +145,7 @@ class SimulatedGrblSerial:
         return len(data)
 
     def readline(self):
-        """Prochaine ligne de réponse ; b"" si rien n'arrive avant `timeout` ou si le port est fermé."""
+        """Next reply line; b"" if nothing arrives before `timeout` or if the port is closed."""
         deadline = time.monotonic() + (self.timeout if self.timeout is not None else 1e9)
         while True:
             with self._lock:
@@ -160,7 +160,7 @@ class SimulatedGrblSerial:
             time.sleep(0.005)
 
     def read(self, size=1):
-        """Au plus `size` octets déjà reçus, sans attendre."""
+        """At most `size` bytes already received, without waiting."""
         with self._lock:
             self._advance()
             data = bytes(self._out[:size])
@@ -168,16 +168,16 @@ class SimulatedGrblSerial:
             return data
 
     def reset_input_buffer(self):
-        """Jette les réponses pas encore lues."""
+        """Discard the replies not read yet."""
         with self._lock:
             self._advance()
             self._out.clear()
 
     def flush(self):
-        """Rien à vider : présent pour ressembler à un port série."""
+        """Nothing to flush: present to look like a serial port."""
 
     def close(self):
-        """Ferme le port simulé."""
+        """Close the simulated port."""
         self.is_open = False
 
     # --- état et rapports ---------------------------------------------------------------
@@ -206,8 +206,9 @@ class SimulatedGrblSerial:
 
     # --- temps simulé ---------------------------------------------------------------------
     def _advance(self):
-        """Fait avancer le temps simulé jusqu'à maintenant : mouvements terminés, « ok » différés,
-        lignes en attente acceptées au moment simulé exact où le planificateur se libère."""
+        """Advance the simulated time up to now: finished moves, deferred "ok", pending lines accepted at the exact
+        simulated moment when the planner frees up.
+        """
         now = time.monotonic()
         self._clock += (now - self._last_real) * self.speed
         self._last_real = now
@@ -280,7 +281,7 @@ class SimulatedGrblSerial:
             self._emit("error:3")
 
     def _gcode_line(self, line):
-        """Exécute une ligne de G-Code (ou de jog $J=) ; renvoie la réponse « ok » / « error:N »."""
+        """Execute a G-Code (or $J= jog) line; return the "ok" / "error:N" reply."""
         text = re.sub(r"\(.*?\)", "", line.split(";", 1)[0]).upper().replace(" ", "")
         jog = text.startswith("$J=")
         if jog:
@@ -345,7 +346,7 @@ class SimulatedGrblSerial:
         return "ok"
 
     def _append_block(self, block):
-        """Ajoute un mouvement au planificateur ; s'il est seul, il démarre tout de suite."""
+        """Add a move to the planner; if it is alone, it starts right away."""
         if not self._planner and not self._hold:
             self._block_start = self._event_time if self._event_time is not None else self._clock
             block.start_pos = list(self._pos)
@@ -370,7 +371,7 @@ class SimulatedGrblSerial:
                 self._planner[0].start_pos = list(self._pos)   # repart d'où il s'est arrêté
 
     def _split_current_block(self):
-        """Le mouvement en cours repart de la position actuelle avec le temps qu'il lui reste."""
+        """The running move restarts from the current position with the time it has left."""
         block = self._planner[0]
         if self._block_start is not None:
             elapsed = self._clock - self._block_start

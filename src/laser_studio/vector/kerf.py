@@ -1,20 +1,20 @@
-"""Compensation du kerf (largeur de la saignée du laser), sans Qt.
+"""Kerf compensation (width of the laser cut), without Qt.
 
-Le faisceau enlève une bande de matière large de `kerf` mm, centrée sur le tracé : une pièce découpée sur
-son contour exact est trop petite de kerf/2 sur chaque bord, un trou trop grand. Pour obtenir les cotes du
-dessin, le tracé est décalé de kerf/2 :
-  * contour extérieur (une pièce) : vers l'extérieur, la pièce garde ses cotes ;
-  * contour intérieur (un trou, une lettre « o ») : vers l'intérieur du trou, le trou garde ses cotes.
-Un contour est « extérieur » quand un nombre pair de contours le contiennent (même règle que les ponts de
-maintien et l'ordre de coupe : `order.nesting_depths`).
+The beam removes a strip of material `kerf` mm wide, centred on the path: a part cut on its exact contour is too
+small by kerf/2 on each edge, a hole too large. To get the dimensions of the drawing, the path is offset by
+kerf/2:
+  * outer contour (a part): outwards, the part keeps its dimensions;
+  * inner contour (a hole, a letter "o"): towards the inside of the hole, the hole keeps its dimensions.
+A contour is "outer" when an even number of contours contain it (same rule as holding tabs and cutting order:
+`order.nesting_depths`).
 
-Seuls les contours FERMÉS sont décalés : un tracé ouvert (ligne, fente) se coupe sur son axe.
+Only CLOSED contours are offset: an open path (line, slit) is cut on its axis.
 
-Le décalage déplace chaque côté de kerf/2 le long de sa normale et rejoint les côtés voisins par leur
-intersection (angle vif, « onglet »). Un angle très aigu est biseauté au-delà de MITER_LIMIT fois le
-décalage, pour ne pas lancer une pointe. Le résultat est vérifié (même sens de parcours, aire dans le bon
-sens, pas de boucle) ; un contour pour lequel le décalage n'a plus de sens (trou plus petit que le kerf,
-détail très fin) est rendu inchangé et compté à part, pour que l'appelant le signale.
+The offset moves each side by kerf/2 along its normal and joins neighbouring sides at their intersection (sharp
+angle, "miter"). A very acute angle is bevelled beyond MITER_LIMIT times the offset, so as not to shoot out a
+spike. The result is checked (same direction of travel, area in the right direction, no loop); a contour for
+which the offset makes no sense any more (hole smaller than the kerf, very fine detail) is returned unchanged and
+counted separately, so that the caller reports it.
 """
 import math
 
@@ -34,7 +34,7 @@ _EPS = 1e-9
 
 
 def signed_area(pts):
-    """Aire signée (positive si le contour tourne dans le sens trigonométrique) ; `pts` sans point répété."""
+    """Signed area (positive if the contour runs counterclockwise); `pts` without repeated point."""
     n = len(pts)
     s = 0.0
     for i in range(n):
@@ -45,7 +45,7 @@ def signed_area(pts):
 
 
 def _has_loop(pts):
-    """True si deux côtés non voisins du contour fermé `pts` se croisent."""
+    """True if two non adjacent sides of the closed contour `pts` cross."""
     n = len(pts)
     if n < 4:
         return False
@@ -67,9 +67,10 @@ def _has_loop(pts):
 
 
 def offset_polygon(poly, distance):
-    """Contour fermé `poly` décalé de `distance` mm : vers l'extérieur si positif, vers l'intérieur si
-    négatif. Renvoie le nouveau contour fermé (premier point répété à la fin), ou None si le décalage n'est
-    pas possible (contour dégénéré, détail plus fin que le décalage, boucle)."""
+    """Closed contour `poly` offset by `distance` mm: outwards if positive, inwards if negative. Return the new
+    closed contour (first point repeated at the end), or None if the offset is not possible (degenerate contour,
+    detail finer than the offset, loop).
+    """
     if len(poly) < 3:
         return None
     pts = closed_points(poly)[:-1]
@@ -137,10 +138,11 @@ def offset_polygon(poly, distance):
 
 
 def compensate_kerf(polygons, kerf_mm):
-    """Décale les contours fermés de `polygons` de kerf/2 (voir le module).
+    """Offset the closed contours of `polygons` by kerf/2 (see the module).
 
-    Renvoie (nouveaux tracés dans le même ordre, nombre de contours décalés, nombre de contours laissés
-    inchangés parce que le décalage n'avait plus de sens). Les tracés ouverts ne changent pas."""
+    Return (new paths in the same order, number of offset contours, number of contours left unchanged because the
+    offset made no sense any more). Open paths do not change.
+    """
     if kerf_mm <= 0:
         return list(polygons), 0, 0
     half = kerf_mm / 2.0

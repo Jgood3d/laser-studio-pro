@@ -1,12 +1,12 @@
-"""Prise en main au premier lancement : quatre étapes pour graver au bon endroit dès le premier travail (choisir
-sa machine, se connecter, faire un homing, essayer un cadrage), sans lire l'aide d'abord. La fenêtre
-(ui/dialogs/first_steps/) s'ouvre au premier démarrage, puis depuis Aide › Premiers pas.
+"""Getting started at the first launch: four steps to engrave at the right place from the first job (choose your
+machine, connect, home, try a framing), without reading the help first. The window (ui/dialogs/first_steps/)
+opens at the first start, then from Aide › Premiers pas (Help › First steps).
 
     steps = FirstStepsController(connection, {"machine": ..., "connect": ..., "home": ..., "frame": ...},
                                  ui_preferences())
     if steps.should_show_at_launch():
         open_first_steps(window, steps)
-    steps.run("home")              # bouton de l'étape
+    steps.run("home")              # button of the step
     steps.done()                   # {"machine": True, "connect": True, "home": False, "frame": False}
 """
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -18,12 +18,13 @@ SHOW_KEY = "first_steps/show_at_launch"
 
 
 class FirstStepsController(QObject):
-    """`connection` : MachineConnection (connecté, homing fait) ; `actions` : étape -> fonction qui la lance
-    (fenêtre du catalogue, connexion, homing, cadrage) ; `settings` : Preferences (core/preferences.py).
+    """`connection`: MachineConnection (connected, homing done); `actions`: step -> function that launches it
+    (catalogue window, connection, homing, framing); `settings`: Preferences (core/preferences.py).
 
-    Une étape est faite quand l'état du graveur le montre (connecté, homing réussi) ; le choix de la machine
-    et le cadrage, sans état à relire, le sont une fois lancés (le cadrage, graveur connecté).
-    Signal changed() : une étape vient peut-être de changer d'état."""
+    A step is done when the engraver state shows it (connected, homing succeeded); the choice of the machine and
+    the framing, with no state to read again, are done once launched (the framing, engraver connected). Signal
+    changed(): a step may just have changed state.
+    """
 
     changed = pyqtSignal()
 
@@ -37,20 +38,21 @@ class FirstStepsController(QObject):
         connection.state_changed.connect(lambda _state: self.changed.emit())
 
     def should_show_at_launch(self):
-        """Au premier démarrage, et ensuite tant que la case « Afficher au démarrage » reste cochée."""
+        """At the first start, and then as long as the "Afficher au démarrage" (show at startup) box stays ticked."""
         return self.settings.get_bool(SHOW_KEY, True)
 
     def set_show_at_launch(self, show):
+        """Remember whether the window shows at startup."""
         self.settings.set(SHOW_KEY, bool(show))
 
     def run(self, step):
-        """Lance l'étape `step` (une clé de STEPS)."""
+        """Run step `step` (a key of STEPS)."""
         self._launched.add(step)
         self.actions[step]()
         self.changed.emit()
 
     def done(self):
-        """État de chaque étape : {clé: fait}."""
+        """State of each step: {key: done}."""
         # Graveur muet : la connexion est à refaire (rallumer le graveur), comme débranché.
         connected = self.connection.is_connected() and self.connection.state != ms.UNRESPONSIVE
         return {

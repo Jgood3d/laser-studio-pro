@@ -11,7 +11,8 @@ Zensical est installé dans son propre environnement virtuel (build/docs-venv/),
 
 Les pages de documentation/ reprennent des textes du dépôt par l'extension Snippets
 (voir zensical.toml). La référence du code (documentation/code/) est régénérée à chaque lancement : une page
-par module des PAQUETS_REFERENCE, que mkdocstrings remplit depuis les docstrings. En français seulement.
+par module des PAQUETS_REFERENCE, que mkdocstrings
+remplit depuis les docstrings (en anglais), dans chaque langue du site.
 Les images, elles, doivent se trouver dans documentation/ : le script y
 copie celles du dépôt (dossiers ignorés par git) avant de construire, dont les captures et photos
 de docs/ que montre la page d'accueil.
@@ -55,6 +56,9 @@ PAQUETS_REFERENCE = (
     "laser_studio.gcode",
     "laser_studio.vector",
     "laser_studio.image",
+    "laser_studio.compagnon",
+    "laser_compagnon",
+    "laser_studio_plugins",
 )
 
 # Images du dépôt -> emplacement dans documentation/, là où les pages incluses les cherchent
@@ -140,6 +144,7 @@ TITRES_MENU = {
     "Journal des modifications": ("Changelog", "Änderungsprotokoll", "Registro de cambios"),
     # Pages laissées en français : chaque traduction n'a qu'une courte page qui renvoie au site français.
     "Contribuer": ("Contributing", "Mitwirken", "Contribuir"),
+    "Référence du code": ("Code reference", "Code-Referenz", "Referencia del código"),
     "Contribuer au projet": ("Contributing to the project", "Zum Projekt beitragen", "Contribuir al proyecto"),
     "Architecture du code": ("Code architecture", "Code-Architektur", "Arquitectura del código"),
     "Compiler": ("Building", "Kompilieren", "Compilar"),
@@ -246,23 +251,24 @@ def modules_reference(paquet: str) -> list[tuple[str, str]]:
 
 def ecrire_reference() -> None:
     """Réécrit les pages de la référence du code (une par module) et la liste qu'inclut code/reference.md."""
-    for page in REFERENCE.glob("*.md"):
-        if page.name != "reference.md":  # un module renommé ou supprimé ne doit pas laisser sa page
-            page.unlink()
+    dossiers = [REFERENCE, *(SOURCE / langue / "code" for langue in LANGUES)]  # chaque traduction est un site à part
+    for dossier in dossiers:
+        for page in dossier.glob("*.md"):
+            if page.name != "reference.md":  # un module renommé ou supprimé ne doit pas laisser sa page
+                page.unlink()
     liste = []
     for paquet in PAQUETS_REFERENCE:
         liste.append(f"\n## {paquet}\n")
         for module, resume in modules_reference(paquet):
-            (REFERENCE / f"{module}.md").write_text(f"# {module}\n\n::: {module}\n", encoding="utf-8")
-            liste.append(f"- [`{module}`]({module}.md)" + (f" : {resume}" if resume else ""))
+            for dossier in dossiers:
+                (dossier / f"{module}.md").write_text(f"# {module}\n\n::: {module}\n", encoding="utf-8")
+            liste.append(f"- [`{module}`]({module}.md)" + (f" — {resume}" if resume else ""))
     LISTE_REFERENCE.parent.mkdir(parents=True, exist_ok=True)
     LISTE_REFERENCE.write_text("\n".join(liste) + "\n", encoding="utf-8")
 
 
 def config_langue(langue: str) -> str:
     """zensical.toml adapté à une traduction : ses dossiers, sa langue, le menu aux titres traduits.
-
-    La référence du code, en français seulement, est retirée du menu.
 
     Les liens du sélecteur de langue remontent d'un dossier.
     """
@@ -285,7 +291,6 @@ def config_langue(langue: str) -> str:
         (r'(?m)^site_description = .*$', f'site_description = "{LANGUES[langue]}"'),
         (r'(?m)^language = "fr"$', f'language = "{langue}"'),
         (r'(?ms)^exclude_docs = """.*?"""\n', ""),
-        (r'(?m)^ *\{ "Référence du code" = .*\n', ""),
         (r'(?ms)^nav = \[\n.*?^\]\n', traduire_menu),
         (r'(?m)^link = "(?!https?:)', 'link = "../'),   # sélecteur de langue, pas les liens externes
     ]

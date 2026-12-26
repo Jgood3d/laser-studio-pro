@@ -1,17 +1,16 @@
-"""Contrat des plugins de Laser Studio Pro : ce qu'un plugin déclare pour que l'application l'affiche et s'en serve,
-sans que l'application le cite par son nom.
+"""Contract of the Laser Studio Pro plugins: what a plugin declares so that the application displays and uses it,
+without the application naming it.
 
-Un seul type pour l'instant : l'outil de l'éditeur vectoriel (boîte, puzzle, boules de Noël…), décrit par
-ToolPlugin. L'application en tire sa page dans la fenêtre des générateurs, son entrée du menu Outils et son
-bouton proposé dans la barre d'outils. Les outils sont dans laser_studio_plugins/tools/ (un dossier chacun),
-trouvés au démarrage par plugin_loader.py.
+Only one type for now: the vector editor tool (box, puzzle, Christmas ornaments…), described by ToolPlugin. From it
+the application derives its page in the generators window, its entry in the Tools menu and its button offered in
+the toolbar. The tools are in laser_studio_plugins/tools/ (one folder each), found at startup by plugin_loader.py.
 
-Un plugin reçoit un ToolContext (ce que l'application lui prête : calques, plateau, messages, pose des objets…)
-et trouve ici les helpers communs à plusieurs outils. Avec plugin_ui.py (aides Qt pour ses fenêtres), c'est le
-seul module de laser_studio qu'il importe : tests/test_tool_plugins.py le vérifie.
+A plugin receives a ToolContext (what the application lends it: layers, bed, messages, placing of objects…) and
+finds here the helpers common to several tools. With plugin_ui.py (Qt helpers for its windows), this is the only
+module of laser_studio it imports: tests/test_tool_plugins.py checks it.
 
-Sans Qt à l'import : la fenêtre d'un outil n'est construite (et son module importé) qu'à sa première ouverture,
-et les helpers qui ont besoin de numpy, PIL ou des modèles les importent à l'usage.
+No Qt at import: the window of a tool is only built (and its module imported) when it is first opened, and the
+helpers that need numpy, PIL or the models import them when used.
 """
 import importlib
 from collections.abc import Callable
@@ -58,7 +57,7 @@ __all__ = [
 
 
 def __getattr__(name):
-    """Module prêté (LENT_MODULES), importé à sa première demande."""
+    """Lent module (LENT_MODULES), imported on first request."""
     if name in LENT_MODULES:
         return importlib.import_module(LENT_MODULES[name])
     raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
@@ -72,34 +71,33 @@ GENERATOR_OFFSET_MM = 0.0
 
 @dataclass(frozen=True)
 class ToolPlugin:
-    """Un outil de l'éditeur vectoriel.
+    """A tool of the vector editor.
 
-    - `key` : identifiant stable (commande « box », bouton « generator_box » de la barre enregistrée) ;
-    - `title` : clé de traduction du nom dans la fenêtre des générateurs ;
-    - `menu_title` : clé de traduction de l'entrée du menu Outils (et du bouton de la barre) ;
-    - `icon` : nom de l'icône Breeze embarquée ;
-    - `dialog(parent, *arguments)` : fenêtre de réglages ;
-    - `choice(fenêtre)` : ce que la fenêtre validée renvoie (avec au moins `settings`, gardés pour la prochaine
-      ouverture) ;
-    - `request(ctx, saved)` : les arguments de la fenêtre (tuple), `saved` étant les derniers réglages validés
-      ou None ;
-    - `build(ctx, choix)` : fabrique les pièces et les pose dans l'éditeur (ctx.import_objects) ;
-    - `texts` : ses traductions ({clé: {langue: texte}}), ajoutées à celles de l'application quand il est
-      découvert ; ses clés commencent par sa clé (« puzzle.… ») ;
-    - `order` : place dans la fenêtre des générateurs et le menu Outils (du plus petit au plus grand) ;
-    - `toolbar` : proposé dans la liste des boutons de la barre d'outils ;
-    - `toolbar_key` : identifiant du bouton déjà enregistré sous un autre nom que `generator_<key>` (bibliothèque :
-      « library »), ou None ;
-    - `unavailable` : clé du message affiché quand `request` renvoie None (l'outil n'a alors pas de page) ;
-    - `start` : clé du libellé d'un bouton « pour commencer » (premier groupe de l'accueil du canevas vide, barre
-      « Créer » de l'onglet), au lieu d'un bouton parmi les générateurs ; `tip` : son infobulle ;
-    - `preload()` : travail fait d'avance, dans un fil d'exécution à part, peu après le démarrage (vignettes de
-      la bibliothèque), pour que la fenêtre s'ouvre vite ; sans Qt graphique hors QImage / QPainterPath / QFont ;
-    - `short_title` : clé du nom court dans la liste et l'en-tête de la fenêtre des générateurs (« Boîte »), ou None
-      pour `title` ; `description` : clé de la ligne qui le décrit sous ce nom (« Boîte à encoches sur mesure ») ;
-    - `help_page` : lien relatif de sa page sur le site de la documentation (« aide/outil-boite/ » pour
-      documentation/aide/outil-boite.md), ouverte dans le navigateur par le bouton d'aide et F1 de la fenêtre des
-      générateurs, ou None.
+    - `key`: stable identifier ("box" command, "generator_box" button of the saved toolbar);
+    - `title`: translation key of the name in the generators window;
+    - `menu_title`: translation key of the Tools menu entry (and of the toolbar button);
+    - `icon`: name of the embedded Breeze icon;
+    - `dialog(parent, *arguments)`: settings window;
+    - `choice(window)`: what the accepted window returns (with at least `settings`, kept for the next opening);
+    - `request(ctx, saved)`: the arguments of the window (tuple), `saved` being the last accepted settings or None;
+    - `build(ctx, choice)`: makes the parts and places them in the editor (ctx.import_objects);
+    - `texts`: its translations ({key: {language: text}}), added to those of the application when it is discovered;
+      its keys start with its key ("puzzle.…");
+    - `order`: position in the generators window and the Tools menu (from smallest to largest);
+    - `toolbar`: offered in the list of toolbar buttons;
+    - `toolbar_key`: identifier of the button already saved under another name than `generator_<key>` (library:
+      "library"), or None;
+    - `unavailable`: key of the message displayed when `request` returns None (the tool then has no page);
+    - `start`: key of the label of a "getting started" button (first group of the home of the empty canvas, "Créer"
+      (create) bar of the tab), instead of a button among the generators; `tip`: its tooltip;
+    - `preload()`: work done in advance, in a separate thread, shortly after startup (library thumbnails), so that
+      the window opens fast; no graphical Qt apart from QImage / QPainterPath / QFont;
+    - `short_title`: key of the short name in the list and the header of the generators window ("Boîte" (box)), or
+      None for `title`; `description`: key of the line describing it under this name ("Boîte à encoches sur mesure"
+      (custom finger joint box));
+    - `help_page`: relative link of its page on the documentation site ("aide/outil-boite/" for
+      documentation/aide/outil-boite.md), opened in the browser by the help button and F1 of the generators window,
+      or None.
     """
     key: str
     title: str
@@ -123,33 +121,33 @@ class ToolPlugin:
 
     @property
     def toolbar_id(self):
-        """Identifiant du bouton dans la barre d'outils, enregistré dans les préférences : ne pas le changer."""
+        """Identifier of the button in the toolbar, saved in the preferences: do not change it."""
         return self.toolbar_key or f"generator_{self.key}"
 
 
 class ToolContext:
-    """Ce que l'application prête à un outil, construit par GeneratorsController à chaque ouverture.
+    """What the application lends a tool, built by GeneratorsController at each opening.
 
-    - `layers` (liste des calques), `bed_w`, `bed_h` (plateau, mm) ;
-    - `dialogs` : messages (warning, info, notify, error, confirm_yes_no) ;
-    - `import_objects(objets, keep_position=False)` : pose les pièces (une étape d'annulation) ; renvoie les
-      éléments créés, vide si l'utilisateur a renoncé ;
-    - `busy()` : curseur d'attente pendant un calcul long (gestionnaire de contexte) ;
-    - `image_frame()` : (x, y, largeur, hauteur) en mm de l'image du canevas (sélectionnée, ou la seule), ou None ;
-    - `image_picture(max_px=1024)` : cette image, en lecture seule (une copie QImage, au plus `max_px` px de côté),
-      posée dans ce cadre comme sur le canevas (haut de l'image = haut du cadre), ou None ; à demander seulement
-      quand l'outil la montre (la copie coûte) ;
-    - `image_object(chemin)` : objet image (RasterObject) du fichier, fait comme l'import d'image de l'éditeur
-      (taille d'après sa résolution, réduite au plateau ; calque de gravure ; réglages par défaut), posé en (0, 0)
-      et pas encore ajouté : l'outil le passe à `import_objects` avec ses pièces. None si le fichier est illisible
-      (l'erreur est affichée). Pour le montrer avant, dans un fil à part : `image_file_preview` ;
-    - `sheet_default()`, `remember_sheet(l, h)` : taille de la feuille de matière, partagée avec l'imbrication ;
-    - `job_offset()` : (X, Y) de « Position du job », ou None quand l'application ne les donne pas ;
-      `set_job_offset(x, y)` les change ;
-    - `select(éléments)` : sélectionne les éléments posés (prêts pour l'imbrication) ;
-    - `nest(éléments)` : sélectionne les éléments posés et ouvre l'imbrication ;
-    - `layer_for_role(rôle)` : identifiant du calque de ce rôle (« cut », « engrave », « mark »), sinon du calque
-      SVG par défaut.
+    - `layers` (list of layers), `bed_w`, `bed_h` (bed, mm);
+    - `dialogs`: messages (warning, info, notify, error, confirm_yes_no);
+    - `import_objects(objects, keep_position=False)`: places the parts (one undo step); returns the created items,
+      empty if the user gave up;
+    - `busy()`: wait cursor during a long computation (context manager);
+    - `image_frame()`: (x, y, width, height) in mm of the canvas image (selected, or the only one), or None;
+    - `image_picture(max_px=1024)`: this image, read only (a QImage copy, at most `max_px` px on a side), placed in
+      this frame as on the canvas (top of the image = top of the frame), or None; only ask for it when the tool
+      shows it (the copy costs);
+    - `image_object(path)`: image object (RasterObject) of the file, made like the image import of the editor (size
+      from its resolution, reduced to the bed; engraving layer; default settings), placed at (0, 0) and not yet
+      added: the tool passes it to `import_objects` with its parts. None if the file is unreadable (the error is
+      displayed). To show it beforehand, in a separate thread: `image_file_preview`;
+    - `sheet_default()`, `remember_sheet(w, h)`: size of the material sheet, shared with nesting;
+    - `job_offset()`: (X, Y) of "Position du job" (job position), or None when the application does not give them;
+      `set_job_offset(x, y)` changes them;
+    - `select(items)`: selects the placed items (ready for nesting);
+    - `nest(items)`: selects the placed items and opens nesting;
+    - `layer_for_role(role)`: identifier of the layer of that role ("cut", "engrave", "mark"), otherwise of the
+      default SVG layer.
     """
 
     def __init__(self, editor, layout, busy=nullcontext, image_frame=lambda: None, job_offset=None,
@@ -165,13 +163,15 @@ class ToolContext:
         self._set_job_offset = set_job_offset
 
     def import_objects(self, objects, keep_position=False):
-        """Pose les pièces dans l'éditeur en une étape d'annulation et renvoie les éléments créés (liste vide si
-        l'utilisateur renonce). `keep_position` : elles ont déjà leur place, ne pas les déplacer."""
+        """Place the parts in the editor in one undo step and return the created items (empty list if the user gives
+        up). `keep_position`: they already have their place, do not move them.
+        """
         return self.editor.import_objects(objects, keep_position=keep_position)
 
     def image_frame(self):
-        """(x, y, largeur, hauteur) en mm de l'image du canevas (sélectionnée, ou la seule) ; None s'il n'y en a pas
-        ou si elle est illisible (journalisé)."""
+        """(x, y, width, height) in mm of the canvas image (selected, or the only one); None if there is none or if it
+        is unreadable (logged).
+        """
         try:
             return self._image_frame()
         except Exception:
@@ -179,8 +179,9 @@ class ToolContext:
             return None
 
     def image_picture(self, max_px=1024):
-        """Copie (QImage, au plus `max_px` px de côté) de l'image de image_frame(), ou None (pas d'image, ou
-        illisible : journalisé)."""
+        """Copy (QImage, at most `max_px` px on a side) of the image of image_frame(), or None (no image, or
+        unreadable: logged).
+        """
         try:
             return self.editor.images.picture(max_px)
         except Exception:
@@ -188,43 +189,45 @@ class ToolContext:
             return None
 
     def image_object(self, path):
-        """Objet image (RasterObject) du fichier `path`, pas encore posé : le passer à import_objects. None si le
-        fichier est illisible (l'erreur est affichée)."""
+        """Image object (RasterObject) of the file `path`, not yet placed: pass it to import_objects. None if the file
+        is unreadable (the error is displayed).
+        """
         return self.editor.importer.image_file_object(path)
 
     def sheet_default(self):
-        """(largeur, hauteur) en mm de la feuille proposée : la dernière saisie, sinon le plateau."""
+        """(width, height) in mm of the proposed sheet: the last one entered, otherwise the bed."""
         return self.layout.sheet_default()
 
     def remember_sheet(self, width, height):
-        """Garde la taille de feuille (mm) pour les prochaines fenêtres, imbrication comprise."""
+        """Keep the sheet size (mm) for the next windows, nesting included."""
         self.layout.remember_sheet(width, height)
 
     def job_offset(self):
-        """(X, Y) de « Position du job » en mm, ou None quand l'application ne permet pas de la lire et de la
-        changer."""
+        """(X, Y) of "Position du job" (job position) in mm, or None when the application does not allow reading and
+        changing it.
+        """
         if self._job_offset is None or self._set_job_offset is None:
             return None
         x, y = self._job_offset()
         return float(x), float(y)
 
     def set_job_offset(self, x, y):
-        """Change « Position du job » (mm). À n'appeler que si job_offset() ne renvoie pas None."""
+        """Change "Position du job" (job position) (mm). Only call it if job_offset() does not return None."""
         self._set_job_offset(x, y)
 
     def select(self, items):
-        """Sélectionne ces éléments du canevas, et eux seuls."""
+        """Select these canvas items, and only them."""
         self.editor.canvas.scene_obj.clearSelection()
         for item in items:
             item.setSelected(True)
 
     def nest(self, items):
-        """Sélectionne les éléments et ouvre la fenêtre d'imbrication."""
+        """Select the items and open the nesting window."""
         self.select(items)
         self.layout.open_nesting()
 
     def layer_for_role(self, role):
-        """Identifiant du calque de rôle `role` (« cut », « engrave », « mark »), sinon du calque SVG par défaut."""
+        """Identifier of the layer of role `role` ("cut", "engrave", "mark"), otherwise of the default SVG layer."""
         return self.editor.layers.layer_for_role(role).id
 
 
@@ -232,13 +235,13 @@ class ToolContext:
 
 
 def font_choice(dialog):
-    """Choix d'une fenêtre avec texte : réglages, police et calques (porte-clés, dessous de verre, guirlande)."""
+    """Choice of a window with text: settings, font and layers (keychain, coaster, garland)."""
     return SimpleNamespace(params=dialog.params(), font=dialog.font_options(), cut_layer=dialog.cut_layer_id(),
                            engrave_layer=dialog.engrave_layer_id(), settings=dialog.settings())
 
 
 def sheet_choice(dialog):
-    """Comme font_choice, plus la position du job et la planche (porte-clés, dessous de verre)."""
+    """Like font_choice, plus the job position and the sheet (keychain, coaster)."""
     choice = font_choice(dialog)
     choice.job_offset, choice.sheet_entries, choice.gap = (dialog.job_offset(), dialog.sheet_entries(),
                                                            dialog.sheet_gap())
@@ -246,8 +249,9 @@ def sheet_choice(dialog):
 
 
 def place_at_job_offset(ctx, choice, place):
-    """Appelle `place()` (vrai si la pose a eu lieu) avec « Position du job » réglée sur `choice.job_offset` :
-    l'image raster et la découpe en tiennent compte. Annulée ou refusée, la position retrouve sa valeur."""
+    """Call `place()` (true if the placing happened) with "Position du job" (job position) set to `choice.job_offset`:
+    the raster image and the cut take it into account. Cancelled or refused, the position gets its value back.
+    """
     previous = ctx.job_offset()
     wanted = getattr(choice, "job_offset", None)
     shifted = previous is not None and wanted is not None and any(
@@ -261,9 +265,10 @@ def place_at_job_offset(ctx, choice, place):
 
 
 def raster_algo(choice):
-    """Algorithme de tramage choisi dans l'outil ; « Par défaut » ("") : le dernier choisi par l'utilisateur,
-    comme pour une image importée. Lu sur `choice.raster_algo`, sinon `choice.params.raster_algo` ou
-    `choice.settings["raster_algo"]`."""
+    """Dithering algorithm chosen in the tool; "Par défaut" (default) (""): the last one chosen by the user, as for an
+    imported image. Read from `choice.raster_algo`, otherwise `choice.params.raster_algo` or
+    `choice.settings["raster_algo"]`.
+    """
     # Import ici : comme les autres aides de ce module, rien n'est chargé avant le premier outil.
     from laser_studio.controllers.image_object_actions import remembered_algorithm
     algo = getattr(choice, "raster_algo", None)
@@ -275,12 +280,13 @@ def raster_algo(choice):
 
 
 def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contrast=0):
-    """Fabrique d'images liées aux pièces : renvoie `raster_for(res, offset_x, offset_y)` -> RasterObject ou
-    None, qui découpe dans l'image `path` (zone `crop_px`, posée dans le cadre `box` = x, y, largeur, hauteur
-    en mm, repère des contours) la part de la pièce `res` : son cadre, blanchi hors de sa découpe. Une seule
-    image sert une pièce seule comme chaque pièce d'une planche ou d'un lot. None si l'image est illisible
-    (l'erreur est affichée). `algo` : tramage propre à chaque RasterObject (voir raster_algo). `brightness` /
-    `contrast` (−100…+100) : tons appliqués à la source avant découpe par pièce."""
+    """Factory of images bound to the parts: returns `raster_for(res, offset_x, offset_y)` -> RasterObject or None,
+    which cuts out of the image `path` (area `crop_px`, placed in the frame `box` = x, y, width, height in mm,
+    contour coordinates) the share of part `res`: its frame, whitened outside its cut. A single image serves a lone
+    part as well as each part of a sheet or a batch. None if the image is unreadable (the error is displayed).
+    `algo`: dithering specific to each RasterObject (see raster_algo). `brightness` / `contrast` (−100…+100): tones
+    applied to the source before cutting per part.
+    """
     # Importés ici : numpy, PIL et les modèles ne sont chargés qu'au premier outil qui grave une image.
     import math
 
@@ -336,8 +342,10 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
 
 
 def subject_mask(rgb):
-    """Détourage IA d'une image RGB (tableau numpy h × w × 3) : (masque 0/1 du sujet ou None, raison si l'IA
-    manque, "" sinon). Modèle U2-Net de Stencil Studio, onnxruntime facultatif ; masque None : sujet introuvable."""
+    """AI background removal of an RGB image (numpy array h × w × 3): (0/1 mask of the subject or None, reason if the
+    AI is missing, "" otherwise). U2-Net model of Stencil Studio, onnxruntime optional; mask None: subject not
+    found.
+    """
     try:
         from stencil_studio import subject_ai       # charge onnxruntime à la première demande
     except Exception as e:                           # paquet absent (installation partielle)
@@ -348,17 +356,18 @@ def subject_mask(rgb):
 
 
 def image_file_filter():
-    """Filtre de la fenêtre de choix de fichier : les images que l'import de l'éditeur sait ouvrir."""
+    """Filter of the file chooser window: the images the import of the editor can open."""
     # Import ici : le contrôleur d'import charge numpy ; rien n'est chargé avant le premier outil
     from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
     return tr("image.files_filter").format(patterns=" ".join(f"*{ext}" for ext in IMAGE_EXTENSIONS))
 
 
 def image_file_preview(path, bed_w, bed_h, max_px=1024):
-    """(QImage en niveaux de gris d'au plus `max_px` px de côté, (largeur, hauteur) en mm) du fichier image `path`,
-    à la taille que lui donnera ToolContext.image_object (l'import d'image de l'éditeur) sur un plateau de
-    `bed_w` × `bed_h` mm. Faite pour un fil à part (une grosse photo se lit en quelques dixièmes de seconde) :
-    QImage seulement, aucun widget. Lève une exception si le fichier est illisible."""
+    """(grayscale QImage of at most `max_px` px on a side, (width, height) in mm) of the image file `path`, at the
+    size ToolContext.image_object (the image import of the editor) will give it on a bed of `bed_w` × `bed_h` mm.
+    Made for a separate thread (a large photo reads in a few tenths of a second): QImage only, no widget. Raise an
+    exception if the file is unreadable.
+    """
     # Importés ici : PIL et QtGui ne sont chargés qu'au premier outil qui montre une image
     from PyQt6.QtGui import QImage
 
@@ -372,108 +381,116 @@ def image_file_preview(path, bed_w, bed_h, max_px=1024):
 
 
 def path_object(points, closed, tag, layer_id, shift_x=0.0, shift_y=0.0):
-    """Un tracé (points en mm, Y vers le haut) -> objet de l'éditeur, décalé de (shift_x, shift_y) ; None s'il
-    est réduit à un point. `tag` : origine de l'objet (« puzzle:edge »…)."""
+    """A path (points in mm, Y upwards) -> editor object, shifted by (shift_x, shift_y); None if it is reduced to a
+    point. `tag`: origin of the object ("puzzle:edge"…).
+    """
     from laser_studio.vector.importers import _path_object   # Qt : chargé à la première pièce
     return _path_object(points, closed, tag, layer_id, shift_x, shift_y)
 
 
 def merge_path_objects(objects, tag):
-    """Un seul objet qui regroupe les tracés de `objects` (même calque), ou None."""
+    """A single object gathering the paths of `objects` (same layer), or None."""
     from laser_studio.vector.svg_extract import _merge_path_objects   # Qt : chargé à la première pièce
     return _merge_path_objects(objects, source_tag=tag)
 
 
 def text_object(text, layer_id, font_family="Arial", size_mm=5.0, bold=False, italic=False):
-    """Un texte modifiable de l'éditeur, posé à l'origine (le placer ensuite, par exemple avec center_group)."""
+    """An editable text of the editor, placed at the origin (position it afterwards, for instance with center_group)."""
     from laser_studio.models.vector_objects import TextObject   # Qt : chargé à la première pièce
     return TextObject(text=text, font_family=font_family, size_mm=size_mm, bold=bold, italic=italic,
                       layer_id=layer_id, x_mm=0.0, y_mm=0.0)
 
 
 def center_group(objects, cx, cy, width_mm=0.0):
-    """Met éventuellement les objets à la largeur `width_mm` (proportions gardées), puis centre leur cadre sur
-    (cx, cy), en mm. Les objets sont modifiés sur place et renvoyés."""
+    """Optionally scale the objects to width `width_mm` (proportions kept), then centre their frame on (cx, cy), in
+    mm. The objects are modified in place and returned.
+    """
     from laser_studio.vector.importers import center_group as center   # Qt : chargé à la première pièce
     return center(objects, cx, cy, width_mm)
 
 
 def svg_file_objects(path, layer_id, bed_h_mm):
-    """Le fichier SVG `path` lu comme le bouton « Importer », sa partie visible fusionnée en un tracé sur
-    `layer_id` : [objet], ou [] s'il est vide."""
+    """The SVG file `path` read like the "Importer" (import) button, its visible part merged into one path on
+    `layer_id`: [object], or [] if it is empty.
+    """
     from laser_studio.vector.importers import svg_file_objects as read   # Qt : chargé à la première pièce
     return read(path, layer_id, bed_h_mm)
 
 
 def stencil_export_objects(ctx, path):
-    """Le SVG ou DXF exporté par Stencil Studio en objets de l'éditeur, rangés dans les calques comme un export de la
-    page web (CUT, FRAME, ENGRAVE ; LAYER_n : calque créé au besoin), pas encore posés : (objets, message de
-    résumé). Les passer à `ctx.import_objects`. Lève une erreur si le fichier est illisible ou vide."""
+    """The SVG or DXF exported by Stencil Studio as editor objects, sorted into the layers like an export of the web
+    page (CUT, FRAME, ENGRAVE; LAYER_n: layer created if needed), not yet placed: (objects, summary message). Pass
+    them to `ctx.import_objects`. Raise an error if the file is unreadable or empty.
+    """
     from laser_studio.controllers.stencil_import import import_summary   # Qt : chargé à la première pose
     objects, stats = ctx.editor.importer.stencil_objects(path)
     return objects, import_summary(path, stats)
 
 
 def user_data_dir():
-    """Dossier de données de l'utilisateur, pour les fichiers d'un outil (préréglages…)."""
+    """User data folder, for the files of a tool (presets…)."""
     from laser_studio.core.paths import get_autosave_dir
     return get_autosave_dir()
 
 
 def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0, closed=True):
-    """Plusieurs contours fermés (mm, Y vers le haut) -> UN objet de l'éditeur (remplissage pair-impair : un
-    contour dans un autre est un trou), ou None. `closed=False` : tracés ouverts, laissés tels quels."""
+    """Several closed contours (mm, Y upwards) -> ONE editor object (even-odd fill: a contour inside another is a
+    hole), or None. `closed=False`: open paths, left as they are.
+    """
     from laser_studio.vector.importers import _compound_path_object   # Qt : chargé à la première pièce
     return _compound_path_object(polygons, tag, layer_id, shift_x, shift_y, closed)
 
 
 def group_piece_image(objects, start, raster, only_plate=False):
-    """Regroupe les objets d'une pièce (objects[start:], modifié sur place) avec son image raster : la pièce, sa
-    gravure et son image bougent ensemble. `only_plate` : seule la première plaque prend l'image."""
+    """Group the objects of a part (objects[start:], modified in place) with its raster image: the part, its engraving
+    and its image move together. `only_plate`: only the first plate takes the image.
+    """
     from laser_studio.vector.importers import group_piece_image as group   # Qt : chargé à la première pièce
     group(objects, start, raster, only_plate)
 
 
 def bridge_islands(path, width):
-    """Relie au reste de la pièce (QPainterPath) chaque morceau détaché (point d'un i, accent, trait d'union…) par
-    le trait le plus court, de largeur `width` dans l'unité du chemin : rien ne tombe à la découpe. À appeler sur la
-    pièce entière, avant les oreilles, trous et encoches."""
+    """Connect to the rest of the part (QPainterPath) each detached piece (dot of an i, accent, hyphen…) with the
+    shortest stroke, of width `width` in the unit of the path: nothing falls off when cutting. To call on the whole
+    part, before the ears, holes and notches.
+    """
     from laser_studio.vector.path_ops import bridge_islands as bridge   # Qt : chargé au premier usage
     return bridge(path, width)
 
 
 def polygon_path(points):
-    """QPainterPath fermé du polygone, toujours dans le sens trigonométrique (remplissage « winding »)."""
+    """Closed QPainterPath of the polygon, always counterclockwise ("winding" fill)."""
     from laser_studio.vector.path_ops import polygon_path as path   # Qt : chargé au premier usage
     return path(points)
 
 
 def text_path(text, family, cap_height_mm, bold=False, italic=False, letter_spacing=100.0, line_spacing=1.15):
-    """Contour du texte en mm (QPainterPath, Y vers le haut, lignes centrées sur x = 0, ligne de base de la première
-    à y = 0) dont le « H » mesure `cap_height_mm` : la règle commune de la « Hauteur du texte ». Gardé en cache."""
+    """Outline of the text in mm (QPainterPath, Y upwards, lines centred on x = 0, baseline of the first one at y = 0)
+    whose "H" measures `cap_height_mm`: the common rule of "Hauteur du texte" (text height). Cached.
+    """
     from laser_studio.vector.text_outline import text_path as path   # Qt : chargé au premier usage
     return path(text, family, cap_height_mm, bold, italic, letter_spacing, line_spacing)
 
 
 def cap_height_ratio(family, bold=False, italic=False):
-    """Hauteur du « H » de la police rapportée à sa taille (environ 0,7) : sert à convertir une ancienne hauteur."""
+    """Height of the "H" of the font relative to its size (about 0.7): used to convert an old height."""
     from laser_studio.vector.text_outline import cap_height_ratio as ratio   # Qt : chargé au premier usage
     return ratio(family, bold, italic)
 
 
 def parse_names(text):
-    """Une ligne = un exemplaire (un prénom) : lignes vides ignorées, espaces de début et de fin retirés."""
+    """One line = one copy (one first name): empty lines ignored, leading and trailing spaces removed."""
     from laser_studio.vector.serial_duplicate import parse_names as parse   # chargé au premier usage
     return parse(text)
 
 
 def missing_glyphs(text, family, bold=False, italic=False):
-    """Caractères du texte que la police ne sait pas dessiner (émoji…) : ils manqueront à la gravure."""
+    """Characters of the text that the font cannot draw (emoji…): they will be missing from the engraving."""
     from laser_studio.vector.text_outline import missing_glyphs as missing   # Qt : chargé au premier usage
     return missing(text, family, bold, italic)
 
 
 def ui_preferences():
-    """Préférences de l'interface (get_int, set…), pour un réglage d'outil gardé d'une session à l'autre."""
+    """Interface preferences (get_int, set…), for a tool setting kept from one session to the next."""
     from laser_studio.core.preferences import ui_preferences as preferences   # Qt : chargé au premier usage
     return preferences()

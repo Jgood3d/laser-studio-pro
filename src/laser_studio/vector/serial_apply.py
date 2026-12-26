@@ -1,6 +1,7 @@
-"""Objets de l'éditeur vectoriel <-> logique de duplication en série (vector/serial_duplicate.py) : clonage
-des objets, rectangles englobants et placement des exemplaires (grille ou imbrication). Sans canevas : le
-contrôleur (controllers/layout.py) ajoute ensuite les exemplaires, en une seule action annulable (Ctrl+Z)."""
+"""Objects of the vector editor <-> series duplication logic (vector/serial_duplicate.py): cloning of objects,
+bounding rectangles and placement of copies (grid or nesting). Without canvas: the controller
+(controllers/layout.py) then adds the copies, in a single undoable action (Ctrl+Z).
+"""
 import copy
 import uuid
 from dataclasses import dataclass, field
@@ -12,8 +13,9 @@ from laser_studio.models.vector_objects import VectorObject
 
 
 def nested_bounds(obj, parents):
-    """Rectangle monde d'un objet rangé dans les groupes `parents` (du plus haut au plus proche), comme
-    object_bounds."""
+    """World rectangle of an object stored in the `parents` groups (from the highest to the closest), like
+    object_bounds.
+    """
     if getattr(obj, "is_ignored", lambda: False)():
         return None
     path = obj.world_path()
@@ -26,8 +28,9 @@ def nested_bounds(obj, parents):
 
 
 def object_bounds(obj):
-    """Rectangle englobant monde (xmin, ymin, xmax, ymax), Y vers le haut ; None si l'objet n'a aucun tracé
-    ou s'il est sur le calque « Ignoré » (ni affiché ni gravé)."""
+    """World bounding rectangle (xmin, ymin, xmax, ymax), Y upwards; None if the object has no path or if it is on
+    the "Ignoré" (ignored) layer (neither displayed nor engraved).
+    """
     if getattr(obj, "is_ignored", lambda: False)():
         return None
     path = obj.world_path()
@@ -38,7 +41,7 @@ def object_bounds(obj):
 
 
 def clone_object(obj):
-    """Copie indépendante d'un objet, avec un nouvel identifiant."""
+    """Independent copy of an object, with a new identifier."""
     clone = VectorObject.from_dict(copy.deepcopy(obj.to_dict()))
     clone.id = uuid.uuid4().hex[:8]
     return clone
@@ -46,7 +49,7 @@ def clone_object(obj):
 
 @dataclass
 class SerialResult:
-    """Résultat d'une duplication en série : les exemplaires, leur emprise et ceux qui manquent."""
+    """Result of a series duplication: the copies, their footprint and those missing."""
     copies: list = field(default_factory=list)          # exemplaires gardés ; copies[0] = les objets d'origine
     extent: tuple = (0.0, 0.0)                          # emprise (largeur, hauteur) en mm
     unplaced: int = 0                                   # exemplaires abandonnés faute de place (mode imbrication)
@@ -54,14 +57,15 @@ class SerialResult:
 
     @property
     def n_copies(self):
-        """Nombre d'exemplaires, l'original compris."""
+        """Number of copies, the original included."""
         return len(self.copies)
 
 
 def plan_serial_duplicate(objects, params, obstacles=None, is_cut=None):
-    """Exemplaires de `objects` selon `params` (voir SerialDuplicateDialog.params()), placés : l'original est
-    l'exemplaire 1 (modifié en place : texte, position). `obstacles` : contours à éviter en imbrication.
-    `is_cut(objet)` : vrai pour un objet de découpe (ses contours intérieurs font des creux, voir nesting.nest)."""
+    """Copies of `objects` according to `params` (see SerialDuplicateDialog.params()), placed: the original is copy
+    1 (modified in place: text, position). `obstacles`: contours to avoid in nesting. `is_cut(object)`: true for
+    a cutting object (its inner contours make voids, see nesting.nest).
+    """
     names = params.get("names") or []
     text_index = params.get("text_index")
     copies = sd.build_copies(objects, params["count"], clone=clone_object, bounds=object_bounds,

@@ -1,11 +1,12 @@
-"""Aperçu 2D de la boîte : les panneaux tels qu'ils seront découpés (même disposition que sur le plateau), avec les
-fentes de cloison, la gravure (motif, numéros) et les décors posés sur leur face.
+"""2D preview of the box: the panels as they will be cut (same layout as on the bed), with the divider slots, the
+engraving (motif, numbers) and the decorations placed on their face.
 
-Il se zoome comme les autres aperçus (ZoomablePreview : molette, glisser, double-clic). Un clic sur une face la
-choisit pour le décor (`face_clicked`) ; un décor se glisse à la souris (`decor_moved`, décalage en mm).
+It zooms like the other previews (ZoomablePreview: wheel, drag, double click). A click on a face chooses it for
+the decoration (`face_clicked`); a decoration is dragged with the mouse (`decor_moved`, offset in mm).
 
-Le calcul de l'échelle (`fit_transform`) et des faces (`face_rects`) sont de simples fonctions, testables sans
-fenêtre."""
+The computation of the scale (`fit_transform`) and of the faces (`face_rects`) are simple functions, testable
+without a window.
+"""
 from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QFont, QPainter, QPainterPath, QPen
 
@@ -22,7 +23,7 @@ ENGRAVE_COLOR = "#d97706"           # gravure (motif, numéros, décors), comme 
 
 
 def fit_transform(width, height, view_w, view_h, margin=_MARGIN):
-    """(échelle px/mm, décalage x, décalage y du bord HAUT) pour centrer width x height mm dans la vue."""
+    """(scale px/mm, x offset, y offset of the TOP edge) to centre width x height mm in the view."""
     if width <= 0 or height <= 0:
         return 1.0, margin, margin
     scale = min(max(view_w - 2 * margin, 1.0) / width, max(view_h - 2 * margin, 1.0) / height)
@@ -30,8 +31,9 @@ def fit_transform(width, height, view_w, view_h, margin=_MARGIN):
 
 
 def face_rects(result):
-    """{face: (x0, y0, x1, y1)} en mm (repère plateau) des faces de la boîte, y compris celles portées par un autre
-    panneau (couvercle d'une charnière vivante, porté par l'arrière)."""
+    """{face: (x0, y0, x1, y1)} in mm (bed reference) of the faces of the box, including those carried by another
+    panel (lid of a living hinge, carried by the back).
+    """
     rects = {}
     for panel in result.panels:
         if panel.name in FACE_NAMES:
@@ -42,7 +44,7 @@ def face_rects(result):
 
 
 class BoxPreview(ZoomablePreview):
-    """Dessin des panneaux ; `set_result()` ou `set_error()` rafraîchit l'affichage."""
+    """Drawing of the panels; `set_result()` or `set_error()` refreshes the display."""
 
     face_clicked = pyqtSignal(str)
     decor_clicked = pyqtSignal(int)
@@ -61,21 +63,24 @@ class BoxPreview(ZoomablePreview):
         self.setAccessibleName(tr("box.preview_accessible"))
 
     def set_result(self, result, decors=(), too_big=False, current=-1):
+        """Show a computed box and its decorations."""
         self._result, self._decors, self._too_big, self._error = result, list(decors), bool(too_big), ""
         self._current = current
         self.update()
 
     def set_decors(self, decors, current=-1):
+        """Replace the displayed decorations."""
         self._decors, self._current = list(decors), current
         self.update()
 
     def set_error(self, message):
+        """Show an error message instead of the box."""
         self._result, self._error = None, message
         self.update()
 
     # ------------------------------------------------------------------
     def _view(self):
-        """(échelle px/mm, x écran du bord gauche, y écran du bord haut), zoom et déplacement compris."""
+        """(scale px/mm, screen x of the left edge, screen y of the top edge), zoom and panning included."""
         result = self._result
         scale, ox, oy = fit_transform(result.width, result.height, self.width(), self.height())
         cx, cy = self.width() / 2.0, self.height() / 2.0
@@ -83,7 +88,7 @@ class BoxPreview(ZoomablePreview):
                 cy + (oy - cy) * self.zoom + self.pan.y())
 
     def face_at(self, pos):
-        """Face de la boîte sous le point écran `pos`, ou None."""
+        """Face of the box under the screen point `pos`, or None."""
         if self._result is None:
             return None
         scale, ox, oy = self._view()
@@ -97,6 +102,7 @@ class BoxPreview(ZoomablePreview):
         return None
 
     def mousePressEvent(self, event):
+        """Grab a decoration, choose a face or start panning."""
         for index, rect in reversed(self._decor_rects):
             if rect.contains(event.position()):
                 decor = self._decors[index]
@@ -109,6 +115,7 @@ class BoxPreview(ZoomablePreview):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
+        """Drag the grabbed decoration, or pan."""
         if self._moving is None:
             super().mouseMoveEvent(event)
             return
@@ -118,11 +125,13 @@ class BoxPreview(ZoomablePreview):
         self.decor_moved.emit(index, round(dx + delta.x() / scale, 1), round(dy - delta.y() / scale, 1))
 
     def mouseReleaseEvent(self, event):
+        """Release the decoration or stop panning."""
         self._moving = None
         super().mouseReleaseEvent(event)
 
     # ------------------------------------------------------------------
     def paintEvent(self, _event):
+        """Draw the panels and decorations."""
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))

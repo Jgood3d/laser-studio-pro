@@ -1,18 +1,18 @@
-"""Planche de porte-clés : plusieurs modèles (prénoms, images vectorielles ou raster) rangés sur la même feuille.
+"""Board of keychains: several models (names, vector or raster images) arranged on the same sheet.
 
-Sans Qt. Chaque modèle est un `KeychainResult` simple (`generator.build_keychain`), avec un nombre
-d'exemplaires. La découpe de chaque exemplaire (plaque, anneau, pièces à coller) est une pièce rigide donnée à
-l'imbrication (`vector.nesting.nest`, la même que l'imbrication de l'éditeur : forme réelle, rotations, emboîtement).
-Tout ce qui est gravé suit sa pièce :
+Without Qt. Each model is a simple `KeychainResult` (`generator.build_keychain`), with a number of copies. The
+cut of each copy (plate, ring, parts to glue) is a rigid part given to nesting (`vector.nesting.nest`, the same
+as the nesting of the editor: real shape, rotations, interlocking). Everything engraved follows its part:
 
-  - gravure vectorielle (prénom, image vectorisée) : les contours sont déplacés et tournés comme la découpe ;
-  - gravure RASTER : la planche est gravée en UNE image du canevas, donc l'image de chaque exemplaire est recadrée,
-    blanchie hors de la découpe, tournée comme sa pièce puis collée dans une image unique de la taille de la
-    planche (le blanc ne brûle pas), par `plugin_api.sheet_raster`, commun avec le dessous de verre.
+  - vector engraving (name, vectorized image): the contours are moved and rotated like the cut;
+  - RASTER engraving: the board is engraved as ONE canvas image, so the image of each copy is cropped, whitened
+    outside the cut, rotated like its part then pasted into a single image of the size of the board (white does
+    not burn), by `plugin_api.sheet_raster`, shared with the coaster.
 
-Le résultat (`SheetPlan.result`) est un `KeychainResult` « en lot » (`pieces`) que `keychain_to_objects` et
-`laser_studio_plugins.tools.keychain.build.place` savent déjà poser ; en plus, `image_path` / `image_box` /
-`crop_px` quand une image raster est nécessaire. Repère : mm, Y vers le haut, coin bas-gauche de la planche en (0, 0).
+The result (`SheetPlan.result`) is a "batch" `KeychainResult` (`pieces`) that `keychain_to_objects` and
+`laser_studio_plugins.tools.keychain.build.place` already know how to place; in addition, `image_path` /
+`image_box` / `crop_px` when a raster image is needed. Reference: mm, Y up, bottom left corner of the board at
+(0, 0).
 """
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ DEFAULT_GAP_MM = 2.0              # écart entre pièces
 
 
 class SheetError(ValueError):
-    """Planche impossible (le code sert de clé de traduction `keychain.sheet.err.<code>`)."""
+    """Impossible board (the code is the translation key `keychain.sheet.err.<code>`)."""
 
     def __init__(self, code: str, **info):
         super().__init__(code)
@@ -44,6 +44,8 @@ class SheetError(ValueError):
 
 @dataclass
 class SheetEntry:
+    """One model of the board and its number of copies."""
+
     label: str
     result: object                  # KeychainResult d'un seul porte-clés
     copies: int = 1
@@ -51,6 +53,8 @@ class SheetEntry:
 
 @dataclass
 class SheetPlan:
+    """Result of the arrangement of a board."""
+
     result: object                  # KeychainResult « en lot » : pièces posées, coordonnées de la planche
     width: float = 0.0
     height: float = 0.0
@@ -63,8 +67,9 @@ class SheetPlan:
 
 
 class SheetKeychain:
-    """Porte-clés de la planche : mêmes attributs que `generator.KeychainResult` (que `build.
-    keychain_to_objects` et le contrôleur lisent par `getattr`), sans importer Qt."""
+    """Keychain of the board: same attributes as `generator.KeychainResult` (which `build.keychain_to_objects` and
+    the controller read through `getattr`), without importing Qt.
+    """
 
     def __init__(self, base_contours, text_contours, width, height, outline_contours=None, two_layers=False,
                  top_base_contours=None, top_text_contours=None, glue_letters=False, pieces=None):
@@ -87,7 +92,7 @@ class SheetKeychain:
 
 # --------------------------------------------------------------------------------------------------------------
 def _units(entries: list[SheetEntry]):
-    """[(libellé, KeychainResult d'un seul porte-clés)] : un lot de prénoms est déplié, chaque exemplaire répété."""
+    """[(label, KeychainResult of a single keychain)]: a batch of names is unfolded, each copy repeated."""
     units = []
     total = 0
     for entry in entries:
@@ -103,7 +108,7 @@ def _units(entries: list[SheetEntry]):
 
 
 def _cut_polygons(res) -> list[Polygon]:
-    """Tout ce qui est DÉCOUPÉ pour ce porte-clés : plaque(s) et lettres à coller (la pièce rigide de l'imbrication)."""
+    """Everything which is CUT for this keychain: plate(s) and letters to glue (the rigid part of the nesting)."""
     polys = list(res.base_contours)
     polys += list(getattr(res, "top_base_contours", None) or [])
     if getattr(res, "two_layers", False) or getattr(res, "glue_letters", False):
@@ -116,7 +121,7 @@ def _moved(polys, fn) -> list[Polygon]:
 
 
 def _clone(res, fn):
-    """Copie de `res` dont tous les contours sont passés par `fn(point) -> point`."""
+    """Copy of `res` whose contours all went through `fn(point) -> point`."""
     return SheetKeychain(
         base_contours=_moved(res.base_contours, fn),
         text_contours=_moved(res.text_contours, fn),
@@ -140,9 +145,10 @@ def _flatten_gray(path: str):
 # --------------------------------------------------------------------------------------------------------------
 def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_mm: float = DEFAULT_GAP_MM,
                 angles=ng.ANGLE_SETS["flip"], cell: float = 1.0, progress=None) -> SheetPlan:
-    """Range les porte-clés de `entries` sur une feuille sheet_w x sheet_h et prépare découpes, gravures vectorielles
-    et image raster composite. Angles par défaut : 0° et 90° seulement, jamais un prénom à l'envers (180°, 270°).
-    Les exemplaires sans place sont listés dans `unplaced` (et absents du résultat)."""
+    """Arrange the keychains of `entries` on a sheet of sheet_w x sheet_h and prepare cuts, vector engravings and
+    composite raster image. Default angles: 0° and 90° only, never a name upside down (180°, 270°). The copies
+    without room are listed in `unplaced` (and absent from the result).
+    """
     if not entries:
         raise SheetError("empty")
     units = _units(entries)
@@ -202,7 +208,7 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
 
 
 def _compose_raster(jobs, width_mm, height_mm):
-    """Image composite de la planche (plugin_api.sheet_raster) ; une image illisible devient une SheetError."""
+    """Composite image of the board (plugin_api.sheet_raster); an unreadable image becomes a SheetError."""
     try:
         return sr.compose([(res, mat) for res, _pl, mat in jobs], width_mm, height_mm)
     except sr.UnreadableImage as e:
@@ -211,7 +217,7 @@ def _compose_raster(jobs, width_mm, height_mm):
 
 
 def save_image(plan: SheetPlan, folder: str | None = None) -> str:
-    """Enregistre l'image composite (PNG) et renseigne `plan.result.image_path`. Renvoie le chemin."""
+    """Save the composite image (PNG) and fill `plan.result.image_path`. Returns the path."""
     if plan.image is None:
         return ""
     if folder is None:

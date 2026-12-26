@@ -1,13 +1,13 @@
-"""Générateur de puzzle Jigsaw — tenon à col étroit et tête ronde qui déborde du col.
+"""Jigsaw puzzle generator: knob with a narrow neck and a round head which overhangs the neck.
 
-Repère LSP : X droite, Y haut. Arêtes internes partagées (emboîtement exact).
+LSP reference: X right, Y up. Shared inner edges (exact interlocking).
 
-Forme de l'ergot : trois courbes de Bézier cubiques (épaule, col, tête). La taille de référence est la plus
-petite dimension d'une pièce (`knob_unit`), pour que les ergots horizontaux et verticaux aient la même
-taille même avec des pièces rectangulaires. Deux plafonds, mesurés sur des milliers de puzzles, évitent que
-deux ergots voisins se touchent : la hauteur de la tête (MAX_TAB_DEPTH) et le décalage d'un gros ergot vers
-un coin (voir `generate_classic_jigsaw_puzzle`) ; le jeu minimal entre deux traits reste >= 0,1 x la plus
-petite dimension d'une pièce sur toute la plage des curseurs.
+Shape of the knob: three cubic Bézier curves (shoulder, neck, head). The reference size is the smallest dimension
+of a piece (`knob_unit`), so that horizontal and vertical knobs have the same size even with rectangular pieces.
+Two caps, measured on thousands of puzzles, prevent two neighbouring knobs from touching: the height of the head
+(MAX_TAB_DEPTH) and the offset of a large knob towards a corner (see `generate_classic_jigsaw_puzzle`); the
+minimum gap between two lines stays >= 0.1 x the smallest dimension of a piece over the whole range of the
+sliders.
 """
 from __future__ import annotations
 
@@ -19,7 +19,7 @@ Point = tuple[float, float]
 
 
 class PuzzleError(ValueError):
-    """Paramètres de puzzle invalides (message prêt à afficher)."""
+    """Invalid puzzle parameters (message ready to display)."""
 
     def __init__(self, code, **info):
         super().__init__(code)
@@ -28,6 +28,8 @@ class PuzzleError(ValueError):
 
 
 class PuzzlePiece:
+    """One piece: its grid position and closed contour."""
+
     def __init__(self, col: int, row: int, points: list[Point]):
         self.id = (col, row)
         self.cut = points
@@ -35,18 +37,18 @@ class PuzzlePiece:
         self.y = 0.0
 
     def placed(self):
+        """Contour of the piece in bed coordinates."""
         return self.cut
 
 
 class PuzzleResult:
-    """Résultat d'un puzzle.
+    """Result of a puzzle.
 
-    `pieces` : un contour fermé par pièce (nominal, sans kerf) — sert à l'aperçu. Deux pièces voisines y
-    partagent leur frontière : NE PAS les envoyer telles quelles au laser, chaque arête interne serait
-    découpée deux fois.
-    `outline` : contour extérieur fermé du puzzle (rectangle, agrandi de kerf/2 par `apply_kerf`).
-    `edges` : arêtes internes, chacune UNE seule fois, en tracés ouverts. C'est ce que le laser découpe
-    (avec `outline`)."""
+    `pieces`: one closed contour per piece (nominal, without kerf), used by the preview. Two neighbouring pieces
+    share their border there: do NOT send them as is to the laser, each inner edge would be cut twice. `outline`:
+    closed outer contour of the puzzle (rectangle, enlarged by kerf/2 by `apply_kerf`). `edges`: inner edges,
+    each ONE single time, as open paths. This is what the laser cuts (with `outline`).
+    """
 
     def __init__(self, pieces, width, height, x_offset, y_offset, outline=None, edges=None):
         self.pieces = pieces
@@ -59,6 +61,8 @@ class PuzzleResult:
 
 
 class PuzzleParams:
+    """Input parameters of a puzzle."""
+
     def __init__(
         self,
         width=119.21,
@@ -100,7 +104,7 @@ class PuzzleParams:
 
 
 def validate_params(params: PuzzleParams):
-    """Vérifie les dimensions et la taille des tenons ; lève PuzzleError si invalide."""
+    """Check the dimensions and the size of the knobs; raises PuzzleError if invalid."""
     if params.width <= 0 or params.height <= 0:
         raise PuzzleError("size", width=params.width, height=params.height)
     if params.nx < 1 or params.ny < 1:
@@ -126,7 +130,7 @@ def validate_params(params: PuzzleParams):
 
 
 def _close_contour(pts: list[Point]) -> list[Point]:
-    """Assure un contour fermé (dernier point = premier)."""
+    """Ensure a closed contour (last point = first)."""
     if len(pts) < 3:
         return pts
     x0, y0 = pts[0]
@@ -137,12 +141,13 @@ def _close_contour(pts: list[Point]) -> list[Point]:
 
 
 def apply_kerf(result: PuzzleResult, kerf: float) -> PuzzleResult:
-    """Compense la largeur du trait laser.
+    """Compensate the width of the laser line.
 
-    Une arête interne n'est découpée qu'une fois : le trait enlève kerf/2 à chacune des deux pièces qui
-    la bordent, donc aucune correction n'est à faire. Seul le contour extérieur est agrandi de kerf/2,
-    pour que le puzzle fini ait les dimensions demandées. (Les arêtes internes s'arrêtent sur la
-    frontière nominale : l'écart de kerf/2 est couvert par la largeur du trait.)"""
+    An inner edge is only cut once: the line removes kerf/2 from each of the two pieces which border it, so no
+    correction is needed. Only the outer contour is enlarged by kerf/2, so that the finished puzzle has the
+    requested dimensions. (The inner edges stop on the nominal border: the gap of kerf/2 is covered by the width
+    of the line.)
+    """
     if kerf is None or kerf <= 0:
         return result
     h = 0.5 * float(kerf)
@@ -154,12 +159,12 @@ def apply_kerf(result: PuzzleResult, kerf: float) -> PuzzleResult:
 
 
 def _outline_rect(x0, y0, x1, y1) -> list[Point]:
-    """Contour extérieur : rectangle fermé, sens anti-horaire."""
+    """Outer contour: closed rectangle, counterclockwise."""
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
 
 
 def _unique_edges(H_edges, V_edges) -> list[list[Point]]:
-    """Arêtes internes à plat, chacune une seule fois (en tracés ouverts)."""
+    """Flat inner edges, each only once (as open paths)."""
     return [list(e) for row in H_edges for e in row] + [list(e) for row in V_edges for e in row]
 
 
@@ -167,7 +172,7 @@ SEED_MAX = 9999           # graine tirée dans 0..SEED_MAX : courte, lisible si 
 
 
 def new_seed() -> int:
-    """Une graine au hasard : un nouveau tirage du puzzle (nouveau puzzle, « Autre tirage »)."""
+    """A random seed: a new draw of the puzzle (new puzzle, "Another draw")."""
     return random.randrange(SEED_MAX + 1)
 
 
@@ -175,9 +180,10 @@ GRID_MIN, GRID_MAX = 2, 50       # colonnes et lignes proposées par la fenêtre
 
 
 def grid_for_count(count: int, width: float, height: float) -> tuple[int, int]:
-    """(colonnes, lignes) pour environ `count` pièces sur `width` x `height` mm : d'abord des pièces presque
-    carrées, puis un nombre proche de celui demandé (100 pièces sur 119 x 65 mm : 13 x 7 = 91 pièces de
-    9,2 x 9,3 mm plutôt que 14 x 7 = 98 pièces de 8,5 x 9,3 mm)."""
+    """(columns, rows) for about `count` pieces over `width` x `height` mm: first nearly square pieces, then a
+    number close to the requested one (100 pieces over 119 x 65 mm: 13 x 7 = 91 pieces of 9.2 x 9.3 mm rather
+    than 14 x 7 = 98 pieces of 8.5 x 9.3 mm).
+    """
     count = max(1, int(count))
     width, height = max(width, 1e-6), max(height, 1e-6)
 
@@ -195,21 +201,24 @@ JITTER_PER_IRREGULARITY = 1 / 6
 
 
 def irregularity_params(irregularity: float) -> tuple[float, float]:
-    """(pos_random, jitter) d'une irrégularité entre 0 et 1."""
+    """(pos_random, jitter) of an irregularity between 0 and 1."""
     irregularity = max(0.0, min(1.0, float(irregularity)))
     # Arrondi : 60 % redonne exactement l'ancien 0,10 (0,6 / 6 = 0,0999…), donc le même puzzle qu'avant
     return irregularity, round(irregularity * JITTER_PER_IRREGULARITY, 9)
 
 
 def irregularity_from(pos_random: float, jitter: float) -> float:
-    """Irrégularité (0..1) qui remplace d'anciens réglages séparés : la moyenne des deux, ramenés à la même
-    échelle (0,60 et 0,10 donnent 0,60)."""
+    """Irregularity (0..1) which replaces old separate settings: the average of the two, brought to the same scale
+    (0.60 and 0.10 give 0.60).
+    """
     return max(0.0, min(1.0, (float(pos_random) + float(jitter) / JITTER_PER_IRREGULARITY) / 2))
 
 
 def build_puzzle(params: PuzzleParams, with_pieces: bool = True) -> PuzzleResult:
-    """Puzzle complet. `with_pieces=False` : sans les contours fermés des pièces (`pieces` vide), qui ne
-    servent qu'à l'aperçu ; l'import, qui découpe `outline` et `edges`, s'en passe (10 à 15 % du calcul)."""
+    """Complete puzzle. `with_pieces=False`: without the closed contours of the pieces (`pieces` empty), which only
+    serve the preview; the import, which cuts `outline` and `edges`, does without them (10 to 15 % of the
+    computation).
+    """
     validate_params(params)
     style = getattr(params, "style", "Classique") or "Classique"
     seed = getattr(params, "seed", None)
@@ -271,7 +280,7 @@ def _bezier(p0, p1, p2, p3, steps):
 
 
 def _pieces(H_edges, V_edges, cols, rows, dx, dy, x_offset, y_offset) -> list[PuzzlePiece]:
-    """Un contour par pièce, assemblé à partir des arêtes partagées (aperçu seulement)."""
+    """One contour per piece, assembled from the shared edges (preview only)."""
     pieces = []
     for r in range(rows):
         for c in range(cols):
@@ -303,11 +312,11 @@ def generate_jigsaw_edge(
     jitter: float = 0.0,
     knob_unit: float = None,
 ) -> list[Point]:
-    """Arête avec un ergot : plat -> épaule -> col -> tête ronde qui déborde -> col -> épaule -> plat.
+    """Edge with a knob: flat -> shoulder -> neck -> overhanging round head -> neck -> shoulder -> flat.
 
-    tab_depth = hauteur de la tête, tab_span = largeur de la tête, neck_width = largeur du col (relative),
-    t_mid = position de l'ergot le long de l'arête (0..1), jitter = variation de taille de CET ergot
-    (-0,3..+0,3). knob_unit = taille de référence (mm) des ergots ; par défaut la longueur de l'arête.
+    tab_depth = height of the head, tab_span = width of the head, neck_width = width of the neck (relative),
+    t_mid = position of the knob along the edge (0..1), jitter = variation of size of THIS knob (-0.3..+0.3).
+    knob_unit = reference size (mm) of the knobs; by default the length of the edge.
     """
     x1, y1 = p_start
     x2, y2 = p_end
@@ -359,6 +368,7 @@ def generate_classic_jigsaw_puzzle(
     tab_depth=0.22, tab_span=0.34, neck_width=0.45,
     pos_random=0.60, jitter_amt=0.10,
 ) -> PuzzleResult:
+    """Puzzle with classic jigsaw knobs."""
     rng = random.Random(seed)
     dx = width_mm / cols
     dy = height_mm / rows
@@ -436,6 +446,7 @@ def generate_wavy_grid_puzzle(
     width_mm, height_mm, cols=5, rows=4,
     x_offset=0.0, y_offset=0.0, seed=None, with_pieces=True,
 ) -> PuzzleResult:
+    """Puzzle with wavy edges."""
     rng = random.Random(seed)
     dx = width_mm / cols
     dy = height_mm / rows

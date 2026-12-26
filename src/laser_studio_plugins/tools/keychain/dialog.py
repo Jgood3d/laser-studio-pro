@@ -1,4 +1,4 @@
-"""Dialogue « Porte-clés prénom » (façon NameKey) : aperçu en direct découpe + gravure."""
+""""Name keychain" dialog (NameKey way): live preview of cut + engraving."""
 import os
 
 import numpy as np
@@ -50,7 +50,7 @@ DEFAULT_SHEET = (400.0, 300.0)   # feuille de la planche si la fenêtre n'en re�
 
 
 class KeychainPreview(ZoomablePreview):
-    """Aperçu en direct : base découpée (rouge) et texte gravé (bleu/cyan), Y vers le haut."""
+    """Live preview: cut base (red) and engraved text (blue/cyan), Y up."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -61,13 +61,14 @@ class KeychainPreview(ZoomablePreview):
         self._thumb = (None, None)          # (chemin, QImage) : vignette du porte-clés raster
 
     def set_result(self, result: kg.KeychainResult | None, message: str = "", ghost=None):
-        """`ghost` : pièce à montrer estompée quand `result` manque (la dernière valide, sous le message d'erreur)."""
+        """`ghost`: part to show dimmed when `result` is missing (the last valid one, under the error message)."""
         self.result = result
         self.ghost = ghost if result is None else None
         self.message = message
         self.update()
 
     def paintEvent(self, _event):
+        """Draw the keychain."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
@@ -193,11 +194,11 @@ class KeychainPreview(ZoomablePreview):
 
 
     def _thumbnail(self, result):
-        """Image source (éventuellement tonifiée) à la taille ORIGINALE.
+        """Source image (possibly tone adjusted) at its ORIGINAL size.
 
-        `crop_px` du résultat est en pixels de l'image d'origine : on ne redimensionne pas ici,
-        sinon le cadrage de l'aperçu part en vrille. Conversion PIL → QImage toujours en RGBA8888
-        (lignes 4-octets alignées : Format_RGB888 sans bytesPerLine fausse l'image).
+        `crop_px` of the result is in pixels of the original image: it is not resized here, otherwise the framing
+        of the preview goes wrong. PIL → QImage conversion always in RGBA8888 (4 byte aligned rows: Format_RGB888
+        without bytesPerLine distorts the image).
         """
         if getattr(result, "preview_image", None) is not None:    # planche : image composée, déjà en mémoire
             return result.preview_image
@@ -255,8 +256,9 @@ DEFAULT_SETTINGS = {
 
 
 class KeychainGeneratorDialog(QDialog):
-    """`job_offset` : (X, Y) actuels de « Position du job » (mm), ou None. Le champ « Position du job » en part et
-    n'apparaît que s'il est donné : ce n'est pas un réglage du porte-clés, il vient du job et y retourne."""
+    """`job_offset`: current (X, Y) of "Job position" (mm), or None. The "Job position" field starts from it and
+    only appears if it is given: it is not a setting of the keychain, it comes from the job and goes back to it.
+    """
 
     def __init__(self, parent=None, layers=None, saved_settings=None, job_offset=None, sheet=None):
         super().__init__(parent)
@@ -583,7 +585,7 @@ class KeychainGeneratorDialog(QDialog):
 
     @staticmethod
     def _narrow(combo):
-        """Liste dont la largeur ne suit pas son plus long libellé (sinon la colonne des réglages s'élargit)."""
+        """List whose width does not follow its longest label (otherwise the settings column widens)."""
         combo.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         combo.setMinimumContentsLength(COMBO_CHARS)
         return combo
@@ -593,7 +595,7 @@ class KeychainGeneratorDialog(QDialog):
 
     @staticmethod
     def _pair(first, second):
-        """Deux champs liés sur une ligne (diamètres de l'anneau)."""
+        """Two linked fields on one row (diameters of the ring)."""
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
@@ -603,7 +605,7 @@ class KeychainGeneratorDialog(QDialog):
 
     @staticmethod
     def _set_row_visible(widget, visible):
-        """Montre ou cache la ligne de `widget` (libellé compris), qu'il soit le champ ou dans le champ (curseur)."""
+        """Show or hide the row of `widget` (label included), whether it is the field or inside the field (slider)."""
         field = widget
         while field.parentWidget() is not None:
             form = field.parentWidget().layout()
@@ -614,6 +616,7 @@ class KeychainGeneratorDialog(QDialog):
         widget.setVisible(visible)
 
     def folded_sections(self):
+        """Keys of the folded sections."""
         return [key for key, section in self.sections.items() if not section.is_expanded()]
 
     @staticmethod
@@ -626,8 +629,9 @@ class KeychainGeneratorDialog(QDialog):
         self._worker.schedule()
 
     def _refresh_status(self, *_busy):
-        """Pied de la fenêtre : l'erreur, « Calcul de l'aperçu… », « Aperçu à jour » (ou le nombre de porte-clés de
-        la planche) ; sous l'aperçu : les dimensions, ou rien (erreur)."""
+        """Footer of the window: the error, "Computing the preview…", "Preview up to date" (or the number of
+        keychains of the board); under the preview: the dimensions, or nothing (error).
+        """
         result = self.preview.result
         plan = self._shown[1] if isinstance(self._shown[1], SheetPlan) else None
         level = ""
@@ -646,7 +650,7 @@ class KeychainGeneratorDialog(QDialog):
         self.pane.size_label.setText(size if get_current_language() == "en" else size.replace(".", ","))
 
     def _refresh_legend(self, result):
-        """Pastilles de couleur des tracés montrés, selon le mode (les couleurs de KeychainPreview)."""
+        """Colour swatches of the shown paths, according to the mode (the colours of KeychainPreview)."""
         if getattr(result, "two_layers", False):
             keys = ("cut", "outline", "letters")
         elif getattr(result, "glue_letters", False):
@@ -660,11 +664,11 @@ class KeychainGeneratorDialog(QDialog):
         self.pane.set_legend([(LEGEND_COLORS[key], tr(f"keychain.legend.{key}")) for key in keys])
 
     def preview_busy(self) -> bool:
-        """Vrai tant que l'aperçu attend ou fait un calcul."""
+        """True while the preview is waiting for or running a computation."""
         return self._worker.busy()
 
     def _sheet_rows(self):
-        """Lignes [(valeur, exemplaires)] à ranger en planche, ou None pour un seul porte-clés."""
+        """Rows [(value, copies)] to arrange as a board, or None for a single keychain."""
         return self.rows.entries() if self.rows.total() > 1 else None
 
     def _preview_key(self):
@@ -675,35 +679,39 @@ class KeychainGeneratorDialog(QDialog):
         return repr(vars(kb.for_value(self.params(), ""))), self.font_options(), rows, self.spin_gap.value()
 
     def _fresh(self):
-        """Le calcul affiché (porte-clés ou planche) s'il correspond aux réglages affichés, sinon None."""
+        """The displayed computation (keychain or board) if it matches the displayed settings, otherwise None."""
         key, shown = self._shown
         return shown if shown is not None and key == self._preview_key() else None
 
     def preview_result(self):
-        """Le porte-clés de l'aperçu s'il correspond aux réglages affichés, sinon None : « Importer » le reprend au
-        lieu de tout recalculer."""
+        """The keychain of the preview if it matches the displayed settings, otherwise None: "Import" takes it
+        instead of computing everything again.
+        """
         shown = self._fresh()
         return None if isinstance(shown, SheetPlan) else shown
 
     def preview_plan(self):
-        """La planche de l'aperçu (sheet.SheetPlan) si elle est à jour, sinon None : posée telle quelle."""
+        """The board of the preview (sheet.SheetPlan) if it is up to date, otherwise None: placed as is."""
         shown = self._fresh()
         return shown if isinstance(shown, SheetPlan) else None
 
     def cut_layer_id(self):
+        """Identifier of the chosen cutting layer."""
         return self.combo_cut_layer.currentData()
 
     def engrave_layer_id(self):
+        """Identifier of the chosen engraving layer."""
         return self.combo_engrave_layer.currentData()
 
     def _sync_ok_for_sheet(self):
-        """Le bouton « Importer » dit ce qu'il fait : « Poser 10 porte-clés » dès qu'il y en a plusieurs."""
+        """The "Import" button says what it does: "Place 10 keychains" as soon as there are several."""
         count = self.rows.total()
         self.page_state.update(import_text=tr("keychain.list.ok_place").format(n=count) if count > 1 else "")
 
     def sheet_entries(self):
-        """Porte-clés à ranger en planche (SheetEntry : un par ligne de la liste, avec ses exemplaires), ou None pour
-        un seul porte-clés. Repris de l'aperçu s'il est à jour."""
+        """Keychains to arrange as a board (SheetEntry: one per row of the list, with its copies), or None for a
+        single keychain. Taken from the preview if it is up to date.
+        """
         rows = self._sheet_rows()
         if rows is None:
             return None
@@ -717,20 +725,23 @@ class KeychainGeneratorDialog(QDialog):
             return None
 
     def sheet_gap(self):
+        """Gap between the parts (mm)."""
         return self.spin_gap.value()
 
     def job_offset(self):
-        """(X, Y) voulus pour « Position du job » (mm), ou None si la fenêtre n'a pas reçu la position du job."""
+        """(X, Y) wanted for "Job position" (mm), or None if the window did not receive the job position."""
         if not self._has_job_offset:
             return None
         return self.spin_job_x.value(), self.spin_job_y.value()
 
     def font_options(self):
+        """(family, bold, italic) of the name."""
         return self.font_row.value()
 
     def reset_settings(self):
-        """Remet les réglages par défaut (tailles, bordure, anneau, mode, forme, détection, décalage…). Le contenu
-        reste : source, prénom, police, fichier image, calques, matière 3D."""
+        """Put the default settings back (sizes, border, ring, mode, shape, detection, offset…). The content stays:
+        source, name, font, image file, layers, 3D material.
+        """
         d = DEFAULT_SETTINGS
         spins = {
             self.spin_text_h: "text_height_mm", self.spin_spacing: "letter_spacing", self.spin_margin: "margin_mm",
@@ -766,11 +777,11 @@ class KeychainGeneratorDialog(QDialog):
     # -- liste des porte-clés ----------------------------------------------------------------------------------
     @property
     def rows(self) -> KeychainRows:
-        """Lignes de la source choisie (prénoms ou images)."""
+        """Rows of the chosen source (names or images)."""
         return self.lists[self.combo_source.currentData()]
 
     def _set_table_model(self):
-        """Le tableau montre la liste de la source choisie ; la ligne choisie est gardée par liste."""
+        """The table shows the list of the chosen source; the selected row is kept per list."""
         rows = self.rows
         if self.table.model() is rows:
             return
@@ -786,7 +797,7 @@ class KeychainGeneratorDialog(QDialog):
         self.btn_csv.setVisible(not image)
 
     def _current_row(self):
-        """Ligne choisie dans le tableau, sinon la première ligne remplie."""
+        """Selected row in the table, otherwise the first filled row."""
         row = self.table.currentIndex().row()
         if row >= 0 and self.rows.value(row):
             return row
@@ -796,13 +807,13 @@ class KeychainGeneratorDialog(QDialog):
         return self.rows.value(self._current_row())
 
     def _select_rows(self, first):
-        """Choisit la ligne `first` (ajoutée) et la montre."""
+        """Select the row `first` (added) and show it."""
         index = self.rows.index(first, VALUE)
         self.table.setCurrentIndex(index)
         self.table.scrollTo(index)
 
     def _add_rows(self):
-        """« Ajouter » : une ligne à remplir (prénom) ou des fichiers à choisir (une ligne par image)."""
+        """"Add": a row to fill (name) or files to choose (one row per image)."""
         if self.rows.source == "image":
             paths, _filter = QFileDialog.getOpenFileNames(self, tr("image.open_title"), self._current_value(),
                                                           tr("image.file_filter"))
@@ -814,7 +825,7 @@ class KeychainGeneratorDialog(QDialog):
         self.table.edit(self.rows.index(first, VALUE))
 
     def _paste_rows(self):
-        """« Coller une liste » : une ligne par prénom copié, ajoutées à la fin."""
+        """"Paste a list": one row per copied name, added at the end."""
         names = split_lines(QApplication.clipboard().text())
         if names:
             self._select_rows(self.rows.add(names))
@@ -829,7 +840,7 @@ class KeychainGeneratorDialog(QDialog):
         self.rows.remove(selected or {self.table.currentIndex().row()})
 
     def _image_params(self):
-        """Réglages de l'image (porte-clés d'après une image), ou None en mode prénom."""
+        """Settings of the image (keychain from an image), or None in name mode."""
         if not self._is_image():
             return None
         return ki.ImageKeychainParams(
@@ -855,6 +866,7 @@ class KeychainGeneratorDialog(QDialog):
         )
 
     def params(self) -> kg.KeychainParams:
+        """Parameters of the keychain read from the fields."""
         image = self._image_params()
         return kg.KeychainParams(
             image=image,
@@ -872,6 +884,7 @@ class KeychainGeneratorDialog(QDialog):
         )
 
     def settings(self) -> dict:
+        """Settings to remember."""
         p = self.params()
         names, images = self.lists["text"].rows(), self.lists["image"].rows()
         return {
@@ -911,8 +924,9 @@ class KeychainGeneratorDialog(QDialog):
         }
 
     def _update_preview(self):
-        """Lit les réglages (fil de l'interface) et renvoie le calcul à faire dans le fil de l'aperçu, ou None (autre
-        ligne choisie de la même planche : rien à recalculer)."""
+        """Read the settings (interface thread) and return the computation to run in the preview thread, or None
+        (another selected row of the same board: nothing to compute again).
+        """
         job = self._update_preview_core()
         self._sync_ok_for_sheet()              # « Poser 10 porte-clés » suit la liste sans attendre le calcul
         return job
@@ -935,7 +949,7 @@ class KeychainGeneratorDialog(QDialog):
         return lambda: _with_preview_image(kb.plan_sheet(params, (family, bold, italic), rows, sheet_w, sheet_h, gap))
 
     def _show_preview(self, res, error):
-        """Résultat du calcul de l'aperçu, rendu au fil de l'interface."""
+        """Result of the preview computation, given back to the interface thread."""
         if isinstance(error, (kg.KeychainError, SheetError)):
             message = error_text(error) if isinstance(error, kg.KeychainError) else sheet_error_text(error)
             self._shown = (None, None)
@@ -967,7 +981,7 @@ class KeychainGeneratorDialog(QDialog):
         self._refresh_status()
 
     def _mark_error(self, code):
-        """Encadre en rouge le ou les champs de l'erreur `code` et déplie leur section ; None : plus d'erreur."""
+        """Frame in red the field(s) of the error `code` and unfold their section; None: no more error."""
         fields = [getattr(self, name) for name in ERROR_FIELDS.get(code, ())]
         for widget in set(self._error_fields) | set(fields):
             widget.setProperty("error", widget in fields)
@@ -983,7 +997,7 @@ class KeychainGeneratorDialog(QDialog):
                 parent.set_expanded(True)
 
     def _show_source_rows(self):
-        """Montre les champs de la source choisie : texte (prénom, police, espacement) ou image."""
+        """Show the fields of the chosen source: text (name, font, spacing) or image."""
         image = self._is_image()
         shape = self.combo_shape.currentData()
         follows_object = image and shape in ("silhouette", "envelope")      # sinon : cadre de l'image
@@ -1010,6 +1024,7 @@ class KeychainGeneratorDialog(QDialog):
         self._fit_form_width()
 
     def hideEvent(self, event):
+        """Free the cached photos when the page is hidden."""
         # Fenêtre des générateurs fermée (ou autre générateur choisi) : les photos gardées pour l'aperçu libèrent
         # la mémoire ; rouvrir la page les relit une fois.
         ki.clear_image_cache()
@@ -1017,21 +1032,23 @@ class KeychainGeneratorDialog(QDialog):
         super().hideEvent(event)
 
     def _fit_form_width(self):
-        """La colonne des réglages garde la largeur de son contenu (plus celle de l'ascenseur) : le défilement ne
-        doit jamais la rétrécir au point de couper les champs."""
+        """The settings column keeps the width of its content (plus that of the scroll bar): scrolling must never
+        shrink it to the point of cutting the fields.
+        """
         host = self._form_host
         width = host.minimumSizeHint().width() + self._scroll.verticalScrollBar().sizeHint().width() + 6
         self._scroll.setMinimumWidth(width)
 
     # -- aperçu 3D ------------------------------------------------------------------------------------------
     def _set_source_3d(self, source):
-        """Ce que la vue 3D montrera : ("result", KeychainResult), ("batch", ligne choisie de la planche) ou
-        ("message", texte)."""
+        """What the 3D view will show: ("result", KeychainResult), ("batch", selected row of the board) or
+        ("message", text).
+        """
         self._source_3d = source
         self.tabs_preview.invalidate()
 
     def _rebuild_3d(self):
-        """Construit la plaque 3D de la source courante (appelé onglet 3D ouvert, ou épaisseur changée)."""
+        """Build the 3D plate of the current source (called with the 3D tab open, or thickness changed)."""
         kind, value = self._source_3d
         note = ""
         if kind == "batch":
@@ -1053,17 +1070,20 @@ class KeychainGeneratorDialog(QDialog):
 
 
 def error_text(error: kg.KeychainError) -> str:
+    """Translated text of a KeychainError."""
     return generator_error_text("keychain", error)
 
 
 def sheet_error_text(error: SheetError) -> str:
+    """Translated text of a SheetError."""
     return tr(f"keychain.sheet.err.{error.code}").format(**error.info)
 
 
 def _with_preview_image(plan):
-    """Dans le fil de l'aperçu : l'image raster de la planche, convertie une fois pour l'affichage (QImage, pas
-    QPixmap : permis hors du fil de l'interface). Le blanc, qui ne brûle pas, devient transparent : la matière se
-    voit dessous, comme dans l'aperçu d'un seul porte-clés."""
+    """In the preview thread: the raster image of the board, converted once for display (QImage, not QPixmap:
+    allowed outside the interface thread). White, which does not burn, becomes transparent: the material shows
+    underneath, as in the preview of a single keychain.
+    """
     if plan.image is not None:
         ink = 255 - np.asarray(plan.image, dtype=np.uint8)
         rgba = np.zeros((*ink.shape, 4), dtype=np.uint8)

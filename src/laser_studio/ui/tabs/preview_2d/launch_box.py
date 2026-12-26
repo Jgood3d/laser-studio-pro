@@ -1,21 +1,22 @@
-"""Bloc de lancement, en tête de la colonne de « Graver » : un gros bouton dont le texte dit la suite, une
-phrase qui explique l'étape, un petit bouton pour lancer sans cadrer ou passer l'origine (controllers/launch.py),
-et le problème qui a arrêté le calcul, avec un bouton vers l'endroit où le régler (JobController.problem_changed).
+"""Launch block, at the head of the "Engrave" column: a big button whose text says what comes next, a sentence which
+explains the step, a small button to run without framing or to skip homing (controllers/launch.py), and the
+problem which stopped the computation, with a button to the place where it is solved
+(JobController.problem_changed).
 
     box = LaunchBox()
-    box.set_step("frame")                         # étape de models/launch_step.py
-    box.run_requested.connect(...)                # gros bouton
-    box.skip_requested.connect(...)               # « Lancer sans cadrer »
-    box.skip_home_requested.connect(...)          # « Passer l'origine »
-    box.skip_resume_requested.connect(...)        # « Abandonner la reprise »
-    box.set_resume_pending(True)                  # note : un job interrompu sera proposé ensuite
-    box.set_resume_second(True)                   # réglages changés depuis l'arrêt : reprise en second bouton
-    box.resume_requested.connect(...)             # ce second bouton « Reprendre le job »
-    box.set_problem(text, "grbl")                 # problème du calcul ; ("", "") l'efface
-    box.set_auto("computing")                     # calcul automatique (models/auto_state.py)
-    box.cancel_requested.connect(...)             # « Annuler » (le calcul)
-    box.compute_requested.connect(...)            # « Calculer le G-Code »
-    box.go_requested.connect(...)                 # bouton du problème : "prepare", "layers" ou "grbl"
+    box.set_step("frame")                         # step of models/launch_step.py
+    box.run_requested.connect(...)                # big button
+    box.skip_requested.connect(...)               # "Run without framing"
+    box.skip_home_requested.connect(...)          # "Skip homing"
+    box.skip_resume_requested.connect(...)        # "Abandon the resume"
+    box.set_resume_pending(True)                  # note: an interrupted job will be offered next
+    box.set_resume_second(True)                   # settings changed since the stop: resume as second button
+    box.resume_requested.connect(...)             # this second button "Resume the job"
+    box.set_problem(text, "grbl")                 # problem of the computation; ("", "") clears it
+    box.set_auto("computing")                     # automatic computation (models/auto_state.py)
+    box.cancel_requested.connect(...)             # "Cancel" (the computation)
+    box.compute_requested.connect(...)            # "Compute the G-Code"
+    box.go_requested.connect(...)                 # button of the problem: "prepare", "layers" or "grbl"
 """
 from PyQt6.QtCore import Qt, QTimer, pyqtSignal
 from PyQt6.QtWidgets import QGroupBox, QLabel, QPushButton, QVBoxLayout
@@ -33,10 +34,11 @@ PROBLEM_TARGETS = {"prepare": "ui.tab_vector_editor", "layers": "tab.layers", "g
 
 
 class LaunchBox(QGroupBox):
-    """Signaux : run_requested() (gros bouton), skip_requested() (« Lancer sans cadrer »), skip_home_requested()
-    (« Passer l'origine »), resume_requested() (« Reprendre le job » en second bouton), go_requested(cible) (bouton
-    du problème), cancel_requested() et compute_requested() (calcul automatique). Un bouton qui change de rôle est
-    inactif pendant LAUNCH_GUARD_MS."""
+    """Signals: run_requested() (big button), skip_requested() ("Run without framing"), skip_home_requested() ("Skip
+    homing"), resume_requested() ("Resume the job" as second button), go_requested(target) (button of the
+    problem), cancel_requested() and compute_requested() (automatic computation). A button which changes role is
+    inactive during LAUNCH_GUARD_MS.
+    """
 
     run_requested = pyqtSignal()
     skip_requested = pyqtSignal()
@@ -115,7 +117,7 @@ class LaunchBox(QGroupBox):
         self._show_auto()
 
     def set_step(self, step):
-        """Libellé, explication et boutons de l'étape `step` (models/launch_step.py)."""
+        """Label, explanation and buttons of the step `step` (models/launch_step.py)."""
         previous, self.step = self.step, step
         self.button.setText(tr(f"launch.{step}"))
         self.hint.setText(tr(f"launch.hint.{step}"))
@@ -143,8 +145,9 @@ class LaunchBox(QGroupBox):
         self._show_auto()
 
     def set_auto(self, state):
-        """État du calcul automatique (models/auto_state.py) : une phrase, et « Annuler » pendant le calcul ou
-        « Calculer le G-Code » quand il n'est pas parti (annulé, question)."""
+        """State of the automatic computation (models/auto_state.py): a sentence, and "Cancel" during the
+        computation or "Compute the G-Code" when it has not started (cancelled, question).
+        """
         self.auto_state = state
         if state:
             self.auto_note.setText("" if state == au.QUESTION else tr(f"launch.auto.{state}"))
@@ -154,8 +157,10 @@ class LaunchBox(QGroupBox):
         self._show_auto()
 
     def _show_auto(self):
-        """Rien en double : la phrase et le bouton se cachent quand l'étape affichée dit déjà la même chose. Un calcul
-        n'apparaît qu'après LAUNCH_GUARD_MS : presque tous sont finis avant, le bloc clignoterait pour rien."""
+        """Nothing twice: the sentence and the button hide when the displayed step already says the same thing. A
+        computation only appears after LAUNCH_GUARD_MS: almost all are over before, the block would blink for
+        nothing.
+        """
         state = self.auto_state
         if state == au.COMPUTING and self._auto_guard.isActive():
             state = au.NONE
@@ -165,14 +170,16 @@ class LaunchBox(QGroupBox):
             state in (au.CANCELLED, au.QUESTION) and self.step not in (ls.COMPUTE, ls.RECOMPUTE)))
 
     def set_resume_pending(self, pending):
-        """Un job interrompu sera proposé à la reprise après l'étape affichée : une note le dit, et « Passer
-        l'origine » disparaît (reprendre sans origine graverait la fin du job décalée)."""
+        """An interrupted job will be offered for resume after the displayed step: a note says so, and "Skip homing"
+        disappears (resuming without homing would engrave the end of the job offset).
+        """
         self.resume_pending = bool(pending)
         self._show_resume_state()
 
     def set_resume_second(self, shown):
-        """Réglages changés depuis l'arrêt d'un job : le gros bouton mène une nouvelle gravure, et « Reprendre le
-        job » (le G-Code tel qu'il est parti) reste proposé en second bouton, avec une phrase qui le dit."""
+        """Settings changed since a job stopped: the big button leads a new engraving, and "Resume the job" (the
+        G-Code as it was sent) is still offered as second button, with a sentence saying so.
+        """
         self.resume_button.setVisible(bool(shown))
         self.resume_outdated_note.setVisible(bool(shown))
 
@@ -183,7 +190,7 @@ class LaunchBox(QGroupBox):
         self.resume_note.setVisible(self.resume_pending)
 
     def set_problem(self, text, target=""):
-        """Problème qui a arrêté le calcul (`text` vide : aucun), et bouton vers `target` (PROBLEM_TARGETS)."""
+        """Problem which stopped the computation (`text` empty: none), and button to `target` (PROBLEM_TARGETS)."""
         self._target = target
         self.problem.setText(text)
         self.problem.setVisible(bool(text))

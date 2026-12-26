@@ -1,4 +1,4 @@
-"""Calque et taille d'un objet importé (AssignLayerDialog)."""
+"""Layer and size of an imported object (AssignLayerDialog)."""
 from PyQt6.QtWidgets import QFormLayout, QComboBox, QCheckBox, QDialog, QDialogButtonBox
 from laser_studio.i18n import tr
 from laser_studio.models.layers import LayersModel, layer_label
@@ -8,11 +8,10 @@ from laser_studio.ui.widgets.spin_boxes import double_spin
 
 
 class AssignLayerDialog(QDialog):
-    """Boîte de dialogue pour un objet importé depuis un SVG : calque, et
-    redimensionnement (largeur/hauteur en mm, avec conservation du ratio en
-    option). Sa géométrie de base reste fixe — seuls son échelle, son calque,
-    sa position et sa rotation sont modifiables (position/rotation via le
-    panneau dédié de l'éditeur vectoriel)."""
+    """Dialog box for an object imported from an SVG: layer, and resizing (width/height in mm, optionally keeping
+    the ratio). Its base geometry stays fixed — only its scale, layer, position and rotation can be changed
+    (position/rotation through the dedicated panel of the vector editor).
+    """
 
     def __init__(self, layer_manager: LayersModel, svg_obj=None, current_layer_id=None,
                  title="Propriétés de l'élément SVG", parent=None):
@@ -74,10 +73,11 @@ class AssignLayerDialog(QDialog):
         self._updating = False
 
     def selected_layer_id(self):
+        """Identifier of the chosen layer."""
         return self.combo_layer.currentData()
 
     def apply_to(self, svg_obj):
-        """Applique le calque choisi et, si applicable, la nouvelle taille."""
+        """Apply the chosen layer and, if applicable, the new size."""
         svg_obj.layer_id = self.selected_layer_id()
         if self.spin_w is not None:
             svg_obj.scale_x = self.spin_w.value() / self._orig_w

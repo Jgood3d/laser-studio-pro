@@ -1,20 +1,19 @@
-"""Arcs d'entrée et de sortie des découpes, sans Qt.
+"""Lead in and lead out arcs of cuts, without Qt.
 
-Le laser qui s'allume sur le contour même laisse une marque : un point plus profond (le perçage), parfois
-une brûlure ou un décalage là où la tête démarre et s'arrête. Pour que cette marque tombe dans la chute et
-non sur le bord de la pièce, le laser s'allume à côté du contour, sur la chute, et rejoint le point de
-départ par un quart de cercle TANGENT au tracé (entrée en arc) ; une fois le contour refermé, il repart de
-la même façon vers la chute (sortie en arc) avant de s'éteindre.
+The laser switching on right on the contour leaves a mark: a deeper dot (the piercing), sometimes a burn or an
+offset where the head starts and stops. So that this mark falls in the scrap and not on the edge of the part, the
+laser switches on beside the contour, on the scrap, and joins the starting point through a quarter circle TANGENT
+to the path (arc lead in); once the contour is closed, it leaves the same way towards the scrap (arc lead out)
+before switching off.
 
-La chute est :
-  * à l'extérieur d'un contour extérieur (une pièce) ;
-  * à l'intérieur d'un trou.
-Même règle que pour le kerf et les ponts : profondeur d'imbrication paire ou impaire (`order.nesting_depths`).
+The scrap is:
+  * outside an outer contour (a part);
+  * inside a hole.
+Same rule as for kerf and tabs: even or odd nesting depth (`order.nesting_depths`).
 
-Un arc n'est posé que s'il a la place : il ne doit ni croiser un contour, ni toucher la matière d'une pièce
-voisine. Sinon son rayon est réduit (moitié, quart), puis le contour est coupé sans arc et compté à part,
-pour que l'appelant le signale. Un tracé ouvert (ligne, fente) n'a pas de côté « chute » : il est laissé tel
-quel.
+An arc is only placed if it has room: it must neither cross a contour nor touch the material of a neighbouring
+part. Otherwise its radius is reduced (half, quarter), then the contour is cut without arc and counted
+separately, so that the caller reports it. An open path (line, slit) has no "scrap" side: it is left as is.
 """
 import math
 
@@ -36,7 +35,7 @@ _EPS = 1e-9
 
 
 def _edges(closed_polys):
-    """Côtés (x0, y0, x1, y1) de tous les contours fermés, en tableaux numpy ; None s'il n'y en a pas."""
+    """Sides (x0, y0, x1, y1) of all the closed contours, as numpy arrays; None if there are none."""
     chunks = []
     for poly in closed_polys:
         pts = np.asarray(closed_points(poly), dtype=float)
@@ -49,8 +48,9 @@ def _edges(closed_polys):
 
 
 def _on_material(x, y, edges):
-    """True si (x, y) est sur de la matière : contenu dans un nombre impair de contours fermés (règle
-    pair-impair, comme le remplissage). Lancer de rayon vers +x sur l'ensemble des côtés."""
+    """True if (x, y) is on material: contained in an odd number of closed contours (even-odd rule, like filling).
+    Ray cast towards +x over all the sides.
+    """
     if edges is None:
         return False
     x0, y0, x1, y1 = edges
@@ -61,8 +61,9 @@ def _on_material(x, y, edges):
 
 
 def _crosses(points, edges):
-    """True si la ligne brisée `points` coupe franchement un des côtés (un simple contact en un point,
-    comme l'arrivée de l'arc sur le contour, n'est pas un croisement)."""
+    """True if the broken line `points` properly cuts one of the sides (a mere contact in one point, like the
+    arrival of the arc on the contour, is not a crossing).
+    """
     if edges is None:
         return False
     ex0, ey0, ex1, ey1 = edges
@@ -77,9 +78,10 @@ def _crosses(points, edges):
 
 
 def _arc(p0, tangent, waste_dir, radius, theta_from, theta_to):
-    """Points du quart de cercle tangent à `tangent` en `p0`, du côté `waste_dir` (vecteurs unitaires),
-    de l'angle theta_from à theta_to. Le cercle est centré à `radius` de `p0`, vers la chute ; à
-    theta = 0 on est en `p0` et on avance dans le sens `tangent`."""
+    """Points of the quarter circle tangent to `tangent` at `p0`, on the `waste_dir` side (unit vectors), from angle
+    theta_from to theta_to. The circle is centred at `radius` from `p0`, towards the scrap; at theta = 0 we are
+    at `p0` and move in the `tangent` direction.
+    """
     cx, cy = p0[0] + radius * waste_dir[0], p0[1] + radius * waste_dir[1]
     out = []
     for k in range(ARC_STEPS + 1):
@@ -91,7 +93,7 @@ def _arc(p0, tangent, waste_dir, radius, theta_from, theta_to):
 
 
 def _try_lead(pts, depth, radius, edges):
-    """Arc d'entrée + contour + arc de sortie pour le contour fermé `pts` tel qu'il est parti, ou None."""
+    """Lead in arc + contour + lead out arc for the closed contour `pts` as it was started, or None."""
     orient = 1.0 if signed_area(pts[:-1]) > 0 else -1.0
     p0 = pts[0]
     dx, dy = pts[1][0] - p0[0], pts[1][1] - p0[1]
@@ -117,10 +119,11 @@ def _try_lead(pts, depth, radius, edges):
 
 
 def lead_path(poly, depth, radius, edges):
-    """Contour fermé `poly` précédé de son arc d'entrée et suivi de son arc de sortie, ou None si l'arc n'a
-    pas la place (même réduit). Le contour garde son point de départ ; s'il n'y a pas la place là (coin d'un
-    trou, départ trop près d'une pièce voisine), il est repris du milieu de son plus long côté. `depth` :
-    profondeur d'imbrication du contour ; `edges` : côtés de tous les contours du calque (voir `_edges`)."""
+    """Closed contour `poly` preceded by its lead in arc and followed by its lead out arc, or None if the arc has no
+    room (even reduced). The contour keeps its starting point; if there is no room there (corner of a hole, start
+    too close to a neighbouring part), it is restarted from the middle of its longest side. `depth`: nesting
+    depth of the contour; `edges`: sides of all the contours of the layer (see `_edges`).
+    """
     pts = closed_points(poly)
     if len(pts) < 4:
         return None
@@ -131,30 +134,31 @@ def lead_path(poly, depth, radius, edges):
 
 
 def lead_context(reference):
-    """Profondeurs d'imbrication et côtés des contours fermés de `reference` : calculés une seule fois quand
-    `add_leads` est appelé plusieurs fois (une fois par passe) sur les mêmes contours."""
+    """Nesting depths and sides of the closed contours of `reference`: computed only once when `add_leads` is called
+    several times (once per pass) on the same contours.
+    """
     closed_ref = [p for p in reference if is_closed(p)]
     depth_of = {id(p): d for p, d in zip(closed_ref, nesting_depths(closed_ref))}
     return depth_of, _edges(closed_ref)
 
 
 def add_leads(paths, reference, radius, skip=None, origins=None, context=None):
-    """Ajoute l'arc d'entrée et de sortie aux contours fermés de `paths`.
+    """Add the lead in and lead out arcs to the closed contours of `paths`.
 
-    paths     : tracés à couper, dans l'ordre (liste de listes de points).
-    reference : les contours du calque avant tout découpage en tronçons : c'est eux qui définissent la
-                matière et la profondeur d'imbrication de chaque contour. Un tracé de `paths` n'est traité
-                que s'il est l'un d'eux (même objet), les autres (tronçons de ponts) restent tels quels.
-    radius    : rayon demandé (mm).
-    skip      : indices de `paths` à laisser sans arc.
-    origins   : facultatif, liste parallèle à `paths` : le contour de `reference` dont chaque tracé est issu.
-                Sert quand un tracé est le même contour reparti d'un autre point (restart_at) : il n'est
-                plus « le même objet » mais reste ce contour. Par défaut, chaque tracé est son propre
-                contour.
-    context   : facultatif, résultat de `lead_context(reference)` s'il est déjà calculé.
+    paths     : paths to cut, in order (list of lists of points).
+    reference : the contours of the layer before any splitting into sections: they are what define the material
+    and the nesting depth of each contour. A path of `paths` is only processed if it is one of them (same
+    object), the others (tab sections) stay as they are.
+    radius    : requested radius (mm).
+    skip      : indices of `paths` to leave without arc.
+    origins   : optional, list parallel to `paths`: the contour of `reference` each path comes from. Used when a
+    path is the same contour restarted from another point (restart_at): it is no longer "the same object" but
+    remains that contour. By default, each path is its own contour.
+    context   : optional, result of `lead_context(reference)` if already computed.
 
-    Renvoie (nouveaux tracés dans le même ordre, nombre de contours munis d'arcs, nombre de contours sans
-    arc faute de place)."""
+    Return (new paths in the same order, number of contours given arcs, number of contours without arc for lack
+    of room).
+    """
     if radius <= 0:
         return list(paths), 0, 0
     depth_of, edges = context if context is not None else lead_context(reference)

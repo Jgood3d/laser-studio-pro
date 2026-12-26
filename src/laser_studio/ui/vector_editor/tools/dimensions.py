@@ -1,13 +1,13 @@
-"""Cotes tapées pendant un tracé, comme dans Fusion : après le premier point, taper un nombre remplit la cote
-active, Tab (ou « x ») passe à la suivante, Entrée applique. Une cote tapée est verrouillée : la souris ne change
-plus que les autres. Les valeurs acceptent les unités (« 2.5cm », « 1in », « 30° ») et les calculs (« 30/2 »,
-« 10+3 ») ; la virgule vaut le point.
+"""Dimensions typed while drawing, as in Fusion: after the first point, typing a number fills the active dimension,
+Tab (or "x") moves to the next, Enter applies. A typed dimension is locked: the mouse only changes the others.
+Values accept units ("2.5cm", "1in", "30°") and calculations ("30/2", "10+3"); the comma counts as the dot.
 
     field = DimensionInput(["width", "height"])
     field.type("3"); field.type("0"); field.tab()
-    field.values([12.0, 8.0])          # [30.0, 8.0] : la largeur tapée, la hauteur du curseur
+    field.values([12.0, 8.0])          # [30.0, 8.0]: the typed width, the height of the cursor
 
-DimensionLabel montre les cotes à côté du curseur, à taille constante à l'écran."""
+DimensionLabel shows the dimensions beside the cursor, at a constant size on screen.
+"""
 import ast
 import math
 import operator
@@ -40,7 +40,7 @@ def _evaluate(node):
 
 
 def parse_value(text):
-    """Valeur d'une cote tapée, en mm (ou en degrés), ou None si elle ne se lit pas encore (« 30/ »)."""
+    """Value of a typed dimension, in mm (or in degrees), or None if it cannot be read yet ("30/")."""
     text = (text or "").strip().lower().replace(",", ".")
     if not text or not set(text) <= _ALLOWED:
         return None
@@ -54,23 +54,26 @@ def parse_value(text):
 
 
 class DimensionInput:
-    """Les cotes d'une étape d'un tracé : `names` (« width », « height », « radius », « length », « angle »,
-    « depth »), le texte tapé de chacune et la cote active."""
+    """The dimensions of a step of a drawing: `names` ("width", "height", "radius", "length", "angle", "depth"), the
+    typed text of each and the active dimension.
+    """
 
     def __init__(self, names=()):
         self.reset(names)
 
     def reset(self, names=None):
+        """Forget the typed texts, with new dimension names if given."""
         if names is not None:
             self.names = list(names)
         self.texts = [""] * len(self.names)
         self.active = 0
 
     def typed(self):
+        """True if something has been typed."""
         return any(self.texts)
 
     def type(self, char):
-        """Un caractère tapé ; « x » ou Tab passent à la cote suivante. False s'il ne sert pas à une cote."""
+        """A typed character; "x" or Tab move to the next dimension. False if it is of no use for a dimension."""
         if not self.names:
             return False
         if char in ("x", "X", "\t"):
@@ -82,11 +85,14 @@ class DimensionInput:
         return True
 
     def tab(self, back=False):
+        """Make the next dimension active (the previous one with `back`)."""
         if self.names:
             self.active = (self.active + (-1 if back else 1)) % len(self.names)
 
     def backspace(self):
-        """Retire le dernier caractère tapé (de la cote active, sinon de la précédente). False s'il n'y a rien."""
+        """Remove the last typed character (of the active dimension, otherwise of the previous one). False if there
+        is nothing.
+        """
         if not self.typed():
             return False
         if not self.texts[self.active]:
@@ -95,11 +101,11 @@ class DimensionInput:
         return True
 
     def value(self, index):
-        """Valeur tapée de la cote `index`, ou None (rien de tapé, ou illisible)."""
+        """Typed value of the dimension `index`, or None (nothing typed, or unreadable)."""
         return parse_value(self.texts[index]) if index < len(self.texts) else None
 
     def values(self, live):
-        """Les cotes à appliquer : chaque valeur tapée, sinon celle du curseur (`live`)."""
+        """The dimensions to apply: each typed value, otherwise that of the cursor (`live`)."""
         result = []
         for i, current in enumerate(live):
             typed = self.value(i)
@@ -107,7 +113,7 @@ class DimensionInput:
         return result
 
     def display(self, live):
-        """Texte des cotes : « Largeur 30 mm   [Hauteur 12.5▏] mm », la cote active entre crochets."""
+        """Text of the dimensions: "Width 30 mm   [Height 12.5▏] mm", the active one between square brackets."""
         parts = []
         for i, name in enumerate(self.names):
             unit = "°" if name in ANGLES else " mm"
@@ -118,9 +124,10 @@ class DimensionInput:
 
 
 def polar_target(canvas, start, cursor, fields):
-    """Point au bout d'un segment depuis `start` (scène) : longueur et angle tapés dans `fields` (« length »,
-    « angle », en mm et en degrés, sens trigonométrique), sinon ceux du curseur. Renvoie (point, [longueur,
-    angle] du curseur)."""
+    """Point at the end of a segment from `start` (scene): length and angle typed in `fields` ("length", "angle", in
+    mm and degrees, trigonometric direction), otherwise those of the cursor. Return (point, [length, angle] of
+    the cursor).
+    """
     sx, sy = canvas.scene_to_mm(start)
     cx, cy = canvas.scene_to_mm(cursor)
     live = [math.hypot(cx - sx, cy - sy), math.degrees(math.atan2(cy - sy, cx - sx))]
@@ -132,7 +139,7 @@ def polar_target(canvas, start, cursor, fields):
 
 
 class DimensionLabel:
-    """Texte des cotes affiché à côté du curseur, à taille constante à l'écran. `canvas` : VectorCanvasView."""
+    """Text of the dimensions shown beside the cursor, at a constant size on screen. `canvas`: VectorCanvasView."""
 
     OFFSET_PX = 16
 
@@ -141,6 +148,7 @@ class DimensionLabel:
         self.item = None
 
     def show(self, scene_pos, text):
+        """Show `text` beside `scene_pos`."""
         if self.item is None:
             self.item = QGraphicsSimpleTextItem()
             self.item.setBrush(QBrush(QColor("#ffcc66")))
@@ -154,6 +162,7 @@ class DimensionLabel:
         self.item.setVisible(True)
 
     def hide(self):
+        """Remove the label."""
         if self.item is not None:
             try:
                 self.canvas.scene_obj.removeItem(self.item)

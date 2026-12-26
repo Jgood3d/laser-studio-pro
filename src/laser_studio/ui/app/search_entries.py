@@ -1,10 +1,10 @@
-"""Ce que la recherche d'action (F3) propose : relevé à chaque ouverture dans les menus, barres d'outils, boutons et
-pages de réglages de la fenêtre, qui restent la seule source (un menu, un outil ou un réglage ajouté y est
-aussitôt). Chaque entrée déclenche l'action ou le bouton d'origine, par le même chemin qu'un clic.
+"""What the action search (F3) offers: gathered at each opening from the menus, toolbars, buttons and settings pages
+of the window, which remain the only source (a menu, tool or setting added there is there at once). Each entry
+triggers the original action or button, through the same path as a click.
 
-Règle de sécurité : la recherche ne déplace pas le graveur et n'allume pas le laser. Pour ces commandes, Entrée
-affiche « Graver » et entoure le bouton, sans l'actionner : il reste à cliquer. Un bouton ajouté au panneau du
-graveur suit cette règle tant qu'il n'est pas cité dans `_machine`.
+Safety rule: the search does not move the engraver nor switch the laser on. For these commands, Enter shows
+"Graver" and circles the button, without pressing it: it remains to click. A button added to the engraver panel
+follows this rule as long as it is not listed in `_machine`.
 
     entries = SearchEntries(window).all()            # models/action_search.Entry
 """
@@ -27,18 +27,20 @@ MACHINE_REASONS = {ms.DISCONNECTED: "disconnected", ms.ALARM: "alarm", ms.UNRESP
 
 
 def clean(text):
-    """Nom sans pictogramme devant, ni raccourci entre parenthèses, ni deux-points au bout (« 🔁 Répéter »,
-    « Zoom avant (Ctrl++) », « Puissance du cadrage : »)."""
+    """Name without leading pictogram, nor shortcut in brackets, nor colon at the end ("🔁 Répéter", "Zoom avant
+    (Ctrl++)", "Puissance du cadrage : ").
+    """
     text = re.sub(r"^[^\w«(+]+", "", text.replace("&", "").replace("\n", " "))
     return re.sub(r"\s*\((?:Ctrl|Strg|F\d)[^)]*\)+$|\s*:\s*$", "", text).strip()
 
 
 def path(*places):
+    """Join the cleaned place names with " › "."""
     return " › ".join(clean(place) for place in places)
 
 
 def button_name(button):
-    """Texte du bouton, ou le début de son infobulle (avant les explications)."""
+    """Text of the button, or the beginning of its tooltip (before the explanations)."""
     return clean(button.text() or re.split(r"\s?: |\n", button.toolTip())[0])
 
 
@@ -47,14 +49,14 @@ def _shortcut(action):
 
 
 class SearchEntries:
-    """`window` : FullLaserStudio, construite."""
+    """`window`: FullLaserStudio, built."""
 
     def __init__(self, window):
         self.window = window
         self._state = None                # état de l'éditeur, lu une seule fois pendant le relevé
 
     def all(self):
-        """Toutes les entrées, avec la raison de celles qui sont impossibles en ce moment."""
+        """All entries, with the reason for those which are impossible right now."""
         self._state = self._editor_state()
         try:
             entries = self._collect()
@@ -75,8 +77,9 @@ class SearchEntries:
 
     @staticmethod
     def _action(action, place, name=None, before=None, disabled="unavailable"):
-        """Entrée d'une QAction : `before()` affiche d'abord l'onglet où elle agit ; `disabled` : raison à donner
-        quand elle est grisée (clé « search.why.… »)."""
+        """Entry of a QAction: `before()` first shows the tab where it acts; `disabled`: reason to give when it is
+        greyed out (key "search.why.…").
+        """
         def run():
             if before is not None:
                 before()
@@ -95,7 +98,7 @@ class SearchEntries:
     # -- fenêtre
 
     def _steps(self):
-        """Les étapes de l'en-tête (et les onglets ouverts), puis les pages du panneau du bas."""
+        """The steps of the header (and the open tabs), then the pages of the bottom panel."""
         view, tabs, panel = self.window.main_tabs_view, self.window.tabs, self.window.bottom_panel
         for index in range(view.count()):
             if view.isTabVisible(index):
@@ -132,7 +135,7 @@ class SearchEntries:
                                    disabled=disabled)
 
     def _app_actions(self):
-        """Actions de AppActions absentes des menus : barre d'outils, raccourci seul, langue, thème, images."""
+        """Actions of AppActions absent from the menus: toolbar, shortcut only, language, theme, images."""
         actions, in_menus = self.window.app_actions, set(self._menu_actions(self.window.app_menu_bar))
         toolbar = self.window.main_toolbar.actions()
         themes = {**dict.fromkeys(actions.language_actions.values(), "menu.language"),
@@ -215,7 +218,7 @@ class SearchEntries:
     # -- « Graver »
 
     def _graver_targets(self):
-        """Commandes du menu Job qui déplacent le graveur ou allument le laser -> le bouton à montrer."""
+        """Commands of the Job menu which move the engraver or switch the laser on -> the button to show."""
         panel, job = self.window.machine_panel, self.window.app_actions.job_actions
         _generate, frame, frame_contour, send, _pause, resume = job
         buttons = panel.job_actions_panel.buttons
@@ -223,7 +226,7 @@ class SearchEntries:
                 resume: panel.jog_panel.realtime_commands.realtime_buttons[1]}
 
     def _show_machine(self, name, place, button, action=None):
-        """Entrée qui montre `button` dans « Graver », sans l'actionner."""
+        """Entry which shows `button` in "Graver", without pressing it."""
         launch = button is self.window.launch_box.button
 
         def run():
@@ -298,8 +301,9 @@ class SearchEntries:
 
     @staticmethod
     def _fields(page, place, show):
-        """Réglages visibles de `page` : champs précédés de leur libellé, et cases à cocher. Entrée montre le
-        réglage, sans changer sa valeur."""
+        """Visible settings of `page`: fields preceded by their label, and check boxes. Enter shows the setting,
+        without changing its value.
+        """
         fields = [(label.text(), label.buddy()) for label in page.findChildren(QLabel)
                   if label.buddy() is not None and not isinstance(label.buddy(), QLabel)]
         fields += [(box.text(), box) for box in page.findChildren(QCheckBox) if box.text()]

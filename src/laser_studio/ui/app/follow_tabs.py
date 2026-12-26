@@ -1,10 +1,10 @@
-"""Onglets de suivi des gravures en parallèle : un JobFollowTab par gravure lancée (controllers/job_follow.py),
-ajouté aux onglets du centre avec une croix. Fermer l'onglet passe par le contrôleur (confirmation si la gravure
-n'est pas finie) et libère la machine. Une gravure finie sans erreur affiche « La gravure s'est terminée avec
-succès » ; « OK » ferme son onglet.
+"""Follow tabs of parallel engravings: one JobFollowTab per launched engraving (controllers/job_follow.py), added to
+the central tabs with a cross. Closing the tab goes through the controller (confirmation if the engraving is not
+finished) and frees the machine. An engraving finished without error shows "La gravure s'est terminée avec
+succès" (the engraving ended successfully); "OK" closes its tab.
 
     connect_follow_tabs(follows, main_tabs, layer_colors=layers.colors_by_name, log=window.log_message,
-                        resume_in_panel=window.resume_followed_job)     # (onglet, suivi) : reprise depuis Graver
+                        resume_in_panel=window.resume_followed_job)     # (tab, follow): resume from Engrave
 """
 from laser_studio.ui.app.job_display import beep_job_done
 from laser_studio.ui.tabs.job_follow import JobFollowTab
@@ -16,8 +16,9 @@ RESUMABLE_COMPAGNON = ("interrupted",)
 
 
 def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_panel=None, material=None):
-    """Ouvre un onglet pour chaque gravure que `follows` (JobFollowController) annonce, et le relie à elle.
-    `material` : () -> (nom, couleurs) du matériau au lancement, pour l'aperçu de l'onglet (comme « Graver »)."""
+    """Open a tab for each engraving that `follows` (JobFollowController) announces, and bind it to it. `material`:
+    () -> (name, colours) of the material at launch, for the preview of the tab (like "Graver").
+    """
 
     def open_tab(follow):
         resumable = () if resume_in_panel is None else RESUMABLE_USB if follow.local else RESUMABLE_COMPAGNON

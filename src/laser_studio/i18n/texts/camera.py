@@ -1,4 +1,6 @@
-"""Textes de l'interface : caméra (calibration, alignement, fond de l'éditeur). Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: camera (calibration, alignment, editor background). Key -> {language: text}; see
+i18n/translations.py.
+"""
 
 TEXTS = {
     "camera.dialog_title": {

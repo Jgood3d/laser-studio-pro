@@ -1,15 +1,16 @@
-"""Onglet « Vectorisation d'image » relié à sa logique (Png2SvgController).
+""""Image vectorization" tab connected to its logic (Png2SvgController).
 
-    tab, png2svg = build_png2svg_tab(layers, machine, dialogs, image_actions, parent, add_to_vector_editor=...)
+tab, png2svg = build_png2svg_tab(layers, machine, dialogs, image_actions, parent, add_to_vector_editor=...)
 """
 from laser_studio.controllers.png2svg import Png2SvgController
 from laser_studio.ui.tabs.png2svg.tab import Png2SvgTab
 
 
 def build_png2svg_tab(layers, machine, dialogs, image_actions, parent, *, add_to_vector_editor):
-    """Le SVG produit va dans l'éditeur vectoriel (`add_to_vector_editor(objets)`), sur les calques de
-    `layers`, à la hauteur du plateau de `machine`. Pivoter et supprimer : inscrits dans
-    `image_actions` (pas de miroirs, que la conversion n'utilise pas). Renvoie (Png2SvgTab, Png2SvgController)."""
+    """The produced SVG goes into the vector editor (`add_to_vector_editor(objects)`), on the layers of `layers`, at
+    the bed height of `machine`. Rotate and delete: registered in `image_actions` (no mirrors, which the
+    conversion does not use). Returns (Png2SvgTab, Png2SvgController).
+    """
     tab = Png2SvgTab()
     png2svg = Png2SvgController(parent, layers, bed_height=lambda: machine.bed_h,
                                 add_to_vector_editor=add_to_vector_editor, dialogs=dialogs)

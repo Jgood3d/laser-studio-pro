@@ -1,17 +1,7 @@
-"""Bibliothèque : modèles prêts à graver ou découper (trophées, médailles…), importés dans l'éditeur.
+"""Library: models ready to engrave or cut (trophies, medals…), imported into the editor.
 
-Les modèles sont des données, pas du code : un dossier par modèle dans resources/library/ (.svg, info.json,
-photo), lus par catalog.py. Ce plugin n'y charge jamais de Python : le dossier est modifiable par l'utilisateur.
-Seuls les modèles paramétriques (dimensions réglables dans la fiche) passent par un générateur, qui est du code de
-ce plugin (builders.py) : l'info.json d'un modèle ne peut que le nommer.
-
-    catalog.py      catalogue des modèles, sans Qt
-    builders.py     modèles paramétriques : le SVG calculé d'après des dimensions, sans Qt
-    parametric.py   dimensions bornées et fichier SVG d'un modèle paramétrique, sans Qt
-    dialog.py       grille des modèles et fiche d'un modèle, dans la même page
-    thumbnails.py   vignettes et aperçus
-    build.py        arguments de la page et import du modèle choisi
-    texts.py        traductions
+The models are data, not code: one folder per model in resources/library/ (.svg, info.json, photo), read by
+catalog.py. This plugin never loads Python from there: the folder can be modified by the user.
 """
 from types import SimpleNamespace
 

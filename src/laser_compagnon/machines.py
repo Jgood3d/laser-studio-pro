@@ -1,14 +1,14 @@
-"""Graveuses branchées au Compagnon : détection des ports, machines validées, connexion et état.
+"""Engravers connected to the Compagnon: detection of the ports, validated machines, connection and state.
 
-Chaque graveuse validée devient une machine à l'identifiant stable, calculé d'après le port USB
-(port_id) et non d'après son nom système (/dev/ttyUSB0, COM3), qui change au rebranchement :
-- numéro de série USB s'il existe ;
-- sinon la prise USB physique (graveuses à puce CH340, sans numéro de série) : la machine est retrouvée
-  tant qu'elle reste sur la même prise.
+Each validated engraver becomes a machine with a stable identifier, computed from the USB port (port_id) and not
+from its system name (/dev/ttyUSB0, COM3), which changes on replugging:
+- USB serial number if there is one;
+- otherwise the physical USB socket (engravers with a CH340 chip, without serial number): the machine is found
+  again as long as it stays in the same socket.
 
-Une machine connectée a sa propre liaison série (LaserUSBController) et son propre sondage d'état
-(StatusPoller de laser_common, dans un threading.Thread) : plusieurs machines vivent côte à côte.
-Les machines validées sont enregistrées dans data_dir/machines.json.
+A connected machine has its own serial link (LaserUSBController) and its own state polling (StatusPoller of
+laser_common, in a threading.Thread): several machines live side by side. The validated machines are saved in
+data_dir/machines.json.
 """
 import hashlib
 import json
@@ -36,7 +36,7 @@ SIMULATED_ID = "simulation"
 
 
 class MachineError(Exception):
-    """Demande impossible ; `code` (stable, traduit par le client) et `status` HTTP pour l'API."""
+    """Impossible request; `code` (stable, translated by the client) and HTTP `status` for the API."""
 
     def __init__(self, code, message, status=409):
         super().__init__(message)
@@ -45,7 +45,7 @@ class MachineError(Exception):
 
 
 def port_id(info):
-    """Identifiant stable d'un port série (objet de serial.tools.list_ports)."""
+    """Stable identifier of a serial port (object of serial.tools.list_ports)."""
     if info.device == SIMULATED_PORT:
         return SIMULATED_ID
     if getattr(info, "vid", None) is not None and getattr(info, "serial_number", None):
@@ -58,8 +58,9 @@ def port_id(info):
 
 
 def system_ports():
-    """Ports série utilisables : [{id, device, description, usb}], ports USB en tête ; le graveur simulé
-    en plus quand LASER_STUDIO_SIMULATION est défini."""
+    """Usable serial ports: [{id, device, description, usb}], USB ports first; the simulated engraver in addition
+    when LASER_STUDIO_SIMULATION is set.
+    """
     infos = [p for p in serial.tools.list_ports.comports() if is_usable(p)]
     infos.sort(key=lambda p: (not is_usb(p), p.device))
     ports = [{"id": port_id(p), "device": p.device, "description": p.description or "", "usb": is_usb(p)}
@@ -71,8 +72,9 @@ def system_ports():
 
 
 class Machine:
-    """Une graveuse validée, connectée ou non. L'état est mis à jour par le sondage (autre thread) et lu
-    par l'API : il est protégé par un verrou."""
+    """A validated engraver, connected or not. The state is updated by the polling (other thread) and read by the
+    API: it is protected by a lock.
+    """
 
     def __init__(self, machine_id, name, baudrate=DEFAULT_BAUDRATE, usb_factory=LaserUSBController):
         self.id = machine_id
@@ -95,6 +97,7 @@ class Machine:
                 "error": error, "activity": None, "homed": False}
 
     def to_dict(self):
+        """State and settings of the machine, for the API."""
         with self._lock:
             status = dict(self._status)
         job = self.job
@@ -103,18 +106,20 @@ class Machine:
 
     @property
     def activity(self):
+        """Current activity (homing…), None if free."""
         with self._lock:
             return self._status["activity"]
 
     def set_status(self, **fields):
-        """Change des champs de l'état (activity, homed) ; appelé par les gravures et le pilotage."""
+        """Change fields of the state (activity, homed); called by the engravings and the control."""
         with self._lock:
             self._status.update(fields)
 
     def query_state(self):
-        """État demandé à GRBL maintenant (pas le dernier connu) : None si la machine ne répond pas. Avant
-        toute action, l'état mémorisé peut être périmé (juste après un arrêt d'urgence, il dit encore « Idle »
-        alors que GRBL est en alarme)."""
+        """State asked to GRBL now (not the last known one): None if the machine does not answer. Before any action,
+        the stored state may be stale (just after an emergency stop, it still says "Idle" while GRBL is in
+        alarm).
+        """
         usb = self.usb
         try:
             fresh = usb.query_status() if usb is not None else None
@@ -125,28 +130,32 @@ class Machine:
         return fresh[0] if fresh else None
 
     def read_missing_settings(self):
-        """Relit $$ si les réglages manquent et que GRBL l'accepte (repos ou alarme ; en pause, error:8) : une
-        machine en pause à la connexion n'en a aucun jusqu'à sa sortie de pause."""
+        """Read $$ again if the settings are missing and GRBL accepts it (idle or alarm; in pause, error:8): a
+        machine paused at connection has none until it leaves the pause.
+        """
         if not self.grbl_settings and self.usb is not None and self.query_state() in ("Idle", "Alarm"):
             self.grbl_settings = read_grbl_settings(self.usb.send_command(READ_SETTINGS))
         return self.grbl_settings
 
     def travel_limits(self):
-        """Courses (x, y) en mm lues dans GRBL ($130, $131), ou None si inconnues."""
+        """Travel (x, y) in mm read in GRBL ($130, $131), or None if unknown."""
         try:
             return float(self.grbl_settings["$130"]), float(self.grbl_settings["$131"])
         except (KeyError, ValueError):
             return None
 
     def settings(self):
+        """Saved settings of the machine."""
         return {"id": self.id, "name": self.name, "baudrate": self.baudrate, "camera_id": self.camera_id}
 
     @property
     def connected(self):
+        """True if the serial link is open."""
         with self._lock:
             return self._status["connected"]
 
     def connect(self, device):
+        """Open the serial link of the machine."""
         if self.connected:
             return
         usb = self._usb_factory()
@@ -167,10 +176,11 @@ class Machine:
         log.info("Machine %s connectée sur %s", self.id, device)
 
     def disconnect(self):
+        """Close the serial link."""
         self._close()
 
     def _close(self, error=None):
-        """Ferme la liaison et arrête le sondage (déconnexion, ou port perdu : `error`)."""
+        """Close the link and stop the polling (disconnection, or port lost: `error`)."""
         poller, usb = self._poller, self.usb
         self._poller = self.usb = None
         if poller:
@@ -181,21 +191,22 @@ class Machine:
             self._status = self._idle_status(error)
 
     def pause_polling(self):
-        """Pendant une gravure, c'est l'envoi qui interroge l'état : deux threads ne se disputent jamais le
-        port série."""
+        """During an engraving, the sending queries the state: two threads never compete for the serial port."""
         if self._poller:
             self._poller.pause()
 
     def resume_polling(self):
+        """Resume the state polling."""
         if self._poller:
             self._poller.resume()
 
     def mark_lost(self):
-        """Port perdu pendant une gravure (signalé par l'envoi)."""
+        """Port lost during an engraving (reported by the sending)."""
         log.warning("Machine %s : port perdu pendant une gravure", self.id)
         self._close("port_lost")
 
     def update_status(self, state, x, y, z):
+        """Store a state received from GRBL."""
         self._on_status(state, x, y, z)
 
     # Rappels du sondage, appelés depuis son thread.
@@ -216,8 +227,9 @@ class Machine:
 
 
 class MachineRegistry:
-    """Machines validées (machines.json) et ports du système. `list_ports` et `usb_factory` sont
-    remplaçables dans les tests."""
+    """Validated machines (machines.json) and ports of the system. `list_ports` and `usb_factory` can be replaced in
+    the tests.
+    """
 
     def __init__(self, data_dir, list_ports=system_ports, usb_factory=LaserUSBController):
         self.path = os.path.join(data_dir, MACHINES_FILE)
@@ -242,20 +254,22 @@ class MachineRegistry:
                                                 ensure_ascii=False, indent=1))
 
     def get(self, machine_id):
+        """Machine of this identifier."""
         machine = self._machines.get(machine_id)
         if machine is None:
             raise MachineError("machine_not_found", f"machine inconnue : {machine_id}", 404)
         return machine
 
     def all(self):
+        """All validated machines."""
         return list(self._machines.values())
 
     def ports(self):
-        """Ports du système, chacun avec l'identifiant de la machine validée qui l'utilise (ou None)."""
+        """Ports of the system, each with the identifier of the validated machine using it (or None)."""
         return [{**p, "machine_id": p["id"] if p["id"] in self._machines else None} for p in self.list_ports()]
 
     def add(self, port, name, baudrate=DEFAULT_BAUDRATE):
-        """Valide le port `port` (identifiant donné par ports()) comme machine."""
+        """Validate the port `port` (identifier given by ports()) as a machine."""
         name = _check_name(name)
         _check_baudrate(baudrate)
         with self._lock:
@@ -269,7 +283,7 @@ class MachineRegistry:
         return machine
 
     def update(self, machine_id, name=None, baudrate=None, **camera):
-        """`camera_id=` (facultatif) associe une caméra ; None ou "" l'enlève."""
+        """`camera_id=` (optional) associates a camera; None or "" removes it."""
         with self._lock:
             machine = self.get(machine_id)
             if baudrate is not None:
@@ -285,6 +299,7 @@ class MachineRegistry:
         return machine
 
     def remove(self, machine_id):
+        """Forget a disconnected machine."""
         with self._lock:
             machine = self.get(machine_id)
             if machine.connected:
@@ -293,6 +308,7 @@ class MachineRegistry:
             self._save()
 
     def connect(self, machine_id):
+        """Connect a machine."""
         with self._lock:
             machine = self.get(machine_id)
             device = next((p["device"] for p in self.list_ports() if p["id"] == machine_id), None)
@@ -302,6 +318,7 @@ class MachineRegistry:
         return machine
 
     def disconnect(self, machine_id):
+        """Disconnect a free machine."""
         machine = self.get(machine_id)
         if machine.job is not None or machine.activity:
             raise MachineError("machine_busy", "gravure ou prise d'origine en cours : attendre ou arrêter la machine")
@@ -309,7 +326,7 @@ class MachineRegistry:
         return machine
 
     def shutdown(self):
-        """Arrêt du service : ferme toutes les liaisons."""
+        """Stop of the service: close all links."""
         for machine in self.all():
             machine.disconnect()
 

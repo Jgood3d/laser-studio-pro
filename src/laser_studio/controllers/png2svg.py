@@ -1,5 +1,6 @@
-"""SVG créé par l'onglet « Vectorisation d'image » (Png2SvgTab) : envoi vers l'éditeur vectoriel et
-enregistrement dans un fichier."""
+"""SVG created by the "Vectorisation d'image" (image vectorization) tab (Png2SvgTab): sending to the vector editor
+and saving to a file.
+"""
 
 import os
 import tempfile
@@ -10,10 +11,10 @@ from laser_studio.vector.svg_tree_import import import_svg_tree
 
 
 class Png2SvgController:
-    """Transforme le SVG de l'onglet en objets de l'éditeur vectoriel, ou l'enregistre.
+    """Turn the SVG of the tab into objects of the vector editor, or save it.
 
-    Même lecture que le bouton « Importer » (vector/svg_tree_import.py), via un fichier temporaire : le
-    convertisseur ne travaille qu'en mémoire. Tout va sur le calque SVG par défaut.
+    Same reading as the "Importer" (import) button (vector/svg_tree_import.py), through a temporary file: the
+    converter only works in memory. Everything goes to the default SVG layer.
 
         png2svg = Png2SvgController(
             self, self.layer_manager,
@@ -23,10 +24,9 @@ class Png2SvgController:
         tab.send_to_vector_requested.connect(png2svg.send_to_vector_editor)
         tab.export_requested.connect(png2svg.export_svg)
 
-    `parent` : fenêtre des messages. `layer_manager` : calques (les objets
-    vont sur le calque SVG par défaut). `bed_height()` : profondeur du lit
-    en mm. `add_to_vector_editor(objects)` : ajoute les objets à l'éditeur
-    et l'affiche.
+    `parent`: window of the messages. `layer_manager`: layers (the objects go to the default SVG layer).
+    `bed_height()`: depth of the bed in mm. `add_to_vector_editor(objects)`: adds the objects to the editor and
+    shows it.
     """
 
     def __init__(
@@ -43,7 +43,7 @@ class Png2SvgController:
         self._add_to_vector_editor = add_to_vector_editor
 
     def send_to_vector_editor(self, svg_text):
-        """Ajoute les objets du SVG à l'éditeur vectoriel, puis le dit."""
+        """Add the objects of the SVG to the vector editor, then say so."""
         if not self._layers.layers:
             self._dialogs.warning(tr("vector.no_layer_title"), tr("vector.no_layer_body"))
             return
@@ -62,15 +62,17 @@ class Png2SvgController:
                                                              layer=", ".join(sorted(names)) or layer.name))
 
     def _layer_for(self, svg_text, cut_layer):
-        """Calque de chaque rôle. Remplissages (rendu « Remplissage ») : même lecture que le bouton « Importer »,
-        noir sur le calque de gravure, rouge sur celui de découpe. Traits seuls (rendu « Contour », ligne centrale) :
-        tout sur le calque de découpe, car un trait noir est un trait à suivre et non une surface à graver."""
+        """Layer of each role. Fills ("Remplissage" (fill) rendering): same reading as the "Importer" button, black
+        on the engraving layer, red on the cutting one. Strokes only ("Contour" (outline) rendering, centre
+        line): everything on the cutting layer, as a black stroke is a stroke to follow and not a surface to
+        engrave.
+        """
         if 'fill="none"' in svg_text:
             return lambda _role: cut_layer.id
         return lambda role: self._layers.layer_for_role(role).id if role else cut_layer.id
 
     def export_svg(self, svg_text):
-        """Enregistre le SVG dans le fichier choisi par l'utilisateur. Renvoie le chemin, ou None."""
+        """Save the SVG into the file chosen by the user. Return the path, or None."""
         path = self._dialogs.save_file(tr("png2svg.export_svg"), "vectorisation.svg", "SVG (*.svg)")
         if not path:
             return None
@@ -85,8 +87,9 @@ class Png2SvgController:
         return path
 
     def _svg_objects(self, svg_text, layer_for):
-        """Objets vectoriels du SVG, chacun sur le calque de `layer_for(rôle)` (l'importeur lit un fichier : le
-        texte passe par un fichier temporaire)."""
+        """Vector objects of the SVG, each on the layer of `layer_for(role)` (the importer reads a file: the text
+        goes through a temporary file).
+        """
         fd, path = tempfile.mkstemp(suffix=".svg")
         try:
             with os.fdopen(fd, "w", encoding="utf-8") as f:

@@ -1,4 +1,6 @@
-"""Textes de l'interface : gravure en relief (onglet « Gravure en relief », mode « Relief » de la matrice de test). Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: relief engraving ("Gravure en relief" (relief engraving) tab, "Relief" mode of the test matrix).
+Key -> {language: text}; see i18n/translations.py.
+"""
 
 TEXTS = {
 

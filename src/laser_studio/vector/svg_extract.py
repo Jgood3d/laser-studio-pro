@@ -1,6 +1,6 @@
-"""Lecture des tracés SVG (attribut d de <path>) en QPainterPath, arcs compris, et fusion de tracés en un
-objet. Utilisé par les importeurs SVG (vector/svg_tree_import.py, vector/svg_import.py) et par
-path_ops (sous-tracés)."""
+"""Reading of SVG paths (d attribute of <path>) as QPainterPath, arcs included, and merging of paths into one
+object. Used by the SVG importers (vector/svg_tree_import.py, vector/svg_import.py) and by path_ops (subpaths).
+"""
 import math
 from svg.path import parse_path, Move, Line, Close, CubicBezier, QuadraticBezier, Arc
 from PyQt6.QtGui import QPainterPath, QTransform
@@ -8,9 +8,10 @@ from laser_studio.models.vector_objects import SvgPathObject
 
 
 def _arc_to_cubics(path, arc):
-    """Ajoute à `path` l'arc d'ellipse `arc` (svg.path.Arc : centre, rayons, rotation, angle de départ et
-    balayage en degrés) en cubiques de Bézier d'au plus 90° chacune (écart inférieur à 0,03 % du rayon), sans
-    dépendre de l'unité du document. Un arc dégénéré (rayon nul) est un segment, comme le veut SVG."""
+    """Add to `path` the elliptical arc `arc` (svg.path.Arc: centre, radii, rotation, start angle and sweep in
+    degrees) as cubic Béziers of at most 90° each (deviation below 0.03 % of the radius), without depending on
+    the unit of the document. A degenerate arc (zero radius) is a segment, as SVG wants.
+    """
     scale = getattr(arc, "radius_scale", 1.0) or 1.0
     rx, ry = abs(arc.radius.real) * scale, abs(arc.radius.imag) * scale
     if rx == 0 or ry == 0 or arc.delta == 0:
@@ -39,13 +40,12 @@ def _arc_to_cubics(path, arc):
 
 
 def _svg_path_element_to_subpaths(d):
-    """Convertit le 'd' d'un <path> SVG en une liste de QPainterPath
-    INDÉPENDANTS, un par sous-tracé (une commande M/m démarre un nouveau
-    sous-tracé). Utilisé par le dégroupage manuel (clic droit).
+    """Convert the 'd' of an SVG <path> into a list of INDEPENDENT QPainterPaths, one per subpath (an M/m command
+    starts a new subpath). Used by manual ungrouping (right click).
 
-    Les courbes de Bézier sont converties EXACTEMENT (cubicTo/quadTo, pas
-    d'échantillonnage) ; les arcs d'ellipse deviennent des cubiques (voir
-    _arc_to_cubics), quelle que soit l'unité du fichier."""
+    Bézier curves are converted EXACTLY (cubicTo/quadTo, no sampling); elliptical arcs become cubics (see
+    _arc_to_cubics), whatever the unit of the file.
+    """
     parsed = parse_path(d)
     paths = []
     current = None
@@ -76,8 +76,9 @@ def _svg_path_element_to_subpaths(d):
 
 
 def _svg_path_element_to_single(d):
-    """Comme _svg_path_element_to_subpaths, mais renvoie UN seul QPainterPath
-    contenant tous les sous-tracés (import groupé par défaut)."""
+    """Like _svg_path_element_to_subpaths, but returns ONE single QPainterPath containing all the subpaths (grouped
+    import by default).
+    """
     combined = QPainterPath()
     for qp in _svg_path_element_to_subpaths(d):
         combined.addPath(qp)
@@ -85,8 +86,9 @@ def _svg_path_element_to_single(d):
 
 
 def _qpainterpath_to_subpaths(path):
-    """Découpe un QPainterPath en sous-tracés indépendants (un par MoveTo).
-    Préserve lignes et cubiques ; les autres types sont ramenés en lineTo."""
+    """Cut a QPainterPath into independent subpaths (one per MoveTo). Preserves lines and cubics; the other types
+    are brought down to lineTo.
+    """
     paths = []
     current = None
     i = 0
@@ -136,8 +138,9 @@ def _qpainterpath_to_subpaths(path):
 
 
 def _merge_path_objects(objects, source_tag="group"):
-    """Fusionne plusieurs SvgPathObject en un seul (même logique que group_selected).
-    Les objets d'entrée doivent déjà être dans le repère monde cohérent."""
+    """Merge several SvgPathObjects into one (same logic as group_selected). The input objects must already be in
+    consistent world coordinates.
+    """
     if not objects:
         return None
     if len(objects) == 1:

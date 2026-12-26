@@ -1,8 +1,8 @@
-"""Découverte des Compagnons sur le réseau local (mDNS / DNS-SD, service « _laserstudio._tcp »).
+"""Discovery of the Compagnons on the local network (mDNS / DNS-SD, service "_laserstudio._tcp").
 
-La bibliothèque zeroconf est facultative : sans elle, available() est faux et l'utilisateur saisit l'adresse
-du Compagnon à la main. Les informations annoncées sont publiques (identifiant, nom, version de l'API) : le
-Compagnon est ensuite confirmé par son certificat et l'appairage.
+The zeroconf library is optional: without it, available() is false and the user types the address of the
+Compagnon by hand. The announced information is public (identifier, name, API version): the Compagnon is then
+confirmed by its certificate and pairing.
 """
 import time
 
@@ -10,6 +10,7 @@ SERVICE_TYPE = "_laserstudio._tcp.local."
 
 
 def available():
+    """True if zeroconf is installed."""
     try:
         import zeroconf  # noqa: F401
     except ImportError:
@@ -23,8 +24,9 @@ def _decode(properties):
 
 
 def browse(timeout=3.0):
-    """Compagnons annoncés pendant `timeout` secondes : [{id, name, host, port, api}], un par identifiant.
-    [] si zeroconf est absent."""
+    """Compagnons announced during `timeout` seconds: [{id, name, host, port, api}], one per identifier. [] if
+    zeroconf is absent.
+    """
     if not available():
         return []
     from zeroconf import ServiceBrowser, Zeroconf     # import local : bibliothèque facultative

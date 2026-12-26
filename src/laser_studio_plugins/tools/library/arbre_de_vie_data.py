@@ -1,6 +1,6 @@
-"""Données de l'arbre de vie (générées, ne pas modifier à la main) : voir `arbre_de_vie.py`.
+"""Data of the family tree (generated, do not edit by hand): see `arbre_de_vie.py`.
 
-Unité : centièmes de mm, repère du modèle (cercle extérieur de rayon 95 mm centré en 95, 95).
+Unit: hundredths of mm, reference of the model (outer circle of radius 95 mm centred at 95, 95).
 """
 
 # Ajours (contours de découpe) de l'arbre, un par ligne : x0, y0, x1, y1…

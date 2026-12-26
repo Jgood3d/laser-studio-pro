@@ -1,7 +1,7 @@
-"""Mot de passe administrateur de la page web (laser-compagnon set-password), dans data_dir/web_password.json.
+"""Administrator password of the web page (laser-compagnon set-password), in data_dir/web_password.json.
 
-Seule son empreinte scrypt salée est écrite. Après MAX_FAILURES essais faux, la connexion par mot de passe est
-bloquée LOCK_SECONDS secondes (contre les essais en série depuis le réseau local).
+Only its salted scrypt digest is written. After MAX_FAILURES wrong attempts, login by password is blocked for
+LOCK_SECONDS seconds (against serial attempts from the local network).
 """
 import hashlib
 import hmac
@@ -25,6 +25,8 @@ def _digest(password, salt, n, r, p):
 
 
 class WebPassword:
+    """Administrator password of the web page, with lock after failures."""
+
     def __init__(self, data_dir, clock=time.monotonic):
         self.path = os.path.join(data_dir, PASSWORD_FILE)
         self.clock = clock
@@ -33,9 +35,11 @@ class WebPassword:
         self._lock = threading.Lock()
 
     def is_set(self):
+        """True if a password is set."""
         return os.path.exists(self.path)
 
     def set(self, password):
+        """Set the password; ValueError if too short."""
         if len(password) < MIN_LENGTH:
             raise ValueError(f"mot de passe trop court ({MIN_LENGTH} caractères au moins)")
         salt = secrets.token_bytes(16)
@@ -44,10 +48,11 @@ class WebPassword:
         atomic_write_text(self.path, json.dumps(record))
 
     def locked(self):
+        """True while login by password is blocked."""
         return self.clock() < self._locked_until
 
     def check(self, password):
-        """Vrai si `password` est le bon ; faux aussi pendant le blocage, ou sans mot de passe défini."""
+        """True if `password` is the right one; false also during the block, or without a password set."""
         with self._lock:
             if self.locked() or not self.is_set():
                 return False

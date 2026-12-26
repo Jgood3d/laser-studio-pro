@@ -1,6 +1,6 @@
-"""Points d'entrée du pilotage : prise d'origine, déverrouillage, sortie de pause, JOG, cadrage, origine de travail,
-reset.
-Le travail est fait par control.py ; ici, les schémas Swagger et la traduction des erreurs."""
+"""Entry points of the control: homing, unlocking, leaving a pause, JOG, framing, work origin, reset. The work is
+done by control.py; here, the Swagger schemas and the translation of errors.
+"""
 from apiflask import APIBlueprint, Schema, abort
 from apiflask.fields import Dict, Float, Integer, List, String
 from apiflask.validators import Range
@@ -35,12 +35,16 @@ MAX_FRAME_POINTS = 20000
 
 
 class JogIn(Schema):
+    """Body of a JOG request."""
+
     dx = Float(load_default=0.0, validate=Range(-2000, 2000), metadata={"description": "mm"})
     dy = Float(load_default=0.0, validate=Range(-2000, 2000), metadata={"description": "mm"})
     speed = Integer(load_default=1000, validate=Range(1, 20000), metadata={"description": "mm/min"})
 
 
 class FrameIn(Schema):
+    """Body of a framing request."""
+
     file_id = String(metadata={"description": "Cadre du fichier (son encombrement) ; sinon `bounds`"})
     bounds = Dict(metadata={"description": "Rectangle en mm : xmin, ymin, xmax, ymax"})
     paths = List(List(List(Float())), metadata={"description": "Tour au plus près des pièces : tracés "
@@ -57,6 +61,7 @@ class FrameIn(Schema):
              description="La machine passe en activité « homing » ; résultat dans l'état (`homed`). "
                          "homing_disabled si $22=0. " + REFUSALS)
 def home(machine_id):
+    """Start homing."""
     return _run(_control().home, machine_id)
 
 
@@ -65,6 +70,7 @@ def home(machine_id):
 @control.output(MachineOut)
 @control.doc(summary="Déverrouille une alarme ($X)", description=REFUSALS)
 def unlock(machine_id):
+    """Unlock an alarm."""
     return _run(_control().unlock, machine_id)
 
 
@@ -74,6 +80,7 @@ def unlock(machine_id):
 @control.doc(summary="Sort d'une pause hors gravure (état Hold)",
              description="Pendant une gravure : jobs/current/resume. " + REFUSALS)
 def resume(machine_id):
+    """Leave a pause."""
     return _run(_control().resume, machine_id)
 
 
@@ -83,6 +90,7 @@ def resume(machine_id):
 @control.output(MachineOut)
 @control.doc(summary="Déplacement relatif (JOG)", description=REFUSALS)
 def jog(machine_id, json_data):
+    """Move the machine."""
     return _run(_control().jog, machine_id, json_data["dx"], json_data["dy"], json_data["speed"])
 
 
@@ -91,6 +99,7 @@ def jog(machine_id, json_data):
 @control.output(MachineOut)
 @control.doc(summary="Arrête un JOG en cours")
 def jog_cancel(machine_id):
+    """Stop a JOG."""
     return _run(_control().jog_cancel, machine_id)
 
 
@@ -102,6 +111,7 @@ def jog_cancel(machine_id):
              description="Rectangle d'après l'encombrement d'un fichier (`file_id`) ou `bounds` ; ou tour au plus "
                          "près des pièces (`paths`). " + REFUSALS)
 def frame(machine_id, json_data):
+    """Trace the frame of an engraving."""
     bounds, paths = json_data.get("bounds"), json_data.get("paths")
     if paths:
         points = [p for path in paths for p in path]
@@ -128,6 +138,8 @@ def frame(machine_id, json_data):
 
 
 class PointIn(Schema):
+    """Body of a pointing request."""
+
     x = Float(required=True, metadata={"description": "mm"})
     y = Float(required=True, metadata={"description": "mm"})
     power_pct = Float(load_default=0.5, validate=Range(0, MAX_FRAME_POWER_PCT),
@@ -144,6 +156,7 @@ class PointIn(Schema):
              description="Le Compagnon éteint le laser au bout de `seconds` (30 s au plus), ou avant par "
                          "`point/off`. " + REFUSALS)
 def point(machine_id, json_data):
+    """Point the laser at a position."""
     return _run(_control().point, machine_id, json_data["x"], json_data["y"], json_data["power_pct"],
                 json_data["seconds"])
 
@@ -153,6 +166,7 @@ def point(machine_id, json_data):
 @control.output(MachineOut)
 @control.doc(summary="Éteint le laser du pointage (M5)", description=REFUSALS)
 def point_off(machine_id):
+    """Switch off the pointing laser."""
     return _run(_control().point_off, machine_id)
 
 
@@ -161,6 +175,7 @@ def point_off(machine_id):
 @control.output(MachineOut)
 @control.doc(summary="Origine de travail à la position actuelle (G92 X0 Y0)", description=REFUSALS)
 def set_work_zero(machine_id):
+    """Set the work origin."""
     return _run(_control().set_work_zero, machine_id)
 
 
@@ -169,6 +184,7 @@ def set_work_zero(machine_id):
 @control.output(MachineOut)
 @control.doc(summary="Va à l'origine de travail (G0 X0 Y0)", description=REFUSALS)
 def go_to_work_zero(machine_id):
+    """Move to the work origin."""
     return _run(_control().go_to_work_zero, machine_id)
 
 
@@ -178,4 +194,5 @@ def go_to_work_zero(machine_id):
 @control.doc(summary="Reset logiciel GRBL (hors gravure : pendant une gravure, /stop)",
              description="Fait machine en mouvement, il fait perdre la position (homed devient faux).")
 def reset(machine_id):
+    """Software reset of GRBL."""
     return _run(_control().reset, machine_id)

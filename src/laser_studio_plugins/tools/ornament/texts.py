@@ -1,4 +1,6 @@
-"""Traductions des boules de Noël : clé -> {langue: texte}, ajoutées à celles de l'application par plugin_loader."""
+"""Translations of the Christmas baubles: key -> {language: text}, added to those of the application by
+plugin_loader.
+"""
 
 TEXTS = {
     "ornament.title": {

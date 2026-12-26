@@ -1,7 +1,8 @@
-"""Repère de balayage : la gravure remplie balaye des lignes horizontales ; pour un balayage incliné de
-`angle` degrés, le générateur travaille dans un repère tourné autour d'un centre, et seuls les points écrits
-dans le G-Code sont ramenés dans le repère de la machine. Le surbalayage, l'alternance aller / retour et le
-décalage des lignes retour s'appliquent ainsi « le long de la ligne », sans autre changement. Sans Qt."""
+"""Scan coordinates: filled engraving sweeps horizontal lines; for a scan inclined by `angle` degrees, the generator
+works in coordinates rotated around a centre, and only the points written in the G-Code are brought back to machine
+coordinates. Overscan, back and forth alternation and the shift of the return lines thus apply "along the line",
+without any other change. Without Qt.
+"""
 import math
 from dataclasses import dataclass
 
@@ -11,15 +12,16 @@ import numpy as np
 
 @dataclass(frozen=True)
 class ScanFrame:
-    """Rotation de `angle` degrés (sens trigonométrique) autour de (cx, cy) : `to_machine` envoie un point du
-    repère de balayage vers la machine, `to_scan` fait l'inverse."""
+    """Rotation of `angle` degrees (counterclockwise) around (cx, cy): `to_machine` sends a point of the scan
+    coordinates to the machine, `to_scan` does the opposite.
+    """
     angle: float
     cx: float
     cy: float
 
     @property
     def active(self):
-        """Le balayage est incliné : la rotation a un effet."""
+        """The scan is inclined: the rotation has an effect."""
         return self.angle % 180.0 != 0.0
 
     def _cs(self):
@@ -27,39 +29,41 @@ class ScanFrame:
         return math.cos(a), math.sin(a)
 
     def to_machine(self, x, y):
-        """Point du repère de balayage ramené dans le repère de la machine."""
+        """Point of the scan coordinates brought back to machine coordinates."""
         c, s = self._cs()
         dx, dy = x - self.cx, y - self.cy
         return self.cx + c * dx - s * dy, self.cy + s * dx + c * dy
 
     def to_scan(self, x, y):
-        """Point de la machine exprimé dans le repère de balayage."""
+        """Machine point expressed in the scan coordinates."""
         c, s = self._cs()
         dx, dy = x - self.cx, y - self.cy
         return self.cx + c * dx + s * dy, self.cy - s * dx + c * dy
 
     def to_scan_polygons(self, polygons):
-        """Polygones (listes de points) dans le repère de balayage."""
+        """Polygons (lists of points) in the scan coordinates."""
         return [[self.to_scan(x, y) for x, y in poly] for poly in polygons]
 
 
 def scan_margin(distance, angle):
-    """(mx, my) : dépassement maximal (mm) en X et en Y d'un surbalayage de `distance` mm sur une ligne inclinée
-    de `angle` degrés. (distance, 0) à 0°, comme avant."""
+    """(mx, my): maximum overshoot (mm) in X and in Y of an overscan of `distance` mm on a line inclined by `angle`
+    degrees. (distance, 0) at 0°, as before.
+    """
     a = math.radians(angle)
     return round(abs(distance * math.cos(a)), 9), round(abs(distance * math.sin(a)), 9)
 
 
 def rotate_to_scan(arr, angle, x0, y0, w_mm, h_mm, nearest, fill):
-    """Image `arr` (ligne 0 en haut) couvrant le rectangle [x0, x0 + w_mm] x [y0, y0 + h_mm] de la machine,
-    rééchantillonnée sur la toile du repère de balayage : le rectangle tourné de -`angle` autour de son centre,
-    agrandi à sa boîte englobante, à pas de pixel identique (donc espacement des lignes inchangé).
+    """Image `arr` (row 0 at the top) covering the rectangle [x0, x0 + w_mm] x [y0, y0 + h_mm] of the machine,
+    resampled on the canvas of the scan coordinates: the rectangle rotated by -`angle` around its centre, enlarged
+    to its bounding box, with identical pixel pitch (hence unchanged line spacing).
 
-    nearest : plus proche voisin (image déjà tramée : chaque point est gardé tel quel), sinon interpolation
-    linéaire. fill : valeur hors de l'image (255 : intact).
+    nearest: nearest neighbour (already dithered image: each point is kept as is), otherwise linear interpolation.
+    fill: value outside the image (255: intact).
 
-    Renvoie (toile, frame, u0, v0, w_toile_mm, h_toile_mm) : (u0, v0) est le coin bas-gauche de la toile dans
-    le repère de balayage, `frame` le ScanFrame qui la ramène à la machine."""
+    Return (canvas, frame, u0, v0, canvas_w_mm, canvas_h_mm): (u0, v0) is the bottom left corner of the canvas in
+    the scan coordinates, `frame` the ScanFrame that brings it back to the machine.
+    """
     h, w = arr.shape
     sx, sy = w_mm / w, h_mm / h
     cx, cy = x0 + w_mm / 2.0, y0 + h_mm / 2.0

@@ -1,15 +1,15 @@
-"""Appairage et tokens des clients, enregistrés dans le dossier de données (data_dir).
+"""Pairing and tokens of the clients, saved in the data folder (data_dir).
 
-1. Sur le Compagnon, l'administrateur lance « laser-compagnon pair » : new_pairing_code() crée un code à
-   6 chiffres valable PAIRING_TTL secondes. Avoir accès à la console du Compagnon prouve qu'on en est le
-   propriétaire : personne ne s'appaire seul depuis le Wi-Fi.
-2. Le client envoie ce code à POST /api/1/pair : pair() le vérifie et crée un token propre à ce client.
-   Après MAX_FAILURES codes faux, le code est annulé (il faut relancer « pair »).
-3. Chaque requête porte « Authorization: Bearer <token> » : verify() retrouve le client.
+1. On the Compagnon, the administrator runs "laser-compagnon pair": new_pairing_code() creates a 6 digit code
+   valid for PAIRING_TTL seconds. Having access to the console of the Compagnon proves that one is its owner:
+   nobody pairs alone from the Wi-Fi.
+2. The client sends this code to POST /api/1/pair: pair() checks it and creates a token specific to this client.
+   After MAX_FAILURES wrong codes, the code is cancelled ("pair" must be run again).
+3. Each request carries "Authorization: Bearer <token>": verify() finds the client again.
 
-Seule l'empreinte SHA-256 des codes et des tokens est enregistrée (tokens de 256 bits tirés au hasard : pas
-besoin d'un hachage lent). Le service et la ligne de commande écrivent les mêmes fichiers : chaque
-lecture-modification-écriture se fait sous un verrou de fichier, sinon une révocation pourrait être perdue.
+Only the SHA-256 digest of codes and tokens is saved (256 bit random tokens: no need for a slow hash). The
+service and the command line write the same files: each read-modify-write is done under a file lock, otherwise a
+revocation could be lost.
 """
 import contextlib
 import datetime
@@ -33,7 +33,7 @@ NAME_MAX = 64
 
 
 class PairingRefused(Exception):
-    """Code faux, expiré, annulé, ou aucun appairage en cours."""
+    """Wrong, expired or cancelled code, or no pairing in progress."""
 
 
 def _sha256(text):
@@ -42,7 +42,7 @@ def _sha256(text):
 
 @contextlib.contextmanager
 def _file_lock(path):
-    """Verrou exclusif entre processus (service et ligne de commande)."""
+    """Exclusive lock between processes (service and command line)."""
     with open(path, "a+b") as f:
         if os.name == "nt":
             import msvcrt                                  # import local : Windows seulement
@@ -63,6 +63,8 @@ def _file_lock(path):
 
 
 class AuthStore:
+    """Pairing codes and client tokens saved in the data folder."""
+
     def __init__(self, data_dir, clock=time.time):
         self.data_dir = data_dir
         self.clock = clock                                 # remplaçable dans les tests
@@ -87,7 +89,7 @@ class AuthStore:
     # --- appairage
 
     def new_pairing_code(self, role="operator"):
-        """Nouveau code à 6 chiffres (remplace le précédent) ; renvoie (code, échéance en secondes epoch)."""
+        """New 6 digit code (replaces the previous one); returns (code, expiry in epoch seconds)."""
         if role not in ROLES:
             raise ValueError(f"rôle inconnu : {role}")
         code = f"{secrets.randbelow(10 ** 6):06d}"
@@ -98,8 +100,9 @@ class AuthStore:
         return code, expires
 
     def pair(self, code, client_name):
-        """Échange un code valide contre un token ; renvoie (token, fiche du client). Le code ne sert qu'une
-        fois. Lève PairingRefused sinon."""
+        """Exchange a valid code for a token; returns (token, record of the client). The code is used only once.
+        Raises PairingRefused otherwise.
+        """
         client_name = (client_name or "").strip()
         if not client_name or len(client_name) > NAME_MAX:
             raise ValueError(f"nom du client : 1 à {NAME_MAX} caractères")
@@ -118,15 +121,16 @@ class AuthStore:
             return self._add_client(client_name, pending["role"])
 
     def create_client(self, client_name, role):
-        """Nouveau client sans code d'appairage (connexion à la page web par le mot de passe administrateur) ;
-        renvoie (token, fiche du client)."""
+        """New client without pairing code (login to the web page with the administrator password); returns (token,
+        record of the client).
+        """
         if role not in ROLES:
             raise ValueError(f"rôle inconnu : {role}")
         with self._locked():
             return self._add_client(client_name, role)
 
     def _add_client(self, client_name, role):
-        """À appeler sous le verrou."""
+        """To call under the lock."""
         token = secrets.token_urlsafe(32)
         client = {"id": uuid.uuid4().hex[:12], "name": client_name, "role": role,
                   "created": datetime.datetime.now(datetime.UTC).isoformat(timespec="seconds"),
@@ -139,8 +143,9 @@ class AuthStore:
     # --- tokens
 
     def verify(self, token):
-        """Fiche publique du client qui porte `token`, ou None (relu à chaque requête : une révocation par
-        la ligne de commande s'applique tout de suite)."""
+        """Public record of the client which carries `token`, or None (read again at each request: a revocation by
+        the command line applies at once).
+        """
         if not token:
             return None
         digest = _sha256(token)
@@ -150,10 +155,11 @@ class AuthStore:
         return None
 
     def clients(self):
+        """Public records of the clients."""
         return [_public(c) for c in self._read(TOKENS_FILE, [])]
 
     def revoke(self, client_id):
-        """Supprime le token du client `client_id` ; True s'il existait."""
+        """Delete the token of the client `client_id`; True if it existed."""
         with self._locked():
             tokens = self._read(TOKENS_FILE, [])
             kept = [c for c in tokens if c["id"] != client_id]
@@ -164,5 +170,5 @@ class AuthStore:
 
 
 def _public(client):
-    """Fiche d'un client sans l'empreinte de son token."""
+    """Record of a client without the digest of its token."""
     return {k: v for k, v in client.items() if k != "token_sha256"}

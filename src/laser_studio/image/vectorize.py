@@ -1,23 +1,19 @@
-"""
-Coeur de conversion PNG -> SVG (vectorisation), sans aucune dépendance à Qt.
-Peut être importé directement dans Laser Studio Pro :
+"""Core of the PNG -> SVG conversion (vectorization), without any dependency on Qt. Can be imported directly into
+Laser Studio Pro:
 
     from laser_studio.image.vectorize import ConversionSettings, convert_image_to_svg
     svg_text = convert_image_to_svg("logo.png", ConversionSettings(mode="bw"))
 
-Algorithme :
-- Mode "bw" (noir & blanc) : niveaux de gris -> seuillage -> contours OpenCV
-  -> un seul <path> avec fill-rule="evenodd" (gère nativement les trous,
-  ex. le centre d'un "O", sans avoir à gérer la hiérarchie des contours).
-- Mode "color" : quantification couleur (k-means) -> un <path> par couleur.
-- Mode de rendu "fill" (remplissage, gravure) ou "outline" (contour seul,
-  découpe vectorielle). ATTENTION : "outline" trace le PÉRIMÈTRE de la
-  zone noire, donc pour un simple trait dessiné (ex. un dessin au trait),
-  cela produit un chemin qui longe les deux bords du trait -> visuellement
-  un "doublage" du trait. Pour un dessin au trait destiné à être gravé
-  en un seul passage, utiliser plutôt `centerline=True` (squelettisation),
-  qui réduit chaque trait à une ligne centrale d'un seul pixel de large
-  avant de la vectoriser : un seul chemin, pas de doublage.
+Algorithm:
+- "bw" mode (black & white): grayscale -> thresholding -> OpenCV contours -> a single <path> with
+  fill-rule="evenodd" (handles holes natively, e.g. the centre of an "O", without having to manage the contour
+  hierarchy).
+- "color" mode: color quantization (k-means) -> one <path> per color.
+- "fill" (filling, engraving) or "outline" (contour only, vector cutting) rendering mode. WARNING: "outline" traces
+  the PERIMETER of the black area, so for a simple drawn stroke (e.g. a line drawing), this produces a path running
+  along both edges of the stroke -> visually a "doubling" of the stroke. For a line drawing meant to be engraved in
+  a single pass, use `centerline=True` (skeletonization) instead, which reduces each stroke to a central line one
+  pixel wide before vectorizing it: a single path, no doubling.
 """
 
 from __future__ import annotations
@@ -39,7 +35,7 @@ _UNITS_PER_MM = {"mm": 1.0, "cm": 0.1, "in": 1.0 / 25.4, "px": None}  # px gér�
 
 @dataclass
 class ConversionSettings:
-    """Réglages d'une vectorisation d'image."""
+    """Settings of an image vectorization."""
     mode: Mode = "bw"
     render_mode: RenderMode = "fill"
     centerline: bool = False      # mode "bw" uniquement : squelette 1px au lieu du contour
@@ -61,7 +57,7 @@ class ConversionSettings:
 
 @dataclass
 class ConversionResult:
-    """Résultat d'une vectorisation : le SVG et ses mesures."""
+    """Result of a vectorization: the SVG and its measurements."""
     svg_text: str
     path_count: int
     image_width_px: int
@@ -72,7 +68,7 @@ class ConversionResult:
 
 
 def _load_image(source) -> np.ndarray:
-    """Charge une image depuis un chemin, des bytes ou un ndarray -> RGBA numpy array."""
+    """Load an image from a path, bytes or an ndarray -> RGBA numpy array."""
     if isinstance(source, np.ndarray):
         arr = source
     elif isinstance(source, (bytes, bytearray)):
@@ -104,7 +100,7 @@ def _compute_output_size(w_px: int, h_px: int, s: ConversionSettings) -> tuple[f
 
 
 def _binary_mask(gray: np.ndarray, s: ConversionSettings) -> np.ndarray:
-    """Renvoie un masque binaire (255 = trait/objet) à partir du niveau de gris."""
+    """Return a binary mask (255 = stroke/object) from the gray level."""
     work = gray.copy()
     if s.blur > 0:
         k = s.blur * 2 + 1
@@ -119,11 +115,11 @@ def _binary_mask(gray: np.ndarray, s: ConversionSettings) -> np.ndarray:
 
 
 def _skeletonize(mask: np.ndarray) -> np.ndarray:
-    """Ligne centrale de 1 px (bool) d'un masque 0/255 : amincissement de Zhang-Suen d'OpenCV (module
-    ximgproc d'opencv-contrib), puis retrait des marches d'escalier qu'il laisse dans les diagonales.
+    """1 px central line (bool) of a 0/255 mask: OpenCV's Zhang-Suen thinning (ximgproc module of opencv-contrib),
+    then removal of the staircase steps it leaves in diagonals.
 
-    Sans ce retrait, chaque marche crée une fausse jonction et coupe le trait en deux fois plus de
-    polylignes que skimage.morphology.skeletonize, que cette fonction remplace.
+    Without this removal, each step creates a false junction and cuts the stroke into twice as many polylines as
+    skimage.morphology.skeletonize, which this function replaces.
     """
     skel = np.pad(cv2.ximgproc.thinning(mask) > 0, 1)
     for dy, dx in ((-1, 1), (-1, -1), (1, 1), (1, -1)):
@@ -137,8 +133,9 @@ def _skeletonize(mask: np.ndarray) -> np.ndarray:
 
 
 def _skeleton_to_polylines(skel: np.ndarray, min_len: int) -> list[list[tuple[int, int]]]:
-    """Réduit un squelette 1px (bool array) en une liste de polylignes ouvertes,
-    chaque segment n'étant parcouru qu'une seule fois (donc pas de doublage)."""
+    """Reduce a 1px skeleton (bool array) to a list of open polylines, each segment being travelled only once (hence
+    no doubling).
+    """
     ys, xs = np.nonzero(skel)
     pixels = set(zip(xs.tolist(), ys.tolist()))
     if not pixels:
@@ -268,7 +265,7 @@ def _rgb_to_hex(rgb) -> str:
 
 
 def convert_image_to_svg(source, settings: ConversionSettings | None = None) -> ConversionResult:
-    """Point d'entrée principal. `source` : chemin de fichier, bytes ou ndarray RGBA."""
+    """Main entry point. `source`: file path, bytes or RGBA ndarray."""
     s = settings or ConversionSettings()
     rgba = _load_image(source)
     h_px, w_px = rgba.shape[:2]

@@ -1,7 +1,7 @@
-"""Placement d'un dessin importé dans l'éditeur vectoriel (fichier SVG / DXF, bibliothèque, générateurs,
-Stencil Studio, vectorisation) : marge à gauche pour le surbalayage, et choix de l'utilisateur quand
-l'éditeur contient déjà des objets. Calcul sur des rectangles (xmin, ymin, xmax, ymax) en mm, Y vers le
-haut ; aucune dépendance à Qt."""
+"""Placement of an imported drawing in the vector editor (SVG / DXF file, library, generators, Stencil Studio,
+vectorization): left margin for overscan, and choice of the user when the editor already holds objects.
+Computation on rectangles (xmin, ymin, xmax, ymax) in mm, Y upwards; no dependency on Qt.
+"""
 
 # Choix proposés quand l'éditeur n'est pas vide.
 ADD = "add"          # ajouter sans toucher aux objets présents (à l'emplacement habituel)
@@ -15,12 +15,13 @@ GAP_MM = 5.0
 
 
 def placement_offset(new_bounds, existing_bounds, mode, margin_x=0.0, margin_y=0.0, gap=GAP_MM):
-    """Déplacement (dx, dy) à appliquer au dessin importé, d'encombrement `new_bounds`.
+    """Move (dx, dy) to apply to the imported drawing, of bounding box `new_bounds`.
 
-    ADD et REPLACE : coin bas-gauche du dessin en (margin_x, margin_y).
-    RIGHT : à droite de `existing_bounds`, à `gap` mm, bas aligné sur celui des objets présents.
-    ABOVE : au-dessus de `existing_bounds`, à `gap` mm, gauche alignée sur celle des objets présents.
-    Sans objets présents (`existing_bounds` None), RIGHT et ABOVE se comportent comme ADD."""
+    ADD and REPLACE: bottom left corner of the drawing at (margin_x, margin_y). RIGHT: to the right of
+    `existing_bounds`, at `gap` mm, bottom aligned on that of the present objects. ABOVE: above
+    `existing_bounds`, at `gap` mm, left aligned on that of the present objects. Without present objects
+    (`existing_bounds` None), RIGHT and ABOVE behave like ADD.
+    """
     if mode not in MODES:
         raise ValueError(f"placement inconnu : {mode}")
     x0, y0 = new_bounds[0], new_bounds[1]
@@ -34,8 +35,9 @@ def placement_offset(new_bounds, existing_bounds, mode, margin_x=0.0, margin_y=0
 
 
 def overscan_margin(enabled, mode_percent, distance_mm, percent, width_mm):
-    """Marge à gauche (mm) qui laisse la place au surbalayage : 0 s'il est désactivé, sinon la distance
-    fixe, ou le pourcentage de `width_mm` (largeur du dessin) en mode pourcentage."""
+    """Left margin (mm) leaving room for overscan: 0 if it is disabled, otherwise the fixed distance, or the
+    percentage of `width_mm` (width of the drawing) in percentage mode.
+    """
     if not enabled:
         return 0.0
     if mode_percent:

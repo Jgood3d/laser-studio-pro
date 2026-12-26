@@ -1,17 +1,17 @@
-"""Fichiers exportés par Stencil Studio : rangement des objets dans les
-calques de LSP selon le calque DXF / groupe SVG d'origine.
+"""Files exported by Stencil Studio: arrangement of the objects into the LSP layers according to the original DXF
+layer / SVG group.
 
     stats = route_objects(objects, layers_model, default_id, focal=machine.focal)
     status.emit(import_summary("motif.svg", stats))
 
-Routage (nom du calque DXF ou du groupe SVG, dans `obj.source_tag`) :
-  CUT      -> calque en mode Découpe
-  FRAME    -> calque en mode Marquage (de préférence un nom contenant « cadr »)
-  ENGRAVE  -> calque en mode Gravure remplie
-  LAYER_n  -> calque LSP dédié à la plaque n (créé si besoin), mode Découpe
+Routing (name of the DXF layer or SVG group, in `obj.source_tag`):
+  CUT      -> layer in Cutting mode
+  FRAME    -> layer in Marking mode (preferably a name containing "cadr")
+  ENGRAVE  -> layer in Filled engraving mode
+  LAYER_n  -> LSP layer dedicated to the plate n (created if needed), Cutting mode
 
-L'import lui-même (lecture du fichier, ajout dans l'éditeur, repli) est
-fait par VectorImporter.import_stencil_export.
+The import itself (reading the file, adding to the editor, fallback) is done by
+VectorImporter.import_stencil_export.
 """
 import os
 import re
@@ -39,7 +39,7 @@ def _norm(s):
 
 
 def kind_for_layer_name(name):
-    """('cut' | 'mark' | 'engrave' | 'multi', détail) : détail = numéro de plaque pour 'multi', sinon None."""
+    """('cut' | 'mark' | 'engrave' | 'multi', detail): detail = plate number for 'multi', otherwise None."""
     n = _norm(name).strip()
     if not n:
         return "cut", None
@@ -58,7 +58,7 @@ def kind_for_layer_name(name):
 
 
 def pick_layer(layers, kind):
-    """Premier calque de LSP correspondant à `kind` ('cut' | 'mark' | 'engrave'), ou None."""
+    """First LSP layer matching `kind` ('cut' | 'mark' | 'engrave'), or None."""
     cands = [layer for layer in layers if layer.mode == _MODE_OF_KIND[kind]]
     if kind == "mark":
         named = [layer for layer in cands if "cadr" in _norm(layer.name)]
@@ -67,7 +67,7 @@ def pick_layer(layers, kind):
 
 
 def layer_key_from_source_tag(tag):
-    """Nom de calque logique d'après source_tag (dxf:CUT, svg:FRAME, CUT…)."""
+    """Logical layer name from source_tag (dxf:CUT, svg:FRAME, CUT…)."""
     tag = str(tag or "")
     if ":" in tag:
         prefix, name = tag.split(":", 1)
@@ -77,13 +77,13 @@ def layer_key_from_source_tag(tag):
 
 
 def ensure_multi_layer(layers_model, index, focal=None, color=None):
-    """Calque LSP de la plaque `index` d'un multicouche (LAYER_n), créé s'il manque.
+    """LSP layer of the plate `index` of a multilayer (LAYER_n), created if missing.
 
-    Puissance, vitesse et passes : celles du premier calque Découpe (valeurs
-    typiques de découpe sinon). Pas de remplissage : la focale de la machine,
-    lien à la focale activé (comme « + Calque ») ; à défaut celui d'un calque
-    déjà lié à la focale, sinon 0,10 mm. Couleur : `color` (celle de la plaque dans Stencil), sinon une
-    couleur de la palette. Le calque créé est éphémère (jamais mémorisé dans le profil machine)."""
+    Power, speed and passes: those of the first Cutting layer (typical cutting values otherwise). No fill: the
+    focal of the machine, link to the focal enabled (like "+ Layer"); failing that that of a layer already linked
+    to the focal, otherwise 0.10 mm. Colour: `color` (that of the plate in Stencil), otherwise a colour of the
+    palette. The created layer is ephemeral (never remembered in the machine profile).
+    """
     name = f"LAYER_{index}"
     for layer in layers_model.layers:
         if _norm(layer.name) == _norm(name):
@@ -103,9 +103,10 @@ def ensure_multi_layer(layers_model, index, focal=None, color=None):
 
 
 def route_tree(objects, layers_model, default_id, focal=None, colors=None):
-    """Comme route_objects, pour l'arbre d'un SVG importé (vector/svg_tree_import.py) : chaque tracé est
-    rangé d'après le nom de son plus proche groupe (CUT, FRAME, ENGRAVE, LAYER_n), puis chaque groupe
-    reprend le calque de ses objets. Les objets cachés dans le fichier (calque « Ignoré ») y restent."""
+    """Like route_objects, for the tree of an imported SVG (vector/svg_tree_import.py): each path is stored
+    according to the name of its closest group (CUT, FRAME, ENGRAVE, LAYER_n), then each group takes the layer of
+    its objects. Objects hidden in the file ("Ignored" layer) stay there.
+    """
     leaves, groups = [], []
 
     def collect(obj, group_name):
@@ -130,9 +131,10 @@ def route_tree(objects, layers_model, default_id, focal=None, colors=None):
 
 
 def route_objects(objects, layers_model, default_id, focal=None, colors=None):
-    """Affecte obj.layer_id selon obj.source_tag (`colors` : {n: couleur} des plaques LAYER_n, voir
-    svg_layer_colors). Renvoie les statistiques :
-    {"counts": {cut, mark, engrave, multi}, "missing_modes": [...], "multi_created": [noms]}."""
+    """Set obj.layer_id according to obj.source_tag (`colors`: {n: colour} of the LAYER_n plates, see
+    svg_layer_colors). Return the statistics: {"counts": {cut, mark, engrave, multi}, "missing_modes": [...],
+    "multi_created": [names]}.
+    """
     counts = {"cut": 0, "mark": 0, "engrave": 0, "multi": 0}
     missing = set()
     multi_created = []
@@ -159,8 +161,9 @@ def route_objects(objects, layers_model, default_id, focal=None, colors=None):
 
 
 def svg_layer_colors(path):
-    """Couleur de chaque plaque d'un export SVG de Stencil Studio : {n: "#rrggbb"} lu sur les groupes
-    <g id="LAYER_n" stroke="…">. Vide si le fichier est illisible ou n'en a pas."""
+    """Colour of each plate of an SVG export of Stencil Studio: {n: "#rrggbb"} read on the groups <g id="LAYER_n"
+    stroke="…">. Empty if the file is unreadable or has none.
+    """
     try:
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
@@ -170,9 +173,10 @@ def svg_layer_colors(path):
 
 
 def neutral_plate_strokes(path):
-    """Copie temporaire de l'export SVG `path` où les plaques LAYER_n ont un trait noir, ou None s'il n'en a
-    pas. Leur couleur (pipette de Stencil) sert au calque (svg_layer_colors) ; lue telle quelle, une plaque
-    claire (beige, blanc, jaune) serait prise pour du blanc qui creuse la gravure et disparaîtrait."""
+    """Temporary copy of the SVG export `path` where the LAYER_n plates have a black stroke, or None if it has none.
+    Their colour (Stencil eyedropper) is used for the layer (svg_layer_colors); read as is, a light plate (beige,
+    white, yellow) would be taken for white, which hollows out the engraving, and would disappear.
+    """
     try:
         with open(path, encoding="utf-8") as handle:
             text = handle.read()
@@ -188,7 +192,7 @@ def neutral_plate_strokes(path):
 
 
 def import_summary(path, stats):
-    """Message de la barre d'état après l'import de `path` (stats de route_objects, ou None)."""
+    """Status bar message after the import of `path` (stats of route_objects, or None)."""
     name = os.path.basename(path)
     if not stats:
         return tr("stencil.imported").format(name=name)
@@ -206,7 +210,7 @@ def import_summary(path, stats):
 
 
 def remove_temporary_export(path):
-    """Supprime le fichier exporté s'il est dans un dossier temporaire (téléchargement de la page du Studio)."""
+    """Delete the exported file if it is in a temporary folder (download from the Studio page)."""
     norm = path.replace("\\", "/").lower()
     if ("/tmp" in norm or "temp" in norm or "stencil" in norm) and os.path.isfile(path):
         try:

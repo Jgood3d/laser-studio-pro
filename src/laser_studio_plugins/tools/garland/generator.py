@@ -1,16 +1,16 @@
-"""Guirlande de lettres et prénom à poser : assemblage des pièces avec les opérations booléennes de Qt.
+"""Garland of letters and name to stand: assembly of the parts with the boolean operations of Qt.
 
-Les réglages, la validation et la géométrie pure (positions des trous, des pieds, des motifs) sont dans
-`layout.py` ; ici on fabrique le contour des lettres avec la police, puis on le soude ou on le découpe :
+The settings, the validation and the pure geometry (positions of the holes, feet, motifs) are in `layout.py`;
+here the contour of the letters is made with the font, then it is welded or cut:
 
-    lettre  = glyphe (± contour épaissi, points et accents reliés)
-    guirlande : lettre ∪ (oreille ∪ cou) de chaque trou − trou   (trous « ears »)
-                lettre − trous percés dans la matière                 (trous « inside », pour relier les lettres)
-    prénom    : (lettres ∪ embase) − encoches (pieds en croix)  ou  ∪ tenons (socle plat)
-    dessin    : gravé, ou retranché de la lettre (ajouré), à l'intérieur de la lettre rétrécie de la marge
+    letter  = glyph (± thickened contour, dots and accents linked)
+    garland: letter ∪ (ear ∪ neck) of each hole − hole   ("ears" holes)
+             letter − holes drilled in the material      ("inside" holes, to link the letters)
+    name:    (letters ∪ base bar) − notches (cross feet)  or  ∪ tenons (flat base)
+    drawing: engraved, or removed from the letter (openwork), inside the letter shrunk by the margin
 
-Repère : Y vers le haut, en mm, coin bas-gauche du résultat à (0, 0). Les opérations de Qt se font en
-`U` unités par mm (comme `boolean_ops`) : Qt aplatit les courbes à environ une unité près.
+Reference: Y up, in mm, bottom left corner of the result at (0, 0). The Qt operations are done in `U` units per
+mm (like `boolean_ops`): Qt flattens curves to about one unit.
 """
 from __future__ import annotations
 
@@ -58,7 +58,7 @@ def _union_polys(polys) -> QPainterPath:
 
 
 def _contours(path: QPainterPath) -> list[gl.Polygon]:
-    """Contours fermés du chemin, en mm. Les points en double sont retirés."""
+    """Closed contours of the path, in mm. Duplicate points are removed."""
     out = []
     for poly in path.toSubpathPolygons(QTransform()):
         pts: gl.Polygon = []
@@ -74,7 +74,7 @@ def _contours(path: QPainterPath) -> list[gl.Polygon]:
 
 
 def _bbox(path: QPainterPath) -> tuple[float, float, float, float]:
-    """(x0, y0, x1, y1) en mm, Y vers le haut (y0 le bas)."""
+    """(x0, y0, x1, y1) in mm, Y up (y0 the bottom)."""
     r = path.boundingRect()
     return r.left() / U, r.top() / U, r.right() / U, r.bottom() / U
 
@@ -90,7 +90,7 @@ def _moved(path: QPainterPath, dx_mm: float, dy_mm: float) -> QPainterPath:
 
 
 def _stroke_line(p0, p1, width_mm: float) -> QPainterPath:
-    """Trait de largeur `width_mm` (bouts ronds) entre deux points en mm."""
+    """Stroke of width `width_mm` (round ends) between two points in mm."""
     path = QPainterPath()
     if abs(p0[0] - p1[0]) < 1e-6 and abs(p0[1] - p1[1]) < 1e-6:
         return path
@@ -115,8 +115,9 @@ def _halo(path: QPainterPath, margin_mm: float) -> QPainterPath:
 
 
 class _Item:
-    """Une lettre (`body` : chemin en unités, ligne de base à y = 0 ; `bridges` : les ponts ajoutés, aperçu) ou un
-    espace (`body` None)."""
+    """A letter (`body`: path in units, baseline at y = 0; `bridges`: the added bridges, preview) or a space (`body`
+    None).
+    """
 
     def __init__(self, ch: str, body: QPainterPath | None, bridges: QPainterPath | None = None):
         self.ch = ch
@@ -129,11 +130,11 @@ class _Item:
         return self.box[2] - self.box[0] if self.box else 0.0
 
     def placed(self, x_left: float, y_base: float) -> QPainterPath:
-        """Le chemin de la lettre, bord gauche de sa boîte en `x_left`, ligne de base en `y_base`."""
+        """The path of the letter, left edge of its box at `x_left`, baseline at `y_base`."""
         return _moved(self.body, x_left - self.box[0], y_base)
 
     def placed_bridges(self, x_left: float, y_base: float) -> list[gl.Polygon]:
-        """Contours des ponts de la lettre (mm), placée comme `placed`."""
+        """Contours of the bridges of the letter (mm), placed like `placed`."""
         if self.bridges is None:
             return []
         return _contours(_moved(self.bridges, x_left - self.box[0], y_base))
@@ -148,7 +149,7 @@ def _font(family: str, bold: bool, italic: bool) -> QFont:
 
 
 def _glyph(ch: str, font: QFont) -> QPainterPath:
-    """Contour d'un caractère en pixels de référence, Y vers le haut, ligne de base à y = 0."""
+    """Contour of a character in reference pixels, Y up, baseline at y = 0."""
     path = QPainterPath()
     path.addText(0.0, 0.0, font, ch)
     path = _transformed(path, QTransform(1, 0, 0, -1, 0, 0))
@@ -157,14 +158,16 @@ def _glyph(ch: str, font: QFont) -> QPainterPath:
 
 
 def _bridge_width(height: float) -> float:
-    """Largeur des ponts qui relient les morceaux détachés (mm), pour des lettres de `height` : plus large que la
-    paroi minimale."""
+    """Width of the bridges which link the detached pieces (mm), for letters of `height`: wider than the minimum
+    wall.
+    """
     return max(gl.MIN_WALL_MM * 1.2, 0.05 * height)
 
 
 def _letter_items(line: str, font_key: tuple, params: GarlandParams, missing: list[str]) -> list[_Item]:
-    """Les lettres d'une ligne, dans l'ordre ; un espace par blanc. Un caractère absent de la police (émoji…) est
-    sauté et ajouté à `missing`."""
+    """The letters of a line, in order; one space per blank. A character absent from the font (emoji…) is skipped
+    and added to `missing`.
+    """
     items = []
     for ch in line:
         if ch.isspace():
@@ -182,15 +185,16 @@ def _letter_items(line: str, font_key: tuple, params: GarlandParams, missing: li
 
 @functools.lru_cache(maxsize=16)
 def _cap_height(family: str, bold: bool, italic: bool) -> float:
-    """Hauteur du « H » de la police en pixels de référence (0 : police illisible)."""
+    """Height of the "H" of the font in reference pixels (0: unreadable font)."""
     return _glyph("H", _font(family, bold, italic)).boundingRect().height()
 
 
 @functools.lru_cache(maxsize=1024)
 def _letter_body(ch: str, family: str, bold: bool, italic: bool, height: float, outline: float, bridge: bool):
-    """(contour de la lettre en unités, ponts ajoutés ou None, lettre fine) ; (None, None, False) si la police ne la
-    dessine pas. En cache : la frappe et les curseurs ne refont que les lettres changées (Qt addText, contour
-    épaissi et ponts coûtent cher). Les chemins rendus ne sont jamais modifiés en place."""
+    """(contour of the letter in units, added bridges or None, thin letter); (None, None, False) if the font does
+    not draw it. Cached: typing and the sliders only redo the changed letters (Qt addText, thickened contour and
+    bridges are expensive). The returned paths are never modified in place.
+    """
     cap = _cap_height(family, bold, italic)
     scale = height / (cap or float(TEXT_REF_PX) * 0.7) * U          # unités Qt par pixel de référence
     body = _transformed(_glyph(ch, _font(family, bold, italic)), QTransform(scale, 0, 0, scale, 0, 0))
@@ -208,8 +212,9 @@ def _letter_body(ch: str, family: str, bold: bool, italic: bool, height: float, 
 
 
 def _is_thin(body: QPainterPath) -> bool:
-    """Vrai si la lettre a un passage plus fin que THIN_MM (liaisons d'une écriture fine à petite taille) : rongée
-    de THIN_MM / 2, elle se coupe en plus de morceaux. Grille de 5 points par mm, 1000 de côté au plus."""
+    """True if the letter has a passage thinner than THIN_MM (joins of a fine handwriting at small size): eroded by
+    THIN_MM / 2, it breaks into more pieces. Grid of 5 points per mm, 1000 a side at most.
+    """
     import cv2
     import numpy as np
 
@@ -238,9 +243,10 @@ def _is_thin(body: QPainterPath) -> bool:
 
 
 class _Motif(NamedTuple):
-    """Un dessin de l'utilisateur (SVG ou image), en « unités de dessin » : centré sur (0, 0), moitié de la
-    diagonale de son tracé = 1. `frame_*` : la zone que le dessin est censé couvrir (le cadre de l'image, ou son
-    tracé pour un SVG), même unité : largeur, hauteur et centre."""
+    """A drawing of the user (SVG or image), in "drawing units": centred on (0, 0), half of the diagonal of its path
+    = 1. `frame_*`: the area that the drawing is supposed to cover (the box of the image, or its path for an
+    SVG), same unit: width, height and centre.
+    """
     path: QPainterPath
     frame_w: float
     frame_h: float
@@ -249,7 +255,7 @@ class _Motif(NamedTuple):
 
 
 def _svg_unit_path(file_path: str) -> _Motif:
-    """Le dessin SVG, centré sur (0, 0), mis à l'échelle pour que la moitié de sa diagonale vaille 1."""
+    """The SVG drawing, centred on (0, 0), scaled so that half of its diagonal is 1."""
     # Importés ici : l'import SVG tire tout l'éditeur vectoriel, inutile sans motif SVG.
     from laser_studio.plugin_api import vector_objects
     IGNORED_LAYER_ID = vector_objects.IGNORED_LAYER_ID
@@ -275,8 +281,9 @@ IMAGE_MAX_PX = 700            # l'image est réduite à cette taille avant le tr
 
 
 def _image_unit_path(file_path: str, invert: bool) -> _Motif:
-    """Le dessin d'une image (photo, logo, dessin au trait), tracé comme pour les porte-clés : masque du sujet
-    (transparence, sinon contraste avec le fond) puis contours. Centré sur (0, 0), moitié de diagonale = 1."""
+    """The drawing of an image (photo, logo, line drawing), traced as for the keychains: mask of the subject
+    (transparency, otherwise contrast with the background) then contours. Centred on (0, 0), half diagonal = 1.
+    """
     import cv2
     import numpy as np
     from PIL import Image
@@ -318,8 +325,10 @@ _MOTIFS: dict = {}            # (fonction, fichier, date, options) -> _Motif : l
 
 
 def _cached_motif(read, file_path: str, *options) -> _Motif:
-    """Le dessin d'un fichier (`read` : _svg_unit_path ou _image_unit_path), gardé tant que le fichier ne change pas :
-    tracer une image ou lire un SVG prend 150 à 190 ms, à ne pas refaire à chaque recalcul de l'aperçu."""
+    """The drawing of a file (`read`: _svg_unit_path or _image_unit_path), kept while the file does not change:
+    tracing an image or reading an SVG takes 150 to 190 ms, not to be done again at each recomputation of the
+    preview.
+    """
     try:
         stamp = os.path.getmtime(file_path)
     except OSError:
@@ -333,7 +342,7 @@ def _cached_motif(read, file_path: str, *options) -> _Motif:
 
 
 def _normalised_unit(path: QPainterPath, file_path: str) -> QPainterPath:
-    """Chemin centré sur (0, 0), mis à l'échelle pour que la moitié de sa diagonale vaille 1."""
+    """Path centred on (0, 0), scaled so that half of its diagonal is 1."""
     path.setFillRule(Qt.FillRule.OddEvenFill)
     rect = path.boundingRect()
     diagonal = (rect.width() ** 2 + rect.height() ** 2) ** 0.5
@@ -351,12 +360,13 @@ def _motif_path(kind: str, cx: float, cy: float, size: float, unit: _Motif | Non
 
 
 def _decor(body: QPainterPath, params: GarlandParams, svg: _Motif | None, avoid=None, ref_box=None):
-    """(à retrancher, contours à graver) pour une lettre. Le dessin reste à `decor_margin_mm` du bord de la
-    lettre et de ses vides. `layout` « single » : un dessin, le plus grand qui tienne (au plus `decor_size_mm`),
-    au point le plus dégagé de la lettre ; « pattern » : un semis, dont on ne garde que les dessins entiers.
-    « fill » (SVG ou image) : le dessin recouvre la lettre, ou toute la ligne (`ref_box`, boîte de la ligne), agrandi
-    par `decor_zoom_pct` : ce qui dépasse du bord de la lettre est coupé.
-    `avoid` : chemin à laisser libre (les trous d'accroche percés dans la lettre)."""
+    """(to remove, contours to engrave) for a letter. The drawing stays `decor_margin_mm` from the edge of the
+    letter and from its voids. `layout` "single": one drawing, the largest which fits (at most `decor_size_mm`),
+    at the clearest point of the letter; "pattern": a scatter, of which only the whole drawings are kept. "fill"
+    (SVG or image): the drawing covers the letter, or the whole line (`ref_box`, box of the line), enlarged by
+    `decor_zoom_pct`: what goes beyond the edge of the letter is cut. `avoid`: path to leave free (the hanging
+    holes drilled in the letter).
+    """
     if params.decor == "none":
         return None, []
     inner = body.subtracted(_halo(body, params.decor_margin_mm)).simplified()
@@ -415,8 +425,9 @@ def _piece(kind: str, label: str, shape: QPainterPath, engrave, bridges=()) -> G
 
 
 def _ear_shape(body: QPainterPath, box, line_top: float, params: GarlandParams):
-    """(lettre avec ses oreilles et leurs trous, abscisses des trous, ordonnée des trous) : chaque trou est percé
-    dans une oreille ronde, reliée à la lettre par un cou qui descend jusqu'à son sommet."""
+    """(letter with its ears and their holes, abscissas of the holes, ordinate of the holes): each hole is drilled
+    in a round ear, linked to the letter by a neck which goes down to its top.
+    """
     hole_r = params.hole_d_mm / 2.0
     wall = params.hole_wall_mm
     ear_r = hole_r + wall
@@ -437,9 +448,9 @@ def _ear_shape(body: QPainterPath, box, line_top: float, params: GarlandParams):
 
 
 def _garland(lines: list[list[_Item]], params: GarlandParams, svg):
-    """Une pièce par lettre, les lettres alignées sur une ligne de base par ligne de texte. Trous d'accroche :
-    « ears » (oreille ronde au-dessus de la lettre, pour une ficelle) ou « inside » (percés dans la lettre, pour
-    relier les lettres entre elles)."""
+    """One part per letter, the letters aligned on a baseline per line of text. Hanging holes: "ears" (round ear
+    above the letter, for a string) or "inside" (drilled in the letter, to link the letters to one another).
+    """
     height = params.text_height_mm
     hole_r = params.hole_d_mm / 2.0
     ears = params.holes > 0 and params.hole_style == "ears"
@@ -508,8 +519,9 @@ def _garland(lines: list[list[_Item]], params: GarlandParams, svg):
 
 
 def _unit_layout(items: list[_Item], params: GarlandParams, per_piece: int):
-    """Les pièces d'une ligne du prénom : [(lettres [(item, x)], x0, x1)]. Mot d'un bloc : toutes les lettres dans
-    une seule pièce. Sinon une pièce par lettre, assez large pour porter ses encoches ou son tenon."""
+    """The parts of a line of the name: [(letters [(item, x)], x0, x1)]. Word in one block: all letters in a single
+    part. Otherwise one part per letter, wide enough to carry its notches or its tenon.
+    """
     height = params.text_height_mm
     units = []
     cursor = 0.0
@@ -544,8 +556,9 @@ def _unit_layout(items: list[_Item], params: GarlandParams, per_piece: int):
 
 def _notch_letter(shape: QPainterPath, x0: float, x1: float, y0: float, params: GarlandParams, per_piece: int,
                   feet: list[gl.Polygon]) -> QPainterPath:
-    """Encoche(s) au bas de la lettre `shape` (sans barre) et un pied par encoche. Pas de place pour l'encoche (pointe
-    d'un V…) : un petit talon plein est soudé sous la lettre pour la recevoir."""
+    """Notch(es) at the bottom of the letter `shape` (without bar) and one foot per notch. No room for the notch
+    (tip of a V…): a small solid heel is welded under the letter to receive it.
+    """
     slot_w, depth = params.slot_w_mm, params.notch_depth_mm
     xs = gl.notch_spots(lambda x, y: shape.contains(QPointF(x * U, y * U)), x0, x1, y0, depth, slot_w, per_piece)
     if not xs:
@@ -563,10 +576,10 @@ def _notch_letter(shape: QPainterPath, x0: float, x1: float, y0: float, params: 
 
 def _letter_tenons(shape: QPainterPath, x0: float, x1: float, y0: float, params: GarlandParams,
                    per_piece: int) -> tuple[QPainterPath, list[tuple[float, float]]]:
-    """Tenon(s) sous la lettre `shape` (sans barre), là où le bas plat a de la matière : le tenon réduit si la
-    lettre est étroite à cet endroit (jambage de A, H…). Rien de possible : un petit talon plein est soudé sous
-    la lettre.
-    Renvoie (lettre avec ses tenons, [(abscisse, longueur)])."""
+    """Tenon(s) under the letter `shape` (without bar), where the flat bottom has material: the reduced tenon if the
+    letter is narrow at this spot (leg of A, H…). Nothing possible: a small solid heel is welded under the
+    letter. Returns (letter with its tenons, [(abscissa, length)]).
+    """
     full = gl.tenon_length(x1 - x0, per_piece)
     spots: list[float] = []
     length = full
@@ -589,7 +602,7 @@ def _letter_tenons(shape: QPainterPath, x0: float, x1: float, y0: float, params:
 
 
 def _bridged(shape: QPainterPath, params: GarlandParams, bridges: list) -> QPainterPath:
-    """La pièce avec ses morceaux détachés reliés (bridge_islands) ; les ponts ajoutés vont dans `bridges` (aperçu)."""
+    """The part with its detached pieces linked (bridge_islands); the added bridges go into `bridges` (preview)."""
     out = bridge_islands(shape, _bridge_width(params.text_height_mm) * U)
     if out is not shape:
         bridges += _contours(out.subtracted(shape).simplified())
@@ -597,7 +610,7 @@ def _bridged(shape: QPainterPath, params: GarlandParams, bridges: list) -> QPain
 
 
 def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
-    """Prénom à poser : une pièce par mot (ou par lettre) avec son embase, puis les pieds ou les socles plats."""
+    """Name to stand: one part per word (or per letter) with its base bar, then the feet or the flat bases."""
     height = params.text_height_mm
     slot_w = params.slot_w_mm
     socle = params.socle
@@ -687,9 +700,10 @@ def _stand(lines: list[list[_Item]], params: GarlandParams, svg):
 
 
 def _add_supports(pieces: list[GarlandPiece], feet, plates, params: GarlandParams) -> None:
-    """Pose sous le prénom les pieds en croix et les socles plats, rangés serrés : les pieds par rangées qui ne
-    dépassent pas la largeur du texte (ils ne s'étalent pas sur une seule ligne interminable), les socles plats
-    dessous. Un ensemble compact, car l'image raster est calée sur l'ensemble et ne se déplace pas après."""
+    """Place under the name the cross feet and the flat bases, packed tight: the feet in rows which do not exceed
+    the width of the text (they do not spread over one endless line), the flat bases below. A compact whole,
+    because the raster image is fitted to the whole and does not move afterwards.
+    """
     box = gl.bounds_of([c for piece in pieces for c in piece.cut])
     if box is None:
         return
@@ -719,7 +733,7 @@ def _add_supports(pieces: list[GarlandPiece], feet, plates, params: GarlandParam
 
 
 def _normalise(pieces: list[GarlandPiece], strings, warnings=()) -> GarlandResult:
-    """Coin bas-gauche de l'ensemble à (0, 0) ; largeur et hauteur du résultat."""
+    """Bottom left corner of the whole at (0, 0); width and height of the result."""
     box = gl.bounds_of([c for piece in pieces for c in piece.cut + piece.engrave])
     if box is None:
         raise GarlandError("empty_text")
@@ -733,7 +747,7 @@ def _normalise(pieces: list[GarlandPiece], strings, warnings=()) -> GarlandResul
 
 def build_garland(params: GarlandParams, family: str = "Sans Serif", bold: bool = True,
                   italic: bool = False) -> GarlandResult:
-    """Guirlande ou prénom à poser, avec les réglages `params` et la police donnée. Lève GarlandError."""
+    """Garland or name to stand, with the settings `params` and the given font. Raises GarlandError."""
     gl.validate(params)
     font_key = (family, bool(bold), bool(italic))
     missing: list[str] = []
@@ -769,8 +783,9 @@ def build_garland(params: GarlandParams, family: str = "Sans Serif", bold: bool 
 
 
 def warning_text(warning):
-    """Texte traduit d'un avertissement de guirlande : `code:lettre` -> `garland.warn.<code>` (la lettre remplit
-    `{letter}`). Code inconnu : l'avertissement tel quel."""
+    """Translated text of a garland warning: `code:letter` -> `garland.warn.<code>` (the letter fills `{letter}`).
+    Unknown code: the warning as is.
+    """
     code, _, letter = str(warning).partition(":")
     key = f"garland.warn.{code}"
     text = tr(key)

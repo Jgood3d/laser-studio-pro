@@ -1,12 +1,11 @@
-"""Contrôles avant le lancement d'un job, sans Qt : de quoi prévenir l'utilisateur d'un défaut que le G-Code
-laisse passer en silence.
+"""Checks before starting a job, without Qt: enough to warn the user of a flaw that the G-Code lets through silently.
 
     extent = segments_extent(preview.burn_segments)
-    overshoot = outside_bed(extent, bed_w, bed_h)            # {"left": 3.2, "top": 1.0} ou {}
-    small = small_inner_contours(polygons)                   # indices des petits contours intérieurs
+    overshoot = outside_bed(extent, bed_w, bed_h)            # {"left": 3.2, "top": 1.0} or {}
+    small = small_inner_contours(polygons)                   # indices of the small inner contours
 
-Les fonctions ne lisent que des nombres : le contrôleur du job leur donne les traits gravés du G-Code (aperçu)
-et les polygones des calques de découpe, et met les phrases en forme.
+The functions only read numbers: the job controller gives them the burnt strokes of the G-Code (preview) and the
+polygons of the cutting layers, and formats the sentences.
 """
 import numpy as np
 
@@ -18,13 +17,14 @@ _CLOSE_TOL_MM = 0.01         # un tracé qui revient à son départ à moins de 
 
 
 def segments_extent(segments):
-    """Rectangle (xmin, ymin, xmax, ymax) des traits (x1, y1, x2, y2) ; None s'il n'y en a pas."""
+    """Rectangle (xmin, ymin, xmax, ymax) of the strokes (x1, y1, x2, y2); None if there are none."""
     return burn_extent(segments)
 
 
 def outside_bed(extent, bed_w, bed_h, tol=BED_TOL_MM):
-    """Dépassements (mm) d'un rectangle (xmin, ymin, xmax, ymax) hors du plateau [0, bed_w] x [0, bed_h] :
-    {"left", "right", "bottom", "top"} réduit aux côtés qui dépassent de plus de `tol` ; vide si tout tient."""
+    """Overshoots (mm) of a rectangle (xmin, ymin, xmax, ymax) outside the bed [0, bed_w] x [0, bed_h]: {"left",
+    "right", "bottom", "top"} reduced to the sides that stick out by more than `tol`; empty if everything fits.
+    """
     if extent is None:
         return {}
     xmin, ymin, xmax, ymax = extent
@@ -44,7 +44,7 @@ def _box(poly):
 
 
 def _contains_point(poly, x, y):
-    """Point dans le polygone (règle pair-impair)."""
+    """Point inside the polygon (even-odd rule)."""
     inside = False
     n = len(poly)
     j = n - 1
@@ -58,8 +58,9 @@ def _contains_point(poly, x, y):
 
 
 def small_inner_contours(polygons, max_size=SMALL_INNER_MM):
-    """Indices des contours fermés dont la plus grande dimension est au plus `max_size` mm et qui sont à
-    l'intérieur d'un autre contour fermé (la chute d'un trou : une fois découpée, elle tombe ou bouge)."""
+    """Indices of the closed contours whose largest dimension is at most `max_size` mm and which are inside another
+    closed contour (the scrap of a hole: once cut, it falls or moves).
+    """
     closed = [i for i, poly in enumerate(polygons) if _closed(poly)]
     boxes = np.array([_box(polygons[i]) for i in closed]).reshape(-1, 4)
     left, bottom, right, top = boxes.T

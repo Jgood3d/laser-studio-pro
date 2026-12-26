@@ -1,12 +1,14 @@
-"""Géométrie des guides du canevas, sans Qt. Un guide est ("h", y), ("v", x) (format des projets enregistrés)
-ou ("a", x, y, angle°) : une droite inclinée qui passe par (x, y) mm. Les guides vivent dans
-VectorDocument.guides ; le canevas les dessine (ui/vector_editor/guides.py) et y accroche le dessin."""
+"""Geometry of the canvas guides, without Qt. A guide is ("h", y), ("v", x) (format of saved projects) or ("a", x,
+y, angle°): an inclined line through (x, y) mm. Guides live in VectorDocument.guides; the canvas draws them
+(ui/vector_editor/guides.py) and snaps the drawing to them.
+"""
 import math
 
 
 def normalized(entry):
-    """Guide lisible tiré d'un projet ou d'une saisie, ou None. Un guide incliné à 0° ou 90° redevient horizontal
-    ou vertical."""
+    """Readable guide taken from a project or an input, or None. A guide inclined at 0° or 90° becomes horizontal or
+    vertical again.
+    """
     try:
         kind = str(entry[0])
         if kind in ("h", "v") and len(entry) == 2:
@@ -19,7 +21,7 @@ def normalized(entry):
 
 
 def from_angle(x, y, angle_deg):
-    """Guide passant par (x, y) mm à `angle_deg` (0 : horizontal, 90 : vertical, sens trigonométrique)."""
+    """Guide through (x, y) mm at `angle_deg` (0: horizontal, 90: vertical, counterclockwise)."""
     angle = angle_deg % 180.0
     if abs(angle) < 1e-9:
         return "h", y
@@ -29,8 +31,9 @@ def from_angle(x, y, angle_deg):
 
 
 def as_angle(guide):
-    """(x, y, angle°) d'un guide, pour la fenêtre de saisie (un guide horizontal ou vertical passe par 0 sur
-    l'autre axe)."""
+    """(x, y, angle°) of a guide, for the input window (a horizontal or vertical guide passes through 0 on the other
+    axis).
+    """
     if guide[0] == "h":
         return 0.0, guide[1], 0.0
     if guide[0] == "v":
@@ -48,7 +51,7 @@ def _point_direction(guide):
 
 
 def project(guide, pos):
-    """(point du guide le plus proche de `pos` (mm), distance en mm)."""
+    """(point of the guide closest to `pos` (mm), distance in mm)."""
     (px, py), (dx, dy) = _point_direction(guide)
     t = (pos[0] - px) * dx + (pos[1] - py) * dy
     foot = (px + t * dx, py + t * dy)
@@ -56,7 +59,7 @@ def project(guide, pos):
 
 
 def moved_to(guide, pos):
-    """Le guide déplacé parallèlement à lui-même pour passer par `pos` (mm)."""
+    """The guide moved parallel to itself to go through `pos` (mm)."""
     if guide[0] == "h":
         return "h", pos[1]
     if guide[0] == "v":
@@ -65,7 +68,7 @@ def moved_to(guide, pos):
 
 
 def segment_in(guide, left, bottom, right, top):
-    """Extrémités ((x1, y1), (x2, y2)) mm du guide dans le rectangle donné (mm, Y vers le haut), ou None."""
+    """Ends ((x1, y1), (x2, y2)) mm of the guide within the given rectangle (mm, Y upwards), or None."""
     _point, (dx, dy) = _point_direction(guide)
     span = math.hypot(right - left, top - bottom) * 2
     # Centré sur le pied du centre du rectangle : le segment couvre tout le rectangle.

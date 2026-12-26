@@ -1,14 +1,12 @@
-"""Ordre d'exécution sûr des découpes (sans Qt) : graver avant de découper, et couper l'intérieur
-avant l'extérieur.
+"""Safe execution order of cuts (without Qt): engrave before cutting, and cut the inside before the outside.
 
-Une pièce découpée peut bouger ou basculer dès que son contour extérieur est coupé : tout ce qui doit
-encore être gravé ou découpé À L'INTÉRIEUR (détails, trous) doit donc l'être avant. Deux règles :
-  1. les calques de gravure et de marquage passent avant les calques de découpe ;
-  2. dans un calque de découpe, un contour contenu dans un autre est coupé avant lui (les plus
-     imbriqués d'abord).
+A cut part may move or tip as soon as its outer contour is cut: everything still to be engraved or cut INSIDE
+(details, holes) must therefore be done before. Two rules:
+  1. engraving and marking layers go before cutting layers;
+  2. in a cutting layer, a contour contained in another is cut before it (the most nested first).
 
-Pièce par pièce (split_into_pieces) : chaque pièce est gravée puis découpée avant la suivante ; une
-interruption ne perd que la pièce en cours, pas toute la plaque.
+Part by part (split_into_pieces): each part is engraved then cut before the next one; an interruption only loses
+the part in progress, not the whole plate.
 """
 import numpy as np
 
@@ -19,7 +17,7 @@ from laser_studio.vector.plate_shapes import point_in_polygon
 
 
 def polygon_area(poly):
-    """Aire absolue (formule du lacet) ; polygone ouvert ou fermé indifféremment."""
+    """Absolute area (shoelace formula); open or closed polygon alike."""
     n = len(poly)
     if n < 3:
         return 0.0
@@ -38,7 +36,7 @@ def _bbox(poly):
 
 
 def _samples(poly, count=6):
-    """Quelques points répartis sur le contour (plus fiable qu'un seul sommet)."""
+    """A few points spread over the contour (more reliable than a single vertex)."""
     n = len(poly)
     if n <= count:
         return list(poly)
@@ -46,11 +44,12 @@ def _samples(poly, count=6):
 
 
 def nesting_depths(polygons, eps=1e-9):
-    """Pour chaque polygone, le nombre d'AUTRES polygones qui le contiennent.
+    """For each polygon, the number of OTHER polygons containing it.
 
-    Un polygone en contient un autre si son aire est strictement plus grande, si son rectangle englobant
-    contient celui de l'autre et si tous les points d'échantillon de l'autre sont à l'intérieur. Les
-    tracés de moins de 3 points (simples lignes) ne contiennent rien."""
+    A polygon contains another if its area is strictly larger, if its bounding rectangle contains that of the
+    other and if all the sample points of the other are inside. Paths of fewer than 3 points (plain lines)
+    contain nothing.
+    """
     n = len(polygons)
     boxes = [_bbox(p) if len(p) >= 1 else (0, 0, 0, 0) for p in polygons]
     areas = [polygon_area(p) for p in polygons]
@@ -73,27 +72,27 @@ def nesting_depths(polygons, eps=1e-9):
 
 
 def order_polygons_inner_first(polygons):
-    """Nouvelle liste : les contours les plus imbriqués d'abord. À profondeur égale, l'ordre d'origine."""
+    """New list: the most nested contours first. At equal depth, the original order."""
     depths = nesting_depths(polygons)
     order = sorted(range(len(polygons)), key=lambda i: (-depths[i], i))
     return [polygons[i] for i in order]
 
 
 def order_layers_for_cutting(items):
-    """items : [(id, données)] où `données["layer"]["mode"]` est le mode du calque.
-    Renvoie les calques de gravure / marquage d'abord, puis les calques de découpe, chaque groupe gardant
-    l'ordre choisi par l'utilisateur."""
+    """items: [(id, data)] where `data["layer"]["mode"]` is the mode of the layer. Return the engraving / marking
+    layers first, then the cutting layers, each group keeping the order chosen by the user.
+    """
     non_cut = [it for it in items if it[1]["layer"]["mode"] != CUT_MODE]
     cut = [it for it in items if it[1]["layer"]["mode"] == CUT_MODE]
     return non_cut + cut
 
 
 def split_into_pieces(layers_data):
-    """Pièce par pièce : `layers_data` (gcode.vector : {id: {"layer", "polygons", "polygon_groups"}}) découpé en
-    un layers_data par pièce, dans l'ordre de passage. Une pièce est un contour extérieur d'un calque de
-    découpe, avec tout ce qui est dedans (trous, gravures, marquages) ; ordre : de bas en haut puis de gauche
-    à droite (Y vers le haut : en partant de l'origine). Ce qui n'est dans aucune pièce passe en dernier.
-    Moins de deux pièces : [layers_data], inchangé."""
+    """Part by part: `layers_data` (gcode.vector: `{id: {"layer", "polygons", "polygon_groups"}}`) split into one
+    layers_data per part, in execution order. A part is an outer contour of a cutting layer, with everything
+    inside it (holes, engravings, markings); order: bottom to top then left to right (Y upwards: starting from
+    the origin). What is in no part goes last. Fewer than two parts: [layers_data], unchanged.
+    """
     cut = [p for d in layers_data.values() if d["layer"]["mode"] == CUT_MODE for p in d["polygons"]]
     outers = [p for p, depth in zip(cut, nesting_depths(cut)) if depth == 0 and polygon_area(p) > 0]
     if len(outers) < 2:
@@ -104,8 +103,9 @@ def split_into_pieces(layers_data):
     rest = len(outers)
 
     def piece_of(polys):
-        """Pièce qui contient le centre de `polys` (la plus petite, pour une pièce posée dans le trou d'une
-        autre) ; `rest` si aucune."""
+        """Part containing the centre of `polys` (the smallest, for a part placed in the hole of another); `rest` if
+        none.
+        """
         if len(polys) == 1 and id(polys[0]) in own:
             return own[id(polys[0])]
         x0, y0, x1, y1 = _bbox([pt for poly in polys for pt in poly])
@@ -140,7 +140,7 @@ _PAIR_CHUNK = 2_000_000     # nombre maximal de couples de côtés testés d'un 
 
 
 def _edge_array(group):
-    """Côtés (fermés) de tous les contours d'un groupe : tableau (N, 4) de x1, y1, x2, y2."""
+    """(Closed) sides of all the contours of a group: (N, 4) array of x1, y1, x2, y2."""
     edges = []
     for poly in group:
         pts = np.asarray(poly, dtype=np.float64)
@@ -150,7 +150,7 @@ def _edge_array(group):
 
 
 def _edges_cross(a, b):
-    """True si un côté de `a` coupe franchement un côté de `b` (contacts exacts non comptés)."""
+    """True if a side of `a` properly cuts a side of `b` (exact contacts not counted)."""
     if not len(a) or not len(b):
         return False
     step = max(1, _PAIR_CHUNK // len(b))
@@ -168,8 +168,9 @@ def _edges_cross(a, b):
 
 
 def _inside(edges, x, y):
-    """True si le point est dans la matière du groupe (règle pair-impair sur tous ses contours : un trou n'est
-    pas de la matière)."""
+    """True if the point is in the material of the group (even-odd rule over all its contours: a hole is not
+    material).
+    """
     x1, y1, x2, y2 = (edges[:, k] for k in range(4))
     straddle = (y1 > y) != (y2 > y)
     with np.errstate(divide="ignore", invalid="ignore"):
@@ -178,9 +179,10 @@ def _inside(edges, x, y):
 
 
 def groups_overlap(group_a, group_b):
-    """True si les deux groupes de contours se recouvrent vraiment : leurs contours se coupent, ou l'un est dans la
-    matière de l'autre. Un objet posé dans le trou d'un anneau ne le recouvre pas, même si la boîte englobante de
-    l'anneau le contient."""
+    """True if the two groups of contours really overlap: their contours cross, or one is in the material of the
+    other. An object placed in the hole of a ring does not overlap it, even if the bounding box of the ring
+    contains it.
+    """
     a, b = _edge_array(group_a), _edge_array(group_b)
     if not len(a) or not len(b):
         return False
@@ -188,11 +190,12 @@ def groups_overlap(group_a, group_b):
 
 
 def object_batches(groups):
-    """Gravure objet par objet : `groups` (un groupe de contours par objet, voir gcode.vector) -> liste de lots, un
-    lot par objet ou par paquet d'objets qui se recouvrent vraiment (voir `groups_overlap` : ils sont balayés
-    ensemble, pour que leur recouvrement reste une union et non une double gravure). Un objet dans le trou d'un
-    anneau reste un lot à part, même si la boîte de l'anneau l'englobe. Les lots sont dans l'ordre de passage : on
-    part du plus bas à gauche, puis chaque fois du lot le plus proche du précédent."""
+    """Object by object engraving: `groups` (one group of contours per object, see gcode.vector) -> list of batches,
+    one batch per object or per bunch of objects that really overlap (see `groups_overlap`: they are scanned
+    together, so that their overlap remains a union and not a double engraving). An object in the hole of a ring
+    stays a separate batch, even if the box of the ring encloses it. The batches are in execution order: start
+    from the lowest on the left, then each time the batch closest to the previous one.
+    """
     boxes = []
     for group in groups:
         pts = [p for poly in group for p in poly]

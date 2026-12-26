@@ -1,5 +1,6 @@
-"""Macros enregistrées sur le Compagnon (data_dir/macros.yaml), au même format que celles de Laser Studio
-(laser_common.grbl.macros) : la page web et l'appli mobile les lancent d'un clic."""
+"""Macros saved on the Compagnon (data_dir/macros.yaml), in the same format as those of Laser Studio
+(laser_common.grbl.macros): the web page and the mobile app run them with one click.
+"""
 import os
 import threading
 
@@ -9,12 +10,15 @@ from laser_compagnon.machines import MachineError
 
 
 class MacroStore:
+    """The macros saved on the Compagnon."""
+
     def __init__(self, data_dir):
         self.path = os.path.join(data_dir, FILE_NAME)
         os.makedirs(data_dir, mode=0o700, exist_ok=True)
         self._lock = threading.Lock()
 
     def macros(self):
+        """Saved macros ([] without file)."""
         try:
             with open(self.path, encoding="utf-8") as f:
                 return load_macros(f.read())
@@ -22,18 +26,19 @@ class MacroStore:
             return []
 
     def listing(self):
-        """Macros pour l'API : leur rang (identifiant), leurs champs, et si elles allument le laser."""
+        """Macros for the API: their index (identifier), their fields, and whether they turn on the laser."""
         return [{"id": index, **macro_to_dict(macro), "fires_laser": macro.fires_laser}
                 for index, macro in enumerate(self.macros())]
 
     def get(self, index):
+        """Macro of this index."""
         macros = self.macros()
         if not 0 <= index < len(macros):
             raise MachineError("macro_not_found", f"macro inconnue : {index}", 404)
         return macros[index]
 
     def replace(self, entries):
-        """Remplace toute la liste (comme l'éditeur de Laser Studio) ; MachineError si une macro est invalide."""
+        """Replace the whole list (like the editor of Laser Studio); MachineError if a macro is invalid."""
         try:
             macros = [macro_from_dict(entry, index) for index, entry in enumerate(entries, 1)]
         except MacroError as e:

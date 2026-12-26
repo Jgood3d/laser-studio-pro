@@ -1,6 +1,7 @@
-"""Boîte lumineuse à ruban LED : assemblage à doigts, texte découpé dans le dessus.
+"""LED strip light box: finger assembly, text cut in the top.
 
-Générateur de la bibliothèque (voir builders.py), sans Qt."""
+Generator of the library (see builders.py), without Qt.
+"""
 
 from .cadre_eclaire import _cadre_poly
 
@@ -25,8 +26,9 @@ _LED_TEXT_STYLE = ("font-weight:bold;font-size:{size:.1f}px;line-height:1.25;fon
 
 
 def _led_bounds(length, thickness, target):
-    """Bornes des cellules d'un bord (nombre impair, au moins 3) : elles découpent la partie utile du bord, entre les
-    deux coins de `thickness`, en doigts de largeur voisine de `target`."""
+    """Bounds of the cells of an edge (odd number, at least 3): they cut the useful part of the edge, between the
+    two corners of `thickness`, into fingers of width close to `target`.
+    """
     span = length - 2 * thickness
     count = max(3, round(span / target))
     if count % 2 == 0:
@@ -36,9 +38,10 @@ def _led_bounds(length, thickness, target):
 
 
 def _led_profile(bounds, owns_even, thickness, length=None):
-    """Profil d'un bord : [(abscisse le long du bord, retrait vers l'intérieur)]. Une cellule de la plaque garde le bord
-    (retrait 0), celle du voisin le recule d'une épaisseur. `length` : le bord entier, coins compris (plaque) ; sinon la
-    partie utile seule, les coins étant ceux de l'autre pièce (paroi)."""
+    """Profile of an edge: [(abscissa along the edge, inward setback)]. A cell of the plate keeps the edge (setback
+    0), that of the neighbour sets it back by one thickness. `length`: the whole edge, corners included (plate);
+    otherwise the useful part alone, the corners being those of the other part (wall).
+    """
     cells = []
     if length is not None:
         cells.append((0.0, bounds[0], 0.0))
@@ -54,7 +57,7 @@ def _led_profile(bounds, owns_even, thickness, length=None):
 
 
 def _led_clean(points):
-    """Contour sans point double ni point au milieu d'une droite."""
+    """Contour without doubled point nor point in the middle of a straight line."""
     unique = []
     for point in points:
         if not unique or abs(point[0] - unique[-1][0]) > 1e-9 or abs(point[1] - unique[-1][1]) > 1e-9:
@@ -72,9 +75,10 @@ def _led_clean(points):
 
 
 def _led_panel(w, h, thickness, top, right, bottom, left, corners):
-    """Contour d'une pièce de w x h, du bord haut vers la droite, dans le sens des aiguilles d'une montre. Chaque bord
-    est un profil (voir `_led_profile`). `corners` : la pièce garde ses quatre coins (plaque) ; sinon un carré d'une
-    épaisseur est retiré à chaque coin (paroi : le coin est celui de la plaque)."""
+    """Contour of a part of w x h, from the top edge to the right, clockwise. Each edge is a profile (see
+    `_led_profile`). `corners`: the part keeps its four corners (plate); otherwise a square of one thickness is
+    removed at each corner (wall: the corner is that of the plate).
+    """
     t = thickness
     points = list(top)
     if not corners:
@@ -92,11 +96,12 @@ def _led_panel(w, h, thickness, top, right, bottom, left, corners):
 
 
 def boite_led_pieces(values):
-    """Pièces de la boîte : {nom: (contour [(u, v)] en mm, largeur, hauteur)}. Le dessus et le dessous sont des plaques
-    de longueur x largeur ; les deux faces, de longueur x hauteur ; les deux côtés, de largeur x hauteur. Les plaques
-    gardent les huit coins. Sur chaque arête, les doigts alternent entre les deux pièces, qui ont le même nombre
-    (impair) de cellules : l'assemblage est complet, sans recouvrement. Le long de la longueur, la plaque garde les
-    cellules des bouts (un coin tient à elle par un côté plein) ; le long de la largeur, ce sont celles des côtés."""
+    """Parts of the box: {name: (contour [(u, v)] in mm, width, height)}. The top and bottom are plates of length x
+    width; the two faces, of length x height; the two sides, of width x height. The plates keep the eight
+    corners. On each edge, the fingers alternate between the two parts, which have the same (odd) number of
+    cells: the assembly is complete, without overlap. Along the length, the plate keeps the end cells (a corner
+    holds to it by a full side); along the width, those of the sides do.
+    """
     t = float(values["thickness"])
     length, width, height = (float(values[key]) for key in ("length", "width", "height"))
     target = max(BOITE_LED_MIN_FINGER_MM, BOITE_LED_FINGER_FACTOR * t)
@@ -125,9 +130,11 @@ def boite_led_pieces(values):
 
 
 def boite_led_placement(name, values):
-    """Fonction (u, v, f) -> (x, y, z) qui replace la pièce `name` dans la boîte montée : u, v sont les coordonnées du
-    contour de `boite_led_pieces` (v vers le bas), f va de 0 à 1 dans l'épaisseur. X est la longueur, Y la largeur
-    (Y = 0 sur la face avant), Z la hauteur ; le dessus se lit de haut en bas du dessin vers l'arrière de la boîte."""
+    """Function (u, v, f) -> (x, y, z) which puts the part `name` back into the assembled box: u, v are the
+    coordinates of the contour of `boite_led_pieces` (v downwards), f goes from 0 to 1 through the thickness. X
+    is the length, Y the width (Y = 0 on the front face), Z the height; the top reads from the top to the bottom
+    of the drawing towards the back of the box.
+    """
     t = float(values["thickness"])
     length, width, height = (float(values[key]) for key in ("length", "width", "height"))
     mapping = {
@@ -142,17 +149,18 @@ def boite_led_placement(name, values):
 
 
 def boite_led_cable_diameter(values):
-    """Diamètre du trou de câble, ramené à ce que la face arrière peut recevoir en hauteur (0 : pas de trou)."""
+    """Diameter of the cable hole, reduced to what the back face can take in height (0: no hole)."""
     t = float(values["thickness"])
     room = float(values["height"]) - 2 * t - 2 * _LED_CABLE_MARGIN
     return max(0.0, min(float(values["cable"]), room))
 
 
 def boite_led_svg(values):
-    """Boîte lumineuse pour ruban LED : dessus, dessous, deux faces et deux côtés assemblés par des doigts, d'épaisseur
-    réglable. Le texte est découpé dans le dessus (la lumière passe par les lettres) : c'est un texte de découpe, donc
-    remplaçable (texte, police, taille) dans la fiche, avec des ponts de pochoir pour les lettres fermées. Un trou
-    de câble, centré, perce la face arrière."""
+    """Light box for an LED strip: top, bottom, two faces and two sides assembled by fingers, of adjustable
+    thickness. The text is cut in the top (the light goes through the letters): it is a cutting text, hence
+    replaceable (text, font, size) in the sheet, with stencil bridges for closed letters. A centred cable hole
+    pierces the back face.
+    """
     pieces = boite_led_pieces(values)
     length, width = float(values["length"]), float(values["width"])
     rows = [["Dessus", "Dessous"], ["Face_avant", "Face_arriere"], ["Cote_gauche", "Cote_droit"]]

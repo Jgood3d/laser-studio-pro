@@ -1,5 +1,6 @@
-"""Onglet « Visualisation 2D G-Code » : dessin de l'aperçu du G-Code (modèle :
-gcode/preview.py), position de la tête et traits déjà gravés pendant un job."""
+""""2D G-Code preview" tab: drawing of the G-Code preview (model: gcode/preview.py), position of the head and
+strokes already engraved during a job.
+"""
 
 import math
 
@@ -38,8 +39,9 @@ RAPID_PEN_COLOR = "#555555"
 
 
 class _SideScroll(QScrollArea):
-    """Colonne de droite : elle défile quand la hauteur manque, au lieu d'écraser ses cadres. Jamais en largeur : la
-    place de la barre verticale est toujours comptée."""
+    """Right column: it scrolls when height is missing, instead of crushing its frames. Never in width: the room of
+    the vertical bar is always counted.
+    """
 
     def __init__(self, panel):
         super().__init__()
@@ -55,31 +57,25 @@ class _SideScroll(QScrollArea):
 
 
 class Preview2DTab(QWidget):
-    """Aperçu 2D du G-Code, avec ses options dans une barre flottante en
-    haut du graphique (options_toolbar). À sa
-    droite, de l'autre côté d'un séparateur réglable, une colonne étroite, qui défile :
-    la position du job sur le plateau, puis les statistiques du job
-    (job_stats_panel).
+    """2D preview of the G-Code, with its options in a floating bar at the top of the plot (options_toolbar). On its
+    right, on the other side of an adjustable separator, a narrow column which scrolls: the job position on the
+    bed, then the job statistics (job_stats_panel).
 
-    show_gcode() dessine le G-Code (lu par gcode.preview.parse_preview) ;
-    set_head_position() place la tête du laser ; pendant un job, les traits
-    déjà gravés passent en rouge (set_lines_acked, update_burn, finish_burn).
-    Les options et les clics émettent des signaux :
+    show_gcode() draws the G-Code (read by gcode.preview.parse_preview); set_head_position() places the laser
+    head; during a job, the strokes already engraved turn red (set_lines_acked, update_burn, finish_burn). The
+    options and the clicks emit signals:
 
         tab = Preview2DTab(job_position_box)
         tab.show_gcode(gcode, layer_colors={"Découpe": "#ff3b30"})
         tab.display_options_changed.connect(self.redraw_preview)
         tab.plot_clicked.connect(job.apply_matrix_cell)
 
-    Les cases restent lisibles directement (flip_check, negative_check,
-    hide_rapid_check, optimize_path_check). « Optimiser le chemin », dans
-    son propre cadre « Génération », est lié au modèle JobPlacement par la
-    fenêtre et s'applique à la prochaine génération, pas à l'aperçu affiché.
+    The boxes remain directly readable (flip_check, negative_check, hide_rapid_check, optimize_path_check).
+    "Optimise the path", in its own "Generation" frame, is bound to the JobPlacement model by the window and
+    applies to the next generation, not to the displayed preview.
 
-    `job_position_box` : cadre « Position du job sur le plateau »
-    (JobPositionBox), construit avec l'onglet image, placé en haut de la
-    colonne de droite ; None (onglet de suivi d'une gravure) : ni ce cadre,
-    ni « Génération ».
+    `job_position_box`: "Job position on the bed" frame (JobPositionBox), built with the image tab, placed at the
+    top of the right column; None (follow-up tab of an engraving): neither this frame nor "Generation".
     """
 
     # Une option d'affichage a changé (inverser, négatif, déplacements
@@ -157,6 +153,7 @@ class Preview2DTab(QWidget):
     BUTTON_ZOOM_STEP = 1.25
 
     def changeEvent(self, event):
+        """Follow a theme change."""
         if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
             self.plot_widget.setBackground(theme_color("canvas", "#111111"))
             self._label_axes()
@@ -164,19 +161,21 @@ class Preview2DTab(QWidget):
         super().changeEvent(event)
 
     def _label_axes(self):
-        """Titres des axes, dans la couleur des graduations du thème (blancs sur les thèmes sans réglage)."""
+        """Titles of the axes, in the colour of the ticks of the theme (white on themes without a setting)."""
         color = theme_color("canvas_label", "#ffffff").name()
         self.plot_widget.setLabel("bottom", tr("ui.plot_x"), color=color)
         self.plot_widget.setLabel("left", tr("ui.plot_y"), color=color)
 
     def zoom_in(self):
+        """Zoom in."""
         self._zoom(1.0 / self.BUTTON_ZOOM_STEP)
 
     def zoom_out(self):
+        """Zoom out."""
         self._zoom(self.BUTTON_ZOOM_STEP)
 
     def _zoom(self, scale):
-        """Zoom autour du milieu du graphique (`scale` < 1 : plus près)."""
+        """Zoom around the middle of the plot (`scale` < 1: closer)."""
         self.plot_widget.getViewBox().scaleBy((scale, scale))
 
     def _zoom_action(self, icon, tip_key, slot):
@@ -188,8 +187,7 @@ class Preview2DTab(QWidget):
     # -- construction
 
     def _side_panel(self):
-        """Bloc de lancement, options d'affichage, position du job sur le plateau, génération, puis statistiques
-        du job."""
+        """Launch block, display options, job position on the bed, generation, then job statistics."""
         panel = QWidget()
         panel.setProperty("role", "sidebar")              # panneau latéral (thèmes modernes)
         display = QGroupBox(tr("preview.display_box"))
@@ -219,7 +217,7 @@ class Preview2DTab(QWidget):
         return panel
 
     def _create_options(self):
-        """Options de l'aperçu, affichées dans le cadre « Affichage » de la colonne de droite."""
+        """Options of the preview, shown in the "Display" frame of the right column."""
         self.material_label = QLabel(tr("preview.material_label"))
         # Profil matériau, choisi dans « Préparer » ou « Configurer » : ici, une indication seulement (show_material).
         self._material_look = PREVIEW_MATERIALS[DEFAULT_PREVIEW_MATERIAL]
@@ -256,8 +254,7 @@ class Preview2DTab(QWidget):
         return check
 
     def _plot(self):
-        """Zone de dessin, avec le point rouge de la tête et le texte
-        affiché tant qu'aucun G-Code n'est généré."""
+        """Drawing area, with the red dot of the head and the text shown while no G-Code is generated."""
         self.plot_widget = pg.PlotWidget(title=tr("ui.plot_title"))
         self.plot_widget.setBackground(theme_color("canvas", "#111111"))
         self.plot_widget.setAspectLocked(True)
@@ -278,21 +275,23 @@ class Preview2DTab(QWidget):
         return self.plot_widget
 
     def _add_empty_state(self):
-        """Texte du plateau vide, retiré au premier aperçu dessiné (la légende est dans la colonne de droite) ; au
-        milieu du plateau (set_bed), loin des axes."""
+        """Text of the empty bed, removed at the first drawn preview (the legend is in the right column); in the
+        middle of the bed (set_bed), away from the axes.
+        """
         self.info_text_item = pg.TextItem(anchor=(0.5, 0.5))
         self._color_empty_state()
         self.plot_widget.addItem(self.info_text_item)
 
     def _color_empty_state(self):
-        """Texte du plateau vide, dans la couleur des textes du canevas du thème (lisible en clair comme en sombre)."""
+        """Text of the empty bed, in the colour of the canvas texts of the theme (readable in light as in dark)."""
         if not self._showing_gcode:
             color = theme_color("canvas_label", "#cccccc").name()
             self.info_text_item.setHtml(f'<div style="color: {color};">{tr("ui.plot_empty_state")}</div>')
 
     def set_bed(self, width, height):
-        """Plateau de la machine (mm) : contour en pointillés, et vue cadrée dessus tant qu'aucun G-Code n'est
-        affiché (sinon des axes de -1 à 1 sans repère)."""
+        """Bed of the machine (mm): dotted outline, and view framed on it while no G-Code is shown (otherwise axes
+        from -1 to 1 without reference).
+        """
         self._bed = (width, height)
         self._draw_bed()
         if not self._showing_gcode:
@@ -300,7 +299,7 @@ class Preview2DTab(QWidget):
             self.plot_widget.setRange(QRectF(0.0, 0.0, width, height), padding=0.05)
 
     def _draw_bed(self):
-        """(Re)dessine le contour du plateau, sans qu'il compte dans le cadrage automatique sur le job."""
+        """(Re)draw the outline of the bed, without it counting in the automatic framing on the job."""
         if self._bed_item is not None:
             self.plot_widget.removeItem(self._bed_item)
             self._bed_item = None
@@ -315,7 +314,7 @@ class Preview2DTab(QWidget):
     # -- événements
 
     def _on_clicked(self, event):
-        """Convertit la position du clic en mm, dans le repère du lit."""
+        """Convert the click position to mm, in the bed reference."""
         view_box = self.plot_widget.getPlotItem().vb
         pos = view_box.mapSceneToView(event.scenePos())
         self.plot_clicked.emit(pos.x(), pos.y())
@@ -323,12 +322,13 @@ class Preview2DTab(QWidget):
     # -- options d'affichage
 
     def material_preset(self):
-        """Couleurs du matériau affiché : {"material_rgb", "burn_rgb"} (fond, brûlure)."""
+        """Colours of the displayed material: {"material_rgb", "burn_rgb"} (background, burn)."""
         return self._material_look
 
     def show_material(self, name, look):
-        """Affiche le profil matériau `name` et redessine l'aperçu avec ses couleurs `look`
-        (controllers/materials.material_look), s'il change."""
+        """Show the material profile `name` and redraw the preview with its colours `look`
+        (controllers/materials.material_look), if it changes.
+        """
         if (name, look) == (self.material_value.text(), self._material_look):
             return
         self.material_value.setText(name)
@@ -341,10 +341,10 @@ class Preview2DTab(QWidget):
     # -- position de la tête
 
     def set_head_position(self, x, y):
-        """Place le point rouge de la tête (position de travail : LaserUSBController.update_last_status
-        retire le décalage G92/G54 d'une position machine ; repère visuel de suivi, pas une mesure de
-        précision). Position inconnue (NaN) : le point disparaît. Ignorée pendant une simulation, qui déplace
-        le point."""
+        """Place the red dot of the head (work position: LaserUSBController.update_last_status removes the G92/G54
+        offset from a machine position; visual follow-up mark, not a precision measure). Unknown position (NaN):
+        the dot disappears. Ignored during a simulation, which moves the dot.
+        """
         if self._simulation_timer.isActive():
             return
         if math.isnan(x):
@@ -353,14 +353,15 @@ class Preview2DTab(QWidget):
         self.position_marker.setData([x], [y])
 
     def clear_head_position(self):
-        """Plus de position connue (graveur déconnecté) : le point disparaît."""
+        """No more known position (engraver disconnected): the dot disappears."""
         self.position_marker.setData([], [])
 
     # -- suivi de la gravure en direct
 
     def _simulate(self, running):
-        """Bouton « Simuler » : rejoue les traits gravés dans l'ordre du G-Code, en SIMULATION_SECONDS, sur
-        le tracé rouge du suivi de gravure, la tête suivant le trait en cours. Décoché : arrêt."""
+        """"Simulate" button: replays the engraved strokes in the order of the G-Code, in SIMULATION_SECONDS, on the
+        red path of the engraving follow-up, the head following the current stroke. Unticked: stop.
+        """
         if not running:
             self._simulation_timer.stop()
             return
@@ -373,11 +374,11 @@ class Preview2DTab(QWidget):
         self._simulation_timer.start()
 
     def _steps_per_tick(self, count):
-        """Traits rejoués à chaque image pour que `count` traits durent `_simulation_seconds` ; au moins 1."""
+        """Strokes replayed at each frame so that `count` strokes last `_simulation_seconds`; at least 1."""
         return max(1, count * SIMULATION_TICK_MS // (self._simulation_seconds * 1000))
 
     def _cycle_simulation_duration(self):
-        """Bouton de durée : passe à la durée suivante (SIMULATION_DURATIONS), aussi pendant la simulation."""
+        """Duration button: go to the next duration (SIMULATION_DURATIONS), also during the simulation."""
         durations = SIMULATION_DURATIONS
         index = durations.index(self._simulation_seconds) if self._simulation_seconds in durations else -1
         self._simulation_seconds = durations[(index + 1) % len(durations)]
@@ -399,11 +400,11 @@ class Preview2DTab(QWidget):
             self.simulate_action.setChecked(False)
 
     def stop_simulation(self):
-        """Arrête la simulation (nouveau G-Code, gravure réelle qui commence)."""
+        """Stop the simulation (new G-Code, real engraving starting)."""
         self.simulate_action.setChecked(False)
 
     def reset_burn(self):
-        """Nouveau job sur le G-Code affiché : plus rien n'est gravé."""
+        """New job on the displayed G-Code: nothing is engraved any more."""
         self.stop_simulation()
         if self.burn_overlay is None:
             return
@@ -411,17 +412,18 @@ class Preview2DTab(QWidget):
         self.burn_overlay.setData([], [])
 
     def set_lines_acked(self, acked):
-        """Lignes acceptées par GRBL jusqu'ici (GCodeStreamerThread.lines_acked)."""
+        """Lines accepted by GRBL so far (GCodeStreamerThread.lines_acked)."""
         self.burn.lines_acked = acked
 
     def update_burn(self, x, y):
-        """Avance le tracé rouge d'après la position de la tête."""
+        """Advance the red path according to the head position."""
         if self.burn_overlay is not None and self.burn.update(x, y):
             self._draw_burn()
 
     def finish_burn(self, clean_finish):
-        """Fin du job : tout est rouge s'il s'est terminé normalement, sinon le
-        tracé montre jusqu'où la gravure est allée."""
+        """End of the job: everything is red if it ended normally, otherwise the path shows how far the engraving
+        went.
+        """
         if self.burn_overlay is not None and self.burn.finish(clean_finish):
             self._draw_burn()
 
@@ -432,7 +434,7 @@ class Preview2DTab(QWidget):
     # -- dessin de l'aperçu
 
     def clear_gcode(self):
-        """Plus de G-Code (« Nouveau », projet ouvert) : le plateau vide, comme au démarrage."""
+        """No more G-Code ("New", opened project): the empty bed, as at startup."""
         self.show_gcode("")
         self.plot_widget.removeItem(self.info_text_item)
         self.legend_label.setVisible(False)
@@ -442,9 +444,9 @@ class Preview2DTab(QWidget):
             self.set_bed(*self._bed)
 
     def show_gcode(self, gcode_text, layer_colors=None, matrix_engrave=False):
-        """Dessine le G-Code. `layer_colors` : couleur de chaque calque, par
-        nom ; `matrix_engrave` : une matrice de test est en mode gravure
-        (affichée en image, sinon en traits)."""
+        """Draw the G-Code. `layer_colors`: colour of each layer, by name; `matrix_engrave`: a test matrix is in
+        engraving mode (shown as an image, otherwise as strokes).
+        """
         self.stop_simulation()
         plot = self.plot_widget
         plot.clear()
@@ -519,7 +521,7 @@ class Preview2DTab(QWidget):
         return tr("gen.legend_unknown")
 
     def _legend(self, preview, raster_keys):
-        """Légende : déplacements, surbalayage, traits gravés, puis chaque groupe."""
+        """Legend: moves, overscan, engraved strokes, then each group."""
         rows = (
             f'<div><span style="color:#888888">■</span> '
             f'{tr("gen.legend_g0").format(n=len(preview.rapid[0]) // 3)}</div>'
@@ -548,9 +550,9 @@ class Preview2DTab(QWidget):
         return rows
 
     def _draw_material_inside_cut(self, cut_segments):
-        """Matière à l'intérieur des découpes seulement (les trous restent
-        vides), comme la pièce qui sortira de la machine. False s'il n'y a
-        aucun contour de découpe fermé."""
+        """Material inside the cuts only (the holes stay empty), like the part which will come out of the machine.
+        False if there is no closed cut contour.
+        """
         contours = cut_contours(cut_segments)
         if not contours:
             return False
@@ -567,8 +569,9 @@ class Preview2DTab(QWidget):
         return True
 
     def _draw_material_background(self, raster_groups, groups):
-        """Fond de la couleur de la matière sous tout le job, plus une marge.
-        En négatif, la couleur des zones non gravées (celle de la brûlure)."""
+        """Background of the colour of the material under the whole job, plus a margin. In negative, the colour of
+        the areas not engraved (that of the burn).
+        """
         rect = material_background_rect([g.strokes for g in raster_groups], [(g.xs, g.ys) for g in groups])
         if rect is None:
             return
@@ -581,7 +584,7 @@ class Preview2DTab(QWidget):
         self.plot_widget.addItem(background)
 
     def _draw_raster(self, group, transparent_unburned):
-        """Image reconstituée de la gravure d'un groupe, sous les tracés."""
+        """Rebuilt image of the engraving of a group, under the paths."""
         try:
             preset = self.material_preset()
             # Image, matrice de test et G-Code importé sans repère : couleur de brûlure de la

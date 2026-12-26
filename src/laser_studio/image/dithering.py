@@ -1,14 +1,12 @@
-"""Traitement et tramage de l'image à graver, sans Qt.
+"""Processing and dithering of the image to engrave, without Qt.
 
     out_arr, dither_img = process_image(raw_image, params)
 
-`params` : w_mm, h_mm, lmm (taille et résolution de gravure), mirror_h,
-mirror_v, bright, contrast, gamma (× 100), sharp, cartoon_r (dixièmes de mm),
-cartoon_k (% de noir), charcoal_r / charcoal_k / charcoal_s (fusain), invert et algo, au format
-de ImageSettings.processing_params complété par la taille. Le calcul tourne
-dans un thread (controllers/workers.ImageProcessingWorker) ; la comparaison des
-algorithmes (comparison_thumbnails) est assez rapide pour le thread de
-l'interface.
+`params`: w_mm, h_mm, lmm (engraving size and resolution), mirror_h, mirror_v, bright, contrast, gamma (× 100),
+sharp, cartoon_r (tenths of mm), cartoon_k (% of black), charcoal_r / charcoal_k / charcoal_s (charcoal), invert
+and algo, in the format of ImageSettings.processing_params completed with the size. The computation runs in a
+thread (controllers/workers.ImageProcessingWorker); the comparison of the algorithms (comparison_thumbnails) is
+fast enough for the interface thread.
 """
 import importlib.util
 
@@ -53,8 +51,9 @@ _LABEL_KEYS = {
 
 
 def algorithm_label(name):
-    """Nom affiché de l'algorithme `name` dans la langue de l'interface. `name` (de ALGORITHMS) reste
-    l'identifiant enregistré dans les projets, préférences et matières : ne jamais enregistrer le nom affiché."""
+    """Displayed name of the algorithm `name` in the interface language. `name` (from ALGORITHMS) remains the
+    identifier saved in projects, preferences and materials: never save the displayed name.
+    """
     from laser_studio.i18n import tr
     key = _LABEL_KEYS.get(name)
     return tr(key) if key else name
@@ -98,7 +97,7 @@ ERROR_DIFFUSION_KERNELS = {
 
 
 def _diffuse_loops(arr, out, kdy, kdx, kw):
-    """Diffusion d'erreur, écrite pour numba (voir _numba_diffuse)."""
+    """Error diffusion, written for numba (see _numba_diffuse)."""
     h, w = arr.shape
     n_taps = len(kw)
     for y in range(h):
@@ -116,8 +115,9 @@ def _diffuse_loops(arr, out, kdy, kdx, kw):
 
 
 def _numba_diffuse():
-    """_diffuse_loops compilé par numba (gardé en cache sur le disque, comme avant), ou None si numba ne se charge
-    pas (installé, mais incompatible avec NumPy par exemple)."""
+    """_diffuse_loops compiled by numba (kept in cache on disk, as before), or None if numba does not load (installed,
+    but incompatible with NumPy for instance).
+    """
     global _compiled_diffuse
     if _compiled_diffuse is None:
         try:
@@ -130,11 +130,10 @@ def _numba_diffuse():
 
 
 def _diffuse_pure_python(arr_in, kernel):
-    """Repli sans numba : la diffusion d'erreur reste intrinsèquement séquentielle
-    (chaque pixel dépend du précédent), donc impossible à vectoriser avec numpy.
-    On utilise ici des listes Python natives, nettement plus rapides que l'accès
-    scalaire à un tableau numpy dans une boucle Python (2 à 4x plus rapide dans
-    ce cas précis)."""
+    """Fallback without numba: error diffusion remains intrinsically sequential (each pixel depends on the previous
+    one), hence impossible to vectorize with numpy. Native Python lists are used here, much faster than scalar
+    access to a numpy array in a Python loop (2 to 4x faster in this precise case).
+    """
     h, w = arr_in.shape
     rows = arr_in.tolist()
     out_rows = [[0] * w for _ in range(h)]
@@ -155,9 +154,9 @@ def _diffuse_pure_python(arr_in, kernel):
 
 
 def apply_error_diffusion(arr_in, algo):
-    """Tramage de `arr_in` (float32, 0 à 255) par l'algorithme `algo` : diffusion
-    d'erreur, ou tramage ordonné pour les « Bayer ». Renvoie un tableau uint8 de
-    0 et 255 ; un algorithme inconnu est traité comme Jarvis, Judice & Ninke."""
+    """Dithering of `arr_in` (float32, 0 to 255) by the `algo` algorithm: error diffusion, or ordered dithering for
+    the "Bayer" ones. Return a uint8 array of 0 and 255; an unknown algorithm is treated as Jarvis, Judice & Ninke.
+    """
     if algo == "Floyd-Steinberg":
         pil_img = Image.fromarray(np.clip(arr_in, 0, 255).astype(np.uint8))
         dithered = pil_img.convert('1', dither=Image.Dither.FLOYDSTEINBERG)
@@ -181,12 +180,11 @@ def apply_error_diffusion(arr_in, algo):
 
 
 def apply_bayer_dither(arr_in, algo):
-    """Tramage ordonné (matrice de Bayer) : contrairement à la diffusion
-    d'erreur, chaque pixel est comparé à un seuil fixe qui se répète en
-    motif régulier. Résultat plus régulier/répétitif (trame en points),
-    souvent apprécié sur le bois pour sa texture homogène et sans
-    'traînées' contrairement à Floyd-Steinberg. Aussi bien plus rapide
-    (aucune dépendance séquentielle entre pixels)."""
+    """Ordered dithering (Bayer matrix): unlike error diffusion, each pixel is compared with a fixed threshold that
+    repeats in a regular pattern. More regular/repetitive result (dot screen), often appreciated on wood for its
+    even texture without "trails" unlike Floyd-Steinberg. Also much faster (no sequential dependency between
+    pixels).
+    """
     bayer_2x2 = np.array([[0, 2], [3, 1]], dtype=np.float64)
     bayer_4x4 = np.array([
         [0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]
@@ -207,8 +205,9 @@ def apply_bayer_dither(arr_in, algo):
 
 
 def apply_tone(img, brightness=0, contrast=0):
-    """Luminosité et contraste sur une image PIL (tout mode). Même échelle que ImageSettings :
-    −100…+100 (0 = inchangé). Renvoie une nouvelle image (ou `img` si les deux sont nuls)."""
+    """Brightness and contrast on a PIL image (any mode). Same scale as ImageSettings: −100…+100 (0 = unchanged).
+    Return a new image (or `img` if both are zero).
+    """
     brightness = int(brightness or 0)
     contrast = int(contrast or 0)
     if brightness == 0 and contrast == 0:
@@ -222,7 +221,7 @@ def apply_tone(img, brightness=0, contrast=0):
 
 
 def apply_tone_array(arr, brightness=0, contrast=0):
-    """Comme `apply_tone`, sur un tableau uint8 (niveaux de gris ou RGB)."""
+    """Like `apply_tone`, on a uint8 array (grayscale or RGB)."""
     brightness = int(brightness or 0)
     contrast = int(contrast or 0)
     if brightness == 0 and contrast == 0:
@@ -240,10 +239,11 @@ IMAGE_SETTINGS = {"brightness": 0, "contrast": 0, "gamma": 100, "sharpness": 0, 
 
 
 def apply_settings(gray, settings, px_per_mm):
-    """`gray` (uint8, 255 = blanc) avec les réglages photo `settings` (noms de IMAGE_SETTINGS, un nom absent vaut
-    sa valeur neutre, les autres sont ignorés) : tons, effet bande dessinée, netteté puis négatif, dans l'ordre de
-    process_image, avant le tramage ; une image gravée telle quelle (`as_is`) ne garde que le négatif.
-    `px_per_mm` : résolution de `gray`. Sans réglage, renvoie `gray` lui-même."""
+    """`gray` (uint8, 255 = white) with the photo adjustments `settings` (names of IMAGE_SETTINGS, an absent name is
+    worth its neutral value, the others are ignored): tones, comic effect, sharpness then negative, in the order of
+    process_image, before dithering; an image engraved as is (`as_is`) only keeps the negative. `px_per_mm`:
+    resolution of `gray`. Without adjustment, returns `gray` itself.
+    """
     values = {**IMAGE_SETTINGS, **{k: v for k, v in (settings or {}).items() if k in IMAGE_SETTINGS}}
     if values == IMAGE_SETTINGS:
         return gray
@@ -263,7 +263,7 @@ def apply_settings(gray, settings, px_per_mm):
 
 
 def _adjust_tones(img, bright, contrast, gamma):
-    """Luminosité et contraste (PIL), puis gamma : tableau float32."""
+    """Brightness and contrast (PIL), then gamma: float32 array."""
     img = apply_tone(img, bright, contrast)
     arr = np.array(img, dtype=np.float32)
     if gamma != 1.0:
@@ -279,8 +279,9 @@ BINARY_TOLERANCE = 40
 
 
 def is_binary(img, min_share=BINARY_MIN_SHARE, tolerance=BINARY_TOLERANCE):
-    """Vrai si au moins `min_share` des pixels de `img` (PIL, niveaux de gris) sont presque noirs ou presque
-    blancs (à `tolerance` près) : une image déjà tramée, qu'on peut graver telle quelle."""
+    """True if at least `min_share` of the pixels of `img` (PIL, grayscale) are almost black or almost white (within
+    `tolerance`): an already dithered image, which can be engraved as is.
+    """
     arr = np.asarray(img.convert("L"))
     if arr.size == 0:
         return True
@@ -289,10 +290,10 @@ def is_binary(img, min_share=BINARY_MIN_SHARE, tolerance=BINARY_TOLERANCE):
 
 
 def process_image(raw_image, params):
-    """Image prête à graver : `raw_image` (PIL, niveaux de gris) mise à la taille
-    de gravure (w_mm × h_mm à lmm lignes/mm), miroirs, tons, effet bande dessinée, netteté, négatif
-    puis tramage. Renvoie (tableau uint8 : 0 = brûlé, image PIL du tableau), ou
-    None s'il n'y a pas d'image ou si la taille fait moins d'un pixel."""
+    """Image ready to engrave: `raw_image` (PIL, grayscale) scaled to the engraving size (w_mm × h_mm at lmm
+    lines/mm), mirrors, tones, comic effect, sharpness, negative then dithering. Return (uint8 array: 0 = burnt,
+    PIL image of the array), or None if there is no image or if the size is less than one pixel.
+    """
     if not raw_image:
         return None
     lmm = params['lmm']
@@ -336,10 +337,11 @@ def process_image(raw_image, params):
 
 
 def _process_as_is(raw_image, params):
-    """Image déjà tramée gravée telle quelle : ni tons, ni effet, ni netteté, ni nouveau tramage. Mise à la
-    taille de gravure au plus proche voisin (sans lissage, pour garder chaque point), miroirs, négatif, puis
-    seuil à 128. Renvoie comme process_image ; la taille est arrondie (et non tronquée) pour qu'une image
-    dont 1 pixel = 1 ligne de gravure ne perde pas un pixel."""
+    """Already dithered image engraved as is: no tones, effect, sharpness or new dithering. Scaled to the engraving
+    size by nearest neighbour (without smoothing, to keep each dot), mirrors, negative, then threshold at 128.
+    Returns like process_image; the size is rounded (and not truncated) so that an image where 1 pixel = 1
+    engraving line does not lose a pixel.
+    """
     lmm = params['lmm']
     px_w = max(1, round(params['w_mm'] * lmm))
     px_h = max(1, round(params['h_mm'] * lmm))
@@ -358,7 +360,7 @@ def _process_as_is(raw_image, params):
 
 
 def _cartoon(arr, params, px_per_mm):
-    """Effet bande dessinée de `params` (cartoon_r en dixièmes de mm, cartoon_k en %), à `px_per_mm`."""
+    """Comic effect of `params` (cartoon_r in tenths of mm, cartoon_k in %), at `px_per_mm`."""
     radius_mm = float(params.get('cartoon_r', 0) or 0) / 10.0
     if radius_mm <= 0 or not px_per_mm:
         return arr
@@ -367,7 +369,7 @@ def _cartoon(arr, params, px_per_mm):
 
 
 def _charcoal(arr, params, px_per_mm):
-    """Effet fusain de `params` (charcoal_r en dixièmes de mm, charcoal_k et charcoal_s en %), à `px_per_mm`."""
+    """Charcoal effect of `params` (charcoal_r in tenths of mm, charcoal_k and charcoal_s in %), at `px_per_mm`."""
     radius_mm = float(params.get('charcoal_r', 0) or 0) / 10.0
     if radius_mm <= 0 or not px_per_mm:
         return arr
@@ -376,11 +378,11 @@ def _charcoal(arr, params, px_per_mm):
 
 
 def comparison_thumbnails(raw_image, brightness, contrast, gamma, sharpness, invert, cartoon=None, charcoal=None):
-    """[(algorithme, tableau tramé)] : une vignette de `raw_image` par algorithme de
-    COMPARED_ALGORITHMS, avec les réglages de tons actuels (gamma × 100).
-    `cartoon` : (cartoon_r, cartoon_k, largeur de gravure en mm) pour appliquer l'effet bande
-    dessinée à l'échelle de la vignette ; `charcoal` : (charcoal_r, charcoal_k, charcoal_s, largeur de gravure en
-    mm) pour l'effet fusain. Calculé sur une miniature basse résolution : quasi instantané."""
+    """[(algorithm, dithered array)]: one thumbnail of `raw_image` per algorithm of COMPARED_ALGORITHMS, with the
+    current tone settings (gamma × 100). `cartoon`: (cartoon_r, cartoon_k, engraving width in mm) to apply the
+    comic effect at the scale of the thumbnail; `charcoal`: (charcoal_r, charcoal_k, charcoal_s, engraving width in
+    mm) for the charcoal effect. Computed on a low resolution miniature: almost instantaneous.
+    """
     img = raw_image.copy()
     img.thumbnail((THUMBNAIL_SIZE, THUMBNAIL_SIZE), Image.Resampling.LANCZOS)
     arr = _adjust_tones(img, brightness, contrast, gamma / 100.0)

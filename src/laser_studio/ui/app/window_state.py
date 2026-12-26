@@ -1,15 +1,13 @@
-"""État de la fenêtre qui s'enregistre et se restaure : réglages machine au
-démarrage et à la fermeture, champs d'un profil machine, état d'un projet,
-et recopie automatique des calques dans le matériau choisi.
+"""State of the window which is saved and restored: machine settings at startup and closing, fields of a machine
+profile, state of a project, and automatic copy of the layers into the chosen material.
 
     state = WindowState(window)
     project = ProjectController(window, capture=state.capture_project,
                                 restore=state.restore_project, ...)
     state.load_machine_settings()
 
-WindowState lit et réapplique les champs de la fenêtre ; ses méthodes sont
-passées en fonctions aux contrôleurs qui décident quand enregistrer
-(MachineProfilesController, ProjectController, MaterialsController).
+WindowState reads and applies again the fields of the window; its methods are passed as functions to the
+controllers which decide when to save (MachineProfilesController, ProjectController, MaterialsController).
 """
 import copy
 from contextlib import contextmanager
@@ -27,9 +25,9 @@ from laser_studio.models.image_settings import project_values
 
 
 class WindowState(QObject):
-    """État enregistrable de la fenêtre `window`, qui en est le point
-    d'assemblage : les modèles, contrôleurs et champs y sont lus à chaque
-    usage (certains sont construits après WindowState)."""
+    """Savable state of the window `window`, which is its assembly point: models, controllers and fields are read
+    there at each use (some are built after WindowState).
+    """
 
     def __init__(self, window):
         super().__init__(window)
@@ -41,8 +39,9 @@ class WindowState(QObject):
     # -- Matériau choisi : réglages en cours, recopie automatique des calques
 
     def job_settings(self):
-        """Réglages en cours, au format d'un matériau (voir MaterialsController) : ceux de chaque
-        calque, et les anciennes valeurs de gravure image et de découpe SVG."""
+        """Current settings, in the format of a material (see MaterialsController): those of each layer, and the old
+        values of image engraving and SVG cutting.
+        """
         w = self.window
         return {
             "sp_e": w.job.engrave_speed,
@@ -54,11 +53,11 @@ class WindowState(QObject):
         }
 
     def apply_job_settings(self, material, layers=True):
-        """Applique un matériau : découpe de l'ancien mode SVG, puis (layers=True) les réglages
-        des calques. La gravure image n'a plus de réglage à part : elle suit le calque de gravure
-        (un ancien matériau sp_e / pw_e est repris dans ce calque, voir complete_material).
-        layers=False : profil machine qui vient de restaurer ses propres calques, à ne pas
-        écraser. Le tableau, le canevas et le profil suivent le modèle des calques."""
+        """Apply a material: cut of the former SVG mode, then (layers=True) the settings of the layers. Image
+        engraving has no separate setting any more: it follows the engraving layer (an old material sp_e / pw_e
+        is taken into this layer, see complete_material). layers=False: machine profile which has just restored
+        its own layers, not to be overwritten. The table, canvas and profile follow the layers model.
+        """
         w = self.window
         w.job.set_cut_settings(material["sp_c"], material["pw_c"], material["pass_c"])
         if layers:
@@ -67,8 +66,9 @@ class WindowState(QObject):
 
     @contextmanager
     def material_autosave_paused(self):
-        """Pendant le bloc, les changements de calques ne sont pas recopiés dans le matériau
-        choisi : ils viennent d'un profil machine, d'un projet ou du matériau lui-même."""
+        """During the block, layer changes are not copied into the chosen material: they come from a machine
+        profile, a project or the material itself.
+        """
         self._material_autosave_pause += 1
         try:
             yield
@@ -76,8 +76,9 @@ class WindowState(QObject):
             self._material_autosave_pause -= 1
 
     def store_layers_in_material(self):
-        """Un calque a changé : le matériau choisi reprend les réglages en cours (une fois le
-        démarrage terminé, et hors chargement d'un profil, d'un projet ou d'un matériau)."""
+        """A layer changed: the chosen material takes the current settings (once startup is finished, and outside
+        the loading of a profile, project or material).
+        """
         w = self.window
         if self._material_autosave_pause or not w.machines.persist_ready:
             return
@@ -86,9 +87,9 @@ class WindowState(QObject):
     # -- Réglages machine : démarrage et fermeture
 
     def save_machine_settings(self):
-        """Mémorise les réglages machine (profils, dimensions, résolution de
-        l'image) pour les retrouver au prochain lancement, sans recharger de
-        projet. Les calques sont rangés dans le profil de la machine active."""
+        """Remember the machine settings (profiles, dimensions, image resolution) to find them again at the next
+        launch, without reloading a project. The layers are stored in the profile of the active machine.
+        """
         w = self.window
         prefs = machine_preferences()
         for key, value in w.machine.to_preferences().items():
@@ -100,8 +101,7 @@ class WindowState(QObject):
             prefs.set("last_machine_profile", name)
 
     def load_machine_settings(self):
-        """Restaure au démarrage les réglages mémorisés par
-        save_machine_settings."""
+        """Restore at startup the settings remembered by save_machine_settings."""
         w = self.window
         prefs = machine_preferences()
         w.machine.load_preferences(prefs.get)
@@ -125,9 +125,9 @@ class WindowState(QObject):
     # -- Profils machine : champs de la fenêtre (voir ProfileFields)
 
     def capture_machine_profile(self):
-        """Champs d'un profil machine : pages Paramètres du graveur et
-        Configuration GRBL, position du job, matériaux (une copie, pour que
-        modifier ceux d'un profil n'affecte pas les autres) et calques."""
+        """Fields of a machine profile: Engraver settings and GRBL Configuration pages, job position, materials (a
+        copy, so that modifying those of one profile does not affect the others) and layers.
+        """
         w = self.window
         return {
             **{key: value for model in self._profile_models() for key, value in model.to_profile().items()},
@@ -137,7 +137,7 @@ class WindowState(QObject):
         }
 
     def apply_machine_profile(self, profile):
-        """Réapplique les champs d'un profil (les calques à part)."""
+        """Apply again the fields of a profile (layers apart)."""
         w = self.window
         with self.material_autosave_paused():
             for model in self._profile_models():
@@ -154,15 +154,16 @@ class WindowState(QObject):
                 self.apply_job_settings(material, layers=False)
 
     def _profile_models(self):
-        """Modèles enregistrés dans un profil machine, chacun par to_profile / apply_profile : graveur,
-        origine du job, configuration GRBL."""
+        """Models saved in a machine profile, each with to_profile / apply_profile: engraver, job origin, GRBL
+        configuration.
+        """
         w = self.window
         return (w.machine, w.placement, w.grbl)
 
     def machine_memory(self):
-        """Mémorisé en continu dans le profil actif : calques, matériaux (avec les réglages de leurs
-        calques) et matériau choisi, réglages mécaniques (décalage des lignes retour, surbalayage,
-        homing)."""
+        """Continuously remembered in the active profile: layers, materials (with the settings of their layers) and
+        chosen material, mechanical settings (offset of the return lines, overscan, homing).
+        """
         w = self.window
         return {"layers": w.layer_manager.persistent_list(),
                 "materials_db": dict(w.materials.materials),
@@ -170,8 +171,7 @@ class WindowState(QObject):
                 **w.grbl.mechanical_values()}
 
     def apply_profile_layers(self, saved_layers, full=False):
-        """Réapplique les calques mémorisés (voir apply_saved_layers), puis
-        met l'onglet Calques à jour."""
+        """Apply the remembered layers again (see apply_saved_layers), then update the Layers tab."""
         w = self.window
         with self.material_autosave_paused():
             if not apply_saved_layers(w.layer_manager, saved_layers, full):
@@ -180,8 +180,9 @@ class WindowState(QObject):
             w.layers_tab.link_all_to_focal()
 
     def after_machine_profile_selected(self):
-        """Après un changement de profil : la résolution par défaut des images suit la focale (même si elle
-        n'a pas changé, ou si le profil n'en a pas), et la qualité des calques est recalculée."""
+        """After a profile change: the default resolution of images follows the focal (even if it did not change, or
+        if the profile has none), and the quality of the layers is recomputed.
+        """
         w = self.window
         w.placement.follow_focal(w.machine.focal)
         with self.material_autosave_paused():
@@ -190,9 +191,10 @@ class WindowState(QObject):
     # -- Projet : état de la fenêtre
 
     def capture_project(self, deferred=False):
-        """État du projet (pour ProjectController) : placement, machine, gravure et découpe, matériaux,
-        calques, objets vectoriels (les images y sont). Plus d'image à part : None. `deferred` : à mettre en
-        forme dans un autre thread (laser_common.files.background_json), rien n'est partagé avec la fenêtre."""
+        """State of the project (for ProjectController): placement, machine, engraving and cutting, materials,
+        layers, vector objects (images included). No separate image any more: None. `deferred`: to be formatted
+        in another thread (laser_common.files.background_json), nothing is shared with the window.
+        """
         w = self.window
         # Chaque modèle donne sa partie (to_project).
         data = {key: value for model in self._project_models() for key, value in model.to_project().items()}
@@ -208,14 +210,15 @@ class WindowState(QObject):
         return data, None
 
     def _project_models(self):
-        """Modèles enregistrés dans un projet, chacun par to_project / load_project."""
+        """Models saved in a project, each with to_project / load_project."""
         w = self.window
         return (w.placement, w.machine, w.grbl, w.job, w.relief.settings)
 
     def restore_project(self, data, image):
-        """Réapplique un projet ouvert (voir _restore_project_state), sans recopier ses calques
-        dans le matériau choisi. Projet illisible : les réglages d'avant sont remis et l'erreur remonte ; le
-        dessin, remplacé en dernier et d'un coup, n'a pas bougé."""
+        """Apply an opened project again (see _restore_project_state), without copying its layers into the chosen
+        material. Unreadable project: the previous settings are put back and the error goes up; the drawing,
+        replaced last and at once, has not moved.
+        """
         w = self.window
         before = {key: value for model in self._project_models() for key, value in model.to_project().items()}
         before.update(layers=w.layer_manager.to_list(), vector_guides=list(w.vector_document.guides),
@@ -232,7 +235,7 @@ class WindowState(QObject):
         w.job.clear()
 
     def finish_edits(self):
-        """Valide la saisie en cours (texte tapé sur le canevas, nom du projet, champ) : elle compte dans le projet."""
+        """Validate the input in progress (text typed on the canvas, project name, field): it counts in the project."""
         w = self.window
         w.vector_canvas.text_typing.commit()
         field = w.focusWidget()
@@ -240,9 +243,10 @@ class WindowState(QObject):
             field.clearFocus()
 
     def clear_project(self):
-        """« Nouveau » : plus de dessin, de guides, de paramètres de croquis, d'historique ni de G-Code ;
-        décalages du job à zéro, point d'ancrage du profil machine. La machine, les calques, les matériaux et
-        les réglages du relief restent. Une gravure en cours continue : son G-Code est déjà parti."""
+        """"Nouveau" (new): no more drawing, guides, sketch parameters, history nor G-Code; job offsets to zero,
+        anchor point of the machine profile. The machine, layers, materials and relief settings remain. A running
+        engraving goes on: its G-Code has already been sent.
+        """
         w = self.window
         document = w.vector_document
         w.vector_editor.choose_draw_tool(None)
@@ -255,8 +259,9 @@ class WindowState(QObject):
         w.job.clear()
 
     def _restore_project_state(self, data, image):
-        """Réapplique un projet ouvert (voir capture_project). Les clés
-        absentes (anciens projets) prennent leur valeur par défaut."""
+        """Apply an opened project again (see capture_project). Missing keys (old projects) take their default
+        value.
+        """
         w = self.window
         self._restore_settings(data)
         legacy = None
@@ -271,7 +276,7 @@ class WindowState(QObject):
             w.vector_canvas.add_object(legacy)
 
     def _restore_settings(self, data):
-        """Tout ce qu'un projet contient, sauf les objets du dessin."""
+        """Everything a project contains, except the objects of the drawing."""
         w = self.window
         # Chaque modèle relit sa partie (load_project) ; une clé absente (ancien projet) prend sa valeur
         # par défaut. Les calques sont rechargés plus bas : ils font foi sur la gravure d'image.

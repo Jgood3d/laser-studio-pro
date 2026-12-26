@@ -1,7 +1,7 @@
-"""Panneau machine (sous les onglets) relié au contrôleur du graveur.
+"""Machine panel (under the tabs) connected to the engraver controller.
 
-    panel = build_machine_panel(engraver, connection, machine.max_speed,
-                                max_speed_changed=page.max_speed_changed, help_parent=window)
+panel = build_machine_panel(engraver, connection, machine.max_speed,
+                            max_speed_changed=page.max_speed_changed, help_parent=window)
 """
 from PyQt6.QtGui import QStandardItemModel
 
@@ -10,10 +10,10 @@ from laser_studio.ui.machine.panel import MachinePanel
 
 
 def build_machine_panel(engraver, connection, max_speed, *, max_speed_changed, help_parent):
-    """Les sous-panneaux émettent les demandes de l'utilisateur, transmises à `engraver`
-    (EngraverController). `max_speed` borne le curseur de vitesse du pilotage, puis suit
-    `max_speed_changed` (Paramètres du graveur). Boutons actifs d'après l'état de `connection`
-    (MachineConnection.can, puis JobDisplay.update_machine_state)."""
+    """The subpanels emit the requests of the user, passed to `engraver` (EngraverController). `max_speed` bounds
+    the speed slider of the control, then follows `max_speed_changed` (Engraver settings). Buttons enabled
+    according to the state of `connection` (MachineConnection.can, then JobDisplay.update_machine_state).
+    """
     panel = MachinePanel(QStandardItemModel(help_parent), max_speed)
     ports = panel.connection_panel
     ports.refresh_requested.connect(engraver.refresh_ports)

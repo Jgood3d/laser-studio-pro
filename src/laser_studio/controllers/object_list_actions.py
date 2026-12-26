@@ -1,6 +1,6 @@
-"""Actions de la liste des objets de l'éditeur vectoriel (ObjectsPanel) : monter ou descendre, renommer,
-masquer d'un œil, verrouiller d'un cadenas, ignorer, supprimer, y compris un objet à l'intérieur d'un groupe.
-Chacune est une étape d'annulation. L'arbre des groupes est parcouru par vector/object_tree.py.
+"""Actions of the object list of the vector editor (ObjectsPanel): move up or down, rename, hide with an eye, lock
+with a padlock, ignore, delete, including an object inside a group. Each one is an undo step. The tree of groups
+is walked by vector/object_tree.py.
 
     object_list = ObjectListActions(editor)        # editor.object_list
     panel.visibility_requested.connect(object_list.set_visible)
@@ -9,15 +9,16 @@ from laser_studio.vector import object_tree
 
 
 class ObjectListActions:
-    """`editor` : VectorEditorController (document, canevas, calques, signal properties_changed)."""
+    """`editor`: VectorEditorController (document, canvas, layers, properties_changed signal)."""
 
     def __init__(self, editor):
         self.editor = editor
 
     def move(self, entries, step):
-        """Monte (`step` > 0) ou descend des objets : [(groupe ou None, objet)]. Un objet du dessus de la pile
-        change de place dans le document ; un objet d'un groupe, dans son groupe (l'ordre compte pour une
-        différence). Renvoie True si quelque chose a bougé (sinon, pas d'étape d'annulation)."""
+        """Move objects up (`step` > 0) or down: [(group or None, object)]. An object at the top level of the stack
+        changes place in the document; an object of a group, in its group (the order matters for a difference).
+        Return True if something moved (otherwise, no undo step).
+        """
         editor, document = self.editor, self.editor.document
         top = [obj for parent, obj in entries if parent is None]
         inside = [(parent, obj) for parent, obj in entries if parent is not None]
@@ -39,7 +40,7 @@ class ObjectListActions:
         return changed
 
     def rename(self, obj, name):
-        """Nom donné dans la liste (vide : nom par défaut)."""
+        """Name given in the list (empty: default name)."""
         name = name.strip()
         if name == (getattr(obj, "name", "") or ""):
             return
@@ -47,8 +48,9 @@ class ObjectListActions:
             obj.name = name
 
     def set_visible(self, obj, visible):
-        """Œil : masque l'objet à l'affichage (il reste gravé), en haut de la pile ou dans un groupe (le groupe
-        est redessiné sans lui)."""
+        """Eye: hide the object from display (it is still engraved), at the top of the stack or in a group (the
+        group is drawn again without it).
+        """
         if obj.is_hidden() == (not visible):
             return
         editor = self.editor
@@ -57,12 +59,13 @@ class ObjectListActions:
         editor.document.notify_changed([object_tree.refresh_ancestors(editor.document.objects, obj)])
 
     def toggle_locked(self, obj):
-        """Cadenas : verrouille l'objet (ni cliqué ni transformé sur le canevas) ou le déverrouille."""
+        """Padlock: lock the object (neither clicked nor transformed on the canvas) or unlock it."""
         self.set_locked_objects([obj], not obj.is_locked())
 
     def set_locked_objects(self, objects, locked):
-        """Verrouille ou déverrouille `objects` (une étape d'annulation) ; un objet verrouillé quitte la sélection
-        du canevas, pour ne plus avoir de cadre de transformation."""
+        """Lock or unlock `objects` (one undo step); a locked object leaves the canvas selection, so as to have no
+        transform frame any more.
+        """
         objects = [obj for obj in objects if obj.is_locked() != locked]
         if not objects:
             return
@@ -74,9 +77,10 @@ class ObjectListActions:
                                         for obj in objects])
 
     def toggle_ignored(self, obj):
-        """Tête laser : met l'objet sur le calque « Ignoré » (ni affiché, ni gravé, ni découpé) en retenant son
-        calque, ou le lui rend. Un groupe ignore ou rend tous ses objets ; les groupes qui contiennent l'objet
-        sont recalculés."""
+        """Laser head: put the object on the "Ignored" layer (neither shown, engraved nor cut) remembering its
+        layer, or give it back. A group ignores or gives back all its objects; the groups containing the object
+        are recomputed.
+        """
         editor = self.editor
         editor.canvas.push_undo_snapshot()
         fallback = editor.layers.layers[0].id if editor.layers.layers else None
@@ -84,14 +88,16 @@ class ObjectListActions:
         editor.document.notify_changed([object_tree.refresh_ancestors(editor.document.objects, obj)])
 
     def delete(self, group, obj):
-        """Poubelle : supprime `obj` du dessin (`group` None), ou le retire de son groupe (un groupe vidé
-        disparaît à son tour)."""
+        """Trash: delete `obj` from the drawing (`group` None), or remove it from its group (an emptied group
+        disappears in turn).
+        """
         self._delete([(group, obj)])
 
     def delete_rows(self, entries):
-        """Suppr dans la liste : [(groupe ou None, objet)], comme la poubelle de chaque ligne, en une étape
-        d'annulation. Un objet dont un groupe est choisi aussi part avec lui. Plus rien n'est choisi ensuite : un
-        second appui n'emporte pas le groupe."""
+        """Delete key in the list: [(group or None, object)], like the trash of each row, in one undo step. An
+        object whose group is chosen too goes with it. Nothing is chosen afterwards: a second press does not take
+        the group away.
+        """
         chosen, objects = {id(obj) for _group, obj in entries}, self.editor.document.objects
         self._delete([(group, obj) for group, obj in entries
                       if not any(id(level) in chosen for level in object_tree.ancestors(objects, obj))])

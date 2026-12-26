@@ -1,4 +1,4 @@
-"""Écran de démarrage de Laser Studio Pro."""
+"""Startup screen of Laser Studio Pro."""
 
 import time
 
@@ -17,16 +17,15 @@ from laser_studio.ui.utils import scaled_to_width_hidpi
 
 
 class StartupSplash(QSplashScreen):
-    """Écran de démarrage : bannière et message d'avancement.
+    """Startup screen: banner and progress message.
 
-    Par défaut, il affiche la bannière de l'application et le message
-    « Initialisation de Laser Studio Pro... ». La durée d'affichage est
-    gérée par main.py. Utilisation :
+    By default, it shows the banner of the application and the message "Initialisation de Laser Studio Pro..."
+    (initializing). The display duration is managed by main.py. Usage:
 
         splash = StartupSplash()
         splash.show_and_wait()
-        splash.show_progress("Prêt !")      # facultatif
-        splash.finish(window)               # fermé à l'ouverture de window
+        splash.show_progress("Prêt !")      # optional
+        splash.finish(window)               # closed when window opens
     """
 
     def __init__(self, pixmap=None):
@@ -37,11 +36,10 @@ class StartupSplash(QSplashScreen):
 
     @staticmethod
     def banner():
-        """Bannière de l'application, large de SPLASH_SCREEN_WIDTH pixels.
+        """Banner of the application, SPLASH_SCREEN_WIDTH pixels wide.
 
-        Elle reste nette sur un écran haute résolution : l'échelle retenue
-        est la plus forte des écrans, le splash pouvant s'ouvrir sur l'un ou
-        l'autre. Sans bannière lisible, un rectangle gris la remplace.
+        It stays sharp on a high resolution screen: the scale kept is the highest of the screens, as the splash
+        may open on either. Without a readable banner, a grey rectangle replaces it.
         """
         path = find_resource(BANNER_FILENAME)
         pixmap = QPixmap(path) if path else QPixmap()
@@ -55,6 +53,7 @@ class StartupSplash(QSplashScreen):
         return scaled_to_width_hidpi(pixmap, SPLASH_SCREEN_WIDTH, ratio)
 
     def event(self, event):
+        """Skip the wait of QSplashScreen on show (it always fails under Wayland)."""
         # Quand il est affiché, QSplashScreen attend jusqu'à 1 s qu'il soit
         # à l'écran. Sous Wayland, cette attente échoue toujours et bloque
         # pour rien : on la saute, show_and_wait() fait la sienne.
@@ -63,12 +62,11 @@ class StartupSplash(QSplashScreen):
         return super().event(event)
 
     def show_and_wait(self, timeout_s=1.0):
-        """Affiche le splash et attend qu'il soit vraiment à l'écran.
+        """Show the splash and wait until it is really on screen.
 
-        Sous Wayland, la fenêtre n'apparaît qu'après quelques échanges avec
-        le compositeur. Sans cette attente, le chargement de la fenêtre
-        principale bloquerait l'application avant que le splash soit vu.
-        L'attente dure `timeout_s` secondes au plus.
+        Under Wayland, the window only appears after a few exchanges with the compositor. Without this wait,
+        loading the main window would block the application before the splash is seen. The wait lasts `timeout_s`
+        seconds at most.
         """
         self.show()
         start = time.monotonic()
@@ -81,7 +79,7 @@ class StartupSplash(QSplashScreen):
         QApplication.processEvents()
 
     def show_progress(self, message):
-        """Affiche un message d'avancement en bas du splash."""
+        """Show a progress message at the bottom of the splash."""
         self.showMessage(
             message,
             Qt.AlignmentFlag.AlignBottom | Qt.AlignmentFlag.AlignHCenter,

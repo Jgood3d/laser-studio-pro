@@ -1,10 +1,10 @@
-"""Images à graver d'un modèle de la bibliothèque.
+"""Images to engrave of a library model.
 
-Un modèle peut réserver une zone pour une image : une forme portant l'attribut `data-image="Nom"` (voir
-svg_import.find_image_slots). La fiche demande un fichier pour chaque zone et laisse cadrer l'image (la faire
-glisser, zoomer) ; à l'import, la partie cadrée est mise à la taille de la zone, en niveaux de gris, et limitée à
-la forme de la zone : hors de la forme, rien n'est gravé. Elle arrive dans l'éditeur comme une image gravée
-ordinaire (RasterObject), dont on règle ensuite le tramage et les tons.
+A model may reserve an area for an image: a shape carrying the `data-image="Name"` attribute (see
+svg_import.find_image_slots). The sheet asks for a file for each area and lets the image be framed (drag it,
+zoom); on import, the framed part is scaled to the size of the area, in grayscale, and limited to the shape of
+the area: outside the shape, nothing is engraved. It arrives in the editor as an ordinary engraved image
+(RasterObject), whose dithering and tones are then set.
 """
 import math
 from typing import NamedTuple
@@ -28,8 +28,9 @@ MAX_ZOOM = 8.0
 
 
 class ImageChoice(NamedTuple):
-    """Image choisie pour une zone, et son cadrage : `zoom` (voir MIN_ZOOM), `cx` et `cy` le point de l'image
-    (0 à 1, de gauche à droite et de haut en bas) placé au centre de la zone."""
+    """Image chosen for an area, and its framing: `zoom` (see MIN_ZOOM), `cx` and `cy` the point of the image (0 to
+    1, left to right and top to bottom) placed at the centre of the area.
+    """
     path: str
     zoom: float = 1.0
     cx: float = 0.5
@@ -37,8 +38,9 @@ class ImageChoice(NamedTuple):
 
 
 def open_image(path):
-    """Image du fichier `path` en niveaux de gris (PIL, « L »), tournée comme l'indique le fichier ; une image
-    transparente est posée sur du blanc. SvgImportError si elle est illisible."""
+    """Image of the file `path` in grayscale (PIL, "L"), rotated as the file indicates; a transparent image is laid
+    on white. SvgImportError if it is unreadable.
+    """
     from laser_studio.image.size import open_grayscale_image   # PIL et numpy : au premier import d'une image
 
     try:
@@ -49,15 +51,16 @@ def open_image(path):
 
 
 def as_choice(value):
-    """ImageChoice d'une valeur de `images` : un nom de fichier seul (cadrage par défaut) ou déjà un ImageChoice."""
+    """ImageChoice of a value of `images`: a file name alone (default framing) or already an ImageChoice."""
     return value if isinstance(value, ImageChoice) else ImageChoice(str(value))
 
 
 def crop_window(width, height, aspect, zoom=1.0, cx=0.5, cy=0.5):
-    """Partie d'une image de `width` x `height` pixels que montre une zone de proportions `aspect` (largeur /
-    hauteur) : (gauche, haut, largeur, hauteur) en pixels de l'image, réels. Au zoom 1, la zone est couverte par
-    l'image, centrée sur (cx, cy) sans sortir de l'image. Plus on zoome, plus la fenêtre est petite. Moins de 1,
-    elle dépasse l'image (marges blanches). Le centre reste dans l'image."""
+    """Part of a `width` x `height` pixel image shown by an area of proportions `aspect` (width / height): (left,
+    top, width, height) in image pixels, real numbers. At zoom 1, the area is covered by the image, centred on
+    (cx, cy) without leaving the image. The more you zoom, the smaller the window. Below 1, it goes beyond the
+    image (white margins). The centre stays inside the image.
+    """
     zoom = min(MAX_ZOOM, max(MIN_ZOOM, float(zoom)))
     if width / height > aspect:
         win_h = float(height)
@@ -78,8 +81,9 @@ def crop_window(width, height, aspect, zoom=1.0, cx=0.5, cy=0.5):
 
 
 def _framed(source, size, zoom, cx, cy):
-    """Partie cadrée de `source` (PIL, niveaux de gris), mise à `size` pixels ; blanc là où le cadrage dépasse
-    l'image."""
+    """Framed part of `source` (PIL, grayscale), scaled to `size` pixels; white where the framing goes beyond the
+    image.
+    """
     width, height = source.size
     left, top, win_w, win_h = crop_window(width, height, size[0] / size[1], zoom, cx, cy)
     canvas = Image.new("L", size, 255)
@@ -95,9 +99,10 @@ def _framed(source, size, zoom, cx, cy):
 
 
 def slot_raster(slot_path, choice, layer_id, algo=""):
-    """Image `choice` (ImageChoice, ou un nom de fichier) dans la zone `slot_path` (QPainterPath en mm, repère de
-    l'éditeur, Y vers le haut) : RasterObject sur le calque `layer_id`, tramage `algo` (« » : le dernier choisi).
-    SvgImportError si l'image est illisible."""
+    """Image `choice` (ImageChoice, or a file name) in the area `slot_path` (QPainterPath in mm, editor coordinates,
+    Y upwards): RasterObject on layer `layer_id`, dithering `algo` ("": the last one chosen). SvgImportError if
+    the image is unreadable.
+    """
     choice = as_choice(choice)
     box = slot_path.boundingRect()
     if box.width() <= 0 or box.height() <= 0:
@@ -121,8 +126,9 @@ def slot_raster(slot_path, choice, layer_id, algo=""):
 
 
 def slot_rasters(path, variants, images, layer_id, bed_h_mm, algo=""):
-    """Images de `images` ({zone: fichier ou ImageChoice}) dans les zones image du modèle `path` : [RasterObject].
-    Une zone sans fichier reste vide ; un fichier pour une zone qui n'existe pas (option changée) est ignoré."""
+    """Images of `images` ({area: file or ImageChoice}) in the image areas of model `path`: [RasterObject]. An area
+    without file stays empty; a file for an area that does not exist (option changed) is ignored.
+    """
     flip = QTransform(1, 0, 0, -1, 0, bed_h_mm)            # repère du document (Y vers le bas) -> éditeur
     result = []
     for slot in find_image_slots(path, variants):

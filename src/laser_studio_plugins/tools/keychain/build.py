@@ -1,4 +1,4 @@
-"""Porte-clés prénom ou image : arguments de la fenêtre et fabrication des pièces (seule ou en planche)."""
+"""Name or image keychain: arguments of the window and making of the parts (alone or as a board)."""
 import copy
 import dataclasses
 import os
@@ -12,13 +12,14 @@ from laser_studio.plugin_api import (
 
 
 def request(ctx, saved):
+    """Arguments of the window: layers, saved settings, job position and sheet size."""
     # Position du job actuelle : sans elle (None), la fenêtre n'affiche pas le champ. La feuille : celle où la
     # planche sera rangée, montrée telle quelle dans l'aperçu.
     return ctx.layers, saved, ctx.job_offset(), ctx.sheet_default()
 
 
 def for_value(params, value):
-    """Les réglages communs `params` appliqués à une ligne de la liste : son prénom, ou son fichier en mode image."""
+    """The common settings `params` applied to one row of the list: its name, or its file in image mode."""
     single = copy.copy(params)
     if params.image is not None:
         single.image = dataclasses.replace(params.image, image_path=value)
@@ -35,7 +36,7 @@ _NAME_LOCK = threading.Lock()  # fil de l'aperçu et fil de l'interface
 
 
 def clear_cache():
-    """Oublie les porte-clés gardés (fenêtre fermée)."""
+    """Forget the kept keychains (window closed)."""
     with _NAME_LOCK:
         _NAME_CACHE.clear()
 
@@ -58,8 +59,9 @@ def _keychain(params, font):
 
 
 def sheet_entries(params, font, rows):
-    """Modèles de la planche (sheet.SheetEntry) : un porte-clés par ligne `rows` [(valeur, exemplaires)], aux
-    réglages communs. Lève KeychainError si une ligne est impossible."""
+    """Models of the board (sheet.SheetEntry): one keychain per row `rows` [(value, copies)], with the common
+    settings. Raises KeychainError if a row is impossible.
+    """
     from . import sheet as keychain_sheet
 
     return [keychain_sheet.SheetEntry(os.path.basename(value) if params.image is not None else value,
@@ -68,14 +70,15 @@ def sheet_entries(params, font, rows):
 
 
 def plan_sheet(params, font, rows, sheet_w, sheet_h, gap):
-    """Planche des lignes `rows`, rangée sur la feuille. Lève aussi sheet.SheetError (planche impossible)."""
+    """Board of the rows `rows`, arranged on the sheet. Also raises sheet.SheetError (impossible board)."""
     from . import sheet as keychain_sheet
     return keychain_sheet.build_sheet(sheet_entries(params, font, rows), sheet_w, sheet_h, gap)
 
 
 def build(ctx, choice):
-    """La base découpée et la gravure. Avec une planche (`choice.sheet_entries` : un porte-clés par ligne de la
-    liste, exemplaires compris), tous sont rangés ensemble sur la feuille."""
+    """The cut base and the engraving. With a board (`choice.sheet_entries`: one keychain per row of the list,
+    copies included), all are arranged together on the sheet.
+    """
     from . import generator as keychain_generator   # à la première utilisation (polices)
 
     entries = getattr(choice, "sheet_entries", None)
@@ -93,9 +96,10 @@ def build(ctx, choice):
 
 
 def _sheet_place(ctx, entries, choice):
-    """Range tous les modèles de la planche sur la feuille (imbrication) et les pose : découpes, gravures
-    vectorielles et, s'il y a des images raster, une image liée à chaque pièce. La planche de l'aperçu
-    (`choice.plan`), si elle est à jour, est posée telle quelle, sans refaire le rangement."""
+    """Arrange all the models of the board on the sheet (nesting) and place them: cuts, vector engravings and, if
+    there are raster images, one image linked to each part. The board of the preview (`choice.plan`), if it is up
+    to date, is placed as is, without arranging again.
+    """
     from . import sheet as keychain_sheet
 
     sheet_w, sheet_h = ctx.sheet_default()
@@ -117,8 +121,9 @@ def _sheet_place(ctx, entries, choice):
 
 
 def place(ctx, result, choice):
-    """Pose le porte-clés fabriqué : image raster, objets vectoriels, message final. Faux si rien n'a été posé
-    (image refusée, fenêtre de placement annulée)."""
+    """Place the made keychain: raster image, vector objects, final message. False if nothing was placed (image
+    refused, placement window cancelled).
+    """
     raster_for = None
     if getattr(result, "engrave", "") == "raster" and getattr(result, "image_box", None):
         # Chaque pièce (porte-clés seul, de lot ou de planche) porte son image : elle la suit partout.
@@ -143,25 +148,25 @@ def place(ctx, result, choice):
 
 
 def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, raster_for=None):
-    """Porte-clés -> objets vectoriels.
+    """Keychain -> vector objects.
 
-    Mode classique :
-      - trou + contour extérieur de la base sur `cut_layer_id`
-      - texte (remplissage) sur `engrave_layer_id`
+    Classic mode:
+      - hole + outer contour of the base on `cut_layer_id`
+      - text (fill) on `engrave_layer_id`
 
-    Mode 2 couches (deux porte-clés côte à côte par prénom) :
-      - GAUCHE (fond) : base découpe + contour prénom en gravure (guide)
-      - DROITE (dessus) : base découpe + lettres solides en découpe
+    2 layer mode (two keychains side by side per name):
+      - LEFT (back): cut base + name contour as engraving (guide)
+      - RIGHT (top): cut base + solid letters as cut
 
-    Mode lettres à coller (deux pièces côte à côte par prénom) :
-      - GAUCHE : base découpe + prénom gravé (remplissage) : le repère de placement
-      - DROITE : les lettres seules, en découpe, à coller sur la gravure
+    Glued letters mode (two parts side by side per name):
+      - LEFT: cut base + engraved name (fill): the placement mark
+      - RIGHT: the letters alone, as cut, to glue on the engraving
 
-    En mode lot (plusieurs prénoms), chaque prénom est traité comme une pièce
-    indépendante pour que l'imbrication automatique les regroupe correctement.
+    In batch mode (several names), each name is treated as an independent part so that automatic nesting groups
+    them correctly.
 
-    `raster_for(res, offset_x, offset_y)` : image raster d'une pièce (RasterObject) ou None ; elle est liée à sa
-    plaque dans un groupe (voir plugin_api.group_piece_image).
+    `raster_for(res, offset_x, offset_y)`: raster image of a part (RasterObject) or None; it is linked to its
+    plate in a group (see plugin_api.group_piece_image).
     """
     objects = []
 
@@ -179,7 +184,7 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
         objects.append(merged if merged is not None else objs[0])
 
     def _add_base(base_contours, tag_prefix, ox, oy):
-        """Contour extérieur + trou(s) dans UN seul objet (imbrication les garde ensemble)."""
+        """Outer contour + hole(s) in ONE object (nesting keeps them together)."""
         if not base_contours:
             return
         # Un seul SvgPathObject compound : la plaque et son anneau restent liés
@@ -190,7 +195,7 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
             objects.append(obj)
 
     def _emit_one(res, ox, oy):
-        """Émet les objets d'un seul porte-clés (éventuellement 2 couches)."""
+        """Emit the objects of a single keychain (possibly 2 layers)."""
         start = len(objects)
         two = getattr(res, "two_layers", False)
         if two:

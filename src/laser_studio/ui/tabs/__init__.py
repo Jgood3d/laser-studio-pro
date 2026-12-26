@@ -1,1 +1,1 @@
-"""Onglets de la fenêtre principale, un sous-paquet par onglet."""
+"""Tabs of the main window, one subpackage per tab."""

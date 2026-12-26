@@ -1,13 +1,12 @@
-"""Macros de l'utilisateur : les envoyer au graveur et les modifier.
+"""Macros of the user: send them to the engraver and edit them.
 
     macros = MacroController(model, engraver, dialogs, profile_name=machines.current_name,
                              edit=lambda macros, profiles, read, write: MacroEditorDialog(...).run())
     panel.macro_requested.connect(macros.run)
 
-Une macro part par EngraverController.send_direct (comme le zéro ou le retour au zéro), seulement si l'état
-du graveur le permet (models/machine_state.py : prêt, ni job, ni homing, ni alarme). Une macro qui allume le laser est
-toujours confirmée (Non par défaut) ; les
-autres seulement si la case « Confirmer » est cochée.
+A macro is sent through EngraverController.send_direct (like zero or return to zero), only if the engraver state
+allows it (models/machine_state.py: ready, no job, no homing, no alarm). A macro which switches the laser on is
+always confirmed (No by default); the others only if the "Confirmer" (confirm) box is ticked.
 """
 from laser_common.grbl.macros import MacroError, dump_macros, load_macros
 from laser_studio.i18n import tr
@@ -16,15 +15,15 @@ from laser_studio.models import machine_state as ms
 
 
 def macro_error_text(error):
-    """Message traduit d'une MacroError (clé `macros.err.<code>`)."""
+    """Translated message of a MacroError (key `macros.err.<code>`)."""
     return generator_error_text("macros", error)
 
 
 class MacroController:
-    """`model` : MacrosModel ; `engraver` : EngraverController ; `dialogs` : UserDialogs. `profile_name()` : profil
-    machine affiché ; `profiles()` : noms des
-    profils (filtre des macros). L'éditeur est la page « Macros » de la fenêtre Paramètres : il est rempli par
-    editor_args() et sa liste validée passe par save()."""
+    """`model`: MacrosModel; `engraver`: EngraverController; `dialogs`: UserDialogs. `profile_name()`: displayed
+    machine profile; `profiles()`: names of the profiles (filter of the macros). The editor is the "Macros" page
+    of the Settings window: it is filled by editor_args() and its validated list goes through save().
+    """
 
     def __init__(self, model, engraver, dialogs, *, profile_name=lambda: None, profiles=list):
         self.model = model
@@ -34,11 +33,11 @@ class MacroController:
         self._profiles = profiles
 
     def visible(self):
-        """(rang, macro) des macros du profil machine affiché."""
+        """(rank, macro) of the macros of the displayed machine profile."""
         return self.model.visible_for(self._profile_name())
 
     def run(self, index):
-        """Envoie la macro de rang `index` (rang dans la liste complète)."""
+        """Send the macro of rank `index` (rank in the complete list)."""
         if not 0 <= index < len(self.model.macros):
             return False
         macro = self.model.macros[index]
@@ -58,15 +57,16 @@ class MacroController:
     # -- modifier
 
     def editor_args(self):
-        """(macros, profils, read_file, write_file) pour remplir l'éditeur ; prévient d'abord si le fichier des
-        macros était illisible (il n'est remplacé qu'à l'enregistrement)."""
+        """(macros, profiles, read_file, write_file) to fill the editor; first warns if the macros file was
+        unreadable (it is only replaced on saving).
+        """
         if self.model.load_error is not None:
             self.dialogs.warning(tr("macros.title"), tr("macros.load_error").format(
                 path=self.model.path, error=macro_error_text(self.model.load_error)))
         return list(self.model.macros), list(self._profiles()), self.read_file, self.write_file
 
     def save(self, macros):
-        """La liste validée dans l'éditeur remplace l'ancienne et est enregistrée ; False en cas d'échec."""
+        """The list validated in the editor replaces the old one and is saved; False on failure."""
         try:
             self.model.set_macros(macros)
         except OSError as error:
@@ -76,13 +76,13 @@ class MacroController:
 
     @staticmethod
     def read_file(path):
-        """Macros d'un fichier à importer ; lève MacroError (message par macro_error_text) ou OSError."""
+        """Macros of a file to import; raises MacroError (message by macro_error_text) or OSError."""
         with open(path, encoding="utf-8") as f:
             return load_macros(f.read())
 
     @staticmethod
     def write_file(path, macros):
-        """Exporte `macros` dans `path` (OSError en cas d'échec)."""
+        """Export `macros` to `path` (OSError on failure)."""
         with open(path, "w", encoding="utf-8") as f:
             f.write(dump_macros(macros))
 

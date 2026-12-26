@@ -1,23 +1,22 @@
-"""Placement automatique (imbrication, « nesting ») de pièces vectorielles sur une feuille — sans Qt.
+"""Automatic placement (nesting) of vector parts on a sheet — without Qt.
 
-Chaque pièce est un groupe de contours (polygones en mm, repère Y vers le haut). Les pièces sont
-placées l'une après l'autre, les plus grandes d'abord, à la position la plus basse et la plus à gauche
-où elles ne gênent aucune pièce déjà placée, en essayant plusieurs rotations. La collision se calcule
-sur une grille (cellules de `cell` mm) : forme réelle des pièces (pas seulement leur rectangle), ce qui
-permet d'emboîter une petite pièce dans le creux d'une grande.
+Each part is a group of contours (polygons in mm, Y upwards coordinates). The parts are placed one after the
+other, the largest first, at the lowest and leftmost position where they disturb no already placed part, trying
+several rotations. Collision is computed on a grid (cells of `cell` mm): real shape of the parts (not only their
+rectangle), which allows fitting a small part into the hollow of a large one.
 
-Garantie : les pièces ne se chevauchent pas et restent à au moins `spacing` mm les unes des autres, et à
-`margin` mm du bord de la feuille. La grille est volontairement prudente (jamais trop près) : l'écart
-réel peut dépasser légèrement celui demandé, d'environ 2 cellules.
+Guarantee: parts do not overlap and stay at least `spacing` mm from one another, and `margin` mm from the edge of
+the sheet. The grid is deliberately cautious (never too close): the real gap may slightly exceed the requested
+one, by about 2 cells.
 
-Vides (`fill_voids`) : le creux d'une lettre (le rond d'un O, le ventre d'un D) est un VIDE si c'est un contour
-de découpe contenu dans un autre ; les pièces plus petites y sont rangées d'abord, avant d'aller sur la feuille.
-Un contour de gravure à l'intérieur d'une pièce n'est jamais un vide (il est sur la matière).
+Voids (`fill_voids`): the hollow of a letter (the round of an O, the belly of a D) is a VOID if it is a cutting
+contour contained in another; smaller parts are stored there first, before going onto the sheet. An engraving
+contour inside a part is never a void (it is on the material).
 
-Pièces jointives (`touch`) : une fois le rangement fait, chaque pièce est poussée vers la gauche puis vers le
-bas jusqu'à toucher sa voisine (calcul exact sur les contours, pas sur la grille) à `touch_gap` mm près : deux
-pièces à bords droits se rejoignent alors le long d'une arête commune, que `vector/merge_edges.py` coupe une
-seule fois. `touch_gap` vaut le kerf quand sa compensation est active.
+Adjoining parts (`touch`): once the arrangement is done, each part is pushed to the left then downwards until it
+touches its neighbour (exact computation on the contours, not on the grid) within `touch_gap` mm: two parts with
+straight edges then meet along a common edge, which `vector/merge_edges.py` cuts only once. `touch_gap` is worth
+the kerf when its compensation is active.
 """
 import math
 from dataclasses import dataclass, field
@@ -43,7 +42,7 @@ ANGLE_SETS = {
 
 @dataclass
 class Placement:
-    """Position trouvée pour une pièce : sa rotation et son déplacement."""
+    """Position found for a part: its rotation and its move."""
     index: int                    # position de la pièce dans la liste d'entrée
     angle: float                  # rotation (degrés, sens trigonométrique) autour du centre de la pièce
     pivot: tuple                  # centre du rectangle englobant d'origine (x, y)
@@ -51,13 +50,13 @@ class Placement:
     ty: float
 
     def apply(self, point):
-        """Nouvelle position d'un point (x, y) de la pièce."""
+        """New position of a point (x, y) of the part."""
         return rotate_point(point, self.angle, self.pivot[0], self.pivot[1], self.tx, self.ty)
 
 
 @dataclass
 class NestResult:
-    """Résultat d'une imbrication : les pièces placées, les autres et la feuille."""
+    """Result of a nesting: the placed parts, the others and the sheet."""
     placements: list = field(default_factory=list)
     unplaced: list = field(default_factory=list)       # indices des pièces qui n'ont pas trouvé de place
     sheet: tuple = (0.0, 0.0, 0.0, 0.0)                # x0, y0, largeur, hauteur de la feuille
@@ -66,13 +65,13 @@ class NestResult:
 
     @property
     def utilization(self):
-        """Part de la zone occupée (rectangle englobant des pièces placées) réellement couverte par les pièces."""
+        """Share of the occupied area (bounding rectangle of the placed parts) actually covered by the parts."""
         area = self.extent[0] * self.extent[1]
         return self.piece_area / area if area > 0 else 0.0
 
 
 def rotate_point(p, angle_deg, cx, cy, tx=0.0, ty=0.0):
-    """Point `p` tourné autour de (cx, cy), puis décalé de (tx, ty)."""
+    """Point `p` rotated around (cx, cy), then shifted by (tx, ty)."""
     a = math.radians(angle_deg)
     c, s = math.cos(a), math.sin(a)
     dx, dy = p[0] - cx, p[1] - cy
@@ -80,20 +79,20 @@ def rotate_point(p, angle_deg, cx, cy, tx=0.0, ty=0.0):
 
 
 def bounds_of(polygons):
-    """(x min, y min, x max, y max) des polygones."""
+    """(x min, y min, x max, y max) of the polygons."""
     xs = [p[0] for poly in polygons for p in poly]
     ys = [p[1] for poly in polygons for p in poly]
     return min(xs), min(ys), max(xs), max(ys)
 
 
 def group_by_containment(shapes):
-    """Regroupe les formes imbriquées : un trou ou un détail gravé suit la pièce qui le contient.
+    """Group nested shapes: a hole or an engraved detail follows the part containing it.
 
-    shapes : liste de formes, chacune étant une liste de polygones. Une forme B est dans une forme A si
-    A est strictement plus grande, si le rectangle de A contient celui de B et si tous les points
-    d'échantillon de B sont à l'intérieur de A (règle pair-impair : un point dans un TROU de A n'est pas
-    dans A). Renvoie une liste de groupes d'indices ; le premier indice de chaque groupe est la forme
-    extérieure, les autres sont triés."""
+    shapes: list of shapes, each being a list of polygons. A shape B is in a shape A if A is strictly larger, if
+    the rectangle of A contains that of B and if all the sample points of B are inside A (even-odd rule: a point
+    in a HOLE of A is not in A). Return a list of index groups; the first index of each group is the outer shape,
+    the others are sorted.
+    """
     n = len(shapes)
     boxes, areas, samples = [], [], []
     for polys in shapes:
@@ -131,7 +130,7 @@ def group_by_containment(shapes):
 
 
 def _dilate(mask, r):
-    """Dilatation carrée de r cellules (séparable)."""
+    """Square dilation of r cells (separable)."""
     if r <= 0:
         return mask
     out = mask.copy()
@@ -146,11 +145,12 @@ def _dilate(mask, r):
 
 
 class _Piece:
-    """Pièce préparée : contours pleins (extérieurs), traits (lignes ouvertes) et, avec `fill_voids`, creux
-    (contours de découpe contenus dans un autre) servant au masque.
+    """Prepared part: solid contours (outer), strokes (open lines) and, with `fill_voids`, voids (cutting contours
+    contained in another) used for the mask.
 
-    cut_flags : un booléen par polygone, vrai pour un contour de découpe (None : tous le sont). Seuls les
-    contours de découpe font des creux ; une gravure posée sur la pièce n'en fait jamais."""
+    cut_flags: one boolean per polygon, true for a cutting contour (None: all are). Only cutting contours make
+    voids; an engraving placed on the part never does.
+    """
 
     def __init__(self, index, polygons, cut_flags=None, fill_voids=False, min_void=MIN_VOID_MM):
         self.index = index
@@ -173,8 +173,9 @@ class _Piece:
         self.size = (x1 - x0, y1 - y0)
 
     def _find_voids(self, cut_flags, min_void, solid):
-        """Creux : contours de découpe de profondeur 1 (parmi les contours de découpe) assez larges, et leurs îlots
-        (profondeur 2 : le point d'un « ® », l'intérieur d'un A dans un O)."""
+        """Voids: cutting contours of depth 1 (among cutting contours) wide enough, and their islands (depth 2: the
+        dot of a "®", the inside of an A in an O).
+        """
         cut = [p for i, p in enumerate(self.polygons)
                if (cut_flags is None or (i < len(cut_flags) and cut_flags[i])) and solid(p)]
         if len(cut) < 2:
@@ -193,7 +194,7 @@ class _Piece:
 
     @staticmethod
     def _parent_of(n, polys, depth):
-        """Indice du plus petit contour de profondeur `depth[n] - 1` qui contient `polys[n]`, ou None."""
+        """Index of the smallest contour of depth `depth[n] - 1` containing `polys[n]`, or None."""
         probe = vo._samples(polys[n], 3)
         best = None
         for j, other in enumerate(polys):
@@ -205,12 +206,13 @@ class _Piece:
         return best
 
     def contact(self):
-        """Contours qui bloquent un voisin : pièce, creux, îlots et traits."""
+        """Contours that block a neighbour: part, voids, islands and strokes."""
         return self.solids + self.holes + self.islands + self.strokes
 
     def mask(self, angle, cell, r):
-        """(masque booléen dilaté de r cellules, coin bas-gauche du corps après rotation en mm, corps non dilaté,
-        creux ou None). Le creux est le masque des cellules strictement à l'intérieur des creux de la pièce."""
+        """(boolean mask dilated by r cells, bottom left corner of the body after rotation in mm, undilated body,
+        void or None). The void is the mask of the cells strictly inside the voids of the part.
+        """
         cx, cy = self.pivot
 
         def turned(polys):
@@ -252,8 +254,9 @@ class _Piece:
 
 
 def _obstacle_mask(obstacles, base_x, base_y, cell, r, W, H):
-    """Masque (H x W) des contours déjà présents sur la feuille, dilaté de r cellules comme celui d'une pièce.
-    Tous les contours sont remplis (un trou dans un obstacle reste donc interdit) ; les traits ouverts sont tracés."""
+    """Mask (H x W) of the contours already on the sheet, dilated by r cells like that of a part. All contours are
+    filled (a hole in an obstacle therefore remains forbidden); open strokes are drawn.
+    """
     img = Image.new("1", (W, H), 0)
     draw = ImageDraw.Draw(img)
     for poly in obstacles:
@@ -269,18 +272,18 @@ def _obstacle_mask(obstacles, base_x, base_y, cell, r, W, H):
 def nest(pieces, sheet_w, sheet_h, spacing=2.0, margin=0.0, angles=ANGLE_SETS["quarters"], cell=1.0,
          origin=(0.0, 0.0), progress=None, obstacles=None, fill_voids=False, cut_flags=None,
          min_void=MIN_VOID_MM, touch=False, touch_gap=0.0):
-    """Place `pieces` (liste de listes de polygones en mm) sur une feuille sheet_w x sheet_h dont le coin
-    bas-gauche est `origin`. Renvoie un NestResult ; pour chaque Placement, p' = pivot + R(angle)(p - pivot) + (tx, ty).
+    """Place `pieces` (list of lists of polygons in mm) on a sheet_w x sheet_h sheet whose bottom left corner is
+    `origin`. Return a NestResult; for each Placement, p' = pivot + R(angle)(p - pivot) + (tx, ty).
 
-    progress(done, total) est appelée après chaque pièce si fournie (renvoyer False l'interrompt).
-    obstacles : contours (liste de polygones en mm) déjà présents sur la feuille et à ne pas recouvrir ; ils
-    respectent le même espacement que les pièces entre elles.
+    progress(done, total) is called after each part if provided (returning False interrupts it). obstacles:
+    contours (list of polygons in mm) already on the sheet and not to be covered; they respect the same spacing
+    as parts between themselves.
 
-    fill_voids : les creux des pièces (rond d'un O…) reçoivent les pièces plus petites. cut_flags[i][k] dit si le
-    polygone k de la pièce i est un contour de découpe (seuls ceux-là font des creux) ; None : tous. min_void :
-    largeur minimale d'un creux, en mm.
-    touch : après le rangement, pousse les pièces les unes contre les autres (à `touch_gap` mm) pour qu'elles
-    partagent des arêtes ; les pièces rangées dans un creux et celles qui en contiennent ne bougent pas."""
+    fill_voids: the voids of parts (round of an O…) receive the smaller parts. `cut_flags[i][k]` says whether
+    polygon k of part i is a cutting contour (only those make voids); None: all. min_void: minimum width of a
+    void, in mm. touch: after the arrangement, pushes parts against one another (to `touch_gap` mm) so that they
+    share edges; parts stored in a void and those containing some do not move.
+    """
     cell = float(cell)
     if cell <= 0:
         raise ValueError("cell")
@@ -383,7 +386,7 @@ def nest(pieces, sheet_w, sheet_h, spacing=2.0, margin=0.0, angles=ANGLE_SETS["q
 # ---- pièces jointives : on pousse chaque pièce contre ses voisines, calcul exact sur les contours ----------
 
 def _segments(polys):
-    """Tableau (n, 4) des côtés (x0, y0, x1, y1) de contours ; un contour fermé est refermé."""
+    """(n, 4) array of the sides (x0, y0, x1, y1) of contours; a closed contour is closed again."""
     rows = []
     for poly in polys:
         n = len(poly)
@@ -398,8 +401,9 @@ def _segments(polys):
 
 
 def _first_hit(vertices, segs, dx, dy, limit):
-    """Plus petite distance t >= 0 (au plus `limit`) à laquelle un rayon parti de l'un des `vertices` dans la
-    direction (dx, dy), unitaire, rencontre l'un des côtés `segs`."""
+    """Smallest distance t >= 0 (at most `limit`) at which a ray leaving one of the `vertices` in the (dx, dy)
+    direction, unit vector, meets one of the sides `segs`.
+    """
     if len(vertices) == 0 or len(segs) == 0:
         return limit
     ax, ay = segs[:, 0], segs[:, 1]
@@ -424,11 +428,12 @@ def _first_hit(vertices, segs, dx, dy, limit):
 
 
 def _slide_distance(moving, fixed, dx, dy, limit):
-    """De combien `moving` peut glisser dans la direction (dx, dy) avant de toucher `fixed` : listes de contours.
-    Au plus `limit`. Rayons des sommets de l'un contre les côtés de l'autre, et inversement.
+    """How far `moving` can slide in the (dx, dy) direction before touching `fixed`: lists of contours. At most
+    `limit`. Rays from the vertices of one against the sides of the other, and conversely.
 
-    La pièce est arrêtée `_SLACK` avant le contact (voir _compact) : une pièce qui longe ensuite une voisine
-    ne la touche plus exactement, et ses coins ne tombent plus pile sur les extrémités des côtés voisins."""
+    The part is stopped `_SLACK` before contact (see _compact): a part that then runs along a neighbour no longer
+    touches it exactly, and its corners no longer fall right on the ends of neighbouring sides.
+    """
     if not moving or not fixed:
         return limit
     norm = math.hypot(dx, dy)
@@ -445,8 +450,9 @@ def _box(polys):
 
 
 def _compact(result, preps, gap, corner, obstacles):
-    """Pousse les pièces vers la gauche puis vers le bas jusqu'à `gap` mm de leurs voisines (deux passages).
-    Modifie les Placement (tx, ty) et l'emprise du résultat."""
+    """Push the parts to the left then downwards up to `gap` mm from their neighbours (two passes). Modifies the
+    Placements (tx, ty) and the footprint of the result.
+    """
     placements = {pl.index: pl for pl in result.placements}
     shapes = {i: [[placements[i].apply(p) for p in poly] for poly in preps[i].contact()] for i in placements}
     frozen = _hosts_and_guests(shapes, preps, placements)
@@ -499,8 +505,9 @@ def _compact(result, preps, gap, corner, obstacles):
 
 
 def _hosts_and_guests(shapes, preps, placements):
-    """Indices des pièces qui ne doivent pas bouger : celles rangées dans le creux d'une autre (invitées) et
-    celles qui en reçoivent une (hôtes). Une invitée suit son hôte, elles restent donc toutes deux en place."""
+    """Indices of the parts that must not move: those stored in the void of another (guests) and those receiving one
+    (hosts). A guest follows its host, so both stay in place.
+    """
     frozen = set()
     solids = {i: [[placements[i].apply(p) for p in poly] for poly in preps[i].solids] for i in placements}
     boxes = {i: _box(shapes[i]) for i in shapes}

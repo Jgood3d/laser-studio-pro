@@ -1,22 +1,22 @@
-"""Générateur de porte-clés personnalisés (prénom + base dilatée + anneau), façon NameKey.
+"""Generator of custom keychains (name + dilated base + ring), NameKey way.
 
-Le prénom est un tracé vectoriel exact de la police ; la plaque (bordure, ponts, anneau) est calculée sur une
-image par transformée de distance, avec les étapes du porte-clés image (`image.py`) : l'union de tracés Qt prenait
-de 0,2 à 20 s et laissait des miettes et des contours parasites.
+The name is an exact vector path of the font; the plate (border, bridges, ring) is computed on an image by
+distance transform, with the steps of the image keychain (`image.py`): the union of Qt paths took from 0.2 to 20
+s and left crumbs and stray contours.
 
-Repère LSP : Y vers le haut, en mm, coin bas-gauche de la pièce ramené à (0, 0).
+LSP reference: Y up, in mm, bottom left corner of the part brought to (0, 0).
 
-Supporte un ou plusieurs prénoms (un par ligne dans `params.text`).
+Supports one or several names (one per line in `params.text`).
 
-Produit des ensembles de polygones fermés :
-  - base_contours : contour(s) extérieur(s) de la/les base(s) + trou anneau (calque Découpe)
-  - text_contours : tracé vectoriel du/des texte(s)
-      * mode classique → calque Gravure (remplissage)
-      * mode 2 couches → lettres solides de la pièce de droite (calque Découpe)
-      * mode lettres à coller → calque Gravure (remplissage) : repère de placement des lettres
-  - outline_contours : contours des lettres (mode 2 couches, guide de collage en Gravure)
-  - top_base_contours / top_text_contours : pièce de droite en mode 2 couches ; en mode lettres à coller,
-    `top_text_contours` seul : les lettres découpées à part, à droite de la plaque (`top_base_contours` vide)
+Produces sets of closed polygons:
+  - base_contours: outer contour(s) of the base(s) + ring hole (Cut layer)
+  - text_contours: vector path of the text(s)
+      * classic mode → Engrave layer (fill)
+      * 2 layer mode → solid letters of the right part (Cut layer)
+      * glued letters mode → Engrave layer (fill): placement mark of the letters
+  - outline_contours: contours of the letters (2 layer mode, gluing guide as engraving)
+  - top_base_contours / top_text_contours: right part in 2 layer mode; in glued letters mode, `top_text_contours`
+    alone: the letters cut apart, on the right of the plate (`top_base_contours` empty)
 """
 from __future__ import annotations
 
@@ -42,7 +42,7 @@ FLATTEN_SCALE = 20.0
 MAX_PIXELS = 16_000_000
 
 class KeychainError(ValueError):
-    """Paramètres invalides (le code sert de clé de traduction `keychain.err.<code>`)."""
+    """Invalid parameters (the code is the translation key `keychain.err.<code>`)."""
 
     def __init__(self, code: str, **info):
         super().__init__(code)
@@ -51,6 +51,8 @@ class KeychainError(ValueError):
 
 
 class KeychainParams:
+    """Input parameters of a keychain."""
+
     def __init__(
         self,
         text: str = "Emma",
@@ -83,6 +85,8 @@ class KeychainParams:
 
 
 class KeychainResult:
+    """A computed keychain: its contours and size."""
+
     def __init__(
         self,
         base_contours: list[Polygon],
@@ -127,9 +131,10 @@ def _validate(params: KeychainParams) -> None:
 
 
 def migrate_settings(saved: dict | None, default_font: str) -> dict:
-    """Réglages enregistrés d'une version précédente, convertis une seule fois (`settings_version`) : la « Hauteur du
-    texte » était la hauteur du prénom entier (accents et jambages compris), c'est maintenant celle des majuscules.
-    Elle est recalculée sur le premier prénom enregistré, qui garde ainsi exactement la même taille."""
+    """Saved settings of a previous version, converted only once (`settings_version`): the "Text height" was the
+    height of the whole name (accents and descenders included), it is now that of the capitals. It is recomputed
+    on the first saved name, which thus keeps exactly the same size.
+    """
     out = dict(saved or {})
     if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
         return out
@@ -170,8 +175,9 @@ def _offset_polys(polys: list[Polygon], ox: float, oy: float = 0.0) -> list[Poly
 
 
 def _plate_mask(text_path: QPainterPath, params: KeychainParams) -> tuple[np.ndarray, float, Point]:
-    """Plaque (bordure, ponts, anneau) dessinée en pixels, Y vers le bas. Renvoie le masque, sa résolution (px/mm)
-    et le décalage (mm, Y vers le haut) à ajouter aux contours de `contours_mm` pour les remettre sous le texte."""
+    """Plate (border, bridges, ring) drawn in pixels, Y down. Returns the mask, its resolution (px/mm) and the
+    offset (mm, Y up) to add to the contours of `contours_mm` to put them back under the text.
+    """
     r = text_path.boundingRect()
     ring = params.ring_position != "Aucun"
     pad = params.margin_mm + (params.ring_outer_d if ring else 0.0) + 1.0
@@ -206,7 +212,7 @@ def _build_keychain_core(
     bold: bool = True,
     italic: bool = False,
 ) -> KeychainResult:
-    """Cœur de génération pour UN prénom."""
+    """Core of the generation for ONE name."""
     _validate(params)
 
     # Hauteur du texte = hauteur des majuscules (règle commune des outils à texte) : le tracé est déjà en mm
@@ -272,10 +278,10 @@ def build_keychain(
     bold: bool = True,
     italic: bool = False,
 ) -> KeychainResult:
-    """Génère un ou plusieurs porte-clés.
+    """Generate one or several keychains.
 
-    - Un seul prénom → comportement historique.
-    - Plusieurs prénoms (un par ligne) → grille (max 4 par rangée), 5 mm d'écart.
+    - A single name → historical behaviour.
+    - Several names (one per line) → grid (max 4 per row), 5 mm gap.
     """
     if getattr(params, "image", None) is not None:
         from .image import build_image_keychain

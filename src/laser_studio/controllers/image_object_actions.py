@@ -1,9 +1,9 @@
-"""Actions sur une image du canevas (RasterObject) : les mêmes réglages et boutons que l'onglet « Graver une
-image », mais propres à chaque image. Chaque action est une étape d'annulation du canevas ; un curseur glissé
-n'en fait qu'une.
+"""Actions on a canvas image (RasterObject): the same settings and buttons as the "Graver une image" (engrave an
+image) tab, but specific to each image. Each action is one undo step of the canvas; a dragged slider makes only
+one.
 
     images = ImageObjectActions(editor)            # editor.images
-    images.set_properties(brightness=20)           # noms de models/image_settings.ImageSettings
+    images.set_properties(brightness=20)           # names of models/image_settings.ImageSettings
     images.mirror("h"); images.crop((10, 0, 200, 150)); images.reset()
 """
 from PIL import Image
@@ -29,17 +29,19 @@ KEPT_BY_RESET = ("crop", "lines_mm")
 
 
 def remembered_algorithm():
-    """Dernier algorithme de tramage choisi par l'utilisateur (liste ou comparaison), s'il existe encore ; sinon
-    celui par défaut. C'est celui des images importées ou fabriquées par un outil."""
+    """Last dithering algorithm chosen by the user (list or comparison), if it still exists; otherwise the default
+    one. It is that of the images imported or made by a tool.
+    """
     algorithm = ui_preferences().get(ALGORITHM_SETTING, "")
     return algorithm if algorithm in ALGORITHMS else DEFAULT_ALGORITHM
 
 
 def legacy_image_object(gray, frame, values, lines_mm, layer_id, encoded=None):
-    """Image de l'ancien onglet « Graver une image » d'un projet (tableau uint8) en objet du canevas : à son
-    cadre `frame` (x, y, largeur, hauteur en mm, repère du canevas), avec ses réglages `values` (ImageSettings :
-    to_dict), sa résolution `lines_mm`, sur le calque `layer_id`. Ses miroirs deviennent ceux de l'objet.
-    `encoded` : encode_image(gray) déjà fait (dans un fil à part)."""
+    """Image of the former "Graver une image" (engrave an image) tab of a project (uint8 array) as a canvas object:
+    at its frame `frame` (x, y, width, height in mm, canvas coordinates), with its settings `values`
+    (ImageSettings: to_dict), its resolution `lines_mm`, on the layer `layer_id`. Its mirrors become those of the
+    object. `encoded`: encode_image(gray) already done (in a separate thread).
+    """
     from laser_studio.gcode.raster_objects import encode_image   # import ici : comme RasterObject.set_image
     x, y, width, height = frame
     settings = {k: v for k, v in values.items()
@@ -57,20 +59,21 @@ def legacy_image_object(gray, frame, values, lines_mm, layer_id, encoded=None):
 
 
 class ImageObjectActions:
-    """`editor` : VectorEditorController (document, canevas, sélection, étapes d'annulation)."""
+    """`editor`: VectorEditorController (document, canvas, selection, undo steps)."""
 
     def __init__(self, editor):
         self.editor = editor
         self.material = ""          # préréglage proposé par le matériau du projet (follow_material)
 
     def selected(self):
-        """L'image sélectionnée seule, ou None."""
+        """The image selected alone, or None."""
         objects = self.editor.selected_objects()
         return objects[0] if len(objects) == 1 and isinstance(objects[0], RasterObject) else None
 
     def _image_or_only_one(self):
-        """L'image sélectionnée, sinon la seule image du dessin ; None s'il n'y en a pas (ou plusieurs, aucune
-        choisie)."""
+        """The selected image, otherwise the only image of the drawing; None if there is none (or several, none
+        chosen).
+        """
         image = self.selected()
         if image is None:
             images = [obj for obj in self.editor.document.objects if isinstance(obj, RasterObject)]
@@ -78,8 +81,9 @@ class ImageObjectActions:
         return image
 
     def frame(self):
-        """(x, y, largeur, hauteur) en mm, sur le canevas, de l'image sélectionnée, sinon de la seule image du
-        dessin ; None s'il n'y en a pas (ou plusieurs, aucune choisie). Sert à caler le puzzle sur l'image."""
+        """(x, y, width, height) in mm, on the canvas, of the selected image, otherwise of the only image of the
+        drawing; None if there is none (or several, none chosen). Used to fit the puzzle on the image.
+        """
         image = self._image_or_only_one()
         if image is None:
             return None
@@ -87,9 +91,10 @@ class ImageObjectActions:
         return box.x(), box.y(), box.width(), box.height()
 
     def picture(self, max_px=1024):
-        """Copie de l'image de `frame()`, posée comme sur le canevas (tournée, retournée) dans ce cadre : le haut
-        de la QImage est le haut du cadre, au plus `max_px` px de côté, transparente hors de l'image (masque, coins
-        d'une image tournée). Pixels enregistrés, sans les réglages photo. None s'il n'y a pas d'image."""
+        """Copy of the image of `frame()`, laid as on the canvas (rotated, mirrored) in this frame: the top of the
+        QImage is the top of the frame, at most `max_px` px per side, transparent outside the image (mask,
+        corners of a rotated image). Stored pixels, without the photo settings. None if there is no image.
+        """
         image = self._image_or_only_one()
         if image is None:
             return None
@@ -119,7 +124,7 @@ class ImageObjectActions:
 
     @staticmethod
     def values(obj):
-        """Réglages de `obj` aux noms de ImageSettings (plus `lines_mm`), valeurs par défaut comprises."""
+        """Settings of `obj` with the names of ImageSettings (plus `lines_mm`), default values included."""
         values = {**DEFAULTS, **EXTRA_FIELDS,
                   **{k: v for k, v in obj.settings.items() if k in DEFAULTS or k in EXTRA_FIELDS}}
         values.update(algorithm=obj.algo or remembered_algorithm(), mirror_h=bool(obj.mirror_h),
@@ -127,8 +132,9 @@ class ImageObjectActions:
         return values
 
     def set_properties(self, **values):
-        """Réglages de l'image sélectionnée, saisis dans le panneau des propriétés (noms de ImageSettings ;
-        `algorithm` est son tramage, les miroirs ceux de l'objet). Renvoie l'image modifiée, ou None."""
+        """Settings of the selected image, entered in the properties panel (names of ImageSettings; `algorithm` is
+        its dithering, the mirrors those of the object). Return the modified image, or None.
+        """
         obj = self.selected()
         if obj is None:
             return None
@@ -144,8 +150,9 @@ class ImageObjectActions:
         return obj
 
     def warn_if_not_binary(self, obj):
-        """Image à graver telle quelle (« déjà tramée ») qui n'est pas en noir et blanc : elle sera seuillée, ce que
-        dit la barre d'état."""
+        """An image to engrave as is ("already dithered") that is not black and white: it will be thresholded, which
+        the status bar says.
+        """
         gray, _alpha = obj.cropped_arrays()
         if not is_binary(Image.fromarray(gray)):
             self.editor.status.emit(tr("image.as_is_not_binary"))
@@ -165,7 +172,7 @@ class ImageObjectActions:
 
     @staticmethod
     def _flip(obj, attribute, value):
-        """Miroir de l'objet, sur place : son cadre ne bouge pas sur le plateau."""
+        """Mirror the object, in place: its frame does not move on the bed."""
         before = obj.world_path().boundingRect().center()
         setattr(obj, attribute, value)
         after = obj.world_path().boundingRect().center()
@@ -173,7 +180,7 @@ class ImageObjectActions:
         obj.y_mm += before.y() - after.y()
 
     def mirror(self, axis):
-        """Boutons « Miroir horizontal » (`axis` "h") et « Miroir vertical » ("v")."""
+        """Buttons "Miroir horizontal" (horizontal mirror, `axis` "h") and "Miroir vertical" (vertical mirror, "v")."""
         obj = self.selected()
         if obj is None:
             return
@@ -182,7 +189,7 @@ class ImageObjectActions:
             self._flip(obj, key, not getattr(obj, key))
 
     def rotate(self, clockwise):
-        """Pivoter à gauche / à droite d'un quart de tour, sur place."""
+        """Rotate left / right by a quarter turn, in place."""
         obj = self.selected()
         if obj is None:
             return
@@ -194,8 +201,9 @@ class ImageObjectActions:
             obj.y_mm += before.y() - after.y()
 
     def reset(self):
-        """« Réinitialiser » : réglages photo, matière et miroirs par défaut ; le tramage, le cadre et la
-        résolution restent."""
+        """"Réinitialiser" (reset): default photo settings, material and mirrors; the dithering, the frame and the
+        resolution remain.
+        """
         obj = self.selected()
         if obj is None:
             return
@@ -210,7 +218,7 @@ class ImageObjectActions:
     # -- matériau du projet : le profil matériau choisi propose un préréglage d'image (controllers/materials.py)
 
     def _rasters(self, objects=None):
-        """Toutes les images du dessin, celles des groupes comprises."""
+        """All the images of the drawing, those of the groups included."""
         for obj in self.editor.document.objects if objects is None else objects:
             if isinstance(obj, RasterObject):
                 yield obj
@@ -218,22 +226,25 @@ class ImageObjectActions:
                 yield from self._rasters(obj.children)
 
     def follows_material(self, obj, key):
-        """Vrai si l'image `obj` n'a pas été réglée à la main depuis que le matériau `key` lui a été donné : ses
-        réglages de matière sont exactement ceux de `key` (ou les neutres)."""
+        """True if the image `obj` has not been adjusted by hand since the material `key` was given to it: its
+        material settings are exactly those of `key` (or the neutral ones).
+        """
         values = self.values(obj)
         return all(values[name] == value for name, value in project_material_fields(key).items())
 
     def follow_material(self, key, retune=True):
-        """Le matériau du projet propose désormais le préréglage `key` ("" : aucun), donné aux images importées.
-        `retune` : choix de l'utilisateur, les images jamais retouchées passent de l'ancien préréglage à celui-ci ;
-        sinon (projet ouvert, profil machine), le préréglage est seulement retenu. Renvoie les images changées."""
+        """The material of the project now offers the preset `key` ("": none), given to imported images. `retune`:
+        choice of the user, the images never retouched go from the old preset to this one; otherwise (project
+        opened, machine profile), the preset is only remembered. Return the changed images.
+        """
         old, self.material = self.material, key
         return self.apply_project_material(old, key) if retune and old != key else []
 
     def apply_project_material(self, old, new):
-        """Matériau du projet passé de `old` à `new` : les images qui suivaient `old` (jamais réglées à la main)
-        prennent `new` ; les autres gardent leurs réglages. Pas d'étape d'annulation : le matériau lui-même ne
-        s'annule pas. Renvoie les images changées."""
+        """Project material changed from `old` to `new`: the images that followed `old` (never adjusted by hand)
+        take `new`; the others keep their settings. No undo step: the material itself cannot be undone. Return
+        the changed images.
+        """
         changed = [obj for obj in self._rasters() if self.follows_material(obj, old)]
         fields = project_material_fields(new)
         for obj in changed:
@@ -245,7 +256,7 @@ class ImageObjectActions:
     # -- recadrage
 
     def crop_source(self):
-        """(image entière en PIL, cadre actuel ou None, mm par pixel) pour la fenêtre de recadrage, ou None."""
+        """(whole image as PIL, current frame or None, mm per pixel) for the crop window, or None."""
         obj = self.selected()
         if obj is None:
             return None
@@ -255,21 +266,22 @@ class ImageObjectActions:
         return Image.fromarray(gray), tuple(crop) if crop else None, obj.width_mm / max(kept.shape[1], 1)
 
     def open_crop(self):
-        """Bouton « Recadrer » : fenêtre de recadrage sur l'image entière ; validée, crop()."""
+        """"Recadrer" (crop) button: crop window on the whole image; once validated, crop()."""
         source = self.crop_source()
         if source is not None:
             obj = self.selected()
             self.editor.forms.crop_image(*source, on_accept=lambda box: self._crop_object(obj, box))
 
     def _crop_object(self, obj, box):
-        """Recadrage validé : appliqué à l'image ouverte dans la fenêtre, même si la sélection a changé."""
+        """Validated crop: applied to the image opened in the window, even if the selection changed."""
         if obj in self.editor.document.objects:
             self.editor.canvas.select_objects([obj])
             self.crop(box)
 
     def crop(self, box):
-        """Recadre l'image sélectionnée sur `box` (gauche, haut, droite, bas, en pixels de l'image entière), ou la
-        remet entière (None). Les pixels gardés restent à leur place sur le plateau, à la même échelle."""
+        """Crop the selected image to `box` (left, top, right, bottom, in pixels of the whole image), or restore it
+        whole (None). The kept pixels stay at their place on the bed, at the same scale.
+        """
         obj = self.selected()
         if obj is None:
             return
@@ -301,7 +313,7 @@ class ImageObjectActions:
     # -- tramage
 
     def comparison(self):
-        """[(algorithme, tableau tramé)] de l'image sélectionnée avec ses réglages, ou None."""
+        """[(algorithm, dithered array)] of the selected image with its settings, or None."""
         obj = self.selected()
         if obj is None:
             return None
@@ -314,26 +326,28 @@ class ImageObjectActions:
                                                obj.width_mm))
 
     def compare(self):
-        """Bouton « Comparer les algorithmes » : une vignette par tramage ; un clic choisit l'algorithme."""
+        """"Comparer les algorithmes" (compare algorithms) button: one thumbnail per dithering; a click chooses the
+        algorithm.
+        """
         thumbnails = self.comparison()
         if thumbnails is not None:
             self.editor.forms.dither_comparison(thumbnails, self._choose_from_comparison)
 
     def _choose_from_comparison(self, algorithm):
-        """Vignette cliquée : l'algorithme est appliqué, et le panneau le montre (sa liste n'a pas changé seule)."""
+        """Thumbnail clicked: the algorithm is applied, and the panel shows it (its list did not change by itself)."""
         obj = self.choose_algorithm(algorithm)
         if obj is not None:
             self.editor.properties_changed.emit(obj)
 
     def commands(self):
-        """Commandes des boutons de l'image (VectorEditorTab.command)."""
+        """Commands of the image buttons (VectorEditorTab.command)."""
         return {"image_crop": self.open_crop, "image_rotate_left": lambda: self.rotate(False),
                 "image_rotate_right": lambda: self.rotate(True), "image_mirror_h": lambda: self.mirror("h"),
                 "image_mirror_v": lambda: self.mirror("v"), "image_reset": self.reset,
                 "image_compare": self.compare}
 
     def choose_algorithm(self, algorithm):
-        """Algorithme choisi par l'utilisateur (liste ou comparaison) : appliqué et mémorisé pour la suite."""
+        """Algorithm chosen by the user (list or comparison): applied and remembered for later."""
         obj = self.set_properties(algorithm=algorithm)
         if algorithm:
             ui_preferences().set(ALGORITHM_SETTING, algorithm)
@@ -342,8 +356,9 @@ class ImageObjectActions:
     # -- matrice de test à partir d'une image
 
     def matrix_image(self):
-        """(image recadrée en PIL, largeur en mm) de l'image sélectionnée, sinon de la seule image du dessin ;
-        ou None."""
+        """(cropped image as PIL, width in mm) of the selected image, otherwise of the only image of the drawing; or
+        None.
+        """
         obj = self._image_or_only_one()
         if obj is None:
             return None
@@ -351,14 +366,15 @@ class ImageObjectActions:
         return Image.fromarray(gray), obj.width_mm
 
     def matrix_settings(self):
-        """Réglages de cette même image au format de ImageProcessingWorker ; sans image, les réglages neutres
-        et l'algorithme mémorisé."""
+        """Settings of this same image in the format of ImageProcessingWorker; without image, the neutral settings
+        and the remembered algorithm.
+        """
         obj = self._image_or_only_one()
         values = self.values(obj) if obj is not None else {**DEFAULTS, "algorithm": remembered_algorithm()}
         return processing_params(values)
 
     def pixel_resolution(self):
-        """Lignes/mm qui font d'un pixel de l'image une ligne de gravure (image gravée telle quelle), ou None."""
+        """Lines/mm which make one pixel of the image one engraving line (image engraved as is), or None."""
         obj = self.selected()
         if obj is None or obj.width_mm <= 0:
             return None

@@ -1,4 +1,4 @@
-"""Fenêtre « Réseau circulaire… » : nombre d'exemplaires, rayon, arc couvert, copies qui tournent ou non."""
+""""Réseau circulaire…" (circular array) window: number of copies, radius, covered arc, copies which rotate or not."""
 from PyQt6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QSpinBox
 
 from laser_studio.i18n import tr
@@ -9,7 +9,7 @@ DEFAULTS = {"count": 8, "radius_mm": 25.0, "sweep_deg": 360.0, "rotate_copies": 
 
 
 class CircularArrayDialog(QDialog):
-    """`saved` : derniers réglages (settings()), repris à l'ouverture ; None : DEFAULTS."""
+    """`saved`: last settings (settings()), taken back on opening; None: DEFAULTS."""
 
     def __init__(self, parent=None, saved=None):
         super().__init__(parent)
@@ -38,7 +38,7 @@ class CircularArrayDialog(QDialog):
         layout.addRow(buttons)
 
     def settings(self):
-        """Les réglages choisis (clés de DEFAULTS), aussi pour circular_copies."""
+        """The chosen settings (keys of DEFAULTS), also for circular_copies."""
         sweep = self.sweep.value()
         return {"count": self.count.value(), "radius_mm": self.radius.value(),
                 "sweep_deg": sweep if abs(sweep) >= 1.0 else ca.FULL_TURN,       # arc nul : le tour complet

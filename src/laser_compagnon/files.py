@@ -1,15 +1,14 @@
-"""Fichiers G-Code enregistrés sur le Compagnon (data_dir/files/) : <id>.gcode, <id>.json (informations) et,
-s'il y en a une, <id>.png (miniature).
+"""G-Code files saved on the Compagnon (data_dir/files/): <id>.gcode, <id>.json (information) and, if there is one,
+<id>.png (thumbnail).
 
-Les informations viennent de deux sources :
-- le client (Laser Studio) : nom, durée estimée, matière, mode, machine visée — le Compagnon ne génère pas de
-  G-Code, il ne peut pas les deviner ;
-- le Compagnon lui-même, qui lit le G-Code : taille, lignes envoyées à GRBL, encombrement (mm), distances,
-  empreinte SHA-256. L'encombrement sert à vérifier les courses de la machine avant une gravure : il n'est
-  jamais repris du client.
+The information comes from two sources:
+- the client (Laser Studio): name, estimated duration, material, mode, targeted machine: the Compagnon does not
+  generate G-Code, it cannot guess them;
+- the Compagnon itself, which reads the G-Code: size, lines sent to GRBL, extent (mm), distances, SHA-256 digest.
+  The extent is used to check the travel of the machine before an engraving: it is never taken from the client.
 
-Écriture atomique (fichier voisin puis remplacement) : un envoi coupé ne laisse jamais de fichier à moitié
-écrit. Le G-Code est enregistré avant ses informations : un fichier sans .json n'est pas listé.
+Atomic write (neighbour file then replacement): an interrupted upload never leaves a half written file. The
+G-Code is saved before its information: a file without .json is not listed.
 """
 import datetime
 import hashlib
@@ -30,7 +29,7 @@ CLIENT_FIELDS = ("name", "estimated_seconds", "material", "mode", "machine")
 
 
 class FileError(Exception):
-    """Demande impossible ; `code` (stable, traduit par le client) et `status` HTTP pour l'API."""
+    """Impossible request; `code` (stable, translated by the client) and HTTP `status` for the API."""
 
     def __init__(self, code, message, status=400):
         super().__init__(message)
@@ -48,7 +47,7 @@ def _write_bytes(path, data):
 
 
 class FileStore:
-    """`in_use(file_id)` : vrai si une gravure utilise le fichier (il ne peut alors pas être supprimé)."""
+    """`in_use(file_id)`: true if an engraving uses the file (it cannot be deleted then)."""
 
     def __init__(self, data_dir, max_file_bytes, max_storage_bytes, in_use=lambda _file_id: False):
         self.dir = os.path.join(data_dir, FILES_DIR)
@@ -67,12 +66,14 @@ class FileStore:
             raise FileError("file_not_found", f"fichier inconnu : {file_id}", 404)
 
     def used_bytes(self):
+        """Room taken by the G-Code files and thumbnails (bytes)."""
         return sum(os.path.getsize(os.path.join(self.dir, n)) for n in os.listdir(self.dir)
                    if n.endswith((".gcode", ".png")))
 
     def add(self, data, info=None, thumbnail=None, sha256=None):
-        """Enregistre le G-Code `data` (octets) ; renvoie ses informations. `info` : champs du client
-        (CLIENT_FIELDS) ; `sha256` : empreinte annoncée par le client, vérifiée."""
+        """Save the G-Code `data` (bytes); returns its information. `info`: fields of the client (CLIENT_FIELDS);
+        `sha256`: digest announced by the client, checked.
+        """
         info = dict(info or {})
         if len(data) > self.max_file_bytes:
             raise FileError("file_too_large", f"fichier de plus de {self.max_file_bytes // 2**20} Mo", 413)
@@ -109,6 +110,7 @@ class FileStore:
         return record
 
     def get(self, file_id):
+        """Information of a file."""
         self._check_id(file_id)
         try:
             with open(self._path(file_id, "json"), encoding="utf-8") as f:
@@ -117,7 +119,7 @@ class FileStore:
             raise FileError("file_not_found", f"fichier inconnu : {file_id}", 404) from None
 
     def all(self):
-        """Fichiers, les plus récents d'abord."""
+        """Files, the most recent first."""
         records = []
         for name in os.listdir(self.dir):
             if name.endswith(".json"):
@@ -126,19 +128,23 @@ class FileStore:
         return sorted(records, key=lambda r: r["created"], reverse=True)
 
     def content_path(self, file_id):
+        """Path of the G-Code of a file."""
         self.get(file_id)
         return self._path(file_id, "gcode")
 
     def thumbnail_path(self, file_id):
+        """Path of the thumbnail of a file."""
         if not self.get(file_id)["has_thumbnail"]:
             raise FileError("no_thumbnail", "ce fichier n'a pas de miniature", 404)
         return self._path(file_id, "png")
 
     def read_text(self, file_id):
+        """G-Code of a file, as text."""
         with open(self.content_path(file_id), encoding="utf-8") as f:
             return f.read()
 
     def update(self, file_id, name=None, material=None):
+        """Rename a file or change its material."""
         with self._lock:
             record = self.get(file_id)
             if name is not None:
@@ -152,6 +158,7 @@ class FileStore:
         return record
 
     def delete(self, file_id):
+        """Delete a file, unless it is being engraved."""
         with self._lock:
             self.get(file_id)
             if self.in_use(file_id):

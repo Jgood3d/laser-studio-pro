@@ -1,10 +1,11 @@
-"""Puzzle : arguments de la fenêtre et pose des pièces dans l'éditeur."""
+"""Puzzle: arguments of the window and placement of the pieces in the editor."""
 from laser_studio.plugin_api import GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, path_object, tr
 
 from . import geometry
 
 
 def request(ctx, saved):
+    """Arguments of the window: layers, bed, saved settings and the canvas image if any."""
     # Cadre de l'image du canevas (sélectionnée, ou la seule) : le puzzle se cale dessus. L'image elle-même n'est
     # copiée que si l'aperçu la montre (la fonction, pas l'image : la fenêtre des générateurs ouvre toutes les pages).
     frame = ctx.image_frame()
@@ -12,8 +13,9 @@ def request(ctx, saved):
 
 
 def build(ctx, choice):
-    """Les pièces sur le calque de découpe, calées sur l'image s'il y en a une ; avec la photo choisie dans la
-    fenêtre, cette image aussi."""
+    """The pieces on the cutting layer, fitted to the image if there is one; with the photo chosen in the window,
+    that image too.
+    """
     params = choice.params
     try:
         # Le puzzle de l'aperçu, déjà calculé ; sinon le même, refait (les pièces fermées ne servent pas ici)
@@ -46,11 +48,12 @@ def build(ctx, choice):
 
 
 def to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Puzzle -> objets de découpe : le contour extérieur (fermé) et UN objet qui regroupe toutes les arêtes
-    internes (tracés ouverts, chacune une seule fois).
+    """Puzzle -> cutting objects: the outer contour (closed) and ONE object which gathers all the inner edges (open
+    paths, each only once).
 
-    On ne crée surtout pas un contour fermé par pièce : deux pièces voisines partagent leur frontière, le
-    laser la découperait deux fois."""
+    Above all, no closed contour is created per piece: two neighbouring pieces share their border, the laser
+    would cut it twice.
+    """
     objects = []
     outline = path_object(result.outline, True, "puzzle:outline", layer_id, offset_x_mm, offset_y_mm) \
         if result.outline else None

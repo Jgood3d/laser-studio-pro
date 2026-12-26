@@ -1,6 +1,6 @@
-"""Matières et filtre du panneau de réglages d'une image (ImageSettingsPanel), reliés à son modèle.
+"""Materials and filter of the settings panel of an image (ImageSettingsPanel), connected to its model.
 
-    connect_settings_actions(panel, image_settings, library, dialogs, parent)
+connect_settings_actions(panel, image_settings, library, dialogs, parent)
 """
 from laser_studio.i18n import tr
 from laser_studio.ui.vector_editor.image.cartoon_dialog import CartoonFilterDialog
@@ -12,9 +12,10 @@ FILTER_DIALOGS = {FILTER_CARTOON: CartoonFilterDialog, FILTER_CHARCOAL: Charcoal
 
 
 def connect_settings_actions(settings, image_settings, library, dialogs, parent):
-    """Matières et filtre du panneau `settings` (ImageSettingsPanel) lié à `image_settings` (ImageSettings) :
-    liste des matières (`library` : ImageMaterials), boutons « + » / « − », « Appliquer un filtre ». Servent aux
-    images de l'éditeur vectoriel (`parent` : parent des fenêtres)."""
+    """Materials and filter of the panel `settings` (ImageSettingsPanel) bound to `image_settings` (ImageSettings):
+    list of materials (`library`: ImageMaterials), "+" / "−" buttons, "Apply a filter". Used for the images of
+    the vector editor (`parent`: parent of the windows).
+    """
     # Matière choisie par l'utilisateur (pas par programme) : pose ses réglages de correction de l'image
     # (fond, négatif, tons, netteté, algorithme).
     settings.set_user_materials(library.user_names())
@@ -24,8 +25,9 @@ def connect_settings_actions(settings, image_settings, library, dialogs, parent)
         image_settings.choose_material(key, library.get(key))
 
     def save_material():
-        """« + » : les réglages actuels deviennent une matière de l'utilisateur (une matière fournie n'est
-        jamais modifiée : le même nom crée une matière à soi)."""
+        """"+": the current settings become a material of the user (a supplied material is never modified: the same
+        name creates one of one's own).
+        """
         title = tr("img.mat_save_title")
         name = dialogs.ask_text(title, tr("img.mat_save_label"), library.user_name(image_settings.material))
         name = (name or "").strip()
@@ -41,7 +43,7 @@ def connect_settings_actions(settings, image_settings, library, dialogs, parent)
         image_settings.update(material=key)
 
     def delete_material():
-        """« − » : supprime la matière de l'utilisateur affichée ; les réglages actuels restent tels quels."""
+        """"−": delete the displayed user material; the current settings stay as they are."""
         key = image_settings.material
         if not library.is_user(key):
             return

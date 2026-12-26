@@ -1,4 +1,4 @@
-"""Boîte à encoches : arguments de la fenêtre, fabrication des pièces et conversion en objets de l'éditeur."""
+"""Finger jointed box: arguments of the window, making of the parts and conversion into objects of the editor."""
 from laser_studio.plugin_api import (
     GENERATOR_OFFSET_MM, center_group, format_numbers, generator_error_text, merge_path_objects, path_object,
     svg_file_objects, text_object, tr,
@@ -11,23 +11,24 @@ SHEET_MARGIN_MM = 20.0          # marge laissée autour de la planche sur le pla
 
 
 def request(ctx, saved):
+    """Arguments of the window: layers, bed size and saved settings."""
     return ctx.layers, ctx.bed_w, ctx.bed_h, saved
 
 
 def fits_bed(result, bed_w, bed_h):
-    """La planche tient-elle sur le plateau, marge comprise ?"""
+    """Does the board fit on the bed, margin included?"""
     return (result.width <= bed_w - SHEET_MARGIN_MM + 1e-6
             and result.height <= bed_h - SHEET_MARGIN_MM + 1e-6)
 
 
 def missing_faces(result, decors):
-    """Décors posés sur une face que la boîte n'a pas (dessus d'une boîte ouverte) : ils ne seront pas gravés."""
+    """Decorations placed on a face that the box does not have (top of an open box): they will not be engraved."""
     faces = result.face_panels()
     return [decor for decor in decors if decor.face not in faces]
 
 
 def build(ctx, choice):
-    """Les panneaux (un objet par pièce, calque de découpe) et le décor texte / SVG (calque de gravure)."""
+    """The panels (one object per part, cutting layer) and the text / SVG decoration (engraving layer)."""
     result = getattr(choice, "result", None)          # l'aperçu déjà calculé, s'il est à jour
     if result is None:
         try:
@@ -67,9 +68,10 @@ def build(ctx, choice):
 
 
 def box_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """[(panneau, objet)] : un seul objet par panneau, qui regroupe son contour de découpe, ses trous (fentes de
-    cloison) et ses fentes de charnière (traits ouverts), posés selon la disposition calculée. La découpe coupe
-    les contours intérieurs avant l'extérieur (gcode/vector.py)."""
+    """[(panel, object)]: a single object per panel, which gathers its cutting contour, its holes (divider slots)
+    and its hinge slits (open strokes), placed according to the computed layout. The cut goes through the inner
+    contours before the outer one (gcode/vector.py).
+    """
     out = []
     for panel in result.panels:
         parts = [path_object(slit, False, f"box:{panel.name}:hinge", layer_id, offset_x_mm, offset_y_mm)
@@ -84,7 +86,7 @@ def box_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
 
 def motif_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Contours gravés du papillon (un objet fermé par contour)."""
+    """Engraved contours of the butterfly (one closed object per contour)."""
     out = []
     for loop in result.motif:
         obj = path_object(loop, True, "box:motif", layer_id, offset_x_mm, offset_y_mm)
@@ -94,7 +96,7 @@ def motif_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
 
 def index_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Numéros de pièce gravés : un texte centré sur chaque emplacement trouvé par le générateur."""
+    """Engraved part numbers: a text centred on each spot found by the generator."""
     out = []
     for text, x, y, size in result.index:
         out += center_group([text_object(text, layer_id, size_mm=size)], x + offset_x_mm, y + offset_y_mm)
@@ -102,7 +104,7 @@ def index_to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
 
 def decor_to_objects(decor, panel, layer_id, bed_h_mm, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Objets de décor (texte ou SVG, groupé par défaut) centrés sur la face `panel` de la boîte."""
+    """Decoration objects (text or SVG, grouped by default) centred on the face `panel` of the box."""
     fx, fy = panel.face_center()
     cx, cy = fx + offset_x_mm + decor.dx, fy + offset_y_mm + decor.dy
     if decor.kind == "svg":

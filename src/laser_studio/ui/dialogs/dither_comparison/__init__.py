@@ -1,10 +1,10 @@
-"""Fenêtre de comparaison des algorithmes de tramage.
+"""Window comparing the dithering algorithms.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog
 
-    dialog = DitherComparisonDialog(self, [("Stucki", tableau), ...])
+    dialog = DitherComparisonDialog(self, [("Stucki", array), ...])
     dialog.algorithm_chosen.connect(images.choose_algorithm)
 """
 

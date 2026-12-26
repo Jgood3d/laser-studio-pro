@@ -1,10 +1,9 @@
-"""Texte variable, sans Qt : des champs entre accolades remplacés au dessin et à la gravure.
+"""Variable text, without Qt: fields in braces replaced at drawing and engraving.
 
-    expand("Lot {n:03} du {date}", number=7)      # « Lot 007 du 12/12/2026 »
+    expand("Batch {n:03} of {date}", number=7)      # "Batch 007 of 12/12/2026"
 
-Champs : {date} (JJ/MM/AAAA), {heure} (HH:MM), {annee}, {n} (numéro de l'exemplaire, 1 hors duplication en série ;
-{n:03} sur trois chiffres). Un champ inconnu ou mal écrit reste tel quel : le texte d'un client peut contenir des
-accolades.
+Fields: {date} (DD/MM/YYYY), {heure} (HH:MM), {annee}, {n} (number of the copy, 1 outside series duplication;
+{n:03} on three digits). An unknown or misspelled field stays as is: the text of a customer may contain braces.
 """
 import datetime
 import re
@@ -13,12 +12,12 @@ _FIELD = re.compile(r"\{(date|heure|annee|n)(?::(0\d))?\}")
 
 
 def has_number(text):
-    """Vrai si `text` contient le champ {n} : la duplication en série numérote alors ses exemplaires."""
+    """True if `text` contains the {n} field: series duplication then numbers its copies."""
     return any(m.group(1) == "n" for m in _FIELD.finditer(str(text or "")))
 
 
 def expand(text, number=1, now=None):
-    """`text` avec ses champs remplacés ; `now` (datetime) : l'heure à écrire, maintenant par défaut."""
+    """`text` with its fields replaced; `now` (datetime): the time to write, now by default."""
     text = str(text or "")
     if "{" not in text:
         return text

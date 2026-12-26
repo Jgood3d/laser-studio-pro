@@ -1,25 +1,24 @@
-"""Catalogue de la bibliothèque de modèles : catégories et modèles trouvés
-dans les dossiers resources/library/, sans Qt.
+"""Catalogue of the model library: categories and models found in the resources/library/ folders, without Qt.
 
-Organisation (voir resources/library/README.md) :
+Organisation (see resources/library/README.md):
 
     resources/library/
-        _labels.json                   <- facultatif : traductions des noms lus dans les SVG
-        trophees/                      <- une catégorie par dossier
-            _category.json             <- facultatif : nom dans chaque langue
-            totem-sportif-modele-1/    <- un modèle par dossier
-                totem.svg              <- le modèle (le premier .svg du dossier)
-                totem_photo.jpg        <- facultatif : photo de la pièce réalisée
-                                          (nom contenant « photo » ou « preview ») ;
-                                          l'aperçu, lui, est calculé à partir du SVG
-                readme.txt             <- facultatif : notice (readme.en.txt… : notice dans une langue)
-                info.json              <- titre, auteurs, licence (SPDX), source, crédits, description…
+        _labels.json                   <- optional: translations of the names read in the SVGs
+        trophees/                      <- one category per folder
+            _category.json             <- optional: name in each language
+            totem-sportif-modele-1/    <- one model per folder
+                totem.svg              <- the model (the first .svg of the folder)
+                totem_photo.jpg        <- optional: photo of the made part
+                                          (name containing "photo" or "preview");
+                                          the preview itself is computed from the SVG
+                readme.txt             <- optional: notice (readme.en.txt…: notice in one language)
+                info.json              <- title, authors, licence (SPDX), source, credits, description…
 
-Les dossiers resources/library/ à côté de l'exécutable et dans le bundle
-sont tous lus : on peut ajouter des modèles sans recompiler.
+The resources/library/ folders beside the executable and in the bundle are all read: models can be added without
+recompiling.
 
-Recherche et tri de la grille : `filter_items`, `category_counts`, `sort_items` (fonctions pures, testées sans
-fenêtre).
+Search and sort of the grid: `filter_items`, `category_counts`, `sort_items` (pure functions, tested without
+window).
 """
 import json
 import os
@@ -53,10 +52,11 @@ SORT_NAME = "name"
 
 @dataclass
 class LibraryParameter:
-    """Un réglage d'un modèle paramétrique (bloc `parametric` de info.json) : `key`, `label` (dans la langue
-    demandée), valeur par défaut, bornes, pas du réglage et unité affichée (mm ; vide : aucune). `choices` : seules
-    valeurs permises, avec leur nom (`choice_labels`, même ordre ; vide : la valeur et l'unité). `section` : section
-    de la fiche (SECTIONS)."""
+    """One setting of a parametric model (`parametric` block of info.json): `key`, `label` (in the requested
+    language), default value, bounds, step of the setting and displayed unit (mm; empty: none). `choices`: only
+    allowed values, with their name (`choice_labels`, same order; empty: the value and the unit). `section`:
+    section of the sheet (SECTIONS).
+    """
     key: str
     label: str
     default: float
@@ -70,21 +70,21 @@ class LibraryParameter:
 
     @property
     def integer(self):
-        """Vrai pour un réglage en nombres entiers (pas entier, bornes et défaut entiers) : champ sans décimale."""
+        """True for a setting in whole numbers (whole step, whole bounds and default): field without decimals."""
         return not self.choices and self.step >= 1 and all(
             float(v).is_integer() for v in (self.step, self.minimum, self.maximum, self.default))
 
 
 @dataclass
 class LibraryItem:
-    """Un modèle : `key` (« catégorie/dossier »), `title`, `svg_path`,
-    `preview_path` (photo fournie avec le modèle, ou None ; l'aperçu, lui,
-    est toujours calculé à partir du SVG),
-    `readme` (notice dans la langue demandée, sinon en français, ou ""), et les informations de info.json : `authors`,
-    `license` (identifiant SPDX de LICENSES, ou le texte d'un ancien info.json), `source`, `credits` ([{what,
-    author, license, url}]), `thumbnail` (« photo » : la photo sert de vignette), `added` (date d'ajout, AAAA-MM-JJ),
-    `labels` ({nom lu dans le SVG: nom affiché}). Un modèle paramétrique a de plus `builder` (générateur de
-    builders.py) et `parameters` ([LibraryParameter]) ; son `svg_path` est le dessin aux dimensions par défaut."""
+    """A model: `key` ("category/folder"), `title`, `svg_path`, `preview_path` (photo provided with the model, or
+    None; the preview itself is always computed from the SVG), `readme` (notice in the requested language, else
+    in French, or ""), and the information of info.json: `authors`, `license` (SPDX identifier of LICENSES, or
+    the text of an old info.json), `source`, `credits` ([{what, author, license, url}]), `thumbnail` ("photo":
+    the photo is used as thumbnail), `added` (date added, YYYY-MM-DD), `labels` ({name read in the SVG: displayed
+    name}). A parametric model also has `builder` (generator of builders.py) and `parameters`
+    ([LibraryParameter]); its `svg_path` is the drawing at the default dimensions.
+    """
     key: str
     category: str
     title: str
@@ -106,25 +106,31 @@ class LibraryItem:
 
     @property
     def author(self):
+        """Authors, joined by commas."""
         return ", ".join(self.authors)
 
     def label(self, text):
-        """Nom affiché d'un nom lu dans le SVG (groupe d'options, option, texte remplaçable) : traduit par la table
-        `labels`, mot à mot à défaut, sinon tel quel."""
+        """Displayed name of a name read in the SVG (option group, option, replaceable text): translated by the
+        `labels` table, word by word failing that, otherwise as is.
+        """
         return translate_label(text, self.labels)
 
     def matches(self, text):
-        """Vrai si chaque mot de `text` apparaît dans le titre, la description, les mots-clés ou la catégorie
-        (sans tenir compte des accents, de la casse, ni de « œ » / « oe »)."""
+        """True if each word of `text` appears in the title, the description, the keywords or the category (ignoring
+        accents, case, and "œ" / "oe").
+        """
         haystack = _plain(" ".join([self.title, self.description, " ".join(self.tags), self.category_title]))
         return all(word in haystack for word in _plain(text).split())
 
     def has_photo_thumbnail(self):
+        """True if the photo is used as thumbnail."""
         return self.thumbnail == "photo" and bool(self.preview_path)
 
 
 @dataclass
 class LibraryCategory:
+    """A category of the library and its models."""
+
     key: str
     title: str
     items: list = field(default_factory=list)
@@ -138,8 +144,10 @@ def _plain(text):
 
 
 def translate_label(text, labels):
-    """`text` d'après la table `labels` ({nom: nom affiché}, déjà dans la langue voulue) : le nom entier s'il y est,
-    sinon chaque nom de la table trouvé comme mot entier dans `text` (« 10 × 15 cm paysage, bois 3 mm »)."""
+    """`text` according to the `labels` table ({name: displayed name}, already in the wanted language): the whole
+    name if it is there, otherwise each name of the table found as a whole word in `text` ("10 × 15 cm paysage,
+    bois 3 mm").
+    """
     if not labels or not text:
         return text
     if text in labels:
@@ -152,14 +160,15 @@ def translate_label(text, labels):
 
 
 def pretty_name(name):
-    """« totem-brevet_aviron » -> « Totem brevet aviron »."""
+    """"totem-brevet_aviron" -> "Totem brevet aviron"."""
     text = name.replace("_", " ").replace("-", " ").strip()
     return text[:1].upper() + text[1:] if text else name
 
 
 def _localized(value, language):
-    """Texte d'un champ JSON : chaîne, ou {"fr": ..., "en": ...} (langue
-    demandée, sinon français, sinon anglais, sinon la première)."""
+    """Text of a JSON field: string, or {"fr": ..., "en": ...} (requested language, else French, else English, else
+    the first).
+    """
     if isinstance(value, dict):
         for lang in (language, "fr", "en"):
             if value.get(lang):
@@ -190,8 +199,7 @@ def _read_text(path):
 
 
 def _find_preview(folder, files):
-    """Photo : une image dont le nom contient « photo », « preview » ou
-    « apercu », sinon None."""
+    """Photo: an image whose name contains "photo", "preview" or "apercu", otherwise None."""
     images = sorted(f for f in files if f.lower().endswith(PREVIEW_EXTENSIONS))
     for name in images:
         lower = name.lower()
@@ -201,7 +209,7 @@ def _find_preview(folder, files):
 
 
 def _find_readme(folder, files, language):
-    """Notice dans la langue demandée (readme.<langue>.txt), sinon la notice par défaut (readme.txt…)."""
+    """Notice in the requested language (readme.<language>.txt), otherwise the default notice (readme.txt…)."""
     for name in (f"readme.{language}.txt", f"readme.{language}.md"):
         if name in files:
             return _read_text(os.path.join(folder, name))
@@ -212,13 +220,16 @@ def _find_readme(folder, files, language):
 
 
 def _unit(value):
-    """Unité affichée d'une dimension : « mm » si le champ manque, aucune pour une chaîne vide (un nombre de
-    prénoms, par exemple)."""
+    """Displayed unit of a dimension: "mm" if the field is missing, none for an empty string (a number of names, for
+    instance).
+    """
     return "mm" if value is None else str(value)
 
 
 def _read_choices(entry, language):
-    """(valeurs, noms) des choix d'un réglage : liste de nombres, ou de {"value": nombre, "label": nom traduit}."""
+    """(values, names) of the choices of a setting: list of numbers, or of {"value": number, "label": translated
+    name}.
+    """
     values, labels = [], []
     for choice in entry.get("choices") or ():
         if isinstance(choice, dict):
@@ -231,8 +242,9 @@ def _read_choices(entry, language):
 
 
 def _read_parameters(info, language):
-    """(générateur, [LibraryParameter]) du bloc `parametric` de info.json. Sans générateur connu ou sans
-    dimension valable, le modèle reste un SVG ordinaire : ("", [])."""
+    """(generator, [LibraryParameter]) of the `parametric` block of info.json. Without a known generator or a valid
+    dimension, the model stays an ordinary SVG: ("", []).
+    """
     from .builders import BUILDERS   # à la lecture seulement : le catalogue ne dépend de rien d'autre
     block = info.get("parametric")
     if not isinstance(block, dict) or block.get("builder") not in BUILDERS:
@@ -258,7 +270,7 @@ def _read_parameters(info, language):
 
 
 def _read_authors(info, language):
-    """Auteurs : `authors` (liste), sinon l'ancien champ `author` (texte)."""
+    """Authors: `authors` (list), otherwise the old `author` field (text)."""
     authors = info.get("authors")
     if isinstance(authors, list):
         return [str(a) for a in authors if a]
@@ -276,8 +288,9 @@ def _read_credits(info, language):
 
 
 def _read_labels(table, language):
-    """{nom lu dans le SVG: nom dans `language`} d'une table {nom: {langue: nom}} ; un nom sans traduction dans la
-    langue demandée est laissé tel quel (le français du SVG)."""
+    """{name read in the SVG: name in `language`} from a table {name: {language: name}}; a name without translation
+    in the requested language is left as is (the French of the SVG).
+    """
     labels = {}
     for name, value in (table or {}).items():
         if isinstance(value, dict) and value.get(language):
@@ -286,8 +299,9 @@ def _read_labels(table, language):
 
 
 def load_item(folder, category, language="fr", labels=None, category_title=""):
-    """Modèle du dossier `folder`, ou None s'il n'y a pas de SVG. `labels` : table commune {nom: {langue: nom}} de
-    la bibliothèque, complétée par celle du modèle."""
+    """Model of the folder `folder`, or None if there is no SVG. `labels`: common table {name: {language: name}} of
+    the library, completed by that of the model.
+    """
     try:
         files = sorted(os.listdir(folder))
     except OSError:
@@ -326,11 +340,10 @@ def load_item(folder, category, language="fr", labels=None, category_title=""):
 
 
 def load_catalog(roots, language="fr"):
-    """Catégories (triées par nom, modèles triés par titre) des dossiers
-    `roots` : chaque sous-dossier est une catégorie, chacun de ses
-    sous-dossiers un modèle. Une même catégorie présente dans plusieurs
-    racines regroupe leurs modèles ; un même modèle n'est lu qu'une fois (la
-    première racine l'emporte). Les catégories vides sont omises."""
+    """Categories (sorted by name, models sorted by title) of the `roots` folders: each subfolder is a category,
+    each of its subfolders a model. A same category present in several roots gathers their models; a same model
+    is only read once (the first root wins). Empty categories are omitted.
+    """
     categories = {}
     seen = set()
     for root in roots:
@@ -365,20 +378,20 @@ def load_catalog(roots, language="fr"):
 
 
 def filter_items(categories, category_key=None, query=""):
-    """Modèles de la catégorie `category_key` (None : toutes) qui répondent à la recherche `query`."""
+    """Models of the category `category_key` (None: all) which answer the search `query`."""
     return [item for c in categories for item in c.items
             if category_key in (None, c.key) and item.matches(query)]
 
 
 def category_counts(categories, query=""):
-    """{clé de catégorie: nombre de modèles qui répondent à la recherche}, et None : le total."""
+    """{category key: number of models which answer the search}, and None: the total."""
     counts = {c.key: sum(1 for item in c.items if item.matches(query)) for c in categories}
     counts[None] = sum(counts.values())
     return counts
 
 
 def sort_items(items, order=SORT_RECENT):
-    """Modèles par titre (SORT_NAME), ou les derniers ajoutés d'abord (SORT_RECENT ; même date : par titre)."""
+    """Models by title (SORT_NAME), or the last added first (SORT_RECENT; same date: by title)."""
     by_name = sorted(items, key=lambda i: _plain(i.title))
     if order == SORT_RECENT:
         return sorted(by_name, key=lambda i: i.added, reverse=True)
@@ -386,13 +399,14 @@ def sort_items(items, order=SORT_RECENT):
 
 
 def license_name(identifier):
-    """(nom court, adresse) d'une licence connue, ou (le texte tel quel, "") pour un ancien info.json."""
+    """(short name, address) of a known licence, or (the text as is, "") for an old info.json."""
     return LICENSES.get(identifier, (identifier, ""))
 
 
 def library_roots():
-    """Dossiers resources/library/ existants : à côté de l'exécutable, puis
-    dans le bundle (ou à la racine du projet, sans PyInstaller)."""
+    """Existing resources/library/ folders: beside the executable, then in the bundle (or at the root of the
+    project, without PyInstaller).
+    """
     from laser_studio.plugin_api import paths   # à la première ouverture
     roots = []
     for path in paths.resource_candidates(LIBRARY_DIRNAME):

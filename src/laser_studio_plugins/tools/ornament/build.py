@@ -1,4 +1,4 @@
-"""Boules de Noël : arguments de la fenêtre et fabrication des pièces."""
+"""Christmas baubles: arguments of the window and making of the parts."""
 from laser_studio.plugin_api import (
     GENERATOR_OFFSET_MM, compound_path_object, format_numbers, generator_error_text, merge_path_objects, path_object,
     tr,
@@ -6,19 +6,21 @@ from laser_studio.plugin_api import (
 
 
 def request(ctx, saved):
+    """Arguments of the window: layers, saved settings and sheet size."""
     # Taille de la feuille de matière : à choisir dans la fenêtre (dernière saisie, sinon le plateau).
     return ctx.layers, saved, ctx.sheet_default()
 
 
 def warning_text(code, values):
-    """Texte traduit d'un avertissement de boule (`region.warnings_for`) : clé `ornament.warn.<code>`."""
+    """Translated text of a bauble warning (`region.warnings_for`): key `ornament.warn.<code>`."""
     return format_numbers(tr(f"ornament.warn.{code}"), **values)
 
 
 def build(ctx, choice):
-    """Une boule par prénom : contour soudé et intérieurs (découpe), prénom et filet gravés, réunis dans UN groupe
-    par boule. Une série est rangée en grille sur des feuilles de la taille du matériau ; si elle en prend plus
-    d'une, les boules sont sélectionnées et la notification propose l'imbrication."""
+    """One bauble per name: welded contour and inner ones (cut), engraved name and rule, gathered in ONE group per
+    bauble. A series is arranged as a grid on sheets of the size of the material; if it takes more than one, the
+    baubles are selected and the notification offers nesting.
+    """
     sheet_w, sheet_h = choice.sheet
     ctx.remember_sheet(sheet_w, sheet_h)        # l'imbrication reprendra cette taille de feuille
     # Importés ici : chargés à la première boule (polices, géométrie). Les boules déjà calculées par la page (aperçu,
@@ -85,11 +87,12 @@ def build(ctx, choice):
 
 
 def ornament_to_objects(contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Boule de Noël -> objets de découpe : le contour extérieur, et UN objet qui regroupe tous les contours
-    intérieurs (trou de la ficelle, contreformes des lettres, vides entre les flocons).
+    """Christmas bauble -> cutting objects: the outer contour, and ONE object which gathers all the inner contours
+    (string hole, letter counters, voids between the flakes).
 
-    `contours` vient de `region.assemble` : le premier est l'extérieur. Chaque contour y est déjà
-    unique (la matière est soudée), donc rien n'est découpé deux fois."""
+    `contours` comes from `region.assemble`: the first is the outer one. Each contour is already unique there
+    (the material is welded), so nothing is cut twice.
+    """
     if not contours:
         return []
     objects = []
@@ -105,9 +108,10 @@ def ornament_to_objects(contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
 
 def ornament_engrave_to_objects(name_contours, frame_contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Boule de Noël, prénom gravé -> objets de gravure : UN objet pour le prénom (ses contreformes y restent des
-    trous) et UN pour le filet de la bande. Les contours viennent de `region.assemble_engraving`, dans le
-    même repère que ceux de la découpe : la gravure tombe donc exactement sur la bande."""
+    """Christmas bauble, engraved name -> engraving objects: ONE object for the name (its counters stay holes) and
+    ONE for the rule of the band. The contours come from `region.assemble_engraving`, in the same reference as
+    those of the cut: the engraving therefore falls exactly on the band.
+    """
     objects = []
     for contours, tag in ((name_contours, "ornament:name"), (frame_contours, "ornament:frame")):
         if contours:

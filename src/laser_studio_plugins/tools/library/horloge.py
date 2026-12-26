@@ -1,19 +1,20 @@
-"""Horloge personnalisable de la bibliothèque : le SVG d'après le diamètre du cadran et du trou du mécanisme, sans Qt.
+"""Customizable clock of the library: the SVG according to the diameter of the dial and of the movement hole,
+without Qt.
 
-Le dessin suit la convention des modèles de la bibliothèque (calques Cut / Engrave, options en sous-calques,
-textes remplaçables, zone image `data-image`) : forme (rond, carré arrondi, octogone), repères des heures (traits,
-chiffres arabes ou romains), décor, accroche murale, pieds dont les fentes suivent l'épaisseur du contreplaqué,
-prénom, message et image. Deux dimensions se règlent dans la fiche : le diamètre du cadran (`diameter` : 200, 220
-ou 250 mm) et celui du trou du mécanisme (`hole`). Le reste est en options, comme pour les autres modèles.
+The drawing follows the convention of the library models (Cut / Engrave layers, options as sublayers, replaceable
+texts, `data-image` image zone): shape (round, rounded square, octagon), hour marks (strokes, Arabic or Roman
+numerals), decoration, wall hanging, feet whose slots follow the thickness of the plywood, name, message and
+image. Two dimensions are set in the sheet: the diameter of the dial (`diameter`: 200, 220 or 250 mm) and that of
+the movement hole (`hole`). The rest is as options, as for the other models.
 
-Le cadran de 200 mm n'est pas le 250 mm réduit : la zone de l'image y garde 130 mm (au lieu de 120 mm à l'échelle) et
-ce sont les chiffres qui rapetissent le plus (voir `_LAYOUTS`). Un décor intérieur (filet, double filet) peut entourer
-l'image, entre elle et les repères.
+The 200 mm dial is not the 250 mm one reduced: the image zone keeps 130 mm there (instead of 120 mm to scale) and
+the numerals shrink the most (see `_LAYOUTS`). An inner decoration (rule, double rule) may surround the image,
+between it and the marks.
 
-Les chiffres sont des contours de la police Rubik Gras (licence libre, voir resources/fonts/), tracés une fois pour
-toutes : le générateur n'a pas besoin de Qt. Un changement de leur taille ou de leur place se refait à partir de la
-police, puis se recopie ici. builders.py inscrit `horloge_personnalisable` dans BUILDERS ; le SVG du dossier du
-modèle est celui des valeurs par défaut (`python -m laser_studio_plugins.tools.library.builders` le réécrit).
+The numerals are contours of the Rubik Bold font (free licence, see resources/fonts/), traced once and for all:
+the generator does not need Qt. A change of their size or place is redone from the font, then copied here.
+builders.py registers `horloge_personnalisable` in BUILDERS; the SVG of the model folder is that of the default
+values (`python -m laser_studio_plugins.tools.library.builders` rewrites it).
 """
 import math
 import re
@@ -476,7 +477,7 @@ _TOKEN = re.compile(r"[MLCZ]|-?\d+\.?\d*")
 
 
 def _map_path(d, convert):
-    """Chemin `d` (M, L, C, Z en coordonnées absolues) dont chaque point (x, y) passe par `convert`."""
+    """Path `d` (M, L, C, Z in absolute coordinates) whose every point (x, y) goes through `convert`."""
     out, pending = [], []
 
     def flush():
@@ -502,8 +503,9 @@ def _box(d):
 
 
 def _place_numerals(paths, center, scale, radius_of):
-    """Chiffres (tracés pour un cadran de 250 mm) replacés pour un cadran de centre `center` : chacun réduit de `scale`
-    autour de son centre, qui glisse le long de son rayon vers le cercle `radius_of(rayon actuel)`."""
+    """Numerals (traced for a 250 mm dial) replaced for a dial of centre `center`: each reduced by `scale` around
+    its centre, which slides along its radius to the circle `radius_of(current radius)`.
+    """
     placed = []
     for hour, d in enumerate(paths, 1):
         x0, y0, x1, y1 = _box(d)
@@ -531,8 +533,9 @@ def _min_radius(paths, center):
 
 
 def _numerals_for(diameter):
-    """(chiffres arabes, chiffres romains) pour ce diamètre : en 250 mm, les chiffres d'origine repoussés de 3 mm ; en
-    200 mm, réduits et posés sur un même cercle dont le plus proche arrive à INNER_GAP_MM de l'image."""
+    """(Arabic numerals, Roman numerals) for this diameter: at 250 mm, the original numerals pushed out by 3 mm; at
+    200 mm, reduced and placed on a same circle whose closest one comes to INNER_GAP_MM from the image.
+    """
     center = diameter / 2
     photo, scale, shift = _LAYOUTS[diameter]
     if shift is not None:
@@ -600,14 +603,15 @@ _TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def _diameter(values):
-    """Diamètre du cadran demandé, ramené au plus proche des tailles proposées (250 mm par défaut)."""
+    """Requested diameter of the dial, brought to the closest of the offered sizes (250 mm by default)."""
     wanted = float(values.get("diameter", HORLOGE_DEFAULTS["diameter"]))
     return min(DIAMETERS_MM, key=lambda size: abs(size - wanted))
 
 
 def _rings(prefix, center, single, double):
-    """Corps des deux décors à filets centrés en (center, center) : un filet au rayon `single`, deux filets aux
-    rayons `double`."""
+    """Body of the two rule decorations centred at (center, center): one rule at radius `single`, two rules at radii
+    `double`.
+    """
     one = _path(prefix, _LINE, _circle(center, center, single))
     two = (_path(f"{prefix}_int", _LINE, _circle(center, center, double[0])) + "\n"
            + _path(f"{prefix}_ext", _LINE, _circle(center, center, double[1])))
@@ -615,8 +619,9 @@ def _rings(prefix, center, single, double):
 
 
 def horloge_personnalisable(values):
-    """SVG de l'horloge : cadran de `values["diameter"]` mm (200, 220 ou 250), trou de mécanisme de `values["hole"]`
-    mm de diamètre (déjà borné par la fiche)."""
+    """SVG of the clock: dial of `values["diameter"]` mm (200, 220 or 250), movement hole of `values["hole"]` mm of
+    diameter (already bounded by the sheet).
+    """
     diameter = _diameter(values)
     radius = center = diameter / 2
     cx = cy = center

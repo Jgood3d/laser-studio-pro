@@ -1,4 +1,4 @@
-"""Points d'entrée des caméras : liste, photo JPEG, flux MJPEG, réglages. Le travail est fait par cameras.py."""
+"""Entry points of the cameras: list, JPEG photo, MJPEG stream, settings. The work is done by cameras.py."""
 from apiflask import APIBlueprint, Schema, abort
 from apiflask.fields import Integer, List, Nested, String
 from apiflask.validators import Range
@@ -12,6 +12,7 @@ BOUNDARY = "frame"
 
 
 def manager():
+    """Camera manager of the application."""
     return current_app.extensions["compagnon_cameras"]
 
 
@@ -23,6 +24,8 @@ def _run(action, *args, **kwargs):
 
 
 class CameraSettings(Schema):
+    """Settings of a camera."""
+
     width = Integer(validate=Range(*LIMITS["width"]), metadata={"description": "Largeur demandée (px)"})
     height = Integer(validate=Range(*LIMITS["height"]), metadata={"description": "Hauteur demandée (px)"})
     fps = Integer(validate=Range(*LIMITS["fps"]), metadata={"description": "Images par seconde du flux"})
@@ -30,16 +33,20 @@ class CameraSettings(Schema):
 
 
 class CameraSettingsItem(CameraSettings):
-    """Réglages imbriqués dans CameraOut : classe à part, sinon APIFlask 3.1 déclare CameraSettings deux fois."""
+    """Settings nested in CameraOut: a separate class, otherwise APIFlask 3.1 declares CameraSettings twice."""
 
 
 class CameraOut(Schema):
+    """One camera."""
+
     id = String(required=True)
     name = String(required=True)
     settings = Nested(CameraSettingsItem, required=True)
 
 
 class CamerasOut(Schema):
+    """List of the cameras."""
+
     cameras = List(Nested(CameraOut), required=True)
 
 
@@ -50,6 +57,7 @@ class CamerasOut(Schema):
              description="Paramètre facultatif « refresh=1 » : nouvelle détection (seulement si aucune caméra ne "
                          "filme). camera_unavailable si OpenCV est absent du Compagnon.")
 def list_cameras():
+    """List the detected cameras."""
     return {"cameras": _run(manager().cameras, refresh=request.args.get("refresh") == "1")}
 
 
@@ -59,6 +67,7 @@ def list_cameras():
                                                                        404: "Caméra inconnue (camera_not_found)",
                                                                        503: "Pas d'image (camera_unavailable)"})
 def snapshot(camera_id):
+    """Return a JPEG photo of a camera."""
     jpeg = _run(lambda: manager().stream(camera_id).snapshot())
     return Response(jpeg, mimetype="image/jpeg", headers={"Cache-Control": "no-store"})
 
@@ -69,6 +78,7 @@ def snapshot(camera_id):
              responses={200: {"description": "multipart/x-mixed-replace (images JPEG)"},
                         503: "Trop de flux (too_many_viewers) ou pas d'image (camera_unavailable)"})
 def stream(camera_id):
+    """Return the MJPEG stream of a camera."""
     camera = _run(manager().stream, camera_id)
     _run(manager().viewer_slot)
 
@@ -86,6 +96,7 @@ def stream(camera_id):
 @cameras.output(CameraSettings)
 @cameras.doc(summary="Réglages d'une caméra")
 def get_settings(camera_id):
+    """Return the settings of a camera."""
     _run(manager().stream, camera_id)                    # caméra inconnue : 404
     return manager().settings(camera_id)
 
@@ -97,4 +108,5 @@ def get_settings(camera_id):
 @cameras.doc(summary="Change les réglages d'une caméra (administrateur)",
              description="La capture repart avec les nouveaux réglages ; un flux en cours peut se couper.")
 def put_settings(camera_id, json_data):
+    """Change the settings of a camera."""
     return _run(manager().update_settings, camera_id, **json_data)

@@ -1,8 +1,8 @@
-"""Formes toutes prêtes de l'éditeur, sans Qt : trous de passage des vis métriques, cercles concentriques,
-contour d'un rectangle à encoches (créneaux d'assemblage d'une boîte). Coordonnées en mm.
+"""Ready made shapes of the editor, without Qt: clearance holes for metric screws, concentric circles, contour of a
+notched rectangle (assembly fingers of a box). Coordinates in mm.
 
-    SCREW_HOLES["M3"]                        # 3.4 : perçage de passage, série moyenne (ISO 273)
-    notched_rectangle(80, 50, 10, 3)        # [(x, y)…] du contour fermé
+    SCREW_HOLES["M3"]                        # 3.4: clearance hole, medium series (ISO 273)
+    notched_rectangle(80, 50, 10, 3)        # [(x, y)…] of the closed contour
 """
 import math
 
@@ -12,8 +12,9 @@ POINT_DIAMETER_MM = 0.5        # « point » : un petit cercle, un repère de pe
 
 
 def concentric_sizes(width, height, count, gap):
-    """Tailles (largeur, hauteur) de `count` cercles (ou ellipses) concentriques autour d'une forme
-    `width` × `height`, espacés de `gap` mm (positif : vers l'extérieur) ; ceux qui disparaîtraient sont omis."""
+    """Sizes (width, height) of `count` circles (or ellipses) concentric around a `width` × `height` shape, spaced
+    by `gap` mm (positive: outwards); those that would vanish are omitted.
+    """
     sizes = []
     for k in range(1, int(count) + 1):
         w, h = width + 2 * gap * k, height + 2 * gap * k
@@ -23,8 +24,9 @@ def concentric_sizes(width, height, count, gap):
 
 
 def _edge(start, direction, length, finger, depth, inward):
-    """Points d'un côté à créneaux, de `start` le long de `direction` : un nombre impair de créneaux de largeur
-    voisine de `finger`, les creux enfoncés de `depth` vers `inward` (le côté commence et finit plein)."""
+    """Points of a notched side, from `start` along `direction`: an odd number of fingers of a width close to
+    `finger`, the hollows sunk by `depth` towards `inward` (the side starts and ends solid).
+    """
     count = max(1, int(length / finger))
     if count % 2 == 0:
         count -= 1
@@ -43,9 +45,10 @@ def _edge(start, direction, length, finger, depth, inward):
 
 
 def notched_rectangle(width, height, finger, depth):
-    """Contour fermé [(x, y)…] d'un rectangle `width` × `height` (coin bas-gauche en 0, 0) dont chaque côté porte
-    des encoches de `depth` mm (l'épaisseur du matériau) tous les `finger` mm environ, pour s'emboîter avec un
-    panneau voisin. Un côté trop court pour trois créneaux reste droit."""
+    """Closed contour [(x, y)…] of a `width` × `height` rectangle (bottom left corner at 0, 0) each side of which
+    carries notches of `depth` mm (the thickness of the material) about every `finger` mm, to interlock with a
+    neighbouring panel. A side too short for three fingers stays straight.
+    """
     finger = max(finger, depth, 0.5)
     sides = (((0.0, 0.0), (1.0, 0.0), (0.0, 1.0), width), ((width, 0.0), (0.0, 1.0), (-1.0, 0.0), height),
              ((width, height), (-1.0, 0.0), (0.0, -1.0), width), ((0.0, height), (0.0, -1.0), (1.0, 0.0), height))

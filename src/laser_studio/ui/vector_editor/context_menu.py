@@ -1,11 +1,12 @@
-"""Menu du clic droit sur le canevas vectoriel, selon ce qui est cliqué : en édition des nœuds, les actions des
-nœuds ou segments choisis ; sur une sélection, un menu court de huit lignes au plus (add_short_entries) ; dans le
-vide, « Ajouter une forme » à l'endroit cliqué, un guide, sélectionner, les zooms et « Tout supprimer ». Chaque
-entrée émet un signal du canevas (traité par VectorEditorController), sauf celles des nœuds, outil du canevas.
+"""Right click menu on the vector canvas, according to what is clicked: in node editing, the actions of the chosen
+nodes or segments; on a selection, a short menu of eight lines at most (add_short_entries); in empty space, "Add
+a shape" at the clicked place, a guide, select, the zooms and "Delete all". Each entry emits a signal of the
+canvas (handled by VectorEditorController), except those of the nodes, a tool of the canvas.
 
-Les autres actions d'une sélection (Tracé, Transformer, Verrouiller, Sélectionner…) ne sont plus au clic droit :
-add_selection_entries les range dans le menu « Plus » de la barre d'édition (tab.py), et la recherche (F3) s'en sert
-pour savoir lesquelles s'appliquent."""
+The other actions of a selection (Path, Transform, Lock, Select…) are no longer on the right click:
+add_selection_entries puts them into the "Plus" (more) menu of the edit bar (tab.py), and the search (F3) uses
+them to know which apply.
+"""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence
 from PyQt6.QtWidgets import QApplication, QMenu
@@ -25,25 +26,28 @@ NODE_KEYS = {"segment_delete": "Del", "segment_dissolve": "Ctrl+X", "segment_spl
 
 
 def _key_text(sequence):
-    """Touche telle que l'affiche la plateforme ; Qt écrirait « Del » dans toutes les langues."""
+    """Key as the platform shows it; Qt would write "Del" in all languages."""
     return tr("keys.delete") if sequence == QKeySequence("Del") else sequence.toString(
         QKeySequence.SequenceFormat.NativeText)
 
 
 def node_shortcut(name):
-    """Touche de la commande `name` en édition des nœuds, ou ""."""
+    """Key of the command `name` in node editing, or ""."""
     return _key_text(QKeySequence(NODE_KEYS.get(name, "")))
 
 
 def _connect(canvas, action, name):
-    """L'entrée `action` lance la commande `name` de l'éditeur ; son nom y reste attaché (offered_commands)."""
+    """The entry `action` launches the command `name` of the editor; its name stays attached to it
+    (offered_commands).
+    """
     action.setData(name)
     action.triggered.connect(lambda _checked=False: canvas.command_requested.emit(name))
 
 
 def offered_commands(canvas):
-    """Commandes que le clic droit propose en ce moment : sur la sélection, en édition des nœuds ou d'un croquis.
-    La recherche d'action grise les autres, d'après les mêmes conditions que le menu."""
+    """Commands the right click offers right now: on the selection, in node editing or in a sketch. The action
+    search greys out the others, according to the same conditions as the menu.
+    """
     menu = QMenu()
     selected = canvas.items.selected()
     if selected:
@@ -66,9 +70,10 @@ def _leaves(menu):
 
 
 def build_context_menu(canvas, selected, click_mm):
-    """Menu adapté à ce qui est cliqué : en édition des nœuds, les actions des nœuds ou segments choisis ; sur une
-    sélection, ce qui s'applique à elle ; dans le vide, ajouter une forme ou un guide. `selected` :
-    VectorGraphicsItem, `click_mm` : point cliqué (x, y) mm."""
+    """Menu suited to what is clicked: in node editing, the actions of the chosen nodes or segments; on a selection,
+    what applies to it; in empty space, add a shape or a guide. `selected`: VectorGraphicsItem, `click_mm`:
+    clicked point (x, y) mm.
+    """
     if canvas.nodes.active:
         return build_nodes_menu(canvas)
     menu = QMenu(canvas)
@@ -92,7 +97,7 @@ def build_context_menu(canvas, selected, click_mm):
 
 
 def build_nodes_menu(canvas):
-    """Édition des nœuds : actions des segments choisis, ou des nœuds choisis, puis sortir."""
+    """Node editing: actions of the chosen segments, or of the chosen nodes, then leave."""
     nodes = canvas.nodes
     menu = QMenu(canvas)
 
@@ -129,7 +134,7 @@ def build_nodes_menu(canvas):
 
 
 def build_merge_menu(canvas, menu=None):
-    """Où réunir les deux nœuds choisis : au milieu, sur le premier ou sur le dernier choisi (touche M)."""
+    """Where to merge the two chosen nodes: in the middle, on the first or on the last chosen (M key)."""
     menu = QMenu(canvas) if menu is None else menu
     for where in ("center", "first", "last"):
         _connect(canvas, menu.addAction(tr(f"vector.merge_{where}")), f"node_merge_{where}")
@@ -146,7 +151,7 @@ SKETCH_ENTRIES = (("sketch_horizontal", "sketch.horizontal"), ("sketch_vertical"
 
 
 def sketch_shortcut(name):
-    """Touche de la commande `name` dans un croquis ouvert (tools/sketch_edit.py), ou ""."""
+    """Key of the command `name` in an open sketch (tools/sketch_edit.py), or ""."""
     key, shift = next((keys for keys, command in KEYS.items() if command == name), (None, False))
     if key is None:
         return ""
@@ -155,7 +160,7 @@ def sketch_shortcut(name):
 
 
 def build_sketch_menu(canvas):
-    """Contraintes et cotes à poser sur le choix du croquis édité (tools/sketch_edit.py, touches dans KEYS)."""
+    """Constraints and dimensions to set on the selection of the edited sketch (tools/sketch_edit.py, keys in KEYS)."""
     menu = QMenu(canvas)
     for entry in SKETCH_ENTRIES:
         if entry is None:
@@ -168,8 +173,9 @@ def build_sketch_menu(canvas):
 
 
 def add_short_entries(menu, canvas, selected):
-    """Clic droit sur une sélection : Couper, Copier, Coller, Dupliquer, Calque, Ordre, une ligne propre à ce qui
-    est choisi (nœuds, grouper, dégrouper, recadrer ou croquis), Supprimer."""
+    """Right click on a selection: Cut, Copy, Paste, Duplicate, Layer, Order, one line specific to what is chosen
+    (nodes, group, ungroup, crop or sketch), Delete.
+    """
     objects = [it.obj for it in selected]
     single = objects[0] if len(objects) == 1 else None
 
@@ -206,8 +212,9 @@ def add_short_entries(menu, canvas, selected):
 
 
 def add_selection_entries(menu, canvas, selected):
-    """Entrées qui s'appliquent à la sélection courante, les moins courantes rangées en sous-menus (Tracé,
-    Transformer, Ordre, Dupliquer) : chacune émet un signal du canevas, traité par VectorEditorController."""
+    """Entries which apply to the current selection, the less common ones put into submenus (Path, Transform, Order,
+    Duplicate): each one emits a signal of the canvas, handled by VectorEditorController.
+    """
     n = len(selected)
     objects = [it.obj for it in selected]
     single = objects[0] if n == 1 else None
@@ -331,7 +338,7 @@ def add_selection_entries(menu, canvas, selected):
 
 
 def add_select_entries(menu, canvas, selected):
-    """Sous-menu « Sélectionner » : semblables à la sélection (calque, type, taille), inverser, tracés ouverts."""
+    """"Select" submenu: similar to the selection (layer, type, size), invert, open paths."""
     select = menu.addMenu(tr("vector.select_menu"))
     names = (["select_same_layer", "select_same_kind", "select_same_size"] if selected else []) \
         + ["select_invert", "select_open"]
@@ -340,7 +347,7 @@ def add_select_entries(menu, canvas, selected):
 
 
 def add_insert_entries(menu, canvas, click_mm):
-    """Sous-menu « Ajouter une forme » : texte, carré, cercle, centrés sur le point cliqué."""
+    """"Add a shape" submenu: text, square, circle, centred on the clicked point."""
     add_menu = menu.addMenu(tr("vector.ctx_add_shape"))
     x_mm, y_mm = click_mm
     add_menu.addAction(tr("vector.ctx_text")).triggered.connect(

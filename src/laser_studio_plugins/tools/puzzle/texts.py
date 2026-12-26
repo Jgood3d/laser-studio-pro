@@ -1,4 +1,4 @@
-"""Traductions du puzzle."""
+"""Translations of the puzzle."""
 
 TEXTS = {
     "menu.tools.puzzle": {

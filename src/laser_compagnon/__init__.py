@@ -1,12 +1,12 @@
-"""Laser Studio Compagnon : petit serveur HTTPS installé sur un mini-PC (Raspberry Pi, Windows) branché aux
-graveuses et caméras. Il reçoit le G-Code de Laser Studio par une API REST versionnée (/api/1/) et grave
-lui-même. Voir le cahier des spécifications.
+"""Laser Studio Compagnon: small HTTPS server installed on a mini PC (Raspberry Pi, Windows) connected to the
+engravers and cameras. It receives G-Code from Laser Studio through a versioned REST API (/api/1/) and engraves
+by itself. See the specification document.
 
-Sans PyQt6 ni laser_studio : seul laser_common est partagé (tests/test_laser_common_sans_qt.py).
+Without PyQt6 nor laser_studio: only laser_common is shared (tests/test_laser_common_sans_qt.py).
 
-- app : application APIFlask (create_app) et points d'entrée de l'API ;
-- config : configuration (config.toml) et identifiant unique du Compagnon ;
-- cli : commande laser-compagnon (python -m laser_compagnon).
+- app: APIFlask application (create_app) and entry points of the API;
+- config: configuration (config.toml) and unique identifier of the Compagnon;
+- cli: laser-compagnon command (python -m laser_compagnon).
 """
 
 __version__ = "1.0.0"

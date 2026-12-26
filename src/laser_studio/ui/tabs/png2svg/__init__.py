@@ -1,6 +1,6 @@
-"""Onglet « Vectorisation d'image » : conversion PNG / JPEG -> SVG.
+""""Image vectorization" tab: PNG / JPEG -> SVG conversion.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.tabs.png2svg import Png2SvgTab
 

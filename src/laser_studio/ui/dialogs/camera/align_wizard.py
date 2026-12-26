@@ -1,9 +1,9 @@
-"""Assistant d'alignement workspace via AprilTags.
+"""Workspace alignment assistant through AprilTags.
 
-Étapes :
-  1. Paramètres du motif (marge, taille tag, grille) + rappel de graver
-  2. Capture de l'image du plateau (tags déjà gravés / collés)
-  3. Détection automatique + calcul d'homographie → enregistrement
+Steps:
+  1. Pattern parameters (margin, tag size, grid) + reminder to engrave
+  2. Capture of the bed image (tags already engraved / stuck)
+  3. Automatic detection + homography computation → saving
 """
 from __future__ import annotations
 
@@ -57,7 +57,7 @@ def _numpy_to_qpixmap(bgr: np.ndarray, max_w: int = 520) -> QPixmap:
 
 
 class WorkspaceAlignmentWizard(QDialog):
-    """Wizard d'alignement pixel → mm via AprilTags."""
+    """Pixel → mm alignment wizard through AprilTags."""
 
     # Le portique cache des tags différents selon sa position : on capture 2 à 3 fois en le déplaçant entre
     # deux captures, et on fusionne les tags vus.
@@ -174,15 +174,16 @@ class WorkspaceAlignmentWizard(QDialog):
         return w
 
     def _print_tags(self):
-        """Imprime les AprilTags à taille réelle (numéro et position du centre
-        sur chaque légende), à découper puis poser aux positions indiquées."""
+        """Print the AprilTags at real size (number and position of the centre on each caption), to cut out then lay
+        at the given positions.
+        """
         if not self._targets:
             QMessageBox.warning(self, tr("camera.align_wizard.title"), self._lbl_targets.text())
             return
         preparation.print_tags(self, self._targets)
 
     def _add_template(self):
-        """Gabarit (cadres et numéros) des tags dans l'éditeur vectoriel, à marquer au laser."""
+        """Template (frames and numbers) of the tags in the vector editor, to mark with the laser."""
         self._ctrl.add_targets_to_editor(self._targets, template=True)
 
     def _build_capture(self) -> QWidget:
@@ -309,6 +310,7 @@ class WorkspaceAlignmentWizard(QDialog):
         self.reject()
 
     def closeEvent(self, event):
+        """Stop the preview and close the camera."""
         self._preview_timer.stop()
         self._close_camera()
         super().closeEvent(event)
@@ -336,7 +338,7 @@ class WorkspaceAlignmentWizard(QDialog):
             self._cap = None
 
     def _process_frame(self, frame: np.ndarray) -> np.ndarray:
-        """Undistort + dessine les tags détectés, avec leur taille en pixels."""
+        """Undistort + draw the detected tags, with their size in pixels."""
         und = undistort(frame, self._ctrl.profile.lens)
         expected = [t.tag_id for t in self._targets]
         found = detect_apriltag_corners(und, expected_ids=expected)
@@ -442,5 +444,5 @@ class WorkspaceAlignmentWizard(QDialog):
             cancel.setEnabled(False)
 
     def _add_tags_to_editor(self):
-        """Crée les AprilTags (gravure) dans l'éditeur vectoriel, aux positions calculées pour le plateau."""
+        """Create the AprilTags (engraving) in the vector editor, at the positions computed for the bed."""
         self._ctrl.add_targets_to_editor(self._targets, negative=self.combo_engrave.currentData() == "outline")

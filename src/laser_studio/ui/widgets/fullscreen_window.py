@@ -1,16 +1,14 @@
-"""Fenêtre « Plein écran » qui accueille le contenu d'un onglet."""
+""""Full screen" window which hosts the content of a tab."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDialog, QPushButton, QVBoxLayout
 
 
 class FullscreenWindow(QDialog):
-    """Fenêtre à part, maximisée, qui accueille le contenu d'un onglet.
+    """Separate window, maximized, which hosts the content of a tab.
 
-    Un bouton rouge en haut la ferme, comme la croix ou Échap. À la
-    fermeture, elle rend le contenu (sans parent) et émet
-    `content_released` : c'est à la fenêtre principale de le remettre
-    dans ses onglets.
+    A red button at the top closes it, like the cross or Esc. On closing, it gives back the content (without
+    parent) and emits `content_released`: it is up to the main window to put it back in its tabs.
 
         window = FullscreenWindow(self, tab, title, close_text)
         window.content_released.connect(put_tab_back)
@@ -42,6 +40,7 @@ class FullscreenWindow(QDialog):
         return button
 
     def show_maximized(self):
+        """Show the window maximized."""
         self.show()
         self.setWindowState(Qt.WindowState.WindowMaximized)
 

@@ -1,30 +1,30 @@
-"""Export du dessin vectoriel en SVG ou en DXF, sans Qt.
+"""Export of the vector drawing as SVG or DXF, without Qt.
 
-Le dessin arrive en mm, dans le repère du plateau de LSP (origine en bas à gauche, Y vers le haut : celui de
-`VectorObject.world_path`) : en arbre pour le SVG (groupes et tracés, dans l'ordre du dessin), découpé par calque
-pour le DXF. Ce module ne connaît que des nombres :
+The drawing arrives in mm, in the coordinates of the LSP bed (origin at the bottom left, Y upwards: that of
+`VectorObject.world_path`): as a tree for SVG (groups and paths, in drawing order), split by layer for DXF. This
+module only knows numbers:
 
-    items = [ExportGroup("Porte-clés", [ExportShape("#000000", True, shape), ExportShape("#ff0000", False, shape)])]
-    svg = svg_text(items, width_mm=300, height_mm=200, title="Plaque")
-    layers = [ExportLayer(name="Découpe", color="#ff3b30", filled=False, shapes=[...])]
+    items = [ExportGroup("Keychain", [ExportShape("#000000", True, shape), ExportShape("#ff0000", False,
+    shape)])]
+    svg = svg_text(items, width_mm=300, height_mm=200, title="Plate")
+    layers = [ExportLayer(name="Cut", color="#ff3b30", filled=False, shapes=[...])]
     dxf = dxf_text(layers, width_mm=300, height_mm=200)
 
-Un `shape` est un objet du dessin : une liste de sous-tracés. Un sous-tracé est une liste de segments,
-le premier est ("M", x, y), les suivants ("L", x, y) ou ("C", x1, y1, x2, y2, x, y) (Bézier cubique).
-L'adaptateur côté éditeur (controllers/vector_export.py) fait le passage QPainterPath -> segments.
+A `shape` is a drawing object: a list of subpaths. A subpath is a list of segments, the first is ("M", x, y), the
+following ones ("L", x, y) or ("C", x1, y1, x2, y2, x, y) (cubic Bézier). The adapter on the editor side
+(controllers/vector_export.py) converts QPainterPath -> segments.
 
-SVG 1.1, écrit avec ElementTree (bien formé et échappé par construction), avec un <title> (nom du document,
-lu par les lecteurs d'écran) : l'arbre du dessin, un <g> par groupe (son nom en inkscape:label), un <path> par
-tracé dans la couleur de son calque, dans l'ordre du dessin. Un tracé d'un calque rempli (gravure) garde son
-remplissage en règle pair-impair (les trous restent des trous), les autres sont des traits fins (0,1 mm). Les
-courbes de Bézier sont conservées, y compris celles du texte. Le fichier se relit dans LSP avec ses groupes, leurs
-noms et l'ordre : l'import retrouve le calque par la couleur (rouge = découpe, vert = marquage, noir ou gris foncé =
-gravure) ; c'est à l'appelant de donner à chaque calque une couleur que LSP relit comme il faut
-(controllers/vector_export.py).
+SVG 1.1, written with ElementTree (well formed and escaped by construction), with a <title> (document name, read
+by screen readers): the tree of the drawing, one <g> per group (its name in inkscape:label), one <path> per path
+in the color of its layer, in drawing order. A path of a filled layer (engraving) keeps its even-odd fill (holes
+remain holes), the others are thin lines (0.1 mm). Bézier curves are preserved, including those of text. The file
+is read back in LSP with its groups, their names and the order: the import finds the layer by the color (red =
+cut, green = marking, black or dark gray = engraving); it is up to the caller to give each layer a color that LSP
+reads back properly (controllers/vector_export.py).
 
-DXF : format R12 (AC1009), le plus largement lu (LightBurn, LibreCAD, QCAD, Inkscape, AutoCAD…), unités en mm.
-Un calque DXF par calque LSP, un POLYLINE par sous-tracé ; les courbes sont aplanies à 0,01 mm près
-(`FLATNESS_MM`). Les noms de calques sont ramenés à l'ASCII (R12 ne connaît pas l'UTF-8).
+DXF: R12 format (AC1009), the most widely read (LightBurn, LibreCAD, QCAD, Inkscape, AutoCAD…), units in mm. One
+DXF layer per LSP layer, one POLYLINE per subpath; curves are flattened within 0.01 mm (`FLATNESS_MM`). Layer
+names are brought down to ASCII (R12 does not know UTF-8).
 """
 import colorsys
 import math
@@ -55,8 +55,9 @@ CHROMA_VALUE = 0.35
 
 @dataclass
 class ExportLayer:
-    """Un calque à exporter : son nom, sa couleur « #rrggbb », s'il est rempli (gravure) ou tracé (découpe,
-    marquage), et ses objets (`shapes`, voir plus haut)."""
+    """A layer to export: its name, its "#rrggbb" color, whether it is filled (engraving) or traced (cutting,
+    marking), and its objects (`shapes`, see above).
+    """
     name: str
     color: str = "#000000"
     filled: bool = False
@@ -65,7 +66,7 @@ class ExportLayer:
 
 @dataclass
 class ExportShape:
-    """Un tracé du SVG : la couleur « #rrggbb » de son calque, s'il est rempli (gravure), et ses sous-tracés."""
+    """A path of the SVG: the "#rrggbb" color of its layer, whether it is filled (engraving), and its subpaths."""
     color: str
     filled: bool
     subpaths: list
@@ -73,8 +74,7 @@ class ExportShape:
 
 @dataclass
 class ExportGroup:
-    """Un groupe du SVG : son nom (« » : sans nom) et son contenu, ExportShape ou ExportGroup, du dessous vers le
-    dessus."""
+    """A group of the SVG: its name ("": unnamed) and its content, ExportShape or ExportGroup, from bottom to top."""
     name: str
     items: list = field(default_factory=list)
 
@@ -82,7 +82,7 @@ class ExportGroup:
 # -- géométrie
 
 def _is_closed(subpath):
-    """Vrai si le sous-tracé finit là où il commence (et a de quoi former une surface)."""
+    """True if the subpath ends where it starts (and has enough to form a surface)."""
     if len(subpath) < 3:
         return False
     first, last = subpath[0], subpath[-1]
@@ -90,13 +90,14 @@ def _is_closed(subpath):
 
 
 def _usable(subpath):
-    """Un sous-tracé qui ne fait que se placer quelque part ne dessine rien."""
+    """A subpath that only positions itself somewhere draws nothing."""
     return len(subpath) >= 2
 
 
 def _cubic_steps(p0, p1, p2, p3, flatness=FLATNESS_MM):
-    """Nombre de segments qui remplacent la cubique p0..p3 à `flatness` près (borne classique de l'écart
-    de la courbe à sa corde : 3/4 · max|second différence| / n²)."""
+    """Number of segments replacing the cubic p0..p3 within `flatness` (classic bound of the deviation of the curve
+    from its chord: 3/4 · max|second difference| / n²).
+    """
     def second(a, b, c):
         return math.hypot(a[0] - 2 * b[0] + c[0], a[1] - 2 * b[1] + c[1])
     deviation = max(second(p0, p1, p2), second(p1, p2, p3))
@@ -106,8 +107,9 @@ def _cubic_steps(p0, p1, p2, p3, flatness=FLATNESS_MM):
 
 
 def flatten(subpath, flatness=FLATNESS_MM):
-    """Points [(x, y)] d'un sous-tracé, courbes aplaties. Un sous-tracé fermé garde son dernier point (égal
-    au premier) : c'est à l'appelant de le retirer."""
+    """Points [(x, y)] of a subpath, curves flattened. A closed subpath keeps its last point (equal to the first):
+    it is up to the caller to remove it.
+    """
     points = []
     current = None
     for seg in subpath:
@@ -129,7 +131,7 @@ def flatten(subpath, flatness=FLATNESS_MM):
 
 
 def bounds(layers):
-    """(xmin, ymin, xmax, ymax) en mm de tout ce qui est exporté (courbes aplanies), ou None s'il n'y a rien."""
+    """(xmin, ymin, xmax, ymax) in mm of everything exported (curves flattened), or None if there is nothing."""
     xs, ys = [], []
     for layer in layers:
         for shape in layer.shapes:
@@ -146,13 +148,13 @@ def bounds(layers):
 # -- SVG
 
 def _num(value):
-    """Nombre court pour un fichier : 4 décimales (0,1 µm), sans zéros ni « -0 » inutiles."""
+    """Short number for a file: 4 decimals (0.1 µm), without useless zeros or "-0"."""
     text = f"{value:.4f}".rstrip("0").rstrip(".")
     return "0" if text in ("", "-0") else text
 
 
 def _path_data(shape, height_mm):
-    """Attribut `d` d'un objet : tous ses sous-tracés (les trous en font partie), Y retourné pour le SVG."""
+    """`d` attribute of an object: all its subpaths (holes are part of them), Y flipped for SVG."""
     parts = []
     for subpath in shape:
         if not _usable(subpath):
@@ -170,14 +172,14 @@ def _path_data(shape, height_mm):
 
 
 def _hex_color(color):
-    """« #rrggbb » (le noir à défaut) : seul format écrit dans le fichier."""
+    """"#rrggbb" (black failing that): the only format written to the file."""
     if isinstance(color, str) and re.fullmatch(r"#[0-9a-fA-F]{6}", color.strip()):
         return color.strip().lower()
     return "#000000"
 
 
 def _paint(shape):
-    """Attributs de couleur d'un tracé : rempli en pair-impair (gravure), sinon trait fin."""
+    """Color attributes of a path: filled even-odd (engraving), otherwise thin line."""
     color = _hex_color(shape.color)
     if shape.filled:
         return {"fill": color, "fill-rule": "evenodd", "stroke": "none"}
@@ -196,8 +198,9 @@ def _write_items(parent, items, height_mm):
 
 
 def svg_text(items, width_mm, height_mm, title=""):
-    """Le dessin `items` (ExportShape et ExportGroup, du dessous vers le dessus) en SVG 1.1 : 1 unité = 1 mm,
-    `width` et `height` en mm. `title` : nom du document (élément <title>), omis s'il est vide."""
+    """The drawing `items` (ExportShape and ExportGroup, from bottom to top) as SVG 1.1: 1 unit = 1 mm, `width` and
+    `height` in mm. `title`: document name (<title> element), omitted if empty.
+    """
     # Espaces de noms écrits tels quels (xmlns, inkscape:…) : ET.register_namespace changerait tout le module ET.
     root = ET.Element("svg", {
         "xmlns": SVG_NS, "xmlns:inkscape": INKSCAPE_NS, "version": "1.1",
@@ -214,8 +217,9 @@ def svg_text(items, width_mm, height_mm, title=""):
 # -- DXF
 
 def dxf_layer_names(layers):
-    """Noms de calques DXF, un par calque et tous différents : sans accents ni caractères interdits, 31
-    caractères au plus ; « 0 » est réservé à AutoCAD, un nom vide devient « LAYER »."""
+    """DXF layer names, one per layer and all different: without accents or forbidden characters, 31 characters at
+    most; "0" is reserved by AutoCAD, an empty name becomes "LAYER".
+    """
     names, used = [], set()
     for layer in layers:
         base = unicodedata.normalize("NFKD", layer.name or "").encode("ascii", "ignore").decode("ascii")
@@ -234,9 +238,10 @@ def dxf_layer_names(layers):
 
 
 def aci_color(color):
-    """Index de couleur AutoCAD de « #rrggbb » : pour une couleur franche, la teinte la plus proche parmi
-    rouge, jaune, vert, cyan, bleu et magenta (un vert vif ne doit pas tomber sur un gris) ; sinon un
-    gris (8, 9) ou le noir (7, qui s'affiche en blanc sur fond sombre)."""
+    """AutoCAD color index of "#rrggbb": for a pure color, the closest hue among red, yellow, green, cyan, blue and
+    magenta (a bright green must not fall on a gray); otherwise a gray (8, 9) or black (7, which is displayed
+    white on a dark background).
+    """
     r, g, b = (int(_hex_color(color)[i:i + 2], 16) / 255 for i in (1, 3, 5))
     hue, saturation, value = colorsys.rgb_to_hsv(r, g, b)
     if saturation >= CHROMA_SATURATION and value >= CHROMA_VALUE:
@@ -252,8 +257,9 @@ def _pair(code, value):
 
 
 def dxf_text(layers, width_mm, height_mm):
-    """Le dessin en DXF R12, en mm. Les coordonnées sont celles du plateau (origine en bas à gauche, Y vers le
-    haut), qui est aussi le sens du DXF : rien n'est retourné."""
+    """The drawing as R12 DXF, in mm. The coordinates are those of the bed (origin at the bottom left, Y upwards),
+    which is also the DXF direction: nothing is flipped.
+    """
     names = dxf_layer_names(layers)
     out = []
     # En-tête : version, unités (4 = mm), emprise du plateau.

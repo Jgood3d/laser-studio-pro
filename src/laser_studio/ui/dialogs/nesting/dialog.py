@@ -1,4 +1,4 @@
-"""Fenêtre de réglage de l'imbrication automatique (placement des pièces sur la feuille)."""
+"""Settings window of automatic nesting (placement of the parts on the sheet)."""
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QScrollArea,
     QVBoxLayout, QWidget,
@@ -11,7 +11,7 @@ from laser_studio.ui.widgets.spin_boxes import mm_spin
 
 
 class NestingDialog(QDialog):
-    """Lit : `settings()` (valeurs à mémoriser) et `options()` (paramètres pour nesting.nest)."""
+    """Read: `settings()` (values to remember) and `options()` (parameters for nesting.nest)."""
 
     def __init__(self, parent, bed_w_mm, bed_h_mm, n_selected, n_total, initial=None):
         super().__init__(parent)
@@ -95,10 +95,11 @@ class NestingDialog(QDialog):
         self.spin_touch_gap.setEnabled(self.check_touch.isChecked())
 
     def scope(self):
+        """Parts to nest: "selection" or "all"."""
         return self.combo_scope.currentData()
 
     def options(self):
-        """Paramètres de nesting.nest (hors pièces)."""
+        """Parameters of nesting.nest (parts apart)."""
         return {
             "sheet_w": self.spin_sheet_w.value(), "sheet_h": self.spin_sheet_h.value(),
             "origin": (self.spin_origin_x.value(), self.spin_origin_y.value()),
@@ -111,6 +112,7 @@ class NestingDialog(QDialog):
         }
 
     def settings(self):
+        """Settings to remember."""
         return {"scope": self.scope(), "sheet_w": self.spin_sheet_w.value(), "sheet_h": self.spin_sheet_h.value(),
                 "origin_x": self.spin_origin_x.value(), "origin_y": self.spin_origin_y.value(),
                 "spacing": self.spin_spacing.value(), "margin": self.spin_margin.value(),

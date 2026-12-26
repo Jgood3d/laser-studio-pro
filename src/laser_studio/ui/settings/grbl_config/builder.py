@@ -1,13 +1,14 @@
-"""Page « Configuration GRBL », reliée au graveur, au job et aux profils machine.
+""""GRBL configuration" page, connected to the engraver, the job and the machine profiles.
 
-    page = build_grbl_config_page(grbl, job, engraver, machines)
+page = build_grbl_config_page(grbl, job, engraver, machines)
 """
 from laser_studio.ui.settings.grbl_config.page import GrblConfigPage
 
 
 def build_grbl_config_page(grbl, job, engraver, machines):
-    """Page liée à `grbl` (GrblConfig) ; motif aller/retour par `job`, réglages $$ par `engraver`,
-    mémorisation dans le profil actif par `machines` (MachineProfilesController)."""
+    """Page bound to `grbl` (GrblConfig); round trip pattern by `job`, $$ settings by `engraver`, storage in the
+    active profile by `machines` (MachineProfilesController).
+    """
     page = GrblConfigPage()
     page.bidir_test_requested.connect(job.generate_bidir_test)
     # Décalage aller/retour : mémorisé dans le profil de la machine.

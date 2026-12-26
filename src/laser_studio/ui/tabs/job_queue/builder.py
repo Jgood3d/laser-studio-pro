@@ -1,5 +1,4 @@
-"""Onglet « File d'attente » relié à la file (JobQueueController), qui envoie ses jobs par le
-contrôleur du graveur.
+""""Queue" tab connected to the queue (JobQueueController), which sends its jobs through the engraver controller.
 
     tab, job_queue = build_job_queue_tab(connection, engraver, dialogs, parent, current_gcode=..., ...)
 """
@@ -9,9 +8,10 @@ from laser_studio.ui.tabs.job_queue.tab import JobQueueTab
 
 
 def build_job_queue_tab(connection, engraver, dialogs, parent, *, current_gcode, log, sent_log):
-    """`connection` (MachineConnection) et `engraver` (EngraverController) : ce que la file demande au
-    graveur ; `current_gcode()` : G-Code de la console ; `log(texte)` : messages ; `sent_log` : suivi
-    du G-Code envoyé. Renvoie (JobQueueTab, JobQueueController)."""
+    """`connection` (MachineConnection) and `engraver` (EngraverController): what the queue asks of the engraver;
+    `current_gcode()`: G-Code of the console; `log(text)`: messages; `sent_log`: follow-up of the sent G-Code.
+    Returns (JobQueueTab, JobQueueController).
+    """
     tab = JobQueueTab()
     machine = Engraver(
         is_connected=connection.is_connected,

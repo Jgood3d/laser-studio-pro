@@ -1,4 +1,4 @@
-"""Élément graphique d'un objet vectoriel sur le canevas (VectorGraphicsItem)."""
+"""Graphics item of a vector object on the canvas (VectorGraphicsItem)."""
 from typing import TYPE_CHECKING
 
 from PyQt6.QtCore import QRectF, Qt
@@ -32,9 +32,10 @@ HIT_TOLERANCE_PX = 6.0
 
 
 def _preview_material(settings):
-    """Clé du preset de gcode.preview.PREVIEW_MATERIALS qui sert de fond à l'aperçu d'une image : celui de la
-    matière choisie (même clé que dans « Matière » : bois clair, ardoise…), sinon un fond clair ou noir d'après
-    le fond réglé (matière de l'utilisateur, aucune matière choisie)."""
+    """Key of the preset of gcode.preview.PREVIEW_MATERIALS used as background of the preview of an image: that of
+    the chosen material (same key as in "Matière" (material): light wood, slate…), otherwise a light or black
+    background according to the set background (user material, no material chosen).
+    """
     key = settings.get("material", "")
     if key in PREVIEW_MATERIALS:
         return key
@@ -42,11 +43,12 @@ def _preview_material(settings):
 
 
 def _preview_colors(key):
-    """Couleurs de l'aperçu d'une image sur la matière `key` : fond et brûlure, toujours « foncé là où l'image est
-    sombre » (comme la photo) tant que le négatif est désactivé, et inversé dès qu'il est activé. Une matière
-    sombre, où le laser éclaircit (`lightens`), a donc ses deux couleurs échangées : sans cela l'inversion de ses
-    tons (négatif des matières sombres) se compenserait avec la brûlure claire et l'aperçu ressemblerait à la
-    photo, sans rien montrer du négatif."""
+    """Colours of the preview of an image on the material `key`: background and burn, always "dark where the image
+    is dark" (like the photo) as long as the negative is off, and inverted as soon as it is on. A dark material,
+    where the laser lightens (`lightens`), therefore has its two colours swapped: without this the inversion of
+    its tones (negative of dark materials) would cancel out with the light burn and the preview would look like
+    the photo, showing nothing of the negative.
+    """
     preset = PREVIEW_MATERIALS[key]
     if preset["lightens"]:
         return {**preset, "material_rgb": preset["burn_rgb"], "burn_rgb": preset["material_rgb"]}
@@ -54,20 +56,19 @@ def _preview_colors(key):
 
 
 class VectorGraphicsItem(QGraphicsPathItem):
-    """QGraphicsItem qui représente un VectorObject sur le canevas (échelle px/mm).
+    """QGraphicsItem representing a VectorObject on the canvas (px/mm scale).
 
-    Le repère "monde" (VectorObject.world_transform) est bas-gauche / Y-haut,
-    utilisé tel quel pour le G-Code. La scène Qt, elle, reste nativement
-    Y-descendant (aucun flip au niveau de la QGraphicsView : fitInView() peut
-    silencieusement annuler un flip posé sur la vue, ce qui cassait
-    l'affichage). La conversion "monde -> écran" est donc calculée ici,
-    objet par objet, directement dans la matrice de chaque item.
+    The "world" coordinates (VectorObject.world_transform) are bottom-left / Y-up, used as is for the G-Code. The
+    Qt scene natively stays Y-down (no flip at the QGraphicsView level: fitInView() can silently cancel a flip
+    set on the view, which broke the display). The "world -> screen" conversion is therefore computed here,
+    object by object, directly in the matrix of each item.
     """
 
     def __init__(self, obj: VectorObject, layer_manager: LayersModel, canvas: "VectorCanvasView",
                  on_double_click=None):
-        """`canvas` : ce qui donne l'échelle et la hauteur du plateau (px_per_mm, work_h_mm), lues à chaque
-        refresh() ; `on_double_click()` : appelée au double-clic (modifier l'objet)."""
+        """`canvas`: what gives the scale and the height of the bed (px_per_mm, work_h_mm), read at each refresh();
+        `on_double_click()`: called on double click (modify the object).
+        """
         super().__init__()
         self.obj = obj
         self.layer_manager = layer_manager
@@ -93,29 +94,32 @@ class VectorGraphicsItem(QGraphicsPathItem):
 
     # Survol : l'objet qu'un clic choisirait s'éclaire, avec l'outil de sélection seulement.
     def hoverEnterEvent(self, event):
+        """Highlight the item under the mouse."""
         self.hovered = True
         self.update()
         super().hoverEnterEvent(event)
 
     def hoverLeaveEvent(self, event):
+        """Remove the highlight when the mouse leaves."""
         self.hovered = False
         self.update()
         super().hoverLeaveEvent(event)
 
     def mouseDoubleClickEvent(self, event):
+        """Call the double click callback (modify the object)."""
         if self._on_double_click is not None:
             self._on_double_click()
         super().mouseDoubleClickEvent(event)
 
     def set_outside(self, outside):
-        """Extérieur au groupe ouvert : estompé, et la souris le traverse."""
+        """Outside the open group: dimmed, and the mouse goes through it."""
         if outside != self.outside:
             self.outside = outside
             self.setOpacity(OUTSIDE_OPACITY if outside else 1.0)
             self.refresh()
 
     def refresh(self):
-        """Recalcule la forme affichée (mm -> px, repère écran) à partir du VectorObject."""
+        """Recompute the displayed shape (mm -> px, screen coordinates) from the VectorObject."""
         s = self.canvas.px_per_mm
 
         # Tracé affiché : un groupe n'y met pas ses objets masqués d'un œil.
@@ -153,8 +157,9 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self._load_images(s)
 
     def place(self):
-        """Ne change que la place de l'objet (position, rotation, miroir), sans refaire son tracé : pendant un
-        glisser, un tracé de milliers de nœuds serait sinon recalculé à chaque image."""
+        """Only change the place of the object (position, rotation, mirror), without rebuilding its path: during a
+        drag, a path of thousands of nodes would otherwise be recomputed at each image.
+        """
         s = self.canvas.px_per_mm
         work_h_px = self.canvas.work_h_mm * s
         sx = -1.0 if self.obj.mirror_h else 1.0
@@ -177,10 +182,11 @@ class VectorGraphicsItem(QGraphicsPathItem):
         self.setPos(0, 0)
 
     def keep_drawing(self, keep):
-        """Pendant un glisser, Qt garde l'image des dessins lourds et la repose au lieu de redessiner à chaque
-        image. Le geste fini, dessin normal : ni mémoire occupée ni image périmée (couleur, thème, sélection).
-        shortcut: un objet tourné est redessiné (Qt ne garde que les rotations de 90°), à revoir si des dessins
-        lourds tournés restent lents à glisser."""
+        """During a drag, Qt keeps the image of heavy drawings and lays it again instead of redrawing at each frame.
+        Gesture finished, normal drawing: no memory used nor outdated image (colour, theme, selection). shortcut:
+        a rotated object is redrawn (Qt only keeps rotations of 90°), to revisit if heavy rotated drawings stay
+        slow to drag.
+        """
         heavy = self._images or self.path().elementCount() > HEAVY_PATH_ELEMENTS
         keep = keep and heavy and self.obj.rotation_deg % 90 == 0
         mode = QGraphicsItem.CacheMode.DeviceCoordinateCache if keep else QGraphicsItem.CacheMode.NoCache
@@ -189,7 +195,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
             self.update()                  # l'image est posée au pixel près : à la fin, la place exacte
 
     def _load_images(self, s):
-        """Aperçu des images liées (RasterObject) de l'objet : ce qui brûle, dans la couleur de la gravure."""
+        """Preview of the linked images (RasterObject) of the object: what burns, in the engraving colour."""
         self._images = []
         self._image_rect = QRectF()
         for raster, local in getattr(self.obj, "raster_parts", list)():
@@ -238,14 +244,14 @@ class VectorGraphicsItem(QGraphicsPathItem):
         return pen
 
     def _layer_brush(self, layer_id):
-        """Gravure remplie : l'intérieur, en gris (il brûle) ; les autres modes ne suivent que le trait."""
+        """Filled engraving: the inside, in grey (it burns); the other modes only follow the line."""
         layer = self.layer_manager.get(layer_id)
         if layer is not None and layer.mode == ENGRAVE_MODE:
             return QBrush(ENGRAVE_FILL)
         return QBrush(Qt.BrushStyle.NoBrush)
 
     def _hit_parts(self):
-        """[(voisinage du trait, intérieur rempli ou None)] de chaque tracé, pour le zoom de la vue (mis en cache)."""
+        """[(neighbourhood of the line, filled inside or None)] of each path, for the zoom of the view (cached)."""
         zoom = abs(self.canvas.transform().m11()) or 1.0
         if self._shape_cache is not None and self._shape_cache[0] == zoom:
             return self._shape_cache[1]
@@ -258,18 +264,20 @@ class VectorGraphicsItem(QGraphicsPathItem):
         return hits
 
     def contains(self, point):
-        """Clic : près d'un trait (à HIT_TOLERANCE_PX à l'écran, quel que soit le zoom) ou dans l'intérieur d'une
-        gravure remplie, chaque tracé avec sa règle (un trou de lettre reste vide). Un contour de découpe ne cache
-        donc pas ce qu'il entoure : un texte à l'intérieur se sélectionne d'un clic sur ses lettres."""
+        """Click: near a line (within HIT_TOLERANCE_PX on screen, whatever the zoom) or inside a filled engraving,
+        each path with its rule (a letter hole stays empty). A cutting outline therefore does not hide what it
+        surrounds: a text inside is selected with a click on its letters.
+        """
         if self.inactive or self.locked:
             return False
         return any(stroke.contains(point) or (fill is not None and fill.contains(point))
                    for stroke, fill in self._hit_parts())
 
     def encloses(self, scene_point):
-        """Vrai si `scene_point` est à l'intérieur d'un contour fermé de l'objet (trous compris), même sans
-        remplissage : sert à saisir l'objet par son intérieur pour le déplacer, quand rien d'autre n'est cliqué
-        (contains ne retient que le voisinage des traits)."""
+        """True if `scene_point` is inside a closed outline of the object (holes included), even without fill: used
+        to grab the object from inside to move it, when nothing else is clicked (contains only keeps the
+        neighbourhood of the lines).
+        """
         if self.inactive or self.locked:
             return False
         if self._closed is None:
@@ -280,9 +288,10 @@ class VectorGraphicsItem(QGraphicsPathItem):
                    for box, poly in self._closed)
 
     def shape(self):
-        """Même zone que contains, pour le cadre de sélection et les collisions : traits et intérieurs juxtaposés
-        (règle « non nul », sans union : l'union de Qt peut tourner des minutes sur un tracé de dizaines de
-        milliers de nœuds et figer l'application)."""
+        """Same area as contains, for the rubber band and collisions: lines and insides side by side ("non zero"
+        rule, without union: the Qt union can run for minutes on a path of tens of thousands of nodes and freeze
+        the application).
+        """
         area = QPainterPath()
         if self.inactive or self.locked:
             return area
@@ -294,6 +303,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         return area
 
     def boundingRect(self):
+        """Bounding rectangle of the path with its pen, the images and the ghost, without the click margin."""
         # Le tracé et son trait, comme avant : QGraphicsPathItem le tirerait de shape(), élargie de la marge de
         # clic, et l'objet paraîtrait plus grand (cadre de sélection, place sur le plateau).
         half_pen = self.pen().widthF() / 2
@@ -302,6 +312,7 @@ class VectorGraphicsItem(QGraphicsPathItem):
         return rect.united(self._ghost.boundingRect()) if self._ghost is not None else rect
 
     def paint(self, painter, option, widget=None):
+        """Draw the object; dimmed and without selection highlight outside the open group."""
         if self.inactive:
             if self.isSelected() and self._ghost is not None:
                 ghost = QPen(QColor("#9a9a9a"), 1.2, Qt.PenStyle.DashLine)
@@ -336,8 +347,9 @@ class VectorGraphicsItem(QGraphicsPathItem):
 
 
 def _draw_path(painter, path, pen, brush):
-    """drawPath ; pour un très gros tracé, plus vite : l'intérieur rempli tel quel, puis le trait en lignes brisées,
-    aplaties à l'échelle de l'écran (une courbe reste lisse quel que soit le zoom)."""
+    """drawPath; for a very large path, faster: the filled inside as is, then the line as polylines, flattened at
+    the screen scale (a curve stays smooth whatever the zoom).
+    """
     if path.elementCount() <= POLYLINE_PATH_ELEMENTS or not pen.isCosmetic() or pen.style() != Qt.PenStyle.SolidLine:
         painter.setPen(pen)
         painter.setBrush(brush)
@@ -357,8 +369,9 @@ def _draw_path(painter, path, pen, brush):
 
 
 def _highlight_selected(painter, rect, pen_width, text_brush):
-    """Cadre de sélection de QGraphicsPathItem (qt_graphicsItem_highlightSelected) : un trait plein contrasté, puis
-    un pointillé de la couleur du texte."""
+    """Selection frame of QGraphicsPathItem (qt_graphicsItem_highlightSelected): a contrasting solid line, then a
+    dotted line of the text colour.
+    """
     unit = painter.transform().mapRect(QRectF(0, 0, 1, 1))
     if max(unit.width(), unit.height()) < 1e-12:
         return

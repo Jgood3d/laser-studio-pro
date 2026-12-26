@@ -1,5 +1,5 @@
-"""Plugins de Laser Studio Pro, un sous-paquet par type de plugin (tools/ : outils de l'éditeur vectoriel).
+"""Plugins of Laser Studio Pro, one subpackage per type of plugin (tools/: tools of the vector editor).
 
-Règle : un plugin dépend de l'application (laser_studio.plugin_api), jamais l'inverse. L'application ne cite
-aucun plugin par son nom : elle les découvre au démarrage (laser_studio/plugin_loader.py).
+Rule: a plugin depends on the application (laser_studio.plugin_api), never the reverse. The application names no
+plugin: it discovers them at startup (laser_studio/plugin_loader.py).
 """

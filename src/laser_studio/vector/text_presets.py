@@ -1,6 +1,7 @@
-"""Préréglages du texte (police, taille, disposition sur un cercle ou un contour) : des jeux de réglages
-nommés, enregistrés dans un fichier JSON du dossier de données de l'utilisateur. Sans Qt. Le texte lui-même,
-sa position, son calque et son contour ne sont pas mémorisés (ils dépendent du projet)."""
+"""Text presets (font, size, layout on a circle or contour): named sets of settings, saved in a JSON file of the
+user data folder. Without Qt. The text itself, its position, its layer and its contour are not remembered (they
+depend on the project).
+"""
 import json
 import os
 
@@ -15,13 +16,13 @@ KEYS = {
 
 
 def default_path():
-    """Chemin du fichier des préréglages de texte."""
+    """Path of the text presets file."""
     from laser_studio.core.paths import get_autosave_dir
     return os.path.join(get_autosave_dir(), PRESET_FILE)
 
 
 def clean(settings):
-    """Seulement les réglages connus, convertis dans leur type ; le reste est ignoré."""
+    """Only the known settings, converted into their type; the rest is ignored."""
     out = {}
     for key, kind in KEYS.items():
         if key in settings:
@@ -33,7 +34,7 @@ def clean(settings):
 
 
 def load_user(path=None):
-    """{nom: réglages} lu dans le fichier ; vide si le fichier manque ou est abîmé."""
+    """{name: settings} read from the file; empty if the file is missing or damaged."""
     path = path or default_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -58,7 +59,7 @@ def _write(path, data):
 
 
 def save_user(name, settings, path=None):
-    """Enregistre (ou remplace) le préréglage `name` ; renvoie False si le nom est vide ou l'écriture échoue."""
+    """Save (or replace) the preset `name`; returns False if the name is empty or writing fails."""
     name = name.strip()
     if not name:
         return False
@@ -69,7 +70,7 @@ def save_user(name, settings, path=None):
 
 
 def delete_user(name, path=None):
-    """Supprime un préréglage de l'utilisateur ; False s'il n'existe pas ou si l'écriture échoue."""
+    """Delete a user preset; False if it does not exist or if writing fails."""
     path = path or default_path()
     data = load_user(path)
     if name not in data:

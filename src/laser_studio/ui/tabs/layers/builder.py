@@ -1,16 +1,16 @@
-"""Onglet « Calques » et ses profils matériaux, reliés au modèle des calques et aux profils machine.
+""""Layers" tab and its material profiles, connected to the model of the layers and to the machine profiles.
 
-    tab, materials = build_layers_tab(layers, machine, machines, state, dialogs, parent)
+tab, materials = build_layers_tab(layers, machine, machines, state, dialogs, parent)
 """
 from laser_studio.controllers.materials import DEFAULT_MATERIALS_DB, MaterialsController
 from laser_studio.ui.tabs.layers.tab import LayersTab
 
 
 def build_layers_tab(layers, machine, machines, state, dialogs, parent):
-    """Tableau de `layers` (LayersModel) ; pas de remplissage d'après la focale de `machine`.
-    Un matériau mémorise les réglages des calques (lus et appliqués par `state`, WindowState) ;
-    matériaux et calques sont rangés dans le profil de la machine active (`machines`).
-    Renvoie (LayersTab, MaterialsController)."""
+    """Table of `layers` (LayersModel); no filling from the focal of `machine`. A material stores the settings of
+    the layers (read and applied by `state`, WindowState); materials and layers are filed in the profile of the
+    active machine (`machines`). Returns (LayersTab, MaterialsController).
+    """
     materials_db = dict(DEFAULT_MATERIALS_DB)
     tab = LayersTab(layers, materials_db.keys(), focal_getter=lambda: machine.focal)
     # Profils matériaux (barre d'outils de l'onglet) : un matériau mémorise les réglages des

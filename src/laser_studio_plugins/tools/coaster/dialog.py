@@ -1,4 +1,4 @@
-"""Dialogue du générateur de dessous de verre (forme, bordure, texte, image, trou, série)."""
+"""Dialog of the coaster generator (shape, border, text, image, hole, series)."""
 from __future__ import annotations
 
 import math
@@ -52,12 +52,12 @@ TEXT_WARNINGS = ("text_overflow", "text_hole_overlap", "text_near_hole", "text_s
 
 
 def outside_color():
-    """Rouge des erreurs du thème (champ en erreur, arrêt d'urgence) : gravure hors de la pièce ou sur le trou."""
+    """Red of the theme errors (field in error, emergency stop): engraving outside the part or over the hole."""
     return theme_color("canvas_error", "#d32f2f")
 
 
 def thin_color():
-    """Ambre des avertissements, lisible sur le fond de l'aperçu."""
+    """Amber of the warnings, readable on the preview background."""
     return QColor(warning_color(theme_color("canvas", "#1a1d24").name()))
 
 
@@ -77,7 +77,7 @@ def _raster_key(res):
 
 
 def composed_preview(res):
-    """(QImage, largeur mm, hauteur mm) de la gravure raster de la pièce, ou None ; gardée en cache."""
+    """(QImage, width mm, height mm) of the raster engraving of the part, or None; cached."""
     key = _raster_key(res)
     with _RASTER_LOCK:
         if key in _RASTER_CACHE:
@@ -103,7 +103,7 @@ def composed_preview(res):
 
 
 def _thin_overlay(piece, color):
-    """QImage de la couleur `color` (transparente ailleurs) de la matière trop fine de la pièce, ou None."""
+    """QImage of colour `color` (transparent elsewhere) of the too thin material of the part, or None."""
     found = cg.thin_material(piece)
     if found is None:
         return None
@@ -116,13 +116,14 @@ def _thin_overlay(piece, color):
 
 
 def _mm_path(polys):
-    """QPainterPath des contours, en mm (Y vers le haut), règle pair-impair."""
+    """QPainterPath of the contours, in mm (Y up), even-odd rule."""
     return _poly_path(polys, lambda x, y: (x, y))
 
 
 def outside_path(piece):
-    """Gravure de la pièce hors de sa découpe ou sur son trou (zone rouge de l'aperçu), en mm ; None s'il n'y en a
-    pas. Calculée seulement quand un avertissement le dit (texte qui dépasse, qui touche le trou)."""
+    """Engraving of the part outside its cut or over its hole (red zone of the preview), in mm; None if there is
+    none. Only computed when a warning says so (text sticking out, touching the hole).
+    """
     codes = {w.split(":", 1)[0] for w in piece.warnings}
     if not piece.text_contours or not codes & {"text_overflow", "text_hole_overlap"}:
         return None
@@ -147,8 +148,9 @@ def _poly_path(polys, to_screen):
 
 
 class CoasterPreview(ZoomablePreview):
-    """Aperçu Plan : plaque, texte, art vectoriel, image (filigrane), gravure hors de la pièce (rouge) et matière trop
-    fine (ambre). Se zoome (molette, glisser, double-clic) ; le cadre englobe aussi ce qui dépasse."""
+    """Plan preview: plate, text, vector art, image (watermark), engraving outside the part (red) and too thin
+    material (amber). Zoomable (wheel, drag, double click); the frame also includes what sticks out.
+    """
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -159,6 +161,7 @@ class CoasterPreview(ZoomablePreview):
         self.setMinimumSize(280, 280)
 
     def set_result(self, result, thin=None, outside=()):
+        """Show a computed coaster."""
         self.result = result
         self.thin = thin
         self.outside = [path for path in outside if path is not None]
@@ -181,6 +184,7 @@ class CoasterPreview(ZoomablePreview):
         return image
 
     def paintEvent(self, _event):
+        """Draw the coaster."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         background = theme_color("canvas", "#1a1d24")      # fond du thème, comme la boule et le porte-clés
@@ -269,7 +273,7 @@ class CoasterPreview(ZoomablePreview):
 
 
 class SeriesPreview(QWidget):
-    """Aperçu Série : la feuille (et les suivantes) avec le rangement réel de l'import."""
+    """Series preview: the sheet (and the following ones) with the real arrangement of the import."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -277,10 +281,12 @@ class SeriesPreview(QWidget):
         self.setMinimumSize(280, 280)
 
     def set_plan(self, plan):
+        """Show the arrangement of a series."""
         self.plan = plan
         self.update()
 
     def paintEvent(self, _event):
+        """Draw the sheets and the parts."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         background = theme_color("canvas", "#1a1d24")
@@ -355,6 +361,8 @@ DEFAULT_SETTINGS = {
 
 
 class CoasterGeneratorDialog(QDialog):
+    """Page of the coaster generator."""
+
     def __init__(self, parent=None, layers=None, saved_settings=None, job_offset=None, sheet=None):
         super().__init__(parent)
         # Pas de boutons à elle : « Importer » (« Poser 6 dessous »), « Réinitialiser » et l'erreur sont dans le pied
@@ -647,7 +655,7 @@ class CoasterGeneratorDialog(QDialog):
         return double_spin(lo, hi, value, decimals, suffix=suffix or "")
 
     def _choices(self, keys, prefix, current):
-        """Choix en boutons côte à côte (textes `<prefix><clé>`), `current` coché s'il existe."""
+        """Choice as buttons side by side (texts `<prefix><key>`), `current` checked if it exists."""
         buttons = ChoiceButtons()
         for key in keys:
             buttons.addItem(tr(f"{prefix}{key}"), key)
@@ -655,7 +663,7 @@ class CoasterGeneratorDialog(QDialog):
         return buttons
 
     def _slider(self, spin, scale):
-        """Champ avec son curseur (with_slider) ; le curseur suit les bornes posées par _set_maximum."""
+        """Field with its slider (with_slider); the slider follows the bounds set by _set_maximum."""
         row = with_slider(spin, scale)
         self._sliders[spin] = (row.findChild(QSlider), scale)
         return row
@@ -668,7 +676,7 @@ class CoasterGeneratorDialog(QDialog):
 
     @staticmethod
     def _row(*widgets):
-        """Plusieurs champs sur une ligne du formulaire, le premier prend la place."""
+        """Several fields on one row of the form, the first takes the room."""
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
@@ -677,8 +685,9 @@ class CoasterGeneratorDialog(QDialog):
         return box
 
     def _more(self, form, saved, keys):
-        """Sous-section repliable « Plus de réglages » au bas de `form` ; dépliée si un de ces réglages enregistrés
-        n'est pas à sa valeur par défaut (on ne cache pas un décalage en cours). Renvoie son formulaire."""
+        """Foldable "More settings" subsection at the bottom of `form`; unfolded if one of these saved settings is
+        not at its default value (an offset in use is not hidden). Returns its form.
+        """
         changed = any(saved.get(key, DEFAULT_SETTINGS[key]) != DEFAULT_SETTINGS[key] for key in keys)
         section = Section(tr("coaster.more"), expanded=changed)
         self._forms.append(section.form)
@@ -708,12 +717,13 @@ class CoasterGeneratorDialog(QDialog):
         self._worker.schedule()
 
     def preview_busy(self):
-        """Vrai tant qu'un calcul de l'aperçu attend ou tourne (tests)."""
+        """True while a computation of the preview is waiting or running (tests)."""
         return self._worker.busy()
 
     def _update_bounds(self, *_args):
-        """Maximum de chaque champ = celui de la validation pour la taille, la forme et la profondeur choisies : le
-        champ s'arrête là où la pièce tient (nombre de motifs qui ne cassent pas, trou, coin, texte)."""
+        """Maximum of each field = that of the validation for the chosen size, shape and depth: the field stops
+        where the part holds (number of motifs which do not break, hole, corner, text).
+        """
         size = self.spin_size.value()
 
         def floor1(value):
@@ -728,8 +738,9 @@ class CoasterGeneratorDialog(QDialog):
             self.spin_border_depth.value()))
 
     def _on_source_changed(self, *_args):
-        """Du texte seul vers l'image ou texte+image → gravure raster par défaut. Passer de l'image à
-        texte+image (ou l'inverse) garde le mode choisi."""
+        """From text only to image or text+image → raster engraving by default. Going from image to text+image (or
+        the reverse) keeps the chosen mode.
+        """
         previous, src = self._prev_source, self._source()
         self._prev_source = src
         if previous == "text" and src in ("image", "both"):
@@ -738,7 +749,7 @@ class CoasterGeneratorDialog(QDialog):
                 self.combo_engrave.setCurrentIndex(idx)
 
     def _group(self, column, key):
-        """Rubrique repliable (comme les autres outils) et son formulaire, ajoutés à la colonne des réglages."""
+        """Foldable heading (like the other tools) and its form, added to the settings column."""
         name = key.rsplit(".", 1)[-1].removeprefix("group_")
         section = Section(tr(key), expanded=bool(self._opened.get(name, True)))
         self._sections[name] = section
@@ -747,7 +758,7 @@ class CoasterGeneratorDialog(QDialog):
         return section, section.form
 
     def _show_rows(self, widgets, visible):
-        """Une option sans effet dans le choix en cours est cachée, avec son libellé."""
+        """An option without effect in the current choice is hidden, with its label."""
         for w in widgets:
             # Le widget lui-même, ou la ligne qui le porte (champ avec son curseur)
             while w is not None and not any(f.getWidgetPosition(w)[0] >= 0 for f in self._forms):
@@ -814,15 +825,15 @@ class CoasterGeneratorDialog(QDialog):
         self._sync_ok_for_sheet()
 
     def _sync_ok_for_sheet(self):
-        """« Importer » dit « Poser 6 dessous » pour une série ; grisé sur une erreur des réglages, sauf si des modèles
-        sont déjà dans la liste (ils ne dépendent pas des réglages affichés)."""
+        """"Import" says "Place 6 coasters" for a series; greyed out on a settings error, unless models are already
+        in the list (they do not depend on the displayed settings).
+        """
         plan = self._last_plan
         self.page_state.update(import_text=tr("coaster.series.place").format(n=plan.placed) if plan else "",
                                ready=bool(self._sheet) or not self._error_text)
 
     def _series_status(self, plan):
-        """Ligne d'état de la série, avant l'import : combien de dessous, sur combien de feuilles, ce qui ne tient
-        pas."""
+        """Status line of the series, before the import: how many coasters, on how many sheets, what does not fit."""
         if plan is None:
             return ""
         from .build import unplaced_text
@@ -837,8 +848,9 @@ class CoasterGeneratorDialog(QDialog):
         return text
 
     def sheet_entries(self):
-        """Modèles de la série, ou None pour un seul dessous : la liste, sinon les réglages affichés quand ils font
-        plusieurs dessous (un par ligne) ou plusieurs exemplaires."""
+        """Models of the series, or None for a single coaster: the list, otherwise the displayed settings when they
+        make several coasters (one per line) or several copies.
+        """
         if self._sheet:
             return list(self._sheet)
         if self.spin_copies.value() > 1 or cg.batch_names(self.params()):
@@ -847,9 +859,11 @@ class CoasterGeneratorDialog(QDialog):
         return None
 
     def sheet_gap(self):
+        """Gap between the parts (mm)."""
         return self.spin_gap.value()
 
     def sheet_size(self):
+        """(width, height) of the sheet (mm)."""
         return self.spin_sheet_w.value(), self.spin_sheet_h.value()
 
     def _browse_image(self):
@@ -860,21 +874,25 @@ class CoasterGeneratorDialog(QDialog):
             self.edit_image.setText(path)
 
     def cut_layer_id(self):
+        """Identifier of the chosen cutting layer."""
         return self.combo_cut_layer.currentData()
 
     def engrave_layer_id(self):
+        """Identifier of the chosen engraving layer."""
         return self.combo_engrave_layer.currentData()
 
     def job_offset(self):
+        """Chosen job position, or None if the field is not shown."""
         if not self._has_job_offset:
             return None
         return self.spin_job_x.value(), self.spin_job_y.value()
 
     def font_options(self):
+        """(family, bold, italic) of the text."""
         return self.font_row.value()
 
     def hole_position(self):
-        """Position du trou choisie ; sans trou, la dernière choisie (gardée dans les réglages)."""
+        """Chosen hole position; without a hole, the last chosen one (kept in the settings)."""
         position = self.combo_hole.currentData()
         if position != "none":
             self._hole_position = position
@@ -898,6 +916,7 @@ class CoasterGeneratorDialog(QDialog):
         )
 
     def params(self) -> cg.CoasterParams:
+        """Parameters of the coaster read from the fields."""
         text = self.edit_text.toPlainText() if self._source() in ("text", "both") else ""
         return cg.CoasterParams(
             shape=self.combo_shape.currentData(),
@@ -921,6 +940,7 @@ class CoasterGeneratorDialog(QDialog):
         )
 
     def settings(self):
+        """Settings to remember."""
         return {
             "settings_version": cg.SETTINGS_VERSION,
             "sections": {key: section.is_expanded() for key, section in self._sections.items()},
@@ -958,8 +978,9 @@ class CoasterGeneratorDialog(QDialog):
         }
 
     def reset_settings(self):
-        """« Réinitialiser » (pied de la fenêtre des générateurs) : forme, texte, image et série par défaut. Les
-        textes, le fichier image, les modèles de la série, la feuille et les calques restent."""
+        """"Reset" (footer of the generators window): default shape, text, image and series. The texts, the image
+        file, the models of the series, the sheet and the layers stay.
+        """
         d = DEFAULT_SETTINGS
         self._select(self.combo_shape, d["shape"])
         self.spin_size.setValue(d["size_mm"])
@@ -995,7 +1016,7 @@ class CoasterGeneratorDialog(QDialog):
     # -- aperçu (fil à part)
 
     def _prepare_preview(self):
-        """Dans le fil de l'interface : lit les réglages, renvoie le calcul à faire dans le fil de l'aperçu."""
+        """In the interface thread: read the settings, return the computation to run in the preview thread."""
         params, font = self.params(), self.font_options()
         models = list(self._sheet)
         copies, label = self.spin_copies.value(), self._entry_label(params.image)
@@ -1056,7 +1077,7 @@ class CoasterGeneratorDialog(QDialog):
         self.tabs_preview.invalidate()
 
     def _show_alerts(self, result, thin, sturdy):
-        """Alertes sous la rubrique en cause, avec le bouton qui corrige quand c'est simple."""
+        """Alerts under the heading at fault, with the button which fixes when it is simple."""
         warnings = cg.collect_warnings(result)
         text_codes = [w for w in warnings if w.split(":", 1)[0] in TEXT_WARNINGS]
         codes = {w.split(":", 1)[0] for w in text_codes}
@@ -1073,7 +1094,7 @@ class CoasterGeneratorDialog(QDialog):
 
     @staticmethod
     def _line(result, shape, outside, thin):
-        """Ligne d'état sous l'aperçu : taille d'un dessous, nombre, ce qui ne va pas."""
+        """Status line under the preview: size of a coaster, number, what is wrong."""
         piece = (result.pieces or [result])[0]
 
         def mm(value):
@@ -1092,8 +1113,9 @@ class CoasterGeneratorDialog(QDialog):
         return " · ".join(parts)
 
     def _show_error(self, message):
-        """Erreur des réglages (ou "" : plus d'erreur) dans le pied de la fenêtre des générateurs ; sans erreur, la
-        ligne d'état de la série."""
+        """Error of the settings (or "": no more error) in the footer of the generators window; without error, the
+        status line of the series.
+        """
         self._error_text = message
         if message:
             self.page_state.update(status=message, level="error")

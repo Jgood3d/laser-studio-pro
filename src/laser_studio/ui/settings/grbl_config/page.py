@@ -1,4 +1,4 @@
-"""Page « Configuration GRBL », ouverte depuis le menu Paramètres."""
+""""GRBL configuration" page, opened from the Settings menu."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import (
@@ -21,26 +21,21 @@ from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class GrblConfigPage(QWidget):
-    """Commande laser, surbalayage, décalage aller/retour, G-Code de début
-    et de fin, réglages GRBL complets ($$).
+    """Laser command, overscan, round trip offset, start and end G-Code, full GRBL settings ($$).
 
-    Simple vue : ses champs sont liés au modèle GrblConfig
-    (models/grbl.py, voir ui/binding.py), qui porte les valeurs et leur
-    enregistrement dans les profils machine. Elle ne parle pas au graveur :
-    ses boutons et le décalage émettent des signaux, auxquels la fenêtre
-    s'abonne :
+    Simple view: its fields are bound to the GrblConfig model (models/grbl.py, see ui/binding.py), which holds
+    the values and their saving in the machine profiles. It does not talk to the engraver: its buttons and the
+    offset emit signals, to which the window subscribes:
 
         page = GrblConfigPage()
         page.read_settings_requested.connect(self.read_grbl_settings)
         page.scan_offset_changed.connect(self._schedule_layer_persist)
 
-    Les champs restent lisibles directement (laser_cmd_combo, smax_spin,
-    homing_check, overscan_check, safe_cut_order_check, piece_by_piece_check, merge_edges_check,
-    overscan_mode_combo, overscan_dist_spin, overscan_pct_spin,
-    scan_offset_spin, start_gcode_edit, end_gcode_edit,
-    grbl_settings_edit, rotary_check, rotary_axis_combo, rotary_drive_combo, rotary_object_spin,
-    rotary_roller_spin, rotary_turn_spin). La page affiche elle-même la valeur du
-    surbalayage qui correspond au mode choisi (distance ou pourcentage).
+    The fields remain directly readable (laser_cmd_combo, smax_spin, homing_check, overscan_check,
+    safe_cut_order_check, piece_by_piece_check, merge_edges_check, overscan_mode_combo, overscan_dist_spin,
+    overscan_pct_spin, scan_offset_spin, start_gcode_edit, end_gcode_edit, grbl_settings_edit, rotary_check,
+    rotary_axis_combo, rotary_drive_combo, rotary_object_spin, rotary_roller_spin, rotary_turn_spin). The page
+    itself shows the overscan value matching the chosen mode (distance or percentage).
     """
 
     bidir_test_requested = pyqtSignal()
@@ -86,8 +81,7 @@ class GrblConfigPage(QWidget):
     # -- construction
 
     def _build_fields(self):
-        """Champs de la commande laser, du surbalayage et du G-Code de
-        début et de fin."""
+        """Fields of the laser command, of the overscan and of the start and end G-Code."""
         self.laser_cmd_combo = QComboBox()
         self.laser_cmd_combo.addItems([tr("layers.laser_m4"), tr("layers.laser_m3")])   # le texte commence par M4 / M3
         self.smax_spin = int_spin(1, 10000, 1000)
@@ -120,7 +114,7 @@ class GrblConfigPage(QWidget):
         )
 
     def _build_rotary_fields(self):
-        """Axe rotatif (gcode/rotary.py) : activation, axe, entraînement et dimensions."""
+        """Rotary axis (gcode/rotary.py): activation, axis, drive and dimensions."""
         self.rotary_check = QCheckBox(tr("ui.rotary_enabled"))
         self.rotary_check.setToolTip(tr("ui.rotary_tip"))
         self.rotary_axis_combo = QComboBox()
@@ -138,12 +132,13 @@ class GrblConfigPage(QWidget):
 
     @staticmethod
     def _rotary_spin(minimum, maximum, value, decimals):
-        """Dimension de l'axe rotatif, en mm."""
+        """Dimension of the rotary axis, in mm."""
         return double_spin(minimum, maximum, value, decimals=decimals, suffix=" mm")
 
     def _update_rotary_fields(self, *_args):
-        """Les réglages du rotatif ne servent que s'il est activé ; le diamètre des rouleaux seulement
-        avec des rouleaux, la course par tour seulement sur l'axe Y (un axe A est en degrés)."""
+        """The rotary settings are only useful if it is activated; the diameter of the rollers only with rollers,
+        the travel per turn only on the Y axis (an A axis is in degrees).
+        """
         on = self.rotary_check.isChecked()
         self.rotary_axis_combo.setEnabled(on)
         self.rotary_drive_combo.setEnabled(on)
@@ -153,12 +148,12 @@ class GrblConfigPage(QWidget):
 
     @staticmethod
     def _overscan_spin(value, suffix):
-        """Valeur du surbalayage : distance (mm) ou part de la largeur (%)."""
+        """Overscan value: distance (mm) or part of the width (%)."""
         return double_spin(0.0, 50.0, value, decimals=1, step=0.1, suffix=suffix)
 
     @staticmethod
     def _gcode_edit(text):
-        """Zone de G-Code ajouté au début ou à la fin du job."""
+        """Area of G-Code added at the start or at the end of the job."""
         edit = QTextEdit()
         edit.setMaximumHeight(45)
         edit.setPlainText(text)
@@ -181,8 +176,9 @@ class GrblConfigPage(QWidget):
         return self.merge_edges_check
 
     def _frame_power_spin(self):
-        """Puissance du laser pendant le cadrage (% du S-Max), propre à la machine (mémorisée dans son
-        profil) : une diode qui ne s'allume pas à 0,5 % se règle plus haut."""
+        """Laser power during framing (% of the S-Max), specific to the machine (stored in its profile): a diode
+        which does not light up at 0.5 % is set higher.
+        """
         self.frame_power_spin = QDoubleSpinBox()
         self.frame_power_spin.setRange(0.0, 5.0)
         self.frame_power_spin.setSingleStep(0.1)
@@ -192,8 +188,9 @@ class GrblConfigPage(QWidget):
         return self.frame_power_spin
 
     def _countdown_spin(self):
-        """Compte à rebours avant la gravure (secondes, 0 : aucun), propre à la machine : une machine fermée,
-        avec capot filtrant, peut s'en passer."""
+        """Countdown before engraving (seconds, 0: none), specific to the machine: an enclosed machine, with a
+        filtering hood, can do without it.
+        """
         self.countdown_spin = QSpinBox()
         self.countdown_spin.setRange(0, 15)
         self.countdown_spin.setSuffix(" s")
@@ -201,23 +198,23 @@ class GrblConfigPage(QWidget):
         return self.countdown_spin
 
     def _scan_offset_spin(self):
-        """Décalage aller/retour : compense le jeu mécanique et le délai
-        d'allumage du laser entre les lignes gravées dans un sens et dans
-        l'autre (propre à la machine, mémorisé dans son profil)."""
+        """Round trip offset: compensates the mechanical play and the laser turn-on delay between the lines engraved
+        in one direction and in the other (specific to the machine, stored in its profile).
+        """
         self.scan_offset_spin = double_spin(-2.0, 2.0, 0.0, decimals=2, step=0.01, suffix=" mm")
         self.scan_offset_spin.setToolTip(tr("ui.scan_offset_tip"))
         self.scan_offset_spin.valueChanged.connect(self.scan_offset_changed)
         return self.scan_offset_spin
 
     def _bidir_test_button(self):
-        """Bouton du motif de test, pour trouver le bon décalage."""
+        """Button of the test pattern, to find the right offset."""
         button = QPushButton(tr("ui.bidir_test_btn"))
         button.setToolTip(tr("ui.scan_offset_tip"))
         button.clicked.connect(self.bidir_test_requested)
         return button
 
     def _grbl_settings_box(self):
-        """Réglages GRBL complets : ses signaux sont relayés par la page."""
+        """Full GRBL settings: its signals are relayed by the page."""
         box = GrblSettingsBox()
         box.read_requested.connect(self.read_settings_requested)
         box.send_requested.connect(self.send_settings_requested)
@@ -232,11 +229,11 @@ class GrblConfigPage(QWidget):
     # -- affichage
 
     def _show_overscan_value(self, mode):
-        """Affiche la distance (mode fixe) ou le pourcentage."""
+        """Show the distance (fixed mode) or the percentage."""
         self._overscan_stack.setCurrentIndex(mode)
 
     def bind_settings(self, grbl):
-        """Champs liés au modèle de la configuration GRBL (GrblConfig), que lit la logique."""
+        """Fields bound to the GRBL configuration model (GrblConfig), read by the logic."""
         bind(self.laser_cmd_combo, grbl, "laser_cmd",
              to_widget=LASER_COMMANDS.index, from_widget=lambda i: LASER_COMMANDS[max(i, 0)])
         for widget, field in ((self.smax_spin, "smax"), (self.homing_check, "homing_enabled"),

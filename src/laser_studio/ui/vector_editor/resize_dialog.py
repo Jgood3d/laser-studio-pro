@@ -1,5 +1,6 @@
-"""Boîte « Redimensionner… » du menu contextuel : nouvelle largeur et hauteur du groupe sélectionné, en mm,
-proportions liées ou non."""
+""""Redimensionner…" (resize) box of the context menu: new width and height of the selected group, in mm,
+proportions linked or not.
+"""
 from PyQt6.QtWidgets import QCheckBox, QDialog, QDialogButtonBox, QFormLayout, QLabel
 
 from laser_studio.i18n import tr
@@ -7,6 +8,8 @@ from laser_studio.ui.widgets.spin_boxes import double_spin
 
 
 class GroupResizeDialog(QDialog):
+    """Box asking the new width and height of the selected group."""
+
     def __init__(self, width_mm, height_mm, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("vector.dlg.resize_title"))
@@ -51,4 +54,5 @@ class GroupResizeDialog(QDialog):
         self._updating = False
 
     def size_mm(self):
+        """(width, height) entered, in mm."""
         return self.spin_w.value(), self.spin_h.value()

@@ -1,4 +1,6 @@
-"""Textes de l'interface : fenêtre, menus, onglets, aide, projet, démarrage, Stencil Studio. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: window, menus, tabs, help, project, startup, Stencil Studio. Key -> {language: text}; see
+i18n/translations.py.
+"""
 
 TEXTS = {
     # --- Menu Fichier ---

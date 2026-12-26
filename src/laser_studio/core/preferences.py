@@ -1,29 +1,25 @@
-"""Préférences mémorisées de Laser Studio Pro (QSettings), en un seul endroit.
+"""Remembered preferences of Laser Studio Pro (QSettings), in a single place.
 
     from laser_studio.core.preferences import ui_preferences
 
     prefs = ui_preferences()
     prefs.get_bool("show_job_queue", True)
-    prefs.set("app_theme", "new_dusk")      # écrit tout de suite (Windows compris)
+    prefs.set("app_theme", "new_dusk")      # written right away (Windows included)
 
-Trois fichiers de réglages : `ui_preferences()` (UIConfig : interface, thème,
-langue, onglets, projets récents…), `machine_preferences()` (MachineConfig :
-plateau, profils machine, résolution) et `app_preferences()` (réglages par
-défaut de l'application : caméra, matière de l'aperçu 2D).
+Three settings files: `ui_preferences()` (UIConfig: interface, theme, language, tabs, recent projects…),
+`machine_preferences()` (MachineConfig: bed, machine profiles, resolution) and `app_preferences()` (default
+settings of the application: camera, material of the 2D preview).
 
-Les valeurs relues sont converties (`get_bool`, `get_int`, `get_float`,
-`get_list`) : selon le système, QSettings rend "true" / "1" au lieu de True,
-une chaîne au lieu d'un nombre, ou une chaîne seule au lieu d'une liste.
+The values read back are converted (`get_bool`, `get_int`, `get_float`, `get_list`): depending on the system,
+QSettings returns "true" / "1" instead of True, a string instead of a number, or a single string instead of a list.
 
-Tests : `with in_memory():` remplace les vrais fichiers par des dictionnaires,
-sans rien écrire chez l'utilisateur.
+Tests: `with in_memory():` replaces the real files with dictionaries, without writing anything on the user's
+computer.
 
-Dossier de réglages à part : avec `--config-dir DOSSIER` (ou la variable
-`LASER_STUDIO_CONFIG_DIR`), les trois fichiers sont des .ini de ce dossier, sur
-tous les systèmes (ni base de registre, ni plist), et les données (sauvegarde
-automatique, préréglages, journaux…) vont dans son sous-dossier data/ (voir
-core/paths.py). Un dossier vide donne un premier démarrage neutre, sans toucher
-aux réglages habituels.
+Separate settings folder: with `--config-dir FOLDER` (or the `LASER_STUDIO_CONFIG_DIR` variable), the three files
+are .ini files of that folder, on all systems (neither registry nor plist), and the data (automatic save, presets,
+logs…) go into its data/ subfolder (see core/paths.py). An empty folder gives a neutral first start, without
+touching the usual settings.
 """
 import os
 from contextlib import contextmanager
@@ -43,75 +39,85 @@ _TRUE = (True, "true", "True", "1", 1)
 
 
 class MemoryStore:
-    """Magasin en mémoire, avec les méthodes de QSettings utilisées ici (tests)."""
+    """In memory store, with the QSettings methods used here (tests)."""
 
     def __init__(self, values=None):
         self.values = dict(values or {})
 
     def value(self, key, default=None):
+        """Value of `key`, or `default`."""
         return self.values.get(key, default)
 
     def setValue(self, key, value):
+        """Store `value` under `key`."""
         self.values[key] = value
 
     def remove(self, key):
+        """Forget `key`."""
         self.values.pop(key, None)
 
     def sync(self):
-        pass
+        """Nothing to write to disk."""
 
 
 class Preferences:
-    """Réglages d'un fichier : lecture convertie avec une valeur par défaut, écriture immédiate."""
+    """Settings of one file: converted reading with a default value, immediate writing."""
 
     def __init__(self, store):
         self.store = store
 
     def get(self, key, default=None):
+        """Raw value of `key`, or `default`."""
         return self.store.value(key, default)
 
     def get_bool(self, key, default=False):
+        """Value of `key` as a boolean, or `default` if absent."""
         value = self.store.value(key, None)
         return default if value is None else value in _TRUE
 
     def get_int(self, key, default=0):
+        """Value of `key` as an integer, or `default` if absent or unreadable."""
         try:
             return int(self.store.value(key, default))
         except (TypeError, ValueError):
             return default
 
     def get_float(self, key, default=0.0):
+        """Value of `key` as a float, or `default` if absent or unreadable."""
         try:
             return float(self.store.value(key, default))
         except (TypeError, ValueError):
             return default
 
     def get_list(self, key):
-        """Liste mémorisée ([] si absente) ; une valeur seule devient une liste d'un élément."""
+        """Remembered list ([] if absent); a single value becomes a one item list."""
         value = self.store.value(key, None)
         if value is None or value == "":
             return []
         return list(value) if isinstance(value, (list, tuple)) else [value]
 
     def set(self, key, value):
+        """Store `value` under `key` and write right away."""
         self.store.setValue(key, value)
         self.store.sync()  # écriture immédiate sous Windows
 
     def remove(self, key):
+        """Forget `key` and write right away."""
         self.store.remove(key)
         self.store.sync()
 
 
 def config_dir():
-    """Dossier de réglages à part (--config-dir ou LASER_STUDIO_CONFIG_DIR), ou None : emplacements habituels."""
+    """Separate settings folder (--config-dir or LASER_STUDIO_CONFIG_DIR), or None: usual locations."""
     path = os.environ.get(CONFIG_DIR_ENV, "").strip()
     return os.path.abspath(os.path.expanduser(path)) if path else None
 
 
 def take_config_dir_option(argv):
-    """Retire « --config-dir DOSSIER » (ou « --config-dir=DOSSIER ») de `argv`, modifié sur place, et le retient
-    dans LASER_STUDIO_CONFIG_DIR : une seule source de vérité, héritée par les processus lancés ensuite. Renvoie
-    le dossier, ou None sans l'option. À appeler avant la première lecture d'un réglage."""
+    """Remove "--config-dir FOLDER" (or "--config-dir=FOLDER") from `argv`, modified in place, and keep it in
+    LASER_STUDIO_CONFIG_DIR: a single source of truth, inherited by the processes started afterwards. Return the
+    folder, or None without the option. To call before the first reading of a setting.
+    """
     for i, arg in enumerate(argv[1:], 1):
         if arg == CONFIG_DIR_OPTION and i + 1 < len(argv):
             path = argv[i + 1]
@@ -142,21 +148,25 @@ def _preferences(application):
 
 
 def ui_preferences():
+    """Interface preferences (UIConfig)."""
     return _preferences(UI_CONFIG)
 
 
 def machine_preferences():
+    """Machine preferences (MachineConfig)."""
     return _preferences(MACHINE_CONFIG)
 
 
 def app_preferences():
+    """Default settings of the application."""
     return _preferences(APP_CONFIG)
 
 
 @contextmanager
 def in_memory(ui=None, machine=None, app=None):
-    """Pendant le bloc, les préférences sont des dictionnaires (valeurs de départ en paramètres) ;
-    renvoie {fichier: MemoryStore} pour relire ce qui a été écrit."""
+    """During the block, the preferences are dictionaries (starting values as parameters); returns {file: MemoryStore}
+    to read back what was written.
+    """
     global _memory
     previous = _memory
     _memory = {UI_CONFIG: MemoryStore(ui), MACHINE_CONFIG: MemoryStore(machine), APP_CONFIG: MemoryStore(app)}

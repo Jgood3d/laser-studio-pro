@@ -1,18 +1,17 @@
-"""Fusion des arêtes communes, sans Qt : une arête partagée par deux contours n'est coupée qu'une fois.
+"""Merging of common edges, without Qt: an edge shared by two contours is cut only once.
 
-Deux pièces rangées côte à côte (imbrication « pièces jointives », puzzle, pavage…) ont une arête en commun :
-sans traitement, le laser la coupe deux fois, une fois pour chaque pièce. `merge_shared_edges` repère les
-tronçons de contours qui se recouvrent (parallèles, à moins de `tol` mm l'un de l'autre, sur au moins
-quelques dixièmes de mm) et ne garde que celui du PREMIER contour de la liste ; chez les suivants, le tronçon
-est retiré et le contour devient un tracé ouvert.
+Two parts laid side by side (nesting with "adjoining parts", puzzle, tiling…) have an edge in common: without
+processing, the laser cuts it twice, once for each part. `merge_shared_edges` finds the overlapping sections of
+contours (parallel, less than `tol` mm apart, over at least a few tenths of mm) and only keeps that of the FIRST
+contour of the list; in the following ones, the section is removed and the contour becomes an open path.
 
-Un contour qui n'a rien en commun avec un autre est rendu tel quel (le même objet). Un contour dont on a
-retiré un seul tronçon devient UN tracé ouvert qui, refermé en pensée, redonne le contour d'origine : l'ordre
-de découpe (l'intérieur avant l'extérieur, `vector/order.py`) et l'appartenance des trous restent justes. Si
-plusieurs tronçons sont retirés, il devient plusieurs tracés ouverts.
+A contour with nothing in common with another is returned as is (the same object). A contour from which a single
+section was removed becomes ONE open path which, mentally closed again, gives back the original contour: the
+cutting order (inside before outside, `vector/order.py`) and the ownership of holes remain right. If several
+sections are removed, it becomes several open paths.
 
-À appeler APRÈS la compensation du kerf (`vector/kerf.py`) : deux pièces écartées d'exactement un kerf ont, une
-fois décalées de kerf/2 chacune, des arêtes qui se confondent, et c'est ce que l'on fusionne.
+To call AFTER kerf compensation (`vector/kerf.py`): two parts spaced exactly one kerf apart have, once each
+offset by kerf/2, edges that coincide, and this is what gets merged.
 """
 import math
 
@@ -30,7 +29,7 @@ def _closed(poly):
 
 
 def _ring(poly):
-    """(points, fermé) : pour un tracé fermé, le point de fermeture n'est pas répété."""
+    """(points, closed): for a closed path, the closing point is not repeated."""
     pts = [(float(x), float(y)) for x, y in poly]
     if _closed(pts):
         return pts[:-1], True
@@ -52,8 +51,9 @@ class _Seg:
 
 
 def _overlap(a, b, tol):
-    """Intervalles de recouvrement de deux segments : ((t0, t1) sur `a`, (t0, t1) sur `b`), fractions de leur
-    longueur, ou None s'ils ne sont pas des arêtes communes."""
+    """Overlap intervals of two segments: ((t0, t1) on `a`, (t0, t1) on `b`), fractions of their length, or None if
+    they are not common edges.
+    """
     # Le plus court des deux est comparé à la droite du plus long.
     if a.length >= b.length:
         long_, short, swapped = a, b, False
@@ -81,7 +81,7 @@ def _overlap(a, b, tol):
 
 
 def _count_runs(flags, closed):
-    """Nombre de séries de tronçons retirés (False) dans `flags` ; un contour fermé se lit en rond."""
+    """Number of runs of removed sections (False) in `flags`; a closed contour is read circularly."""
     runs = 0
     for i, keep in enumerate(flags):
         if not keep and (flags[i - 1] if (closed or i > 0) else True):
@@ -100,7 +100,7 @@ def _union(intervals):
 
 
 def _find_pairs(segs, tol):
-    """Paires (i, j), i < j, de segments de contours différents dont les boîtes se rejoignent (grille)."""
+    """Pairs (i, j), i < j, of segments of different contours whose boxes meet (grid)."""
     cells = {}
     for n, s in enumerate(segs):
         x0, x1 = sorted((s.ax, s.bx))
@@ -123,11 +123,12 @@ def _find_pairs(segs, tol):
 
 
 def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
-    """Retire des contours les arêtes déjà coupées par un contour précédent de la liste.
+    """Remove from the contours the edges already cut by a previous contour of the list.
 
-    Renvoie (nouveaux tracés, longueur retirée en mm, nombre de tronçons retirés). Les tracés sont dans le
-    même ordre ; un contour entamé est remplacé, à sa place, par ses tronçons restants (un tracé ouvert si le
-    tronçon retiré est d'un seul tenant), un contour entièrement en double disparaît."""
+    Return (new paths, removed length in mm, number of removed sections). The paths are in the same order; a
+    partly removed contour is replaced, at its place, by its remaining sections (one open path if the removed
+    section is in one piece), an entirely duplicated contour disappears.
+    """
     rings = [_ring(p) for p in polygons]
     segs = []
     by_owner = [[] for _ in rings]

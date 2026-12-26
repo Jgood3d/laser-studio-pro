@@ -1,14 +1,14 @@
-"""L'image du canevas qui reçoit la tonalité de l'onglet Séparation (verre peint) : créée au premier envoi avec les
-réglages du verre (fond noir, négatif, miroir horizontal), puis mise à jour à chaque envoi en gardant sa place et
-ses réglages, que l'on change dans ses propriétés comme pour toute image. La Séparation relit son calque noir
-(`engraved`) pour la simulation rétro-éclairée et l'export.
+"""The canvas image which receives the tone of the Separation tab (painted glass): created at the first sending with
+the glass settings (black background, negative, horizontal mirror), then updated at each sending keeping its
+place and settings, which are changed in its properties as for any image. Separation reads its black layer back
+(`engraved`) for the backlit simulation and the export.
 
     image = SeparationImage(editor, overscan_margin=job.overscan_margin)
     separation.tone_ready.connect(image.show)
-    image.engraved_changed.connect(separation.engraved_changed)      # image ou réglages changés sur le canevas
-    image.resolution_changed.connect(separation.resolution_changed)  # sa résolution : tonalité à refaire
-    image.engraved()        # tableau uint8 (0 = gravé), tel que reçu par le laser, ou None
-    image.engraved_task()   # la même chose à calculer dans un fil (sur une copie de l'image), ou None
+    image.engraved_changed.connect(separation.engraved_changed)      # image or settings changed on the canvas
+    image.resolution_changed.connect(separation.resolution_changed)  # its resolution: tone to be redone
+    image.engraved()        # uint8 array (0 = engraved), as received by the laser, or None
+    image.engraved_task()   # the same to compute in a thread (on a copy of the image), or None
 """
 from PyQt6.QtCore import QObject, pyqtSignal
 
@@ -29,15 +29,16 @@ LEGACY_SEPARATION_NAME = "Séparation"
 
 
 def is_separation_image(obj):
-    """L'objet est l'image de la Séparation : marquée, ou nommée comme dans les anciens projets."""
+    """The object is the Separation image: marked, or named as in old projects."""
     return isinstance(obj, RasterObject) and (getattr(obj, "tool_mark", "") == SEPARATION_MARK
                                               or obj.name == LEGACY_SEPARATION_NAME)
 
 
 class SeparationImage(QObject):
-    """`editor` : VectorEditorController ; `overscan_margin(largeur_mm)` : marge laissée à gauche au surbalayage.
-    Signaux : engraved_changed (l'image ou ses réglages ont changé : calque noir et aperçus à refaire),
-    resolution_changed (sa résolution a changé : la densité de la tonalité aussi)."""
+    """`editor`: VectorEditorController; `overscan_margin(width_mm)`: margin left on the left for overscan. Signals:
+    engraved_changed (the image or its settings changed: black layer and previews to redo), resolution_changed
+    (its resolution changed: the density of the tone too).
+    """
 
     engraved_changed = pyqtSignal()
     resolution_changed = pyqtSignal()
@@ -63,9 +64,9 @@ class SeparationImage(QObject):
         self.engraved_changed.emit()
 
     def current(self):
-        """L'image de la Séparation, ou None (pas encore envoyée, ou supprimée du canevas). Annuler / refaire
-        recrée les objets du canevas : elle est alors retrouvée par sa marque (ou, d'un ancien projet, par son
-        nom)."""
+        """The Separation image, or None (not sent yet, or deleted from the canvas). Undo / redo recreates the
+        objects of the canvas: it is then found again by its mark (or, from an old project, by its name).
+        """
         objects = self.editor.document.objects
         if self._obj is None or self._obj not in objects:
             found = [obj for obj in objects if is_separation_image(obj)]
@@ -75,28 +76,32 @@ class SeparationImage(QObject):
     # Lus par la Séparation (simulation, export) : ceux de l'image, sinon ceux du verre.
     @property
     def mirror_h(self):
+        """Horizontal mirror of the image; without image, that of the glass settings."""
         obj = self.current()
         return bool(obj.mirror_h) if obj is not None else GLASS_SETTINGS["mirror_h"]
 
     @property
     def mirror_v(self):
+        """Vertical mirror of the image; False without image."""
         obj = self.current()
         return bool(obj.mirror_v) if obj is not None else False
 
     @property
     def algorithm(self):
+        """Dithering algorithm of the image, otherwise the remembered one."""
         obj = self.current()
         return (obj.algo if obj is not None else "") or remembered_algorithm()
 
     def lines_mm(self):
-        """Résolution de gravure de l'image (lignes/mm) ; sans image, celle de la focale du laser."""
+        """Engraving resolution of the image (lines/mm); without image, that of the focal of the laser."""
         obj = self.current()
         own = obj.lines_mm() if obj is not None else 0.0
         return own or focal_to_lmm(self.editor.machine.focal)
 
     def show(self, image, w_mm, h_mm, encoded=None):
-        """Tonalité `image` (PIL, niveaux de gris) de `w_mm` × `h_mm` : sur le canevas. `encoded` : son PNG
-        (encode_image), déjà fait dans un fil à part. Renvoie l'objet."""
+        """Tone `image` (PIL, grayscale) of `w_mm` × `h_mm`: on the canvas. `encoded`: its PNG (encode_image),
+        already done in a separate thread. Return the object.
+        """
         import numpy as np   # import ici : seulement quand la Séparation envoie une image
 
         gray = np.asarray(image.convert("L"), dtype=np.uint8)
@@ -130,14 +135,16 @@ class SeparationImage(QObject):
         return obj
 
     def engraved(self):
-        """Calque noir de l'image (0 = gravé), à sa résolution, miroirs compris (tel que reçu par le laser), ou
-        None sans image. Gardé en cache tant que l'image et ses réglages ne changent pas."""
+        """Black layer of the image (0 = engraved), at its resolution, mirrors included (as received by the laser),
+        or None without image. Cached as long as the image and its settings do not change.
+        """
         task = self.engraved_task()
         return None if task is None else task()
 
     def engraved_task(self):
-        """Fonction sans argument qui rend le calque noir (comme engraved), à appeler dans un fil à part : elle ne
-        lit qu'une copie de l'image, prise ici, dans le fil de l'interface. None sans image."""
+        """Function without argument which returns the black layer (like engraved), to be called in a separate
+        thread: it only reads a copy of the image, taken here, in the interface thread. None without image.
+        """
         from PIL import Image   # import ici : comme show
 
         obj = self.current()

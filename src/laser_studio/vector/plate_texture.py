@@ -1,8 +1,9 @@
-"""Images raster à poser sur le dessus d'une plaque dans l'aperçu 3D, sans Qt : porte-clés ici, dessous de verre
-par `image.coaster_texture` de son plugin (qui reprend `limit_size`).
+"""Raster images to lay on top of a plate in the 3D preview, without Qt: keychain here, coaster through
+`image.coaster_texture` of its plugin (which reuses `limit_size`).
 
-Chaque fonction rend (image « L » en niveaux de gris, x, y, largeur, hauteur) : le coin bas-gauche de l'image est en
-(x, y) dans le repère des contours de la pièce, et elle mesure largeur x hauteur mm. Blanc = pas de gravure."""
+Each function returns (grayscale "L" image, x, y, width, height): the bottom left corner of the image is at (x,
+y) in the coordinates of the part contours, and it measures width x height mm. White = no engraving.
+"""
 
 from PIL import Image
 
@@ -20,7 +21,7 @@ def _flatten_gray(path: str) -> Image.Image:
 
 
 def limit_size(image: Image.Image) -> Image.Image:
-    """Image réduite si son grand côté dépasse MAX_SIDE_PX."""
+    """Image reduced if its long side exceeds MAX_SIDE_PX."""
     longest = max(image.size)
     if longest <= MAX_SIDE_PX:
         return image
@@ -29,8 +30,9 @@ def limit_size(image: Image.Image) -> Image.Image:
 
 
 def keychain_texture(result) -> Texture | None:
-    """Porte-clés gravé en raster : l'image recadrée sur `crop_px` (zone qui déborde : complétée de blanc),
-    dans son cadre `image_box`. None si le porte-clés n'est pas en raster."""
+    """Keychain engraved in raster: the image cropped to `crop_px` (area going beyond: filled with white), in its
+    `image_box` frame. None if the keychain is not in raster.
+    """
     box = getattr(result, "image_box", None)
     path = getattr(result, "image_path", "")
     if getattr(result, "engrave", "") != "raster" or not box or not path:

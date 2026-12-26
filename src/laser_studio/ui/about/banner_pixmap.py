@@ -1,4 +1,4 @@
-"""Bannière de l'application, affichée dans « À propos »."""
+"""Banner of the application, shown in "About"."""
 
 from PyQt6.QtGui import QPixmap
 
@@ -9,11 +9,10 @@ from laser_studio.ui.utils import scaled_to_width_hidpi
 
 
 class AboutBannerPixmap(QPixmap):
-    """Bannière de l'application, réduite à `width` pixels logiques.
+    """Banner of the application, reduced to `width` logical pixels.
 
-    L'image est cherchée dans resources/ à côté de l'exécutable, puis dans
-    le bundle PyInstaller (voir find_resource). `ratio` est l'échelle de l'écran,
-    pour qu'elle reste nette en haute résolution.
+    The image is looked for in resources/ beside the executable, then in the PyInstaller bundle (see
+    find_resource). `ratio` is the scale of the screen, so that it stays sharp in high resolution.
     """
 
     FILENAME = BANNER_FILENAME
@@ -26,7 +25,7 @@ class AboutBannerPixmap(QPixmap):
             self.swap(scaled_to_width_hidpi(self, width, ratio))
 
     def error_message(self):
-        """Message d'erreur à la place de la bannière, ou None si chargée."""
+        """Error message instead of the banner, or None if loaded."""
         if self.path is None:
             return tr("ui.banner_missing").format(
                 paths="\n".join(resource_candidates(self.FILENAME))

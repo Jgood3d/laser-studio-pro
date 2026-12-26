@@ -1,12 +1,12 @@
-"""Import d'un dessin dans l'éditeur vectoriel : SVG ou DXF choisi ou déposé, image (un objet image du canevas,
-avec ses propres réglages), export de Stencil Studio (objets rangés dans les calques d'après leur calque
-d'origine). La lecture est dans vector/ (svg_tree_import, dxf,
-importers), le placement du dessin par VectorEditorController.import_objects.
+"""Import of a drawing into the vector editor: chosen or dropped SVG or DXF, image (an image object of the canvas,
+with its own settings), Stencil Studio export (objects stored into the layers according to their original layer).
+The reading is in vector/ (svg_tree_import, dxf, importers), the placement of the drawing done by
+VectorEditorController.import_objects.
 
     importer = VectorImporter(editor)        # editor.importer
-    importer.open_dialog()                   # « Importer SVG / DXF »
-    importer.import_file(path)               # glisser-déposer
-    importer.import_stencil_export(path)     # signal export_ready de Stencil Studio
+    importer.open_dialog()                   # "Import SVG / DXF"
+    importer.import_file(path)               # drag and drop
+    importer.import_stencil_export(path)     # export_ready signal of Stencil Studio
 """
 import io
 import os
@@ -34,14 +34,15 @@ IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 
 
 class VectorImporter:
-    """`editor` : VectorEditorController (calques, machine, boîtes de dialogue, placement, barre d'état)."""
+    """`editor`: VectorEditorController (layers, machine, dialog boxes, placement, status bar)."""
 
     def __init__(self, editor):
         self.editor = editor
 
     def open_dialog(self):
-        """Importe un SVG ou un DXF choisi par l'utilisateur. Le dessin arrive groupé (un objet, ou un par calque
-        DXF) : on le manipule d'un bloc ; clic droit › Dégrouper pour séparer les tracés."""
+        """Import an SVG or a DXF chosen by the user. The drawing arrives grouped (one object, or one per DXF
+        layer): it is handled as one block; right click › Ungroup to separate the paths.
+        """
         editor = self.editor
         if not editor.require_layers():
             return
@@ -50,7 +51,7 @@ class VectorImporter:
             self.import_file(path)
 
     def import_file(self, path):
-        """Importe le fichier SVG, DXF ou image `path` (aussi appelé par le glisser-déposer)."""
+        """Import the SVG, DXF or image file `path` (also called by drag and drop)."""
         editor = self.editor
         if not editor.require_layers():
             return
@@ -89,9 +90,10 @@ class VectorImporter:
             editor.dialogs.warning(tr("vector.svg_empty_title"), warning)
 
     def import_image(self, path):
-        """Image `path` comme objet image du canevas : à sa taille d'origine (d'après sa résolution, 96 DPI à
-        défaut), réduite pour tenir sur le plateau, sur le calque de gravure, réglages photo neutres. Renvoie
-        l'objet, ou None (fichier illisible, ou placement annulé)."""
+        """Image `path` as an image object of the canvas: at its original size (according to its resolution, 96 DPI
+        by default), reduced to fit on the bed, on the engraving layer, neutral photo settings. Return the
+        object, or None (unreadable file, or placement cancelled).
+        """
         editor = self.editor
         try:
             gray, dpi = open_grayscale_image(path)
@@ -112,8 +114,9 @@ class VectorImporter:
         return obj
 
     def image_file_object(self, path):
-        """Objet image du fichier `path`, fait comme import_image mais pas encore posé (un outil le pose avec ses
-        pièces : ToolContext.image_object). None si le fichier est illisible (l'erreur est affichée)."""
+        """Image object of the file `path`, made as import_image but not laid yet (a tool lays it with its parts:
+        ToolContext.image_object). None if the file is unreadable (the error is shown).
+        """
         try:
             gray, dpi = open_grayscale_image(path)
         except Exception as e:
@@ -122,9 +125,10 @@ class VectorImporter:
         return self._image_object(gray, dpi, os.path.basename(path))[0]
 
     def _image_object(self, gray, dpi, name):
-        """Objet image d'une image en niveaux de gris (PIL) : taille d'origine réduite au plateau, calque de
-        gravure, dernier algorithme choisi, résolution calée sur la focale, préréglage proposé par le matériau
-        du projet (ImageObjectActions.material). Renvoie (objet, dpi, réduite)."""
+        """Image object of a grayscale image (PIL): original size reduced to the bed, engraving layer, last chosen
+        algorithm, resolution fitted on the focal, preset offered by the material of the project
+        (ImageObjectActions.material). Return (object, dpi, reduced).
+        """
         editor = self.editor
         w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
         fields = project_material_fields(editor.images.material)
@@ -136,8 +140,9 @@ class VectorImporter:
         return obj, used_dpi, shrunk
 
     def paste_image(self, data, center_mm):
-        """Ctrl+V d'une image copiée ailleurs (capture, navigateur…) : `data`, ses octets (PNG), devient un
-        objet image centré sur `center_mm`, sans question de placement. Renvoie l'objet, ou None."""
+        """Ctrl+V of an image copied elsewhere (screenshot, browser…): `data`, its bytes (PNG), becomes an image
+        object centred on `center_mm`, without placement question. Return the object, or None.
+        """
         editor = self.editor
         try:
             gray, dpi = open_grayscale_image(io.BytesIO(data))
@@ -157,10 +162,11 @@ class VectorImporter:
         return obj
 
     def stencil_objects(self, path):
-        """SVG ou DXF exporté par Stencil Studio : (objets, statistiques de route_objects), objets rangés dans les
-        calques d'après leur calque d'origine (calques LAYER_n créés au besoin), pas encore posés. Lève une erreur
-        si le fichier est illisible ou vide. Sert à import_stencil_export et à l'outil Stencil Studio
-        (plugin_api.stencil_export_objects)."""
+        """SVG or DXF exported by Stencil Studio: (objects, statistics of route_objects), objects stored into the
+        layers according to their original layer (LAYER_n layers created if needed), not laid yet. Raises an
+        error if the file is unreadable or empty. Used by import_stencil_export and by the Stencil Studio tool
+        (plugin_api.stencil_export_objects).
+        """
         editor = self.editor
         default_layer = editor.layers.default_svg_layer()
         if path.lower().endswith(".dxf"):
@@ -182,9 +188,10 @@ class VectorImporter:
         return objects, route(objects, editor.layers, default_layer.id, focal=editor.machine.focal, colors=colors)
 
     def import_stencil_export(self, path):
-        """Fichier SVG ou DXF exporté par Stencil Studio : objets rangés dans les calques de LSP d'après leur
-        calque d'origine (controllers/stencil_import.py), en une étape d'annulation. En cas d'échec, import
-        standard (import_file), qui explique le problème. Le fichier temporaire est ensuite supprimé."""
+        """SVG or DXF file exported by Stencil Studio: objects stored into the LSP layers according to their
+        original layer (controllers/stencil_import.py), in one undo step. On failure, standard import
+        (import_file), which explains the problem. The temporary file is then deleted.
+        """
         editor = self.editor
         try:
             stats = None
@@ -202,7 +209,7 @@ class VectorImporter:
             remove_temporary_export(path)
 
     def _import_dxf(self, path, default_layer):
-        """Import d'un DXF (texte ASCII) : tracés regroupés par calque DXF, calque LSP par défaut."""
+        """Import of a DXF (ASCII text): paths grouped by DXF layer, default LSP layer."""
         dialogs = self.editor.dialogs
         try:
             drawing = dxf_import.read_dxf(path)

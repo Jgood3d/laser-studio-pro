@@ -1,10 +1,9 @@
-"""Remplissage par région (outil Modifier, mode « Région ») : la zone fermée par des traits qui se croisent, autour
-d'un point cliqué, devient une forme, même si aucun objet ne la dessine seul (comme le seau de peinture
-d'Inkscape). Les traits sont dessinés sur une image, la zone est remplie depuis le point (OpenCV), puis son contour
-est relu en polygones. Sans Qt ; coordonnées en mm.
+"""Region fill (Modify tool, "Region" mode): the area closed by crossing strokes, around a clicked point, becomes a
+shape, even if no object draws it alone (like the Inkscape paint bucket). The strokes are drawn on an image, the
+area is filled from the point (OpenCV), then its contour is read back as polygons. Without Qt; coordinates in mm.
 
-    regions = RegionMap(polylignes)          # une fois par état du dessin
-    contours = regions.region_at(x, y)       # [extérieur, trous…] en mm, ou None (zone ouverte)
+    regions = RegionMap(polylines)          # once per state of the drawing
+    contours = regions.region_at(x, y)       # [outer, holes…] in mm, or None (open area)
 """
 import cv2
 import numpy as np
@@ -16,7 +15,7 @@ SIMPLIFY_PX = 0.7        # écart toléré en relisant le contour (pixels)
 
 
 class RegionMap:
-    """Image des `polylines` [[(x, y)…]…] (mm), gardée pour remplir plusieurs points sans la redessiner."""
+    """Image of the `polylines` `[[(x, y)…]…]` (mm), kept to fill several points without redrawing it."""
 
     def __init__(self, polylines):
         points = [p for line in polylines for p in line]
@@ -40,8 +39,9 @@ class RegionMap:
         return self.left + px / self.scale, self.top - py / self.scale
 
     def region_at(self, x, y):
-        """[contour extérieur, trous…] (listes de (x, y) mm) de la zone fermée autour de (x, y) ; None hors des
-        traits, sur un trait, ou si la zone n'est pas fermée (elle atteint le bord de l'image)."""
+        """[outer contour, holes…] (lists of (x, y) mm) of the closed area around (x, y); None outside the strokes,
+        on a stroke, or if the area is not closed (it reaches the edge of the image).
+        """
         if self.image is None:
             return None
         px, py = self._to_px(x, y)

@@ -1,13 +1,12 @@
-"""Affichage des résultats du job et de l'état du graveur.
+"""Display of the results of the job and of the engraver state.
 
     display = JobDisplay(status_bar, console, preview, machine_panel, actions, dialogs, ...)
     job.generated.connect(display.show_generated)
     display.connect_machine(connection, engraver)
 
-JobController produit le G-Code, MachineConnection et EngraverController
-parlent au graveur ; JobDisplay ne fait que montrer ce qu'ils annoncent :
-barre de progression et messages, console G-Code, statistiques et aperçu 2D,
-état et position du graveur, suivi de l'envoi.
+JobController produces the G-Code, MachineConnection and EngraverController talk to the engraver; JobDisplay only
+shows what they announce: progress bar and messages, G-Code console, statistics and 2D preview, state and
+position of the engraver, tracking of the sending.
 """
 from PyQt6.QtCore import QObject, QTimer
 from PyQt6.QtWidgets import QApplication
@@ -22,9 +21,9 @@ from laser_studio.ui.machine.status.state import UNRESPONSIVE_STATE
 
 
 def set_homing_available(checkboxes, available, tip):
-    """Cases « Inclure $H » (Configuration GRBL, matrice de test) : grisées et
-    décochées si le graveur n'a pas de homing, infobulle `tip`. Renvoie True si
-    une case cochée a été décochée (voir EngraverController)."""
+    """"Inclure $H" (include $H) boxes (GRBL Configuration, test matrix): greyed out and unticked if the engraver
+    has no homing, tooltip `tip`. Return True if a ticked box was unticked (see EngraverController).
+    """
     unchecked = False
     for checkbox in checkboxes:
         if not available and checkbox.isChecked():
@@ -36,24 +35,24 @@ def set_homing_available(checkboxes, available, tip):
 
 
 def beep_job_done():
-    """Signal sonore de fin de job (2 bips espacés), pour être prévenu même
-    sans regarder l'écran (gravure longue, utilisateur dans une autre pièce)."""
+    """End of job sound (2 spaced beeps), to be warned even without looking at the screen (long engraving, user in
+    another room).
+    """
     QTimer.singleShot(0, QApplication.beep)
     QTimer.singleShot(250, QApplication.beep)
 
 
 class JobDisplay(QObject):
-    """Résultats du job et état du graveur, montrés dans la fenêtre.
+    """Results of the job and state of the engraver, shown in the window.
 
-    `status_bar` : StatusBar ; `console` : onglet de la console G-Code (ConsoleTab) ;
-    `preview` : Preview2DTab ; `machine_panel` : MachinePanel ; `actions` :
-    AppActions (« Enregistrer le G-Code ») ; `dialogs` : UserDialogs.
+    `status_bar`: StatusBar; `console`: G-Code console tab (ConsoleTab); `preview`: Preview2DTab;
+    `machine_panel`: MachinePanel; `actions`: AppActions ("Save the G-Code"); `dialogs`: UserDialogs.
 
-    - layers : LayersModel (couleur de chaque calque dans l'aperçu) ;
-    - test_matrix() : paramètres de la dernière matrice de test, ou None ;
-    - show_preview() : affiche l'onglet de l'aperçu 2D ;
-    - log(texte) : message pour la barre d'état et le journal ;
-    - show_machine_panel() : déplie le panneau du bas sur l'onglet « Graveur » (gravure lancée, alarme).
+    - layers: LayersModel (colour of each layer in the preview);
+    - test_matrix(): parameters of the last test matrix, or None;
+    - show_preview(): shows the 2D preview tab;
+    - log(text): message for the status bar and the log;
+    - show_machine_panel(): expands the bottom panel on the "Engraver" tab (engraving launched, alarm).
     """
 
     def __init__(self, status_bar, console, preview, machine_panel, actions, dialogs, *,
@@ -91,26 +90,29 @@ class JobDisplay(QObject):
     # -- génération du G-Code (JobController)
 
     def generation_started(self):
-        """Génération lancée : barre de progression, et l'aperçu 2D est montré
-        aussitôt (il se remplit à la fin, voir show_generated)."""
+        """Generation launched: progress bar, and the 2D preview is shown at once (it fills at the end, see
+        show_generated).
+        """
         self.status_bar.show_progress(0, tr("gen.in_progress"))
         if not self.automatic():
             self._show_preview()
 
     def generation_stopped(self):
-        """Calcul arrêté sans résultat : l'aperçu et la console gardent ce qu'ils montraient."""
+        """Computation stopped without result: the preview and the console keep what they showed."""
         self.status_bar.hide_progress()
 
     def generation_progress(self, pct):
+        """Show the progress of the generation."""
         self.status_bar.show_progress(pct, tr("gen.in_progress_pct").format(pct=pct))
 
     def generation_failed(self, error_text):
+        """Show the generation error."""
         self.status_bar.hide_progress()
         self._log(f"\n; ERREUR DE GÉNÉRATION :\n; {error_text}")
         self.dialogs.error(tr("gen.failed_title"), tr("gen.failed_body").format(error=error_text))
 
     def show_generated(self, gcode_str, num_lines, avg_power, seconds):
-        """G-Code prêt : console, statistiques, aperçu 2D."""
+        """G-Code ready: console, statistics, 2D preview."""
         self.status_bar.show_progress(100, tr("gen.done"))
         self.status_bar.hide_progress(delay_ms=1500)
         self.console.set_gcode(gcode_str)
@@ -131,13 +133,13 @@ class JobDisplay(QObject):
             self._show_preview()
 
     def show_reading(self, reading):
-        """« Lecture du G-Code… » dans la barre d'état pendant la lecture d'un fichier importé
-        (JobController.reading)."""
+        """"Lecture du G-Code…" (reading the G-Code) in the status bar while an imported file is read
+        (JobController.reading).
+        """
         self.status_bar.show_busy(tr("gcode.reading") if reading else "")
 
     def show_imported(self, gcode_text, path):
-        """Affiche un fichier G-Code importé (JobController.import_gcode) dans
-        la console et l'aperçu 2D."""
+        """Show an imported G-Code file (JobController.import_gcode) in the console and the 2D preview."""
         self.console.set_gcode(gcode_text)
         num_lines = len([line for line in gcode_text.split('\n') if line.strip()])
         self.preview.job_stats_panel.set_stats(tr("gen.stat_lines").format(n=num_lines),
@@ -151,8 +153,9 @@ class JobDisplay(QObject):
         self._log(tr("gcode.imported_from").format(path=path))
 
     def clear(self):
-        """« Nouveau » ou projet ouvert : plus de G-Code à graver ni à enregistrer. L'aperçu d'une gravure en cours
-        reste."""
+        """"Nouveau" (new) or project opened: no more G-Code to engrave nor to save. The preview of a running
+        engraving remains.
+        """
         self.status_bar.hide_progress()
         self.status_bar.set_duration(None)
         self.console.set_gcode("")
@@ -164,7 +167,7 @@ class JobDisplay(QObject):
             self.preview.clear_gcode()
 
     def plot(self, gcode_text):
-        """Dessine `gcode_text` dans l'aperçu 2D (Preview2DTab.show_gcode)."""
+        """Draw `gcode_text` in the 2D preview (Preview2DTab.show_gcode)."""
         self.last_gcode_text = gcode_text
         matrix = self._test_matrix() or {}
         try:
@@ -178,15 +181,14 @@ class JobDisplay(QObject):
             self.dialogs.warning(tr("gen.preview_error_title"), tr("gen.preview_error_body").format(error=e))
 
     def redraw(self, *_args):
-        """Options d'affichage de l'aperçu 2D changées : aperçu redessiné."""
+        """Display options of the 2D preview changed: preview drawn again."""
         if self.last_gcode_text:
             self.plot(self.last_gcode_text)
 
     # -- graveur (MachineConnection, EngraverController)
 
     def connect_machine(self, connection, engraver):
-        """Abonne l'affichage aux signaux de la connexion au graveur et de son
-        contrôleur."""
+        """Subscribe the display to the signals of the connection to the engraver and of its controller."""
         self.connection = connection
         panel = self.machine_panel
         c = connection
@@ -217,10 +219,11 @@ class JobDisplay(QObject):
         self.update_machine_state()
 
     def update_machine_state(self):
-        """Bouton de connexion, pilotage, actions de job, macros et console directe actifs d'après l'état
-        du graveur (MachinePanel.set_machine_state, table de models/machine_state.py) : tout grisé
-        déconnecté, seules les commandes temps réel pendant un job ou un homing. La position du job reste
-        modifiable : elle sert aussi à générer le G-Code hors connexion."""
+        """Connection button, control, job actions, macros and direct console enabled according to the engraver
+        state (MachinePanel.set_machine_state, table of models/machine_state.py): all greyed out when
+        disconnected, only the real time commands during a job or a homing. The job position remains editable: it
+        is also used to generate the G-Code offline.
+        """
         connection = self.connection
         self.machine_panel.set_machine_state(connection.is_connected(), connection.can)
         follows = self.follows_active()
@@ -231,15 +234,17 @@ class JobDisplay(QObject):
         self.show_machine_state(None, None, None, None)
 
     def _unresponsive_changed(self, silent):
-        """Graveur muet : « Ne répond pas » à la place de l'état GRBL ; au retour, le sondage réaffiche l'état."""
+        """Silent engraver: "Ne répond pas" (not responding) instead of the GRBL state; on return, the polling shows
+        the state again.
+        """
         self._log(tr("laser.unresponsive_log" if silent else "laser.responding_again_log"))
         if silent:
             self.show_machine_state(UNRESPONSIVE_STATE, None, None, None)
 
     def status_updated(self, state, x, y, z):
-        """État et position du graveur (sondage hors job, thread d'envoi
-        pendant un job) : affichage, position de la tête sur l'aperçu 2D,
-        traits déjà gravés en rouge pendant un job."""
+        """State and position of the engraver (polling outside jobs, sending thread during a job): display, head
+        position on the 2D preview, already engraved strokes in red during a job.
+        """
         self.show_machine_state(state, x, y, z)
         surface_y = self._surface_y(y)
         self.preview.set_head_position(x, surface_y)
@@ -247,8 +252,7 @@ class JobDisplay(QObject):
             self.preview.update_burn(x, surface_y)
 
     def show_machine_state(self, state, x, y, z):
-        """État (cadre Connexion) et position (sous le pilotage) dans le
-        panneau machine (MachinePanel.set_status)."""
+        """State (Connection frame) and position (under the control) in the machine panel (MachinePanel.set_status)."""
         self.machine_panel.set_status(state, x, y, z)
         # Alarme qui survient : le panneau du graveur se déplie, avec son bouton « Déverrouiller ».
         if state == "Alarm" and self._last_state != "Alarm":
@@ -260,17 +264,18 @@ class JobDisplay(QObject):
             self.preview.clear_head_position()
 
     def _direct_job_started(self):
-        """« Envoyer au laser » : « Répéter » disponible (une fois le job fini, voir update_machine_state),
-        suivi du G-Code envoyé remis à zéro."""
+        """"Envoyer au laser" (send to laser): "Repeat" available (once the job is finished, see
+        update_machine_state), tracking of the sent G-Code reset.
+        """
         panel = self.machine_panel
         panel.job_actions_panel.set_repeat_enabled(True)
         panel.sent_gcode_log.clear_lines()
         panel.sent_gcode_log.append_lines([tr("queue.sent_log_direct")])
 
     def _stream_starting(self, gcode_text):
-        """Un envoi commence : barre de progression affichée, à zéro ; l'aperçu 2D doit
-        montrer le G-Code envoyé (un job de la file n'est pas forcément celui
-        affiché) et le tracé « déjà gravé » repart de zéro."""
+        """A sending starts: progress bar shown, at zero; the 2D preview must show the sent G-Code (a job of the
+        queue is not necessarily the displayed one) and the "already engraved" path starts again from zero.
+        """
         self.machine_panel.progress_bar.setValue(0)
         self.machine_panel.progress_bar.setVisible(True)
         self._show_machine_panel()           # gravure lancée : le panneau du graveur se déplie
@@ -289,7 +294,7 @@ class JobDisplay(QObject):
             self.preview.reset_burn()
 
     def _stream_ended(self, clean_finish):
-        """Un envoi se termine : repère de fin dans le suivi, aperçu 2D ; la barre de progression disparaît."""
+        """A sending ends: end mark in the tracking, 2D preview; the progress bar disappears."""
         self.machine_panel.progress_bar.setVisible(False)
         self.machine_panel.sent_gcode_log.mark_end(clean_finish)
         self.preview.finish_burn(clean_finish)

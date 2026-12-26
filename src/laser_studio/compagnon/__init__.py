@@ -1,10 +1,12 @@
-"""Laser Studio Compagnon vu de Laser Studio, sans Qt : client HTTPS de l'API (client.py), découverte sur le
-réseau local (discovery.py), Compagnons appairés mémorisés (known.py), caméra d'un Compagnon vue comme une
-webcam (camera.py)."""
+"""Laser Studio Compagnon seen from Laser Studio, without Qt: HTTPS client of the API (client.py), discovery on the
+local network (discovery.py), stored paired Compagnons (known.py), camera of a Compagnon seen as a webcam
+(camera.py).
+"""
 import datetime
 
 
 def default_file_name(now=None):
-    """Nom proposé pour un G-Code envoyé au Compagnon : « Laser Studio 2026-12-01 21:05 », reconnaissable dans
-    la liste de ses fichiers."""
+    """Name proposed for a G-Code sent to the Compagnon: "Laser Studio 2026-12-01 21:05", recognisable in the list
+    of its files.
+    """
     return f"Laser Studio {(now or datetime.datetime.now()):%Y-%m-%d %H:%M}"

@@ -1,17 +1,17 @@
-"""Fenêtre « Recadrer » d'une image du canevas : l'image entière (telle que chargée ou pivotée)
-et le cadre à garder, tracé à la souris.
+""""Recadrer" (crop) window of a canvas image: the whole image (as loaded or rotated) and the frame to keep, drawn
+with the mouse.
 
-- glisser hors du cadre : trace un nouveau cadre ;
-- glisser dans le cadre : le déplace ;
-- glisser un coin ou un bord : le redimensionne ;
-- liste « Format » : cadre libre, proportions de l'image, 1:1, 5:4, 4:3, 3:2, 16:9 ou format personnalisé. Un
-  format place aussitôt le plus grand cadre possible, centré, et reste verrouillé quand on trace, déplace ou
-  redimensionne : le cadre ne sort pas de l'image et le coin (ou le bord) opposé à celui qu'on tire ne bouge pas ;
-  « Pivoter le format » passe de paysage à portrait.
+- drag outside the frame: draw a new frame;
+- drag inside the frame: move it;
+- drag a corner or an edge: resize it;
+- "Format" list: free frame, proportions of the image, 1:1, 5:4, 4:3, 3:2, 16:9 or custom format. A format at
+  once places the largest possible frame, centred, and stays locked when drawing, moving or resizing: the frame
+  does not leave the image and the corner (or edge) opposite to the dragged one does not move; "Rotate the
+  format" switches between landscape and portrait.
 
     dialog = CropDialog(image_pil, crop_box, mm_per_px, window)
-    dialog.accepted.connect(lambda: image_controller.crop(dialog.box()))     # box() None : toute l'image
-    dialog.show()        # non modale : se déplace seule, sans entraîner la fenêtre principale
+    dialog.accepted.connect(lambda: image_controller.crop(dialog.box()))     # box() None: whole image
+    dialog.show()        # not modal: moves alone, without dragging the main window
 """
 from PyQt6.QtCore import QPointF, QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QBrush, QColor, QImage, QPainter, QPen, QPixmap
@@ -37,14 +37,14 @@ CUSTOM_MAX = 99
 
 
 def pil_to_qimage(image):
-    """Image PIL -> QImage (niveaux de gris), copiée : indépendante du tampon PIL."""
+    """PIL image -> QImage (grayscale), copied: independent of the PIL buffer."""
     gray = image if image.mode == "L" else image.convert("L")
     data = gray.tobytes()
     return QImage(data, gray.width, gray.height, gray.width, QImage.Format.Format_Grayscale8).copy()
 
 
 class CropView(QGraphicsView):
-    """Image et cadre de recadrage (`rect`, en pixels de l'image). Émet rect_changed(QRectF)."""
+    """Image and crop frame (`rect`, in image pixels). Emits rect_changed(QRectF)."""
 
     rect_changed = pyqtSignal(QRectF)
 
@@ -63,14 +63,17 @@ class CropView(QGraphicsView):
         self._drag = None              # ("new" | "move" | "resize", point de départ, cadre de départ, bords)
 
     def showEvent(self, event):
+        """Fit the image in the view when shown."""
         super().showEvent(event)
         self.fitInView(self.bounds, Qt.AspectRatioMode.KeepAspectRatio)
 
     def resizeEvent(self, event):
+        """Fit the image in the view when resized."""
         super().resizeEvent(event)
         self.fitInView(self.bounds, Qt.AspectRatioMode.KeepAspectRatio)
 
     def set_rect(self, rect):
+        """Set the crop frame, brought back inside the image; ignored if too small."""
         rect = self._inside(QRectF(rect).normalized())
         if rect.width() < MIN_SIZE_PX or rect.height() < MIN_SIZE_PX:
             return
@@ -79,8 +82,10 @@ class CropView(QGraphicsView):
         self.rect_changed.emit(QRectF(rect))
 
     def _inside(self, rect):
-        """`rect` ramené dans l'image : coupé en cadre libre ; réduit, à son format et autour de son centre, puis
-        remis dans l'image quand un format est verrouillé (un cadre coupé n'aurait plus son format)."""
+        """`rect` brought back into the image: clipped with a free frame; reduced, to its format and around its
+        centre, then put back into the image when a format is locked (a clipped frame would no longer have its
+        format).
+        """
         b = self.bounds
         if self.ratio is None:
             return rect.intersected(b)
@@ -93,15 +98,16 @@ class CropView(QGraphicsView):
         return QRectF(left, top, w, h)
 
     def largest_frame(self):
-        """Le plus grand cadre au format verrouillé qui tient dans l'image, centré sur elle."""
+        """The largest frame of the locked format which fits in the image, centred on it."""
         b = self.bounds
         w = min(b.width(), b.height() * self.ratio)
         h = w / self.ratio
         return QRectF(b.center().x() - w / 2, b.center().y() - h / 2, w, h)
 
     def pixel_box(self):
-        """Cadre en pixels entiers (gauche, haut, droite, bas). Au format verrouillé, la dimension la plus grande
-        est arrondie et l'autre en est déduite : le rapport est juste à moins d'un pixel."""
+        """Frame in whole pixels (left, top, right, bottom). With a locked format, the largest dimension is rounded
+        and the other derived from it: the ratio is right to less than one pixel.
+        """
         r, b = self.rect, self.bounds
         left, top = int(round(r.left())), int(round(r.top()))
         w, h = int(round(r.width())), int(round(r.height()))
@@ -117,6 +123,7 @@ class CropView(QGraphicsView):
     # -- dessin : extérieur assombri, cadre et poignées
 
     def drawForeground(self, painter, _exposed):
+        """Darken the image around the frame and draw the frame."""
         # Quatre bandes autour du cadre, assombries : on voit tout de suite ce qui sera retiré.
         shade = QBrush(QColor(0, 0, 0, 150))
         b, r = self.bounds, self.rect
@@ -140,7 +147,7 @@ class CropView(QGraphicsView):
     # -- souris
 
     def _edges_at(self, scene_pos):
-        """Bords du cadre sous la souris : ensemble parmi "l", "r", "t", "b"."""
+        """Edges of the frame under the mouse: set among "l", "r", "t", "b"."""
         tol = GRAB_PX / max(self.transform().m11(), 1e-6)
         r = self.rect
         edges = set()
@@ -157,6 +164,7 @@ class CropView(QGraphicsView):
         return edges
 
     def mousePressEvent(self, event):
+        """Start drawing, moving or resizing the frame."""
         if event.button() != Qt.MouseButton.LeftButton:
             super().mousePressEvent(event)
             return
@@ -171,6 +179,7 @@ class CropView(QGraphicsView):
         event.accept()
 
     def mouseMoveEvent(self, event):
+        """Update the cursor, or the frame during a drag."""
         pos = self.mapToScene(event.position().toPoint())
         if self._drag is None:
             edges = self._edges_at(pos)
@@ -212,6 +221,7 @@ class CropView(QGraphicsView):
         event.accept()
 
     def mouseReleaseEvent(self, event):
+        """End the drag."""
         self._drag = None
         event.accept()
 
@@ -220,12 +230,15 @@ class CropView(QGraphicsView):
         return QPointF(min(max(pos.x(), b.left()), b.right()), min(max(pos.y(), b.top()), b.bottom()))
 
     def _locked(self, rect0, edges, pos, anchor=None):
-        """Cadre au format verrouillé quand la souris est en `pos` (dans l'image).
-        - `anchor` donné : nouveau cadre tracé depuis ce point, qui ne bouge pas ;
-        - coin ("l"/"r" avec "t"/"b") : le coin opposé de `rect0` ne bouge pas ;
-        - bord seul : le bord opposé ne bouge pas, l'autre dimension suit et reste centrée sur `rect0` (remise dans
-          l'image si besoin).
-        Le cadre grandit dans l'image et s'arrête à son bord en gardant son format : il n'est jamais coupé."""
+        """Frame of the locked format when the mouse is at `pos` (in the image).
+
+        - `anchor` given: new frame drawn from this point, which does not move;
+        - corner ("l"/"r" with "t"/"b"): the opposite corner of `rect0` does not move;
+        - edge alone: the opposite edge does not move, the other dimension follows and stays centred on `rect0`
+          (put back into the image if needed).
+
+        The frame grows within the image and stops at its edge keeping its format: it is never clipped.
+        """
         ratio, b = self.ratio, self.bounds
         horizontal = bool(edges & {"l", "r"}) or anchor is not None
         vertical = bool(edges & {"t", "b"}) or anchor is not None
@@ -260,8 +273,9 @@ class CropView(QGraphicsView):
 
 
 class CropDialog(QDialog):
-    """`image` : image PIL entière ; `box` : cadre actuel (gauche, haut, droite, bas) ou None ;
-    `mm_per_px` : échelle de gravure, pour afficher la taille du cadre en mm."""
+    """`image`: whole PIL image; `box`: current frame (left, top, right, bottom) or None; `mm_per_px`: engraving
+    scale, to show the size of the frame in mm.
+    """
 
     def __init__(self, image, box=None, mm_per_px=0.0, parent=None):
         super().__init__(parent)
@@ -322,10 +336,11 @@ class CropDialog(QDialog):
     # -- format
 
     def format_key(self):
+        """Data of the chosen format."""
         return self.format_combo.currentData()
 
     def _pair(self):
-        """(largeur, hauteur) du format choisi, ou None en cadre libre."""
+        """(width, height) of the chosen format, or None with a free frame."""
         key = self.format_key()
         if key == "free":
             return None
@@ -341,7 +356,7 @@ class CropDialog(QDialog):
         self.rotate_button.setEnabled(self.format_key() != "free")
 
     def _apply_format(self, *_):
-        """Un format choisi : le plus grand cadre à ce format, centré sur l'image ; « Libre » ne touche pas au cadre."""
+        """A format chosen: the largest frame of this format, centred on the image; "Free" does not touch the frame."""
         pair = self._pair()
         self.view.ratio = None if pair is None else pair[0] / pair[1]
         self._update_controls()
@@ -349,7 +364,7 @@ class CropDialog(QDialog):
             self.view.set_rect(self.view.largest_frame())
 
     def _rotate(self):
-        """Paysage <-> portrait : 4:3 devient 3:4, 16:9 devient 9:16 (le format personnalisé échange ses nombres)."""
+        """Landscape <-> portrait: 4:3 becomes 3:4, 16:9 becomes 9:16 (the custom format swaps its numbers)."""
         if self.format_key() == "free":
             return
         if self.format_key() == "custom":
@@ -365,7 +380,7 @@ class CropDialog(QDialog):
         self._apply_format()
 
     def _whole_image(self):
-        """« Toute l'image » : retour au cadre libre, sur l'image entière."""
+        """"Toute l'image" (whole image): back to the free frame, on the whole image."""
         self.format_combo.setCurrentIndex(0)           # Libre (applique le format : rien à placer)
         self.view.set_rect(self.view.bounds)
 
@@ -378,7 +393,7 @@ class CropDialog(QDialog):
         self.size_label.setText(text)
 
     def box(self):
-        """Cadre choisi (gauche, haut, droite, bas) en pixels entiers, ou None pour toute l'image."""
+        """Chosen frame (left, top, right, bottom) in whole pixels, or None for the whole image."""
         box = self.view.pixel_box()
         bounds = self.view.bounds
         return None if box == (0, 0, int(bounds.width()), int(bounds.height())) else box

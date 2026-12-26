@@ -1,11 +1,11 @@
-"""Géométrie SVG selon la spécification (SVG 1.1 / SVG 2, CSS Values, CSS Transforms), sur des QPainterPath
-(QtGui, sans widget) : longueurs avec unité, transformation CSS, tirets d'un trait, découpe d'un tracé par une
-zone (clipPath, mask).
+"""SVG geometry according to the specification (SVG 1.1 / SVG 2, CSS Values, CSS Transforms), on QPainterPaths
+(QtGui, without widget): lengths with units, CSS transformation, dashes of a stroke, cutting of a path by an area
+(clipPath, mask).
 
-    user_length("10mm", "x", viewport=(210, 297))       # 37.8 unités utilisateur (1 mm = 96 / 25,4 px)
+    user_length("10mm", "x", viewport=(210, 297))       # 37.8 user units (1 mm = 96 / 25.4 px)
     css_transform("rotate(45deg) translate(10px, 0)")    # QTransform
-    dashed(path, [5, 2], 0)                              # tirets du tracé
-    clip_area(path, zone) / clip_lines(path, zone)       # surface / contour gardés dans la zone
+    dashed(path, [5, 2], 0)                              # dashes of the path
+    clip_area(path, zone) / clip_lines(path, zone)       # area / contour kept inside the zone
 """
 import math
 import re
@@ -22,9 +22,10 @@ _LENGTH_RE = re.compile(r"\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-z
 
 
 def user_length(value, axis="diag", viewport=(100.0, 100.0), font_size=16.0, default=0.0):
-    """Longueur SVG (« 12 », « 10mm », « 2em », « 50% ») en unités utilisateur. Pourcentage : de la largeur
-    (`axis` « x »), de la hauteur (« y ») ou de la diagonale normalisée (« diag », SVG 1.1 § 7.10) de la zone
-    d'affichage `viewport` ; em / ex : de `font_size`. `default` si la valeur est absente ou illisible."""
+    """SVG length ("12", "10mm", "2em", "50%") in user units. Percentage: of the width (`axis` "x"), of the height
+    ("y") or of the normalized diagonal ("diag", SVG 1.1 § 7.10) of the `viewport`; em / ex: of `font_size`.
+    `default` if the value is absent or unreadable.
+    """
     if value is None:
         return default
     match = _LENGTH_RE.fullmatch(str(value))
@@ -45,7 +46,7 @@ def user_length(value, axis="diag", viewport=(100.0, 100.0), font_size=16.0, def
 
 
 def length_list(value, viewport=(100.0, 100.0), font_size=16.0):
-    """Liste de longueurs (« 5, 2 », « 3mm 1mm ») en unités utilisateur ; [] si absente ou « none »."""
+    """List of lengths ("5, 2", "3mm 1mm") in user units; [] if absent or "none"."""
     if value is None or str(value).strip().lower() in ("", "none"):
         return []
     return [user_length(part, "diag", viewport, font_size, default=float("nan"))
@@ -53,9 +54,9 @@ def length_list(value, viewport=(100.0, 100.0), font_size=16.0):
 
 
 def dash_pattern(style, viewport=(100.0, 100.0), font_size=16.0):
-    """(longueurs, décalage) des tirets d'un trait (stroke-dasharray, stroke-dashoffset), ou None pour un
-    trait plein : liste absente, valeur négative ou illisible, ou somme nulle (SVG 1.1 § 11.4). Une liste de
-    longueur impaire est répétée."""
+    """(lengths, offset) of the dashes of a stroke (stroke-dasharray, stroke-dashoffset), or None for a solid line:
+    absent list, negative or unreadable value, or zero sum (SVG 1.1 § 11.4). A list of odd length is repeated.
+    """
     pattern = length_list(style.get("stroke-dasharray"), viewport, font_size)
     if not pattern or any(math.isnan(v) or v < 0 for v in pattern) or sum(pattern) <= 0:
         return None
@@ -73,9 +74,10 @@ def _angle(text):
 
 
 def css_transform(text, viewport=(100.0, 100.0), font_size=16.0, origin=None):
-    """Propriété CSS `transform` (« rotate(45deg) translate(10px, 5mm) scale(2) »…) en QTransform, comme
-    l'attribut transform : la dernière fonction s'applique en premier. `origin` : (x, y) de
-    transform-origin, en unités utilisateur. « none » ou une valeur illisible : identité."""
+    """CSS `transform` property ("rotate(45deg) translate(10px, 5mm) scale(2)"…) as a QTransform, like the transform
+    attribute: the last function applies first. `origin`: (x, y) of transform-origin, in user units. "none" or an
+    unreadable value: identity.
+    """
     result = QTransform()
     for name, args in re.findall(r"([a-zA-Z0-9]+)\s*\(([^)]*)\)", text or ""):
         name = name.lower()
@@ -124,8 +126,9 @@ def css_transform(text, viewport=(100.0, 100.0), font_size=16.0, origin=None):
 
 
 def transform_origin(value, viewport=(100.0, 100.0), font_size=16.0):
-    """(x, y) de transform-origin (« 50% 50% », « center », « 10px 20px », « right bottom ») en unités
-    utilisateur, rapporté à la zone d'affichage (transform-box par défaut des éléments SVG : view-box)."""
+    """(x, y) of transform-origin ("50% 50%", "center", "10px 20px", "right bottom") in user units, relative to the
+    viewport (default transform-box of SVG elements: view-box).
+    """
     keywords = {"left": ("x", "0%"), "right": ("x", "100%"), "top": ("y", "0%"), "bottom": ("y", "100%")}
     x, y = "0", "0"
     parts = [p for p in str(value or "").split() if p]
@@ -155,15 +158,16 @@ def transform_origin(value, viewport=(100.0, 100.0), font_size=16.0):
 
 
 def _polylines(path):
-    """Polylignes du tracé, courbes aplaties finement quelle que soit l'unité."""
+    """Polylines of the path, curves flattened finely whatever the unit."""
     down = 1.0 / BOOLEAN_SCALE
     scaled = QTransform.fromScale(BOOLEAN_SCALE, BOOLEAN_SCALE).map(path)
     return [[QPointF(p.x() * down, p.y() * down) for p in poly] for poly in scaled.toSubpathPolygons(QTransform())]
 
 
 def dashed(path, pattern, offset=0.0):
-    """Tirets du tracé (tracé ouvert, un sous-tracé par tiret) : `pattern` [tiret, espace, …] et `offset`
-    en unités du tracé ; le motif reprend au début de chaque sous-tracé, comme le veut SVG."""
+    """Dashes of the path (open path, one subpath per dash): `pattern` [dash, gap, …] and `offset` in path units;
+    the pattern starts again at the beginning of each subpath, as SVG wants.
+    """
     total = sum(pattern)
     result = QPainterPath()
     for poly in _polylines(path):
@@ -206,7 +210,7 @@ def _scaled(path, factor):
 
 
 def clip_area(path, zone):
-    """Surface de `path` (règle pair-impair) gardée dans `zone`."""
+    """Area of `path` (even-odd rule) kept within `zone`."""
     area = QPainterPath(path)
     area.setFillRule(Qt.FillRule.OddEvenFill)
     result = _scaled(_scaled(area, BOOLEAN_SCALE).intersected(_scaled(zone, BOOLEAN_SCALE)).simplified(),
@@ -216,15 +220,16 @@ def clip_area(path, zone):
 
 
 def outside_area(path, zone):
-    """Surface de `path` hors de `zone` (vide si `path` est entièrement dans la zone)."""
+    """Area of `path` outside `zone` (empty if `path` is entirely within the zone)."""
     area = QPainterPath(path)
     area.setFillRule(Qt.FillRule.OddEvenFill)
     return _scaled(_scaled(area, BOOLEAN_SCALE).subtracted(_scaled(zone, BOOLEAN_SCALE)), 1 / BOOLEAN_SCALE)
 
 
 def clip_lines(path, zone, step=0.1):
-    """Parties d'un contour (lignes de découpe ou de marquage) qui passent dans `zone` : le tracé reste un
-    trait, il n'est pas refermé sur le bord de la zone. Précision : `step` (unités du tracé)."""
+    """Parts of a contour (cutting or marking lines) that pass through `zone`: the path stays a stroke, it is not
+    closed along the edge of the zone. Precision: `step` (path units).
+    """
     result = QPainterPath()
     for poly in _polylines(path):
         drawing = False

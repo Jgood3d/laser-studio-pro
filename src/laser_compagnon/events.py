@@ -1,22 +1,22 @@
-"""Événements temps réel (flux SSE, GET /api/1/events) : les clients suivent les machines, les gravures et les
-fichiers sans interroger l'API en boucle.
+"""Real time events (SSE stream, GET /api/1/events): clients follow the machines, the engravings and the files
+without querying the API in a loop.
 
-Plutôt que d'appeler une publication à chaque endroit du code (gravures, pilotage, sondage, fichiers…), un seul
-thread compare l'état toutes les SAMPLE_INTERVAL secondes et publie les différences. Il ne tourne que tant qu'un
-client écoute.
+Rather than calling a publication at each place of the code (engravings, control, polling, files…), a single
+thread compares the state every SAMPLE_INTERVAL seconds and publishes the differences. It only runs while a
+client is listening.
 
-| Événement | Contenu | Fréquence |
-| machine.state | état complet de la machine (Machine.to_dict, sans la position) | à chaque changement |
-| machine.position | machine_id, x, y, z | 4 par seconde au plus |
-| job.progress | avancement de la gravure (ActiveJob.summary) | 1 par seconde |
-| job.finished | fiche d'historique de la gravure | une fois |
-| machine.added / machine.removed | machine validée ou oubliée | à chaque changement |
-| port.added / port.removed | graveuse branchée ou débranchée | toutes les 2 s au plus |
-| file.added / file.removed | fichier enregistré ou supprimé | toutes les 2 s au plus |
-| system.warning | disque presque plein, processeur trop chaud, alimentation trop faible | en entrant dans l'alerte |
+| Event | Content | Frequency |
+| machine.state | complete state of the machine (Machine.to_dict, without the position) | at each change |
+| machine.position | machine_id, x, y, z | 4 per second at most |
+| job.progress | progress of the engraving (ActiveJob.summary) | 1 per second |
+| job.finished | history record of the engraving | once |
+| machine.added / machine.removed | machine validated or forgotten | at each change |
+| port.added / port.removed | engraver plugged or unplugged | every 2 s at most |
+| file.added / file.removed | file saved or deleted | every 2 s at most |
+| system.warning | disk almost full, processor too hot, power supply too weak | when entering the alert |
 
-À sa connexion (et à chaque reconnexion), un client reçoit d'abord « snapshot » : l'état complet. Les événements
-manqués ne sont pas rejoués : l'état complet suffit à repartir.
+At connection (and at each reconnection), a client first receives "snapshot": the complete state. Missed events
+are not replayed: the complete state is enough to start again.
 """
 import json
 import logging
@@ -48,15 +48,18 @@ STATE_FIELDS = ("connected", "device", "state", "unresponsive", "error", "activi
 
 
 class TooManySubscribers(Exception):
-    pass
+    """Too many clients are listening."""
+
 
 
 def format_event(event_id, event_type, data):
-    """Message SSE : id, type et données JSON sur une ligne."""
+    """SSE message: id, type and JSON data on one line."""
     return f"id: {event_id}\nevent: {event_type}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
 class EventBus:
+    """Sampling of the state and publication of the differences to the subscribers."""
+
     def __init__(self, registry, files, jobs, data_dir, list_ports=None, temperature=None, throttled=None):
         self.registry = registry
         self.files = files
@@ -74,7 +77,7 @@ class EventBus:
         self._reset_memory()
 
     def _reset_memory(self):
-        """Ce qui a déjà été publié ; remis à l'état courant quand le thread démarre (rien à rattraper)."""
+        """What has already been published; reset to the current state when the thread starts (nothing to catch up)."""
         machines = {m.id: m for m in self.registry.all()}
         self._states = {mid: _state(m.to_dict()) for mid, m in machines.items()}
         self._positions = {mid: m.to_dict()["position"] for mid, m in machines.items()}
@@ -88,6 +91,7 @@ class EventBus:
     # --- abonnés
 
     def subscribe(self):
+        """Add a subscriber; returns its queue."""
         with self._lock:
             if len(self._subscribers) >= MAX_SUBSCRIBERS:
                 raise TooManySubscribers()
@@ -100,13 +104,13 @@ class EventBus:
         return subscriber
 
     def unsubscribe(self, subscriber):
+        """Remove a subscriber."""
         with self._lock:
             if subscriber in self._subscribers:
                 self._subscribers.remove(subscriber)
 
     def close(self):
-        """Arrêt du service : chaque flux se termine (None) et le thread d'échantillonnage s'arrête avec le
-        dernier abonné."""
+        """Stop of the service: each stream ends (None) and the sampling thread stops with the last subscriber."""
         with self._lock:
             for subscriber in list(self._subscribers):
                 try:
@@ -116,12 +120,13 @@ class EventBus:
             self._subscribers.clear()
 
     def snapshot(self):
-        """Message « snapshot » : état complet, envoyé à chaque (re)connexion."""
+        """"snapshot" message: complete state, sent at each (re)connection."""
         with self._lock:
             event_id = self._seq
         return format_event(event_id, "snapshot", {"machines": [m.to_dict() for m in self.registry.all()]})
 
     def publish(self, event_type, data):
+        """Send an event to all subscribers."""
         with self._lock:
             self._seq += 1
             message = format_event(self._seq, event_type, data)
@@ -150,7 +155,9 @@ class EventBus:
             time.sleep(SAMPLE_INTERVAL)
 
     def sample(self, now=None):
-        """Compare l'état à celui déjà publié et publie les différences (appelé par le thread, ou par les tests)."""
+        """Compare the state with the one already published and publish the differences (called by the thread, or by
+        the tests).
+        """
         now = time.monotonic() if now is None else now
         machines = {m.id: m for m in self.registry.all()}
         for mid in set(self._states) - set(machines):
@@ -233,7 +240,7 @@ def _without_position(status):
 
 
 def cpu_temperature():
-    """Température du processeur (°C) sur Raspberry Pi et la plupart des Linux ; None ailleurs."""
+    """Temperature of the processor (°C) on Raspberry Pi and most Linux; None elsewhere."""
     try:
         with open(THERMAL_FILE, encoding="ascii") as f:
             return int(f.read().strip()) / 1000.0
@@ -242,9 +249,10 @@ def cpu_temperature():
 
 
 def cpu_throttled(path=None):
-    """Mot d'état « get_throttled » d'un Raspberry Pi (bit 0 : sous-tension, bit 2 : bridé ; bits 16 et 18 : survenus
-    depuis le démarrage), ou None ailleurs. Lu dans /sys quand le noyau l'expose, sinon par « vcgencmd get_throttled »
-    (le Raspberry Pi 3 n'a pas toujours le fichier)."""
+    """"get_throttled" status word of a Raspberry Pi (bit 0: under voltage, bit 2: throttled; bits 16 and 18:
+    happened since startup), or None elsewhere. Read in /sys when the kernel exposes it, otherwise by "vcgencmd
+    get_throttled" (the Raspberry Pi 3 does not always have the file).
+    """
     for candidate in ((path,) if path else THROTTLED_FILES):
         try:
             with open(candidate, encoding="ascii") as f:
@@ -262,8 +270,9 @@ def cpu_throttled(path=None):
 
 
 def supply_voltage():
-    """Tension d'alimentation (V) lue par le micrologiciel du Raspberry Pi 5 (« vcgencmd pmic_read_adc EXT5V_V ») ;
-    None si la commande est absente, refusée ou ne répond pas (Raspberry Pi 4 et antérieurs : pas de mesure)."""
+    """Supply voltage (V) read by the firmware of the Raspberry Pi 5 ("vcgencmd pmic_read_adc EXT5V_V"); None if the
+    command is absent, refused or does not answer (Raspberry Pi 4 and earlier: no measure).
+    """
     try:
         done = subprocess.run(["vcgencmd", "pmic_read_adc", "EXT5V_V"], capture_output=True, text=True, timeout=2,
                               check=False)
@@ -274,8 +283,9 @@ def supply_voltage():
 
 
 def power_state(flags, voltage=None):
-    """Résumé du mot d'état pour l'API et la page : None hors Raspberry, sinon les indicateurs et, si le Raspberry la
-    mesure, la tension d'alimentation."""
+    """Summary of the status word for the API and the page: None outside Raspberry, otherwise the indicators and, if
+    the Raspberry measures it, the supply voltage.
+    """
     if flags is None:
         return None
     return {"undervoltage": bool(flags & UNDERVOLTAGE_NOW), "throttled": bool(flags & THROTTLED_NOW),
@@ -284,8 +294,9 @@ def power_state(flags, voltage=None):
 
 
 def stream(bus, subscriber, keepalive=15.0):
-    """Générateur du flux SSE d'un client : délai de reconnexion, état complet, puis les événements ; une ligne
-    de commentaire toutes les `keepalive` secondes garde la connexion ouverte (et révèle un client parti)."""
+    """Generator of the SSE stream of a client: reconnection delay, complete state, then the events; a comment line
+    every `keepalive` seconds keeps the connection open (and reveals a gone client).
+    """
     try:
         yield "retry: 3000\n\n"
         yield bus.snapshot()

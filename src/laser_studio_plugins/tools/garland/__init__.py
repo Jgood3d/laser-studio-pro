@@ -1,4 +1,4 @@
-"""Guirlande / prénom à poser."""
+"""Garland / name to stand."""
 from laser_studio.plugin_api import ToolPlugin, font_choice
 
 from . import build

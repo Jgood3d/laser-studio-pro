@@ -1,10 +1,10 @@
-"""Croquis paramétrique (lot 10) : rendre paramétrique un dessin à traits droits et cercles, poser les contraintes
-et les cotes choisies sur le canevas, régler les paramètres nommés. Calcul dans vector/sketch.py, édition à la
-souris dans ui/vector_editor/tools/sketch_edit.py (`canvas.sketch`) ; chaque changement est une étape d'annulation.
+"""Parametric sketch (lot 10): make a drawing of straight lines and circles parametric, set the chosen constraints
+and dimensions on the canvas, adjust the named parameters. Computation in vector/sketch.py, mouse editing in
+ui/vector_editor/tools/sketch_edit.py (`canvas.sketch`); each change is an undo step.
 
     sketches = SketchActions(editor)          # editor.sketches
-    sketches.make_from_selection()            # clic droit › Rendre paramétrique
-    sketches.constrain("horizontal")          # touche H pendant l'édition
+    sketches.make_from_selection()            # right click › Make parametric
+    sketches.constrain("horizontal")          # H key while editing
 """
 from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeObject, SketchObject, TextObject
@@ -17,20 +17,23 @@ SHAPES = {"horizontal": ("l", "each"), "vertical": ("l", "each"), "fix": ("p", "
 
 
 class SketchActions:
-    """`editor` : VectorEditorController (document, canevas, boîtes de dialogue, signal status)."""
+    """`editor`: VectorEditorController (document, canvas, dialog boxes, status signal)."""
 
     def __init__(self, editor):
         self.editor = editor
 
     @property
     def tool(self):
+        """Sketch tool of the canvas."""
         return self.editor.canvas.sketch
 
     @property
     def params(self):
+        """Named parameters of the document."""
         return self.editor.document.parameters
 
     def commands(self):
+        """Actions of the sketch commands of the tab."""
         commands = {f"sketch_{kind}": (lambda kind=kind: self.constrain(kind))
                     for kind in ("horizontal", "vertical", "parallel", "perpendicular", "equal", "midpoint", "fix")}
         commands.update({"sketch_new": self.new_sketch, "sketch_toggle": self.toggle,
@@ -43,8 +46,9 @@ class SketchActions:
     # -- créer, ouvrir
 
     def make_from_selection(self):
-        """Les objets choisis (traits droits, rectangles, polygones, cercles) deviennent un croquis, à la même place :
-        bouts communs réunis, traits horizontaux et verticaux contraints. Un tracé courbe ne se convertit pas."""
+        """The chosen objects (straight lines, rectangles, polygons, circles) become a sketch, at the same place:
+        shared ends merged, horizontal and vertical lines constrained. A curved path is not converted.
+        """
         editor = self.editor
         objects = [o for o in editor.selected_objects() if not isinstance(o, (TextObject, RasterObject, GroupObject,
                                                                               SketchObject))]
@@ -81,8 +85,9 @@ class SketchActions:
         return obj
 
     def toggle(self):
-        """Bouton Croquis de la barre : ouvre un croquis vide, ou sort de celui qui est ouvert (comme Échap).
-        Renvoie le croquis ouvert, ou None."""
+        """Sketch button of the toolbar: open an empty sketch, or leave the open one (like Esc). Return the open
+        sketch, or None.
+        """
         if self.tool.active:
             self.editor.canvas.set_draw_tool(None)
             self.tool.exit()
@@ -90,8 +95,9 @@ class SketchActions:
         return self.new_sketch()
 
     def new_sketch(self):
-        """« Nouveau croquis » : un croquis vide s'ouvre, l'outil Trait prêt ; les formes tracées le remplissent.
-        Quitté vide, il disparaît."""
+        """"Nouveau croquis" (new sketch): an empty sketch opens, the Line tool ready; the drawn shapes fill it.
+        Left empty, it disappears.
+        """
         editor = self.editor
         if not editor.require_layers():
             return None
@@ -104,13 +110,14 @@ class SketchActions:
         return obj
 
     def edit_selection(self):
+        """Edit the first selected sketch; False if no sketch is selected."""
         sketches = [o for o in self.editor.selected_objects() if isinstance(o, SketchObject)]
         return bool(sketches) and self.tool.enter(sketches[0])
 
     # -- contraintes
 
     def _apply(self, new_sketch):
-        """Remplace le croquis édité par `new_sketch` (une étape d'annulation) ; None : contradiction signalée."""
+        """Replace the edited sketch with `new_sketch` (one undo step); None: contradiction reported."""
         obj = self.tool.obj
         if new_sketch is None:
             self.editor.dialogs.warning(tr("sketch.title"), tr("sketch.conflict"))
@@ -124,7 +131,7 @@ class SketchActions:
         return [ref for ref in self.tool.chosen_refs() if ref[0] == kind]
 
     def constrain(self, kind):
-        """Pose la contrainte `kind` sur le choix du croquis édité ; un message dit ce qu'il faut choisir."""
+        """Set the constraint `kind` on the selection of the edited sketch; a message says what must be chosen."""
         obj = self.tool.obj
         if obj is None:
             return False
@@ -153,8 +160,9 @@ class SketchActions:
         return self._apply(sketch)
 
     def dimension(self):
-        """Cote du choix : un trait (longueur), deux points (distance) ou un cercle (diamètre) ; valeur ou expression
-        tapée, avec les paramètres nommés."""
+        """Dimension of the selection: a line (length), two points (distance) or a circle (diameter); typed value or
+        expression, with the named parameters.
+        """
         obj = self.tool.obj
         if obj is None:
             return False
@@ -175,7 +183,7 @@ class SketchActions:
         return self._apply(sk.add_constraint(obj.sketch, kind, refs, value, self.params))
 
     def edit_dimension(self, index):
-        """Double-clic sur la cote n° `index` du croquis édité : nouvelle valeur ou expression."""
+        """Double click on the dimension number `index` of the edited sketch: new value or expression."""
         obj = self.tool.obj
         if obj is None or index >= len(obj.sketch["constraints"]):
             return False
@@ -189,7 +197,7 @@ class SketchActions:
         return self._apply(result.sketch if result.ok else None)
 
     def _ask_value(self, label, current):
-        """Valeur tapée, vérifiée (un nombre, ou une expression des paramètres) ; None si annulé ou illisible."""
+        """Typed value, checked (a number, or an expression of the parameters); None if cancelled or unreadable."""
         text = self.editor.dialogs.ask_text(tr("sketch.dimension_title"), label + "\n" + self._params_hint(),
                                             str(current))
         if text is None or not text.strip():
@@ -208,7 +216,7 @@ class SketchActions:
         return tr("sketch.parameters_list").format(names=", ".join(self.params))
 
     def unconstrain(self):
-        """Retire les contraintes et les cotes qui portent sur le choix."""
+        """Remove the constraints and dimensions which apply to the selection."""
         obj = self.tool.obj
         refs = self.tool.chosen_refs()
         if obj is None or not refs:
@@ -221,8 +229,9 @@ class SketchActions:
     # -- paramètres
 
     def edit_parameters(self):
-        """« Paramètres… » : une ligne « nom = valeur » par paramètre ; tous les croquis se recalculent. Un croquis
-        que les nouvelles valeurs rendent impossible garde sa forme, et le message le dit."""
+        """"Paramètres…" (parameters): one "name = value" line per parameter; all sketches are recomputed. A sketch
+        which the new values make impossible keeps its shape, and the message says so.
+        """
         editor = self.editor
         text = editor.dialogs.ask_lines(tr("sketch.parameters_title"), tr("sketch.parameters_label"),
                                         sk.format_parameters(self.params))
@@ -249,5 +258,5 @@ class SketchActions:
         return True
 
     def on_state(self, dof):
-        """Barre du bas : ce qui reste libre dans le croquis édité."""
+        """Bottom bar: what remains free in the edited sketch."""
         self.editor.status.emit(tr("sketch.state_done") if dof == 0 else tr("sketch.state_free").format(count=dof))

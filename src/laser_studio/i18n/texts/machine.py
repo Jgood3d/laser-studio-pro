@@ -1,4 +1,6 @@
-"""Textes de l'interface : graveur : connexion, configuration GRBL, jog, job, G-Code, file d'attente, profils machine. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: engraver: connection, GRBL configuration, jog, job, G-Code, job queue, machine profiles. Key ->
+{language: text}; see i18n/translations.py.
+"""
 
 TEXTS = {
     "ui.connection_box": {

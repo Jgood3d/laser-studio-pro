@@ -1,17 +1,19 @@
-"""Contrat commun des outils de la souris : le canevas leur parle tous de la même façon, sans connaître l'outil.
+"""Common contract of the mouse tools: the canvas talks to all of them the same way, without knowing the tool.
 
-- Échap : `cancel()` annule le geste en cours (l'outil reste actif) ; rien en cours, le canevas revient à la
-  sélection ;
-- Entrée : `commit()` valide le geste en cours (tracé terminé, cotes appliquées) ;
-- Retour arrière, Ctrl+Z pendant un geste : `undo_step()` retire le dernier point ou chiffre ;
-- clic droit pendant un geste : `commit()` si l'outil sait terminer (`FINISH_ON_RIGHT_CLICK`), sinon `cancel()` ;
-- `hint()` : l'indice affiché sous le canevas (que faire maintenant, quelles touches).
+- Esc: `cancel()` cancels the gesture in progress (the tool stays active); nothing in progress, the canvas goes
+  back to selection;
+- Enter: `commit()` validates the gesture in progress (path finished, dimensions applied);
+- Backspace, Ctrl+Z during a gesture: `undo_step()` removes the last point or digit;
+- right click during a gesture: `commit()` if the tool can finish (`FINISH_ON_RIGHT_CLICK`), otherwise
+  `cancel()`;
+- `hint()`: the hint shown under the canvas (what to do now, which keys).
 
-Un outil sans geste en cours répond False à in_progress(), et le canevas gère seul les touches."""
+A tool without gesture in progress answers False to in_progress(), and the canvas handles the keys alone.
+"""
 
 
 class CanvasTool:
-    """Outil de la souris. `canvas` : VectorCanvasView."""
+    """Mouse tool. `canvas`: VectorCanvasView."""
 
     FINISH_ON_RIGHT_CLICK = False
 
@@ -19,24 +21,26 @@ class CanvasTool:
         self.canvas = canvas
 
     def in_progress(self):
-        """Vrai si un geste est commencé (Échap l'annule au lieu de quitter l'outil)."""
+        """True if a gesture is started (Esc cancels it instead of leaving the tool)."""
         return False
 
     def cancel(self):
-        """Abandonne le geste en cours."""
+        """Abandon the gesture in progress."""
 
     def commit(self):
-        """Valide le geste en cours ; False s'il n'y a rien à valider."""
+        """Validate the gesture in progress; False if there is nothing to validate."""
         return False
 
     def undo_step(self):
-        """Retire le dernier point (ou chiffre tapé) du geste en cours ; plus rien, le geste est abandonné."""
+        """Remove the last point (or typed digit) of the gesture in progress; nothing left, the gesture is
+        abandoned.
+        """
         self.cancel()
 
     def key(self, event):
-        """Touche tapée pendant le geste (cotes : chiffres, Tab) ; True si elle est prise."""
+        """Key typed during the gesture (dimensions: digits, Tab); True if it is taken."""
         return False
 
     def hint(self):
-        """Indice de l'outil, d'après l'étape du geste ("" : aucun)."""
+        """Hint of the tool, according to the step of the gesture ("": none)."""
         return ""

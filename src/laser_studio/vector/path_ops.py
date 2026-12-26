@@ -1,12 +1,9 @@
-"""Opérations de géométrie sur les objets du dessin : séparer un tracé en
-sous-tracés, exploser en segments, convertir en tracé (grouper : GroupObject,
-models/vector_objects.py). Elles fabriquent de nouveaux
-objets sans toucher au document : l'appelant les remplace
-(VectorDocument.replace) et prend l'étape d'annulation.
+"""Geometry operations on drawing objects: split a path into subpaths, explode into segments, convert into a path
+(group: GroupObject, models/vector_objects.py). They build new objects without touching the document: the caller
+replaces them (VectorDocument.replace) and takes the undo step.
 
-Les tracés sont des QPainterPath (QtGui, sans widget). Repère « monde » :
-origine bas-gauche, Y vers le haut ; repère local d'un SvgPathObject : ancré
-sur le coin bas-gauche de sa boîte englobante, Y vers le bas (comme
+Paths are QPainterPaths (QtGui, without widget). "World" coordinates: origin bottom left, Y upwards; local
+coordinates of a SvgPathObject: anchored on the bottom left corner of its bounding box, Y downwards (like
 vector/svg_tree_import.py).
 """
 import numpy as np
@@ -29,7 +26,7 @@ OFFSET_MIN_PX_MM = 0.02
 
 
 def path_to_polylines(path):
-    """Convertit un QPainterPath (mm) en polylignes (liste de listes de QPointF), courbes aplaties à 0,05 mm près."""
+    """Convert a QPainterPath (mm) into polylines (list of lists of QPointF), curves flattened within 0.05 mm."""
     polylines = []
     for poly in path.toSubpathPolygons(QTransform.fromScale(FLATTEN_SCALE, FLATTEN_SCALE)):
         pts = [QPointF(p) / FLATTEN_SCALE for p in poly]
@@ -39,7 +36,7 @@ def path_to_polylines(path):
 
 
 def world_path_to_svg_object(world_path, layer_id, source_tag="segment"):
-    """Crée un SvgPathObject ancré sur le bbox monde d'un petit tracé."""
+    """Create a SvgPathObject anchored on the world bbox of a small path."""
     bbox = world_path.boundingRect()
     # Segment purement horizontal/vertical : bbox peut avoir une dim nulle.
     if bbox.width() <= 0 and bbox.height() <= 0 and world_path.elementCount() == 0:
@@ -58,15 +55,16 @@ def world_path_to_svg_object(world_path, layer_id, source_tag="segment"):
 
 
 def can_ungroup(obj):
-    """True si l'objet est un SvgPathObject avec au moins 2 sous-tracés."""
+    """True if the object is a SvgPathObject with at least 2 subpaths."""
     if not isinstance(obj, SvgPathObject):
         return False
     return len(_qpainterpath_to_subpaths(obj.local_path())) >= 2
 
 
 def ungroup_object(obj):
-    """Un objet indépendant par sous-tracé de `obj` (même calque), ou une
-    liste vide s'il n'y a rien d'utile à séparer (moins de 2 morceaux)."""
+    """One independent object per subpath of `obj` (same layer), or an empty list if there is nothing useful to
+    separate (fewer than 2 pieces).
+    """
     subs = _qpainterpath_to_subpaths(obj.local_path())
     # Transforme chaque sous-tracé local en objet monde indépendant.
     # world_transform mappe le repère local de l'objet parent.
@@ -93,13 +91,13 @@ def ungroup_object(obj):
 
 
 def can_explode(obj):
-    """True si l'objet a au moins une arête (forme, tracé, texte)."""
+    """True if the object has at least one edge (shape, path, text)."""
     polys = path_to_polylines(obj.world_path())
     return sum(max(0, len(pts) - 1) for pts in polys) >= 1
 
 
 def explode_object(obj):
-    """Un objet par segment de `obj` (une ligne = un objet), même calque."""
+    """One object per segment of `obj` (one line = one object), same layer."""
     segments = []
     for pts in path_to_polylines(obj.world_path()):
         for i in range(len(pts) - 1):
@@ -116,22 +114,25 @@ def explode_object(obj):
 
 
 def can_retouch(obj):
-    """Objets dont on retouche le tracé entier (simplifier, lisser…) : pas une image, ni un texte (il reste
-    modifiable), ni un objet ignoré."""
+    """Objects whose whole path can be edited (simplify, smooth…): not an image, nor a text (it stays editable), nor
+    an ignored object.
+    """
     return not isinstance(obj, (RasterObject, TextObject)) and not obj.is_ignored()
 
 
 def can_offset(obj):
-    """True si l'objet a au moins un contour fermé à décaler (forme, tracé fermé, texte) ; ni une image, ni un objet
-    sur le calque « Ignoré »."""
+    """True if the object has at least one closed contour to offset (shape, closed path, text); neither an image,
+    nor an object on the "Ignoré" (ignored) layer.
+    """
     if isinstance(obj, RasterObject) or obj.is_ignored():
         return False
     return any(is_closed(pts) for pts in _tuples(obj.world_path()))
 
 
 def can_cut_around(obj):
-    """True pour ce qu'on peut entourer d'une découpe : un objet à contour fermé (voir can_offset) ou une image (ni
-    celle du calque « Ignoré »)."""
+    """True for what can be surrounded with a cut: an object with a closed contour (see can_offset) or an image (not
+    that of the "Ignoré" (ignored) layer).
+    """
     if isinstance(obj, RasterObject):
         return not obj.is_ignored()
     return can_offset(obj)
@@ -142,14 +143,14 @@ def _tuples(path):
 
 
 def offset_path(world_path, distance, outer=False):
-    """Surface de `world_path` (remplie en pair-impair, comme l'éditeur) agrandie de `distance` mm (négatif :
-    rétrécie), coins arrondis, comme la base d'un porte-clés : les lettres qui se rejoignent ne font plus qu'un
-    contour et les trous rétrécissent. `outer` : seuls les contours extérieurs, trous bouchés. Tracé vide si rien
-    ne reste (détail plus fin que le retrait).
+    """Area of `world_path` (filled even-odd, like the editor) enlarged by `distance` mm (negative: shrunk), rounded
+    corners, like the base of a keychain: letters that join make only one contour and holes shrink. `outer`: only
+    the outer contours, holes filled. Empty path if nothing remains (detail finer than the inset).
 
-    Calcul sur une image : la forme y est dessinée, puis gardée là où la distance au bord dépasse (ou non) le
-    décalage. Une union de traits Qt prenait plusieurs minutes sur un tracé importé de 10 000 points ; ici, quelques
-    centièmes de seconde, quelle que soit la forme, à 0,02 mm près pour un objet de 80 mm."""
+    Computed on an image: the shape is drawn on it, then kept where the distance to the edge exceeds (or not) the
+    offset. A union of Qt strokes took several minutes on an imported path of 10,000 points; here, a few
+    hundredths of a second, whatever the shape, within 0.02 mm for an 80 mm object.
+    """
     import cv2      # lourd à charger : seulement quand un contour est décalé
     box = world_path.boundingRect()
     grow = max(distance, 0.0)
@@ -186,15 +187,17 @@ def offset_path(world_path, distance, outer=False):
 
 
 def offset_object(obj, distance, outer=False):
-    """Contour de `obj` décalé de `distance` mm (offset_path), sur le même calque, en un seul objet ; None si rien
-    n'en reste. `obj` n'est pas modifié."""
+    """Contour of `obj` offset by `distance` mm (offset_path), on the same layer, as a single object; None if
+    nothing remains. `obj` is not modified.
+    """
     path = offset_path(obj.world_path(), distance, outer)
     return None if path.isEmpty() else world_path_to_svg_object(path, obj.layer_id, source_tag="path")
 
 
 def stroke_outline(obj, width):
-    """« Contour du trait » : la surface qu'occupe le trait de `obj` à la largeur `width` mm (bouts et coins
-    arrondis), en un tracé fermé à graver rempli ou à découper ; None si le tracé est vide."""
+    """"Contour du trait" (stroke outline): the area taken by the stroke of `obj` at width `width` mm (round ends
+    and corners), as a closed path to engrave filled or to cut; None if the path is empty.
+    """
     stroker = QPainterPathStroker()
     stroker.setWidth(width)
     stroker.setCapStyle(Qt.PenCapStyle.RoundCap)
@@ -204,13 +207,14 @@ def stroke_outline(obj, width):
 
 
 def world_subpaths(obj):
-    """Sous-tracés (vector/bezier_nodes.py) de l'objet en coordonnées monde, courbes comprises."""
+    """Subpaths (vector/bezier_nodes.py) of the object in world coordinates, curves included."""
     return bezier_path.path_to_subpaths(obj.world_path(), kinds=False)
 
 
 def subpaths_object(subpaths, like):
-    """Tracé (SvgPathObject) fait des sous-tracés monde `subpaths`, sur le calque de `like` ; None s'il n'en reste
-    rien. Sert aux retouches de vector/path_edit.py, qui remplacent l'objet retouché."""
+    """Path (SvgPathObject) made of the world subpaths `subpaths`, on the layer of `like`; None if nothing remains.
+    Used by the edits of vector/path_edit.py, which replace the edited object.
+    """
     path = bezier_path.subpaths_to_path(subpaths)
     if path.isEmpty():
         return None
@@ -219,15 +223,17 @@ def subpaths_object(subpaths, like):
 
 
 def opens_directly(obj):
-    """Le bouton Nœuds et Entrée ouvrent-ils les nœuds de `obj` ? Un tracé, ou une forme, changée en tracé ; un texte
-    reste un texte modifiable (clic droit › Éditer les nœuds le convertit, à la demande), et un groupe reste un
-    groupe : on clique celui de ses objets à éditer (GroupingActions.edit_nodes_at)."""
+    """Do the Nodes button and Enter open the nodes of `obj`? A path, or a shape, changed into a path; a text stays
+    an editable text (right click › Éditer les nœuds (edit nodes) converts it, on request), and a group stays a
+    group: you click the one of its objects to edit (GroupingActions.edit_nodes_at).
+    """
     return isinstance(obj, (SvgPathObject, ShapeObject))
 
 
 def nearest_in_group(group, x_mm, y_mm):
-    """Objet du groupe (sous-groupes compris) dont le trait passe le plus près du point : [rang dans le groupe, rang
-    dans le sous-groupe…, objet], ou None. Les objets masqués, ignorés et les images ne comptent pas."""
+    """Object of the group (subgroups included) whose stroke passes closest to the point: [rank in the group, rank
+    in the subgroup…, object], or None. Hidden or ignored objects and images do not count.
+    """
     def search(level, point):
         best = (float("inf"), None)
         inverse, _ok = level.placement().inverted()
@@ -248,14 +254,16 @@ def nearest_in_group(group, x_mm, y_mm):
 
 
 def bake_object(obj):
-    """L'objet converti en SvgPathObject à la même place (forme ou texte à
-    éditer nœud par nœud), ou None si son tracé est vide."""
+    """The object converted into a SvgPathObject at the same place (shape or text to edit node by node), or None if
+    its path is empty.
+    """
     return world_path_to_svg_object(obj.world_path(), obj.layer_id, source_tag=getattr(obj, "kind", "path"))
 
 
 def as_path(obj):
-    """`obj` en tracé, pour éditer ses nœuds : même place, même identifiant, même nom, même calque, mêmes ponts… ;
-    ou None si son tracé est vide."""
+    """`obj` as a path, to edit its nodes: same place, same identifier, same name, same layer, same tabs…; or None
+    if its path is empty.
+    """
     outline = obj.local_path()
     if outline.isEmpty():
         return None
@@ -265,8 +273,9 @@ def as_path(obj):
 
 
 def polygon_path(points):
-    """Chemin fermé du polygone, toujours dans le sens trigonométrique : avec le remplissage « winding », deux
-    formes qui se chevauchent dans des sens opposés s'annuleraient au lieu de fusionner."""
+    """Closed path of the polygon, always counterclockwise: with the "winding" fill, two shapes overlapping in
+    opposite directions would cancel out instead of merging.
+    """
     area = sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(points, list(points[1:]) + [points[0]]))
     if area < 0:
         points = list(reversed(points))
@@ -280,8 +289,9 @@ def polygon_path(points):
 
 
 def _segment_gap(points, ring):
-    """(distance, point de `points`, point de `ring`) : le plus court trait d'un des `points` au contour fermé
-    `ring` (tableaux numpy N×2)."""
+    """(distance, point of `points`, point of `ring`): the shortest stroke from one of the `points` to the closed
+    contour `ring` (N×2 numpy arrays).
+    """
     a, b = ring, np.roll(ring, -1, axis=0)
     ab = b - a
     length2 = np.maximum((ab * ab).sum(axis=1), 1e-12)
@@ -298,10 +308,11 @@ def _segment_gap(points, ring):
 
 
 def bridge_islands(path, width):
-    """Relie au reste de la pièce chaque morceau détaché de `path` (point d'un i, accent, trait d'union, apostrophe,
-    barre d'un « = ») : sans cela il tomberait à la découpe. Chaque contour extérieur autre que le plus grand est
-    relié au plus grand (à son bord ou à celui de ses trous) par le trait le plus court, de largeur `width`, bouts
-    ronds, dans l'unité du chemin. À appeler sur la pièce entière, avant d'y ajouter oreilles, trous ou encoches."""
+    """Connect to the rest of the part each detached piece of `path` (dot of an i, accent, hyphen, apostrophe, bar
+    of an "="): otherwise it would fall off when cutting. Each outer contour other than the largest is connected
+    to the largest (to its edge or to that of its holes) by the shortest stroke, of width `width`, round ends, in
+    the unit of the path. To call on the whole part, before adding ears, holes or notches to it.
+    """
     rings = [np.array([(p.x(), p.y()) for p in poly]) for poly in path.toSubpathPolygons(QTransform())]
     rings = [r for r in rings if len(r) >= 3]
     polys = [QPolygonF([QPointF(x, y) for x, y in r]) for r in rings]

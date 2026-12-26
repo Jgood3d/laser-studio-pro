@@ -1,9 +1,9 @@
-"""Page « Bibliothèque » de la fenêtre des générateurs : la grille des modèles (recherche par mots, catégories qui
-comptent les résultats, tri, vignettes calculées dans un fil) et, dans la même page, la fiche d'un modèle (réglages
-en sections à gauche, aperçu calculé dans un fil à droite, alerte si le modèle dépasse le plateau).
+""""Library" page of the generators window: the grid of models (word search, categories which count the results,
+sort, thumbnails computed in a thread) and, in the same page, the sheet of a model (settings in sections on the
+left, preview computed in a thread on the right, alert if the model exceeds the bed).
 
-    LibraryDialog       la page : pile grille / fiche, état du pied commun (PageState), réglages retenus
-    LibraryDetails      la fiche d'un modèle (vue) : options, réglages, textes, images, « À propos du modèle »
+    LibraryDialog       the page: grid / sheet stack, state of the common footer (PageState), kept settings
+    LibraryDetails      the sheet of a model (view): options, settings, texts, images, "About the model"
 """
 import os
 
@@ -57,7 +57,7 @@ def _wrapped(text):
 
 
 def _choice_widget(options):
-    """Boutons côte à côte pour quelques choix courts, sinon une liste déroulante ; [(nom, donnée)]."""
+    """Buttons side by side for a few short choices, otherwise a drop-down list; [(name, data)]."""
     short = len(options) <= CHOICE_BUTTONS_MAX and all(len(name) <= CHOICE_BUTTON_CHARS for name, _ in options)
     widget = ChoiceButtons() if short else QComboBox()
     for name, data in options:
@@ -77,16 +77,17 @@ def _set_value(widget, value):
 
 
 class LibraryDialog(QDialog):
-    """Bibliothèque : grille des modèles des catégories `categories`, puis fiche du modèle choisi, dans la même page.
+    """Library: grid of the models of the categories `categories`, then sheet of the chosen model, in the same page.
 
-    - Recherche par mots (chaque mot dans le titre, la description, les mots-clés ou la catégorie), catégories avec
-      le nombre de résultats, tri « récents d'abord » ou par nom, taille des vignettes (icon_size_changed(px)).
-    - Double-clic, Entrée ou « Détails… » : la fiche remplace la grille ; « ‹ Tous les modèles » y revient.
-    - « Importer » (pied de la fenêtre des générateurs, qui appelle accept()) : le modèle de la fiche avec ses
-      réglages, ou celui de la grille avec ses réglages par défaut. Le choix est dans chosen() -> (modèle,
-      {groupe de variantes: option}, {texte: TextChange}), chosen_params() et chosen_images().
-    - settings() : catégorie, recherche, tri, dernier modèle et jeu des fentes, rendus par `saved`.
-    `bed` : (largeur, hauteur) du plateau en mm, pour l'alerte de la fiche, ou None."""
+    - Word search (each word in the title, the description, the keywords or the category), categories with the
+      number of results, sort "recent first" or by name, size of the thumbnails (icon_size_changed(px)).
+    - Double click, Enter or "Details…": the sheet replaces the grid; "‹ All models" goes back to it.
+    - "Import" (footer of the generators window, which calls accept()): the model of the sheet with its settings,
+      or that of the grid with its default settings. The choice is in chosen() -> (model, {variant group:
+      option}, {text: TextChange}), chosen_params() and chosen_images().
+    - settings(): category, search, sort, last model and slot clearance, given back by `saved`.
+    `bed`: (width, height) of the bed in mm, for the alert of the sheet, or None.
+    """
 
     icon_size_changed = pyqtSignal(int)
 
@@ -221,7 +222,7 @@ class LibraryDialog(QDialog):
         return box
 
     def _cell_size(self, size):
-        """Case d'un modèle : la vignette, deux lignes de titre et la ligne d'infos."""
+        """Cell of a model: the thumbnail, two lines of title and the line of information."""
         return QSize(size + 24, size + 64)
 
     def _apply_icon_size(self, size):
@@ -248,38 +249,42 @@ class LibraryDialog(QDialog):
     # -- état
 
     def icon_size(self):
+        """Size of the thumbnails (px)."""
         return self.size_slider.value()
 
     def current_category(self):
+        """Key of the selected category."""
         entry = self.category_list.currentItem()
         return entry.data(Qt.ItemDataRole.UserRole) if entry else ALL_CATEGORIES
 
     def visible_items(self):
-        """Modèles affichés : catégorie choisie, recherche et tri."""
+        """Displayed models: chosen category, search and sort."""
         category = self.current_category()
         items = filter_items(self._categories, None if category == ALL_CATEGORIES else category,
                              self.search_edit.text())
         return sort_items(items, self.sort_combo.currentData())
 
     def current_item(self):
+        """Model selected in the grid, or None."""
         entry = self.grid.currentItem()
         return self._items.get(entry.data(Qt.ItemDataRole.UserRole)) if entry else None
 
     def chosen(self):
-        """(modèle, variantes, textes remplacés) choisis par « Importer », ou None."""
+        """(model, variants, replaced texts) chosen by "Import", or None."""
         return self._chosen
 
     def chosen_params(self):
-        """{réglage: valeur} de la fiche du modèle choisi ; {} quand il a été importé depuis la grille, ou s'il
-        n'est pas paramétrique (réglages par défaut)."""
+        """{setting: value} of the sheet of the chosen model; {} when it was imported from the grid, or if it is not
+        parametric (default settings).
+        """
         return dict(self._chosen_params)
 
     def chosen_images(self):
-        """{zone image: ImageChoice} des images choisies dans la fiche (vide : aucune)."""
+        """{image zone: ImageChoice} of the images chosen in the sheet (empty: none)."""
         return dict(self._chosen_images)
 
     def settings(self):
-        """Ce que la page retient d'une ouverture à l'autre (gardé par la fenêtre des générateurs)."""
+        """What the page keeps from one opening to the next (kept by the generators window)."""
         current = self.details.item if self.details is not None else self.current_item()
         settings = {"category": self.current_category(), "search": self.search_edit.text(),
                     "sort": self.sort_combo.currentData(), "model": current.key if current is not None else ""}
@@ -307,7 +312,7 @@ class LibraryDialog(QDialog):
         return " · ".join(parts)
 
     def _refresh_categories(self):
-        """Compteurs des catégories d'après la recherche ; une catégorie sans résultat est grisée."""
+        """Counters of the categories according to the search; a category without result is greyed out."""
         counts = category_counts(self._categories, self.search_edit.text())
         titles = {c.key: c.title for c in self._categories}
         current = self.category_list.currentRow()
@@ -321,8 +326,9 @@ class LibraryDialog(QDialog):
                            else Qt.ItemFlag.NoItemFlags)
 
     def refresh(self, *_args):
-        """Remplit la grille d'après la catégorie, la recherche et le tri. Les modèles dont la vignette n'est pas
-        encore connue s'affichent sans image, et la reçoivent ensuite d'un fil, l'une après l'autre."""
+        """Fill the grid according to the category, the search and the sort. The models whose thumbnail is not yet
+        known are shown without image, and receive it then from a thread, one after the other.
+        """
         current = self.current_item()
         selected = current.key if current is not None else self._last_model
         self._loader.cancel()
@@ -356,7 +362,7 @@ class LibraryDialog(QDialog):
             self._loader.run_now()
 
     def _next_thumbnail(self):
-        """Prochaine vignette à calculer (dans le fil du BackgroundPreview), ou None."""
+        """Next thumbnail to compute (in the BackgroundPreview thread), or None."""
         while self._pending:
             key = self._pending.pop(0)
             item = self._items.get(key)
@@ -376,12 +382,13 @@ class LibraryDialog(QDialog):
             self._loader.run_now()
 
     def thumbnails_pending(self):
-        """Vrai tant que des vignettes restent à recevoir."""
+        """True while thumbnails remain to be received."""
         return bool(self._pending) or self._loader.busy()
 
     def finish_thumbnails(self):
-        """Calcule tout de suite, dans ce fil, les vignettes qui manquent (tests, ou besoin immédiat). Celle que
-        le fil calcule peut-être déjà est attendue, pas refaite (thumbnails.thumbnail)."""
+        """Compute at once, in this thread, the missing thumbnails (tests, or immediate need). The one the thread
+        may already be computing is waited for, not redone (thumbnails.thumbnail).
+        """
         self._loader.cancel()
         self._pending = []
         for key, entry in self._entries.items():
@@ -400,7 +407,7 @@ class LibraryDialog(QDialog):
     # -- fiche
 
     def show_details(self, item=None):
-        """Fiche de `item` (par défaut le modèle sélectionné) à la place de la grille."""
+        """Sheet of `item` (by default the selected model) instead of the grid."""
         item = item or self.current_item()
         if item is None or self._chosen is not None:
             return
@@ -414,6 +421,7 @@ class LibraryDialog(QDialog):
         self._details_state()
 
     def close_details(self):
+        """Close the sheet, keeping the slot clearance."""
         if self.details is not None:
             clearance = self.details.params().get("clearance")
             if clearance is not None:
@@ -424,7 +432,7 @@ class LibraryDialog(QDialog):
             self.details = None
 
     def show_grid(self):
-        """« ‹ Tous les modèles » : retour à la grille, le modèle de la fiche sélectionné."""
+        """"‹ All models": back to the grid, the model of the sheet selected."""
         item = self.details.item if self.details is not None else None
         self.close_details()
         self.stack.setCurrentIndex(0)
@@ -441,8 +449,9 @@ class LibraryDialog(QDialog):
     # -- actions
 
     def reset_settings(self):
-        """« Réinitialiser » : dans la fiche, les réglages par défaut du modèle ; dans la grille, toutes les
-        catégories et la recherche effacée."""
+        """"Reset": in the sheet, the default settings of the model; in the grid, all categories and the search
+        cleared.
+        """
         if self.details is not None:
             self.details.reset()
             return
@@ -450,7 +459,7 @@ class LibraryDialog(QDialog):
         self.category_list.setCurrentRow(0)
 
     def accept(self):
-        """« Importer » : le modèle de la fiche avec ses réglages, sinon celui de la grille par défaut."""
+        """"Import": the model of the sheet with its settings, otherwise that of the grid by default."""
         if self._chosen is not None:
             super().accept()
         elif self.details is not None:
@@ -474,7 +483,7 @@ class LibraryDialog(QDialog):
 
 
 class _ImagePreview(ZoomablePreview):
-    """Image cadrée (aperçu, photo ou fichier SVG), zoomée et déplacée comme les aperçus des générateurs."""
+    """Framed image (preview, photo or SVG file), zoomed and moved like the previews of the generators."""
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -500,11 +509,12 @@ class _ImagePreview(ZoomablePreview):
 
 
 class LibraryDetails(QWidget):
-    """Fiche d'un modèle, dans la page : réglages à gauche (sections repliables : options du modèle, matière,
-    dimensions, décor, prénoms, textes, images, « À propos du modèle »), aperçu à droite (Aperçu, Photo, Fichier
-    SVG) avec sa taille et l'alerte « plus grand que le plateau ». L'aperçu est calculé dans un fil
-    (BackgroundPreview) ; le fichier SVG seulement s'il est affiché. variants(), texts(), params(), images() :
-    les choix en cours ; `clearance` : jeu des fentes retenu d'un modèle à l'autre."""
+    """Sheet of a model, in the page: settings on the left (foldable sections: options of the model, material,
+    dimensions, decoration, names, texts, images, "About the model"), preview on the right (Preview, Photo, SVG
+    file) with its size and the "larger than the bed" alert. The preview is computed in a thread
+    (BackgroundPreview); the SVG file only if it is shown. variants(), texts(), params(), images(): the current
+    choices; `clearance`: slot clearance kept from one model to the next.
+    """
 
     back_requested = pyqtSignal()
     state_changed = pyqtSignal()
@@ -632,7 +642,7 @@ class LibraryDetails(QWidget):
         return section
 
     def _about_page(self):
-        """Onglet « À propos » de l'aperçu : auteurs, licence, source, crédits et notice."""
+        """"About" tab of the preview: authors, licence, source, credits and notice."""
         page = QWidget()
         form = QFormLayout(page)
         form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
@@ -711,12 +721,12 @@ class LibraryDetails(QWidget):
             self.preview.set_image(self._preview_image)
 
     def show_tab(self, kind):
-        """Affiche l'onglet `kind` (TAB_PREVIEW, TAB_PHOTO, TAB_SVG, TAB_ABOUT), s'il existe."""
+        """Show the tab `kind` (TAB_PREVIEW, TAB_PHOTO, TAB_SVG, TAB_ABOUT), if it exists."""
         if kind in self._tab_kinds:
             self.tabs.setCurrentIndex(self._tab_kinds.index(kind))
 
     def _render_svg(self):
-        """Le fichier SVG lui-même, avec les options et les textes choisis (onglet « Fichier SVG »)."""
+        """The SVG file itself, with the chosen options and texts ("SVG file" tab)."""
         svg_path = self._svg_path()
         try:
             data = svg_preview(svg_path, self.variants(), self.texts())
@@ -730,15 +740,15 @@ class LibraryDetails(QWidget):
     # -- choix en cours
 
     def params(self):
-        """{réglage: valeur} d'un modèle paramétrique ({} pour un modèle ordinaire)."""
+        """{setting: value} of a parametric model ({} for an ordinary model)."""
         return {key: _value(field) for key, field in self._param_spins.items()}
 
     def variants(self):
-        """{groupe de variantes: option choisie}."""
+        """{variant group: chosen option}."""
         return {key: combo.currentData() for key, combo in self._combos.items()}
 
     def texts(self):
-        """{texte: TextChange}, pour les textes modifiés seulement (contenu, police ou taille)."""
+        """{text: TextChange}, for the modified texts only (content, font or size)."""
         changes = {}
         for key, (edit, font, size, field, start_family, start_size) in self._text_edits.items():
             # Comparé à l'état initial des champs : une police absente est affichée par une police de remplacement,
@@ -753,7 +763,7 @@ class LibraryDetails(QWidget):
         return changes
 
     def images(self):
-        """{zone image: ImageChoice} des images choisies, pour les zones du modèle avec les options choisies."""
+        """{image zone: ImageChoice} of the chosen images, for the zones of the model with the chosen options."""
         try:
             keys = {slot.key for slot in find_image_slots(self._svg_path(), self.variants())}
         except SvgImportError:
@@ -762,11 +772,11 @@ class LibraryDetails(QWidget):
                 for key, path in self._image_files.items() if key in keys}
 
     def _svg_path(self):
-        """Le SVG de la fiche : celui du modèle, ou calculé d'après les réglages (une fois par jeu de valeurs)."""
+        """The SVG of the sheet: that of the model, or computed from the settings (once per set of values)."""
         return parametric.svg_path(self.item, self.params())
 
     def state(self):
-        """(Importer possible, état, niveau) pour le pied commun."""
+        """(Import possible, state, level) for the common footer."""
         return self._ready, self._status, self._level
 
     def _set_state(self, ready, status, level):
@@ -774,7 +784,7 @@ class LibraryDetails(QWidget):
         self.state_changed.emit()
 
     def reset(self):
-        """Réglages, options, textes et images par défaut du modèle."""
+        """Default settings, options, texts and images of the model."""
         for parameter in self.item.parameters:
             _set_value(self._param_spins[parameter.key], parameter.default)
         for group in self._groups:
@@ -786,12 +796,13 @@ class LibraryDetails(QWidget):
         self._schedule()
 
     def cancel(self):
+        """Cancel the preview computation."""
         self._worker.cancel()
 
     # -- textes et images
 
     def _fill_texts(self):
-        """Un bloc par texte du modèle : contenu, police, taille (mm)."""
+        """One block per text of the model: content, font, size (mm)."""
         while self._texts_form.rowCount():
             self._texts_form.removeRow(0)
         self._text_edits = {}
@@ -829,7 +840,7 @@ class LibraryDetails(QWidget):
         self.texts_box.setVisible(bool(fields))
 
     def _fill_images(self):
-        """Une ligne par zone image du modèle : fichier choisi, « Choisir une image… » et « Retirer »."""
+        """One row per image zone of the model: chosen file, "Choose an image…" and "Remove"."""
         while self._images_form.rowCount():
             self._images_form.removeRow(0)
         self._image_rows = {}
@@ -901,7 +912,7 @@ class LibraryDetails(QWidget):
     # -- recalcul
 
     def _remember(self, key):
-        """Saisie sur un texte : gardée si l'option change, aperçu recalculé."""
+        """Input on a text: kept if the option changes, preview computed again."""
         change = self.texts().get(key)
         if change is None:
             self._typed.pop(key, None)
@@ -926,18 +937,18 @@ class LibraryDetails(QWidget):
         self._worker.schedule()
 
     def refresh_drawing(self, *_args):
-        """Aperçu recalculé sans attendre le délai (dans le fil)."""
+        """Preview computed again without waiting for the delay (in the thread)."""
         self._svg_image = None
         self._set_state(False, tr("library.computing"), "busy")
         self._worker.run_now()
 
     def _prepare(self):
-        """Lit les choix dans le fil de l'interface ; le calcul (import, dessin, taille) part dans le fil."""
+        """Read the choices in the interface thread; the computation (import, drawing, size) goes to the thread."""
         svg_path, variants, texts, images = self._svg_path(), self.variants(), self.texts(), self.images()
         return lambda: details_preview(svg_path, PREVIEW_PX, variants, texts, images)
 
     def finish_preview(self):
-        """Calcule l'aperçu tout de suite dans ce fil (tests, scripts de mesure)."""
+        """Compute the preview at once in this thread (tests, measurement scripts)."""
         self._worker.cancel()
         job = self._prepare()
         try:
@@ -964,7 +975,7 @@ class LibraryDetails(QWidget):
         self._set_state(True, tr("library.preview_ready"), "")
 
     def _show_bed_warning(self, size):
-        """Avertissement (l'import reste permis) si le modèle dépasse le plateau."""
+        """Warning (the import remains allowed) if the model exceeds the bed."""
         if not size or not self._bed or not all(self._bed):
             self.bed_warning.hide()
             return

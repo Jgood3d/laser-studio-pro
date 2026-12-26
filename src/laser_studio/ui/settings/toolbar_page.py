@@ -1,9 +1,8 @@
-"""Page « Barre d'outils » de la fenêtre Paramètres (issue #190).
+""""Toolbar" page of the Settings window (issue #190).
 
-À gauche : toutes les commandes disponibles, groupées par menu, avec
-recherche. À droite : les boutons de la barre, dans l'ordre. Boutons
-Ajouter / Retirer / Monter / Descendre / Séparateur / Rétablir par défaut.
-Glisser-déposer et clavier (accessibilité).
+On the left: all available commands, grouped by menu, with search. On the right: the buttons of the toolbar, in
+order. Buttons Add / Remove / Move up / Move down / Separator / Restore defaults. Drag and drop and keyboard
+(accessibility).
 """
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -38,8 +37,9 @@ ROLE_GROUP = Qt.ItemDataRole.UserRole + 1
 
 
 class ToolbarPage(QWidget):
-    """`actions` : AppActions ; `on_apply` : callable(list[str]) appelé après
-    chaque modification pour reconstruire la barre immédiatement."""
+    """`actions`: AppActions; `on_apply`: callable(list[str]) called after each modification to rebuild the toolbar
+    at once.
+    """
 
     changed = pyqtSignal(list)  # nouvelle liste d'identifiants
 
@@ -270,5 +270,5 @@ class ToolbarPage(QWidget):
             self._on_apply(ids)
 
     def reload(self):
-        """Recharge la liste depuis les préférences (après ouverture de la page)."""
+        """Reload the list from the preferences (after the page is opened)."""
         self._populate_current(load_toolbar_actions())

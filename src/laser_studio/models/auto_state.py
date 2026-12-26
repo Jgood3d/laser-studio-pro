@@ -1,5 +1,6 @@
-"""États du calcul automatique du G-Code, montrés dans le bloc de lancement (controllers/auto_compute.py). Chacun,
-sauf NONE et QUESTION, a son texte (i18n « launch.auto.<état> »)."""
+"""States of the automatic G-Code computation, shown in the launch block (controllers/auto_compute.py). Each one,
+except NONE and QUESTION, has its text (i18n "launch.auto.<state>").
+"""
 
 NONE = ""                         # rien à dire : G-Code à jour, ou qui ne vient pas du dessin
 COMPUTING = "computing"           # calcul en cours, que l'on peut annuler

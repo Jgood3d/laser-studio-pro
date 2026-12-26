@@ -1,13 +1,11 @@
-"""Modèle des calques : la liste ordonnée des LaserLayer et leurs réglages.
+"""Model of the layers: the ordered list of LaserLayers and their settings.
 
-Toute modification passe par LayersModel (update, add_layer, remove_layer,
-move_layer, load_list), qui émet le signal correspondant puis `changed`.
-Les vues (tableau des calques, canevas) et la génération lisent le modèle :
-il n'existe plus de copie des réglages ailleurs (ex. l'ancienne puissance de
-gravure image, recopiée dans la fenêtre et qui pouvait diverger du calque).
+Every change goes through LayersModel (update, add_layer, remove_layer, move_layer, load_list), which emits the
+matching signal then `changed`. The views (layer table, canvas) and the generation read the model: no copy of the
+settings exists elsewhere any more (e.g. the old image engraving power, copied into the window and able to
+diverge from the layer).
 
-Chaque changement est écrit dans le journal de débogage
-(LASER_STUDIO_DEBUG=1, voir core/debug_log.py) : ancienne et nouvelle valeur.
+Each change is written to the debug log (LASER_STUDIO_DEBUG=1, see core/debug_log.py): old and new value.
 """
 import uuid
 
@@ -101,27 +99,27 @@ DEFAULT_TAB_WIDTH_MM = 0.5
 
 
 def base_layer_name(role):
-    """Nom fixe (traduit) du calque de base `role`."""
+    """Fixed (translated) name of the base layer `role`."""
     return tr(BASE_LAYER_DEFAULTS[role][0])
 
 
 def mode_label(mode):
-    """Libellé traduit du mode `mode` (code), à afficher."""
+    """Translated label of mode `mode` (code), to display."""
     key = LAYER_MODE_TR_KEYS.get(normalize_mode(mode))
     return tr(key) if key else str(mode)
 
 
 def layer_label(layer):
-    """« Nom  [mode traduit] » d'un calque, pour les listes et les messages."""
+    """"Name  [translated mode]" of a layer, for lists and messages."""
     return f"{layer.name}  [{mode_label(layer.mode)}]"
 
 
 def validated_settings(source, defaults=None):
-    """Réglages de `source` (dictionnaire) convertis dans leur type.
+    """Settings of `source` (dictionary) converted into their type.
 
-    Les clés qui ne sont pas des réglages (id, role...) sont ignorées. Une
-    valeur inutilisable (type, mode inconnu) est ignorée, ou remplacée par
-    celle de `defaults` (un LaserLayer) s'il est donné."""
+    Keys that are not settings (id, role...) are ignored. An unusable value (type, unknown mode) is ignored, or
+    replaced by that of `defaults` (a LaserLayer) if given.
+    """
     values = {}
     for key, cast in LAYER_FIELD_CASTS.items():
         if key not in source:
@@ -179,13 +177,13 @@ def validated_settings(source, defaults=None):
 
 
 class LaserLayer:
-    """Un calque = une couleur + un jeu de réglages laser, comme dans LightBurn.
+    """A layer = a color + a set of laser settings, as in LightBurn.
 
-    `role` : "engrave", "cut" ou "mark" pour les trois calques de base (nom
-    fixe, non supprimables), None pour un calque ajouté.
+    `role`: "engrave", "cut" or "mark" for the three base layers (fixed name, not deletable), None for an added
+    layer.
 
-    Un LaserLayer se lit librement ; il ne se modifie qu'à travers
-    LayersModel.update, pour que chaque changement soit signalé."""
+    A LaserLayer is read freely; it is only modified through LayersModel.update, so that each change is reported.
+    """
 
     def __init__(self, name="Calque", color="#ff3b30", mode=MODE_CUT,
                  power=80.0, speed=300, passes=1, line_interval=0.10,
@@ -253,10 +251,12 @@ class LaserLayer:
             self.scan_angle = 0.0
 
     def to_dict(self):
+        """Settings of the layer as a dictionary."""
         return dict(self.__dict__)
 
     @staticmethod
     def from_dict(d):
+        """Layer rebuilt from a to_dict() dictionary (old values are repaired)."""
         layer = LaserLayer()
         layer.__dict__.update(d)
         # Anciens projets / profils pouvaient avoir passes=0 (matériau sans
@@ -275,18 +275,16 @@ def _describe(layer):
 
 
 class LayersModel(QObject):
-    """Liste ordonnée des calques. L'ordre de la liste est aussi l'ordre
-    d'exécution des calques dans le G-Code.
+    """Ordered list of the layers. The order of the list is also the execution order of the layers in the G-Code.
 
-    Signaux, émis après la modification :
-    - layer_changed(id, {réglage: nouvelle valeur}) : seulement les réglages
-      qui ont vraiment changé (aucune émission si rien ne change) ;
-    - layer_added(id), layer_removed(id), layers_reordered() ;
-    - layers_reset() : liste entièrement rechargée (projet, profil machine) ;
-    - changed() : après chacun des signaux précédents, pour qui veut
-      seulement savoir que « les calques ont changé » ;
-    - engrave_layer_selected(id) : calque de la gravure des images choisi
-      (liste « Calque de gravure » de l'onglet image).
+    Signals, emitted after the change:
+    - layer_changed(id, {setting: new value}): only the settings that really changed (no emission if nothing
+      changes);
+    - layer_added(id), layer_removed(id), layers_reordered();
+    - layers_reset(): list entirely reloaded (project, machine profile);
+    - changed(): after each of the previous signals, for whoever only wants to know that "the layers changed";
+    - engrave_layer_selected(id): layer of the image engraving chosen ("Calque de gravure" (engraving layer) list
+      of the image tab).
     """
 
     layer_changed = pyqtSignal(str, dict)
@@ -312,33 +310,34 @@ class LayersModel(QObject):
     TYPED_FIELDS = ("name",)
 
     def flush_log(self):
-        """Écrit tout de suite les saisies en cours dans le journal."""
+        """Write the typing in progress to the log right away."""
         self._log.flush()
 
     # -- lecture -----------------------------------------------------------
 
     @staticmethod
     def new_base_layer(role):
-        """Calque de base `role` avec ses réglages par défaut."""
+        """Base layer `role` with its default settings."""
         key, color, mode, power, speed, passes, interval = BASE_LAYER_DEFAULTS[role]
         return LaserLayer(name=tr(key), color=color, mode=mode, power=power, speed=speed,
                           passes=passes, line_interval=interval, role=role)
 
     def is_base_layer(self, layer):
+        """True if `layer` is one of the three base layers."""
         return getattr(layer, "role", None) in BASE_LAYER_ROLES
 
     def get(self, layer_id):
+        """Layer of identifier `layer_id`, or None."""
         for layer in self.layers:
             if layer.id == layer_id:
                 return layer
         return None
 
     def engrave_layer(self):
-        """Calque de la gravure des images (tramage, séparation couleur) : le
-        calque choisi (select_engrave_layer) s'il existe encore et grave
-        toujours (mode Gravure Remplie) ; sinon le premier calque en mode
-        Gravure Remplie, à défaut le premier calque, ou None s'il n'y a
-        aucun calque."""
+        """Layer of the image engraving (dithering, color separation): the chosen layer (select_engrave_layer) if it
+        still exists and still engraves ("Gravure Remplie" (filled engraving) mode); otherwise the first layer in
+        filled engraving mode, failing that the first layer, or None if there is no layer.
+        """
         chosen = self.get(self._engrave_layer_id)
         if chosen is not None and chosen.mode == ENGRAVE_MODE:
             return chosen
@@ -348,8 +347,9 @@ class LayersModel(QObject):
         return self.layers[0] if self.layers else None
 
     def select_engrave_layer(self, layer_id):
-        """Choisit le calque de la gravure des images (un calque en mode
-        Gravure Remplie). Renvoie True si le choix a changé."""
+        """Choose the layer of the image engraving (a layer in "Gravure Remplie" (filled engraving) mode). Return
+        True if the choice changed.
+        """
         layer = self.get(layer_id)
         if layer is None or layer.mode != ENGRAVE_MODE:
             log.warning("Calques : calque de gravure ignoré : %r", layer_id)
@@ -362,29 +362,31 @@ class LayersModel(QObject):
         return True
 
     def layer_for_role(self, role):
-        """Calque de base de rôle `role` (« engrave », « cut », « mark »), sinon le calque SVG par défaut."""
+        """Base layer of role `role` ("engrave", "cut", "mark"), otherwise the default SVG layer."""
         for layer in self.layers:
             if getattr(layer, "role", None) == role:
                 return layer
         return self.default_svg_layer()
 
     def default_svg_layer(self):
-        """Calque par défaut des imports SVG (import classique et PNG -> SVG) :
-        le premier calque en mode Découpe. À défaut, le premier calque."""
+        """Default layer of SVG imports (classic import and PNG -> SVG): the first layer in cutting mode. Failing
+        that, the first layer.
+        """
         for layer in self.layers:
             if layer.mode == MODE_CUT:
                 return layer
         return self.layers[0] if self.layers else None
 
     def to_list(self):
+        """All the layers as dictionaries, in order."""
         return [layer.to_dict() for layer in self.layers]
 
     def persistent_list(self):
-        """Comme to_list, sans les calques éphémères : ce que mémorise le profil machine."""
+        """Like to_list, without the ephemeral layers: what the machine profile remembers."""
         return [layer.to_dict() for layer in self.layers if not getattr(layer, "ephemeral", False)]
 
     def colors_by_name(self):
-        """Couleur de chaque calque, par nom (le premier calque d'un nom donné) : couleurs de l'aperçu 2D."""
+        """Color of each layer, by name (the first layer of a given name): colors of the 2D preview."""
         colors = {}
         for layer in self.layers:
             colors.setdefault(layer.name, layer.color)
@@ -393,10 +395,10 @@ class LayersModel(QObject):
     # -- modification ------------------------------------------------------
 
     def update(self, layer_id, **fields):
-        """Modifie les réglages d'un calque. Les valeurs sont converties dans
-        leur type ; une valeur inutilisable est ignorée. Renvoie les réglages
-        qui ont changé ({réglage: nouvelle valeur}), vide si rien n'a changé
-        (aucun signal n'est alors émis)."""
+        """Change the settings of a layer. Values are converted into their type; an unusable value is ignored.
+        Return the settings that changed ({setting: new value}), empty if nothing changed (no signal is then
+        emitted).
+        """
         unknown = set(fields) - set(LAYER_FIELD_CASTS)
         if unknown:
             raise KeyError(f"Réglages de calque inconnus : {sorted(unknown)}")
@@ -423,6 +425,7 @@ class LayersModel(QObject):
         return changes
 
     def add_layer(self, line_interval=None, line_interval_linked=False):
+        """Add a layer at the end of the list, with the next default color, and return it."""
         idx = len(self.layers)
         color = DEFAULT_LAYER_COLORS[idx % len(DEFAULT_LAYER_COLORS)]
         kwargs = {"line_interval_linked": line_interval_linked}
@@ -436,7 +439,7 @@ class LayersModel(QObject):
         return layer
 
     def append_layer(self, layer):
-        """Ajoute un calque déjà réglé (`LaserLayer`, ex. plaque importée de Stencil Studio) et le renvoie."""
+        """Add an already set layer (`LaserLayer`, e.g. plate imported from Stencil Studio) and return it."""
         self.layers.append(layer)
         log.info("Calques : ajout de %s : %s", _describe(layer), layer.to_dict())
         self.layer_added.emit(layer.id)
@@ -444,6 +447,7 @@ class LayersModel(QObject):
         return layer
 
     def remove_layer(self, layer_id):
+        """Remove the layer `layer_id`, unless it cannot be removed."""
         layer = self.get(layer_id)
         if layer is None:
             return
@@ -453,9 +457,9 @@ class LayersModel(QObject):
         self.changed.emit()
 
     def move_layer(self, layer_id, delta):
-        """Décale un calque de `delta` positions dans la liste (-1 = monter,
-        +1 = descendre). Renvoie le nouvel index, ou None si le calque est
-        introuvable / déjà en butée."""
+        """Shift a layer by `delta` positions in the list (-1 = up, +1 = down). Return the new index, or None if the
+        layer cannot be found / is already at the end.
+        """
         idx = next((i for i, layer in enumerate(self.layers) if layer.id == layer_id), None)
         if idx is None:
             return None
@@ -470,11 +474,11 @@ class LayersModel(QObject):
         return new_idx
 
     def load_list(self, data):
-        """Remplace toute la liste (projet ouvert, profil machine au démarrage).
+        """Replace the whole list (opened project, machine profile at startup).
 
-        Une valeur corrompue est remplacée par celle d'un calque neuf, plutôt
-        que de planter à l'ouverture. Les trois calques de base sont ensuite
-        garantis (ensure_base_layers)."""
+        A corrupted value is replaced by that of a new layer, rather than crashing on opening. The three base
+        layers are then guaranteed (ensure_base_layers).
+        """
         layers = []
         for d in data or []:
             if not isinstance(d, dict):
@@ -493,14 +497,13 @@ class LayersModel(QObject):
         self.changed.emit()
 
     def ensure_base_layers(self):
-        """Garantit les trois calques de base (gravure, découpe, marquage),
-        avec leur nom fixe. Appelé par load_list, avant son signal.
+        """Guarantee the three base layers (engraving, cutting, marking), with their fixed name. Called by
+        load_list, before its signal.
 
-        Calques enregistrés avant les rôles (projet, profil machine) : le
-        premier calque sans rôle du bon mode devient le calque de base, et
-        prend son nom fixe (son identifiant ne change pas : les objets du
-        canevas qui y sont rattachés le gardent). S'il n'y en a pas, le
-        calque de base est ajouté avec ses réglages par défaut."""
+        Layers saved before roles (project, machine profile): the first layer without role of the right mode
+        becomes the base layer, and takes its fixed name (its identifier does not change: the canvas objects
+        attached to it keep it). If there is none, the base layer is added with its default settings.
+        """
         for role in BASE_LAYER_ROLES:
             layer = next((layer for layer in self.layers if getattr(layer, "role", None) == role), None)
             if layer is None:

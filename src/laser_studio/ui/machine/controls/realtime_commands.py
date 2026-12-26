@@ -1,4 +1,4 @@
-"""Commandes temps réel du panneau de pilotage, et l'envoi du job."""
+"""Real time commands of the control panel, and the job sending."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QIcon
@@ -10,9 +10,9 @@ from laser_studio.ui.utils import themed_icon, tool_button
 
 
 class RealtimeCommands(QWidget):
-    """Pause, reprise, reset et arrêt d'urgence sur une ligne, l'envoi du
-    job dessous. Chaque bouton émet son signal ; set_allowed(can) les active
-    d'après l'état du graveur (models/machine_state.py)."""
+    """Pause, resume, reset and emergency stop on one row, the job sending below. Each button emits its signal;
+    set_allowed(can) enables them according to the engraver state (models/machine_state.py).
+    """
 
     pause_requested = pyqtSignal()
     resume_requested = pyqtSignal()
@@ -79,7 +79,7 @@ class RealtimeCommands(QWidget):
         grid.setRowStretch(2, 1)
 
     def set_allowed(self, can):
-        """`can(action)` : pause, reprise, reset et arrêt d'urgence (ms.REALTIME), envoi (ms.SEND_JOB)."""
+        """`can(action)`: pause, resume, reset and emergency stop (ms.REALTIME), sending (ms.SEND_JOB)."""
         for button in self.realtime_buttons:
             button.setEnabled(can(ms.REALTIME))
         self.send_button.setEnabled(can(ms.SEND_JOB))

@@ -1,13 +1,13 @@
-"""Onglets du centre de la fenêtre et panneau du bas.
+"""Central tabs of the window and bottom panel.
 
     tabs = MainTabs(window.main_tabs_view, window, splitter=window.center_v_splitter,
                     bottom_panel=window.bottom_panel, ...)
     tabs.show(window.tab_separation)
     tabs.toggle_current_fullscreen()
 
-Rôle de MainTabs : afficher un onglet (même masqué ou en plein écran), ouvrir l'onglet
-affiché en plein écran, et mémoriser la position des séparateurs (onglets / panneau du
-bas, aperçu 2D / statistiques). Le panneau du bas lui-même est ui/app/bottom_panel.py.
+Role of MainTabs: show a tab (even hidden or in full screen), open the displayed tab in full screen, and remember
+the position of the splitters (tabs / bottom panel, 2D preview / statistics). The bottom panel itself is
+ui/app/bottom_panel.py.
 """
 from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtWidgets import QDialog, QPushButton, QVBoxLayout
@@ -24,15 +24,13 @@ BOTTOM_PANEL_MIN_WINDOW_HEIGHT = 850
 
 
 class MainTabs(QObject):
-    """Onglets du centre (`view`, QTabWidget) de la fenêtre `window`.
+    """Central tabs (`view`, QTabWidget) of the window `window`.
 
-    - `splitter` : séparateur onglets / panneau du bas ; `bottom_panel` : le
-      panneau (BottomPanel), dont les tailles dépliées sont mémorisées ;
-    - `preview_splitter` : séparateur aperçu 2D / statistiques, dont la
-      position est mémorisée avec celle de `splitter` ;
-    - `vector_editor` et `png2svg` : onglets au plein écran particulier
-      (fenêtre à part, titre propre) ; `recenter_vector_editor()` recentre le
-      canevas une fois l'éditeur déplacé.
+    - `splitter`: tabs / bottom panel splitter; `bottom_panel`: the panel (BottomPanel), whose expanded sizes are
+      remembered;
+    - `preview_splitter`: 2D preview / statistics splitter, whose position is remembered with that of `splitter`;
+    - `vector_editor` and `png2svg`: tabs with a particular full screen (separate window, own title);
+      `recenter_vector_editor()` recentres the canvas once the editor has moved.
     """
 
     def __init__(self, view, window, *, splitter, bottom_panel, preview_splitter,
@@ -56,7 +54,7 @@ class MainTabs(QObject):
     # -- panneau du bas, sous un seul onglet
 
     def keep_bottom_panel_on(self, tab):
-        """Le panneau du bas (graveur, G-Code, file d'attente) n'apparaît que sous l'onglet `tab` (« Graver »)."""
+        """The bottom panel (engraver, G-Code, queue) only appears under the tab `tab` ("Graver")."""
         self._bottom_tab = tab
         self.view.currentChanged.connect(lambda _index: self._place_bottom_panel())
         self._place_bottom_panel()
@@ -71,14 +69,15 @@ class MainTabs(QObject):
                 self.bottom_panel.set_collapsed(False)
 
     def show_bottom_page(self, key):
-        """Affiche l'onglet du panneau du bas, puis le panneau déplié sur sa page `key` : pastille du graveur,
-        alarme, gravure lancée, file d'attente."""
+        """Show the tab of the bottom panel, then the panel expanded on its page `key`: engraver pill, alarm,
+        engraving launched, queue.
+        """
         if self._bottom_tab is not None:
             self.show(self._bottom_tab)
         self.bottom_panel.show_page(key)
 
     def toggle_bottom_panel(self, shown):
-        """Ctrl+J : déplie (`shown`) ou replie le panneau ; ailleurs que sous son onglet, l'affiche déplié."""
+        """Ctrl+J: expand (`shown`) or collapse the panel; elsewhere than under its tab, show it expanded."""
         if self._bottom_tab is not None and self.view.currentWidget() is not self._bottom_tab:
             self.show(self._bottom_tab)
             shown = True
@@ -87,8 +86,9 @@ class MainTabs(QObject):
     # -- étapes en boutons (en-tête de la fenêtre)
 
     def bind_header(self, header):
-        """Remplace la barre d'onglets par les boutons de `header` (AppHeader) : un par onglet affiché, avec une
-        croix pour les onglets fermables ; tenus d'accord avec l'onglet affiché, l'ordre et les titres."""
+        """Replace the tab bar with the buttons of `header` (AppHeader): one per shown tab, with a cross for
+        closable tabs; kept in agreement with the displayed tab, the order and the titles.
+        """
         self._header = header
         self.view.tabBar().hide()
         header.step_requested.connect(self.show)
@@ -111,14 +111,15 @@ class MainTabs(QObject):
     # -- onglets fermables (ouverts depuis le menu Outils)
 
     def set_closable(self, tabs):
-        """Croix de fermeture (comme dans VS Code) sur les seuls onglets `tabs` ; fermer un onglet le masque, le
-        menu Outils le rouvre (show)."""
+        """Closing cross (as in VS Code) on the tabs `tabs` only; closing a tab hides it, the Tools menu reopens it
+        (show).
+        """
         self._closable = tuple(tabs)
         self.view.setTabsClosable(True)
         self.refresh_close_buttons()
 
     def refresh_close_buttons(self):
-        """Retire la croix des onglets qui ne se ferment pas (Qt en pose une sur chaque onglet ajouté)."""
+        """Remove the cross of the tabs which do not close (Qt puts one on each added tab)."""
         bar = self.view.tabBar()
         for index in range(self.view.count()):
             widget = self.view.widget(index)
@@ -139,15 +140,16 @@ class MainTabs(QObject):
     # -- onglets ajoutés en cours de route (suivi d'une gravure)
 
     def close(self, tab):
-        """Ferme `tab` comme sa croix (on_close d'add_removable décide) ; True s'il est retiré."""
+        """Close `tab` as its cross does (on_close of add_removable decides); True if it is removed."""
         index = self.view.indexOf(tab)
         if index != -1:
             self._close_tab(index)
         return self.view.indexOf(tab) == -1
 
     def add_removable(self, tab, title, on_close):
-        """Ajoute l'onglet `tab` (à la fin, avec une croix) et l'affiche ; la croix appelle `on_close()`, et
-        l'onglet n'est retiré que si elle renvoie vrai."""
+        """Add the tab `tab` (at the end, with a cross) and show it; the cross calls `on_close()`, and the tab is
+        only removed if it returns true.
+        """
         self._removable[tab] = on_close
         self.view.setTabsClosable(True)
         self.view.addTab(tab, title)
@@ -155,6 +157,7 @@ class MainTabs(QObject):
         self.show(tab)
 
     def set_title(self, tab, title):
+        """Set the title of the tab."""
         index = self.view.indexOf(tab)
         if index != -1:
             self.view.setTabText(index, title)
@@ -163,9 +166,9 @@ class MainTabs(QObject):
     # -- afficher un onglet
 
     def show(self, tab):
-        """Affiche l'onglet `tab`, rendu visible s'il était masqué. S'il est
-        ouvert en plein écran (sorti des onglets), sa fenêtre est ramenée au
-        premier plan."""
+        """Show the tab `tab`, made visible if it was hidden. If it is open in full screen (taken out of the tabs),
+        its window is brought to the front.
+        """
         index = self.view.indexOf(tab)
         if index != -1:
             self.view.setTabVisible(index, True)
@@ -178,12 +181,11 @@ class MainTabs(QObject):
     # -- plein écran
 
     def toggle_current_fullscreen(self):
-        """Plein écran de l'onglet affiché (bouton « Plein écran » de la barre
-        d'outils, F11).
+        """Full screen of the displayed tab ("Full screen" button of the toolbar, F11).
 
-        L'éditeur vectoriel garde sa propre fenêtre (open_vector_editor_fullscreen),
-        la vectorisation son titre ; les autres onglets passent par la fenêtre
-        commune, avec le titre de l'onglet."""
+        The vector editor keeps its own window (open_vector_editor_fullscreen), vectorization its title; the
+        other tabs go through the common window, with the title of the tab.
+        """
         tab = self.view.currentWidget()
         if tab is None:
             return
@@ -197,9 +199,9 @@ class MainTabs(QObject):
             self.open_fullscreen(tab, title, tr("vector.close_fullscreen"), title)
 
     def open_fullscreen(self, tab, window_title, close_text, tab_title, on_restored=None):
-        """Sort `tab` des onglets dans une FullscreenWindow, et l'y remet à la
-        même place quand elle se ferme (puis appelle `on_restored`). Sans
-        effet si l'onglet est déjà en plein écran."""
+        """Take `tab` out of the tabs into a FullscreenWindow, and put it back at the same place when it closes
+        (then call `on_restored`). No effect if the tab is already in full screen.
+        """
         index = self.view.indexOf(tab)
         if index == -1:
             return
@@ -221,10 +223,10 @@ class MainTabs(QObject):
         fullscreen.show_maximized()
 
     def open_vector_editor_fullscreen(self):
-        """Ouvre l'éditeur vectoriel (texte/formes/SVG) dans une fenêtre à
-        part, maximisée, pour travailler plus confortablement. Fermer cette
-        fenêtre (bouton dédié, Échap, ou la croix) remet l'éditeur à sa place
-        normale dans l'onglet."""
+        """Open the vector editor (text/shapes/SVG) in a separate, maximized window, to work more comfortably.
+        Closing this window (dedicated button, Esc, or the cross) puts the editor back at its normal place in the
+        tab.
+        """
         tab = self.vector_editor
         idx = self.view.indexOf(tab)
         if idx == -1:
@@ -266,6 +268,7 @@ class MainTabs(QObject):
     # -- panneau du bas et séparateurs
 
     def save_splitter_sizes(self, *_args):
+        """Remember the position of the splitters."""
         prefs = ui_preferences()
         if self.bottom_panel.is_collapsed():
             sizes = self.bottom_panel.expanded_sizes
@@ -279,6 +282,7 @@ class MainTabs(QObject):
             prefs.set("preview_2d_side_sizes", sizes)
 
     def load_splitter_sizes(self):
+        """Restore the position of the splitters."""
         prefs = ui_preferences()
         # Tailles de l'ancienne colonne de gauche, supprimée : plus utilisées.
         prefs.remove("main_splitter_sizes")

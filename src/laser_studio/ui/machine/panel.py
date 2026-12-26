@@ -1,5 +1,4 @@
-"""Panneau machine sous les onglets : G-Code envoyé, connexion, pilotage,
-actions de job."""
+"""Machine panel under the tabs: sent G-Code, connection, control, job actions."""
 
 from PyQt6.QtGui import QFont, QFontMetrics
 from PyQt6.QtWidgets import QHBoxLayout, QProgressBar, QSizePolicy, QVBoxLayout, QWidget
@@ -13,16 +12,14 @@ from laser_studio.ui.machine.sent_gcode import SentGcodeLog
 
 
 class MachinePanel(QWidget):
-    """Assemble les panneaux de la machine, sous les onglets.
+    """Assemble the panels of the machine, under the tabs.
 
-    Une rangée de quatre cadres (G-Code envoyé, connexion, pilotage,
-    actions de job), puis la progression de la gravure. La position du job
-    sur le plateau est dans l'onglet « Visualisation 2D G-Code ». L'état GRBL et la
-    console directe sont dans le cadre « Connexion », la position X / Y / Z
-    en bas du pilotage.
+    A row of four frames (sent G-Code, connection, control, job actions), then the engraving progress. The job
+    position on the bed is in the "2D G-Code preview" tab. The GRBL state and the direct console are in the
+    "Connection" frame, the X / Y / Z position at the bottom of the control.
 
-    Il ne pilote pas la machine : chaque sous-panneau émet ses signaux,
-    auxquels la fenêtre (plus tard un contrôleur) s'abonne directement :
+    It does not drive the machine: each subpanel emits its signals, to which the window (later a controller)
+    subscribes directly:
 
         panel = MachinePanel(ports_model, max_speed=6000)
         panel.connection_panel.connect_requested.connect(engraver.toggle_connection)
@@ -32,8 +29,7 @@ class MachinePanel(QWidget):
         panel.set_status("Idle", 12.5, 30.0, 0.0)
         panel.sent_gcode_log.append_lines(["G21"])
 
-    `ports_model` : modèle de la liste des ports, partagé avec la page des
-    matériaux.
+    `ports_model`: model of the list of ports, shared with the materials page.
     """
 
     def __init__(self, ports_model, max_speed, parent=None):
@@ -55,9 +51,9 @@ class MachinePanel(QWidget):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_machine_state(self, connected, can):
-        """Boutons actifs d'après l'état du graveur : `can(action)` (MachineConnection.can, table de
-        models/machine_state.py). Le bouton de connexion affiche « Connecter » ou « Déconnecter » selon
-        `connected` ; le suivi du G-Code envoyé reste lisible.
+        """Buttons enabled according to the engraver state: `can(action)` (MachineConnection.can, table of
+        models/machine_state.py). The connection button shows "Connect" or "Disconnect" according to `connected`;
+        the follow-up of the sent G-Code remains readable.
         """
         self.connection_panel.set_connected(connected)
         self.connection_panel.connect_button.setEnabled(can(ms.CONNECT) or can(ms.DISCONNECT))
@@ -66,10 +62,9 @@ class MachinePanel(QWidget):
         self.job_actions_panel.set_allowed(can)
 
     def set_status(self, state, x=0.0, y=0.0, z=0.0):
-        """État GRBL (cadre Connexion) et position en mm (sous le pilotage).
+        """GRBL state (Connection frame) and position in mm (below the control).
 
-        `state` à None (graveur déconnecté) : plus d'état ni de position
-        connus, des tirets s'affichent.
+        `state` None (engraver disconnected): no more known state nor position, dashes are shown.
         """
         self.connection_panel.set_state(state)
         self.jog_panel.set_position(None if state is None else x, y, z)
@@ -77,13 +72,11 @@ class MachinePanel(QWidget):
     # -- construction
 
     def _machine_row(self):
-        """Quatre cadres côte à côte.
+        """Four frames side by side.
 
-        G-Code envoyé à gauche, puis la connexion, le pilotage et les
-        actions de job. Le pilotage et les actions gardent leur taille
-        naturelle (leurs boutons ne grandissent pas) ; la place libre est
-        partagée entre le G-Code envoyé et la connexion (champ de la
-        console directe).
+        Sent G-Code on the left, then the connection, the control and the job actions. The control and the
+        actions keep their natural size (their buttons do not grow); the free space is shared between the sent
+        G-Code and the connection (field of the direct console).
         """
         # Pas la connexion : toujours plus large que son titre, et sa largeur minimale suit le texte du bouton.
         for box in (self.sent_gcode_log, self.jog_panel, self.job_actions_panel):
@@ -105,10 +98,10 @@ class MachinePanel(QWidget):
 
     @staticmethod
     def _progress_bar():
-        """Progression de la gravure en cours, ex. « Gravure : 42% ».
+        """Progress of the current engraving, for instance "Engraving: 42%".
 
-        La fenêtre la fait avancer au fil des lignes de G-Code acquittées par
-        le graveur ; elle reste à 100 % une fois le job terminé.
+        The window makes it advance as the G-Code lines are acknowledged by the engraver; it remains at 100 %
+        once the job is finished.
         """
         bar = QProgressBar()
         # %p : pourcentage, remplacé par Qt.
@@ -118,12 +111,11 @@ class MachinePanel(QWidget):
 
     @staticmethod
     def _fit_box_width(box, content_px=0):
-        """Largeur minimale d'un cadre : son titre en entier, au moins.
+        """Minimum width of a frame: its whole title, at least.
 
-        `content_px` : largeur demandée par le contenu. Le thème met les
-        titres de cadre en gras et les décale (marge gauche + marges
-        internes), ce que Qt ne compte pas dans la taille minimale du cadre :
-        sans cette largeur, un cadre étroit voit son titre coupé à droite.
+        `content_px`: width asked by the content. The theme puts frame titles in bold and shifts them (left
+        margin + inner margins), which Qt does not count in the minimum size of the frame: without this width, a
+        narrow frame has its title cut on the right.
         """
         font = QFont(box.font())
         font.setBold(True)

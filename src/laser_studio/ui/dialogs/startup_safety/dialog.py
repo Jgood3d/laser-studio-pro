@@ -1,4 +1,4 @@
-"""Boîte de dialogue d'avertissement laser au démarrage."""
+"""Laser warning dialog box at startup."""
 from __future__ import annotations
 
 from PyQt6.QtWidgets import QCheckBox, QMessageBox, QWidget
@@ -10,17 +10,15 @@ from laser_studio.i18n import tr
 def confirm_startup_safety(
     parent: QWidget | None = None, hide_checked: bool = False
 ) -> tuple[bool, bool]:
-    """Affiche l'avertissement de sécurité, avec une case « Ne plus afficher
-    à chaque démarrage » (comme les astuces du jour), cochée si
+    """Show the safety warning, with a "Do not show again at each startup" box (like the tips of the day), ticked if
     `hide_checked`.
 
-    Quand afficher la fenêtre : voir controllers.startup_safety.
+    When to show the window: see controllers.startup_safety.
 
     Returns
     -------
     tuple[bool, bool]
-        (validé, case cochée) : validé est True si l'utilisateur clique sur
-        OK, False s'il annule.
+        (validated, box ticked): validated is True if the user clicks OK, False if cancelled.
     """
     box = QMessageBox(parent)
     box.setIcon(QMessageBox.Icon.Warning)

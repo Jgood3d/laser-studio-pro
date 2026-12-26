@@ -1,4 +1,4 @@
-"""Barre de menus de la fenêtre principale."""
+"""Menu bar of the main window."""
 
 from PyQt6.QtWidgets import QMenuBar
 
@@ -9,9 +9,9 @@ from laser_studio.ui.app.menu.tools_menu import ToolsMenu
 
 
 class AppMenuBar(QMenuBar):
-    """Barre de menus : Fichier (paramètres compris), Job, Outils et Aide.
+    """Menu bar: File (settings included), Job, Tools and Help.
 
-    Elle ne fait que ranger les actions de AppActions, qui émet les signaux.
+    It only arranges the actions of AppActions, which emits the signals.
     """
 
     def __init__(self, actions, parent=None):
@@ -29,8 +29,9 @@ class AppMenuBar(QMenuBar):
             self.addMenu(menu)
 
     def fold(self):
-        """Petit écran : la barre ne prend plus de hauteur, et ses menus passent au bouton ☰ de l'en-tête (renvoyés
-        ici). Elle reste affichée, à zéro pixel : les raccourcis de leurs actions (Ctrl+S, F5…) marchent comme
-        avant, et Alt + lettre aussi pour un titre à lettre soulignée (« &Fichier »)."""
+        """Small screen: the bar takes no more height, and its menus go to the ☰ button of the header (returned
+        here). It stays shown, at zero pixel: the shortcuts of their actions (Ctrl+S, F5…) work as before, and
+        Alt + letter too for a title with an underlined letter ("&Fichier").
+        """
         self.setFixedHeight(0)
         return self.actions()

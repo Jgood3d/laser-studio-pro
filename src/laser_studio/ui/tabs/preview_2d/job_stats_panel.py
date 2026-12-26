@@ -1,4 +1,4 @@
-"""Statistiques du job généré : lignes, puissance moyenne, temps estimé."""
+"""Statistics of the generated job: lines, average power, estimated time."""
 
 from PyQt6.QtWidgets import QGroupBox, QLabel, QVBoxLayout
 
@@ -6,10 +6,10 @@ from laser_studio.i18n import tr
 
 
 class JobStatsPanel(QGroupBox):
-    """Nombre de lignes, puissance moyenne et temps estimé du job.
+    """Number of lines, average power and estimated time of the job.
 
-    Simple affichage, à droite de l'aperçu 2D : la fenêtre lui transmet les
-    textes à chaque génération ou import de G-Code :
+    Simple display, on the right of the 2D preview: the window passes it the texts at each generation or import
+    of G-Code:
 
         panel = JobStatsPanel()
         panel.set_stats("Lignes : 4", "Puissance : 12 %", "Temps : 1 min")
@@ -26,7 +26,7 @@ class JobStatsPanel(QGroupBox):
         layout.addWidget(self.time_label)
 
     def set_stats(self, lines, power, time):
-        """Textes des statistiques du job : lignes, puissance, temps."""
+        """Texts of the job statistics: lines, power, time."""
         self.lines_label.setText(lines)
         self.power_label.setText(power)
         self.time_label.setText(time)

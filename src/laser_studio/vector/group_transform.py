@@ -1,7 +1,7 @@
-"""Transformations d'un ensemble d'objets traité comme un groupe (menu contextuel de l'éditeur vectoriel, cadre de
-transformation du canevas) : encombrement, mise à l'échelle qui garde les positions relatives, rotation autour
-d'un point, miroir, calque.
-Agit sur les objets du document ; le canevas rafraîchit ensuite leurs éléments."""
+"""Transformations of a set of objects treated as a group (context menu of the vector editor, transformation frame
+of the canvas): bounding box, scaling that keeps relative positions, rotation around a point, mirror, layer. Acts
+on the document objects; the canvas then refreshes their items.
+"""
 import math
 
 from PyQt6.QtGui import QTransform
@@ -13,13 +13,15 @@ from laser_studio.vector.text_on_path import scaled_points
 
 
 def is_straight_text(obj):
-    """Texte droit (ni sur un cercle ni le long d'un tracé, vertical compris) : le seul qui s'étire en largeur."""
+    """Straight text (neither on a circle nor along a path, vertical included): the only one that stretches in
+    width.
+    """
     return isinstance(obj, TextObject) and (obj.vertical or not (getattr(obj, "follow_points", None)
                                                                 or getattr(obj, "arc_radius_mm", 0.0) > 0))
 
 
 def group_bounds(objects):
-    """(x_min, y_min, largeur, hauteur) en mm de l'encombrement commun des objets (repère monde)."""
+    """(x_min, y_min, width, height) in mm of the common bounding box of the objects (world coordinates)."""
     boxes = [obj.world_path().boundingRect() for obj in objects]
     x_min = min(b.left() for b in boxes)
     y_min = min(b.top() for b in boxes)
@@ -29,8 +31,9 @@ def group_bounds(objects):
 
 
 def scale_group(objects, factor_x, factor_y, origin):
-    """Met les objets à l'échelle comme un seul groupe, autour de `origin` (x, y) mm : positions relatives
-    et proportions conservées. Chaque type garde ses propres réglages (taille de police, échelle du tracé)."""
+    """Scale the objects as a single group, around `origin` (x, y) mm: relative positions and proportions preserved.
+    Each type keeps its own settings (font size, path scale).
+    """
     x0, y0 = origin
     for obj in objects:
         obj.x_mm = x0 + (obj.x_mm - x0) * factor_x
@@ -59,26 +62,27 @@ def scale_group(objects, factor_x, factor_y, origin):
 
 
 def resize_group(objects, width_mm, height_mm):
-    """Donne au groupe la taille `width_mm` × `height_mm`, coin bas-gauche fixe."""
+    """Give the group the size `width_mm` × `height_mm`, bottom left corner fixed."""
     x_min, y_min, width, height = group_bounds(objects)
     scale_group(objects, width_mm / max(width, 1e-6), height_mm / max(height, 1e-6), (x_min, y_min))
 
 
 def rotate_quarter(objects):
-    """Tourne chaque objet de 90° sur lui-même."""
+    """Rotate each object by 90° on itself."""
     for obj in objects:
         obj.rotation_deg = (obj.rotation_deg + 90.0) % 360.0
 
 
 def group_center(objects):
-    """Centre (x, y) mm de l'encombrement commun."""
+    """Centre (x, y) mm of the common bounding box."""
     x, y, width, height = group_bounds(objects)
     return x + width / 2, y + height / 2
 
 
 def rotate_group(objects, angle_deg, pivot):
-    """Tourne les objets ensemble de `angle_deg` (sens trigonométrique, repère monde Y vers le haut) autour de
-    `pivot` (x, y) mm : chaque objet tourne sur lui-même et sa position tourne autour du pivot."""
+    """Rotate the objects together by `angle_deg` (counterclockwise, world coordinates Y upwards) around `pivot` (x,
+    y) mm: each object rotates on itself and its position turns around the pivot.
+    """
     px, py = pivot
     c, s = math.cos(math.radians(angle_deg)), math.sin(math.radians(angle_deg))
     for obj in objects:
@@ -88,8 +92,9 @@ def rotate_group(objects, angle_deg, pivot):
 
 
 def mirror_group(objects, axis, pivot):
-    """Miroir des objets ensemble : `axis` "h" retourne de gauche à droite autour de la verticale passant par
-    `pivot`, "v" de haut en bas. Un miroir change le sens de la rotation de chaque objet."""
+    """Mirror the objects together: `axis` "h" flips left to right around the vertical through `pivot`, "v" top to
+    bottom. A mirror changes the direction of rotation of each object.
+    """
     px, py = pivot
     for obj in objects:
         if axis == "h":
@@ -102,9 +107,10 @@ def mirror_group(objects, axis, pivot):
 
 
 def skewed_objects(objects, angle_x_deg, angle_y_deg, pivot):
-    """Les objets inclinés autour de `pivot` (x, y) mm : `angle_x_deg` penche les verticales (le haut part vers la
-    droite pour un angle positif), `angle_y_deg` les horizontales. Un objet n'a pas d'inclinaison à lui : chacun
-    devient un tracé incliné, sur son calque (nouveaux objets, ceux reçus ne changent pas)."""
+    """The objects skewed around `pivot` (x, y) mm: `angle_x_deg` leans the verticals (the top goes to the right for
+    a positive angle), `angle_y_deg` the horizontals. An object has no skew of its own: each becomes a skewed
+    path, on its layer (new objects, those received do not change).
+    """
     from laser_studio.vector import path_ops     # path_ops importe les objets : import ici, pas de boucle
     px, py = pivot
     kx, ky = math.tan(math.radians(angle_x_deg)), math.tan(math.radians(angle_y_deg))
@@ -114,6 +120,6 @@ def skewed_objects(objects, angle_x_deg, angle_y_deg, pivot):
 
 
 def assign_layer(objects, layer_id):
-    """Place tous les objets sur le calque `layer_id`."""
+    """Put all the objects on layer `layer_id`."""
     for obj in objects:
         obj.set_layer(layer_id)

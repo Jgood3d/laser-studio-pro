@@ -1,10 +1,11 @@
-"""Journal des échanges avec le graveur, sans données personnelles : il se copie pour demander de l'aide.
+"""Log of the exchanges with the engraver, without personal data: it can be copied to ask for help.
 
-Masqués : mot de passe et nom du réseau Wi-Fi (les cartes ESP32, Longer Ray5, Grbl_ESP32, ESP3D… les donnent en clair
-dans « $I » et les reçoivent dans leurs commandes), adresses IP et MAC, nom de l'utilisateur dans les chemins.
-exchange_logger() rend un journal qui les masque avant tout enregistrement, quelle que soit la sortie (mémoire,
-fichier, console), traces d'erreur comprises ; hide_in_record s'ajoute aussi à une sortie qui reçoit d'autres journaux.
-Ce qui part au graveur, l'analyse de ses réponses, les chemins utilisés et l'interface ne passent pas par ici."""
+Hidden: password and name of the Wi-Fi network (ESP32 boards, Longer Ray5, Grbl_ESP32, ESP3D… give them in clear
+text in "$I" and receive them in their commands), IP and MAC addresses, user name in paths. exchange_logger()
+returns a logger that hides them before any recording, whatever the output (memory, file, console), error
+tracebacks included; hide_in_record can also be added to an output that receives other logs. What is sent to the
+engraver, the analysis of its replies, the paths used and the interface do not go through here.
+"""
 import ipaddress
 import logging
 import os
@@ -37,7 +38,7 @@ _USER_RE = re.compile(r'''([\\/]+(?:home|users)[\\/]+)'''
 
 
 def _hide_ip(match):
-    """Les adresses de la machine elle-même (127.0.0.1, ::1, 0.0.0.0) ne disent rien de l'utilisateur."""
+    """The addresses of the machine itself (127.0.0.1, ::1, 0.0.0.0) say nothing about the user."""
     try:
         address = ipaddress.ip_address(match.group())
     except ValueError:                  # heure « 11:05:48 », version « 10.0.26300.1 »…
@@ -46,8 +47,9 @@ def _hide_ip(match):
 
 
 def hide_private_data(value):
-    """`value` sans données personnelles (MASK à leur place) ; listes, tuples et dictionnaires sont parcourus, une
-    exception ou un chemin devient son texte, le reste (nombres, None…) est rendu tel quel."""
+    """`value` without personal data (MASK in their place); lists, tuples and dictionaries are walked through, an
+    exception or a path becomes its text, the rest (numbers, None…) is returned as is.
+    """
     if isinstance(value, (BaseException, os.PathLike)):
         value = str(value)
     if isinstance(value, str):
@@ -65,7 +67,7 @@ def hide_private_data(value):
 
 
 def hide_in_record(record):
-    """Filtre de journal : masque le message, ses valeurs et la trace d'erreur ; garde tous les messages."""
+    """Log filter: hides the message, its values and the error traceback; keeps all messages."""
     record.msg, record.args = hide_private_data(record.msg), hide_private_data(record.args)
     if record.exc_info and not record.exc_text:
         # Texte de la trace préparé ici : les sorties reprennent exc_text tel quel au lieu de le refaire.
@@ -76,8 +78,9 @@ def hide_in_record(record):
 
 
 def exchange_logger(name):
-    """Journal `name`, données personnelles masquées. Chaque module qui écrit des lignes du graveur ou des chemins
-    l'obtient ici (un filtre ne s'applique pas aux journaux enfants)."""
+    """Logger `name`, personal data hidden. Each module that writes engraver lines or paths gets it here (a filter
+    does not apply to child loggers).
+    """
     logger = logging.getLogger(name)
     logger.addFilter(hide_in_record)       # sans effet s'il y est déjà
     return logger

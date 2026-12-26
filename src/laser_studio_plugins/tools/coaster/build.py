@@ -1,5 +1,4 @@
-"""Dessous de verre : arguments de la fenêtre et fabrication des pièces (une seule, ou une série rangée sur la
-feuille)."""
+"""Coasters: arguments of the window and making of the parts (a single one, or a series arranged on the sheet)."""
 from laser_studio.plugin_api import (
     GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, group_piece_image, merge_path_objects,
     path_object, piece_images, place_at_job_offset, raster_algo, tr,
@@ -7,14 +6,16 @@ from laser_studio.plugin_api import (
 
 
 def request(ctx, saved):
+    """Arguments of the window: layers, saved settings, job position and sheet size."""
     # Position du job actuelle : sans elle (None), la fenêtre n'affiche pas le champ. La feuille : celle où la série
     # sera rangée, montrée dans l'aperçu « Série ».
     return ctx.layers, saved, ctx.job_offset(), ctx.sheet_default()
 
 
 def build(ctx, choice):
-    """Texte, image ou les deux. Avec `choice.sheet_entries` (ou un lot, un dessous par ligne), série rangée sur la
-    feuille."""
+    """Text, image or both. With `choice.sheet_entries` (or a batch, one coaster per line), series arranged on the
+    sheet.
+    """
     from . import generator as coaster_generator   # à la première utilisation (polices)
 
     entries = getattr(choice, "sheet_entries", None)
@@ -34,8 +35,9 @@ def build(ctx, choice):
 
 
 def _place_with_warnings(ctx, result, choice, unplaced=(), sheet=None):
-    """Pose à la position du job choisie, puis avertissements non bloquants (texte réduit, caractères ignorés,
-    vectorisation échouée, exemplaires plus grands que la feuille…)."""
+    """Place at the chosen job position, then non blocking warnings (reduced text, ignored characters, failed
+    vectorization, copies larger than the sheet…).
+    """
     placed = place_at_job_offset(ctx, choice, lambda: place(ctx, result, choice))
     if placed:
         from .generator import collect_warnings, warning_text
@@ -49,17 +51,18 @@ def _place_with_warnings(ctx, result, choice, unplaced=(), sheet=None):
 
 
 def sheet_error_text(error):
+    """Translated text of a SheetError."""
     return tr(f"coaster.sheet.err.{error.code}").format(**error.info)
 
 
 def unplaced_text(names, sheet_w, sheet_h):
-    """« 2 dessous plus grands que la feuille de 300 × 200 mm : Café »."""
+    """"2 coasters larger than the sheet of 300 × 200 mm: Café"."""
     return tr("coaster.sheet.unplaced").format(n=len(names), w=f"{sheet_w:g}", h=f"{sheet_h:g}",
                                                names=", ".join(sorted(set(names))))
 
 
 def _sheet_place(ctx, entries, choice):
-    """Série : rangement sur la feuille (et les suivantes) + pose (raster composé éventuel)."""
+    """Series: arrangement on the sheet (and the following ones) + placement (with the composed raster if any)."""
     from . import sheet as coaster_sheet
 
     sheet_w, sheet_h = getattr(choice, "sheet", None) or ctx.sheet_default()
@@ -76,7 +79,7 @@ def _sheet_place(ctx, entries, choice):
 
 
 def place(ctx, result, choice):
-    """Pose découpe + gravures ; image raster liée à chaque pièce, comme pour le porte-clés."""
+    """Place cuts + engravings; raster image linked to each part, as for the keychain."""
     raster_for = None
     if result.engrave == "raster" and result.image_box and result.image_path:
         # Image plein format de la pièce (ou de la planche) : logo placé dans image_box, hors découpe blanchi.
@@ -109,14 +112,15 @@ def place(ctx, result, choice):
 
 
 def done_text(result):
-    """« 6 dessous de verre ajoutés à l'éditeur (274 × 182 mm). »"""
+    """"6 coasters added to the editor (274 × 182 mm)." """
     return tr("coaster.done_count").format(n=len(result.pieces) or 1, w=f"{result.width:.0f}",
                                            h=f"{result.height:.0f}")
 
 
 def _compose_raster(result):
-    """Image raster du dessous (coaster_image.compose_piece_raster, même rendu que l'aperçu), enregistrée dans un
-    fichier temporaire : (chemin, cadre en mm, recadrage en pixels)."""
+    """Raster image of the coaster (coaster_image.compose_piece_raster, same rendering as the preview), saved in a
+    temporary file: (path, box in mm, crop in pixels).
+    """
     from laser_studio.plugin_api import sheet_raster
 
     from .image import compose_piece_raster
@@ -131,10 +135,10 @@ def _compose_raster(result):
 
 
 def coaster_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0, offset_y_mm=10.0, raster_for=None):
-    """Dessous de verre -> objets vectoriels (découpe + gravure texte/art).
+    """Coaster -> vector objects (cut + text/art engraving).
 
-    Un résultat simple ou une planche (`pieces` : un objet par exemplaire posé). `raster_for(res, offset_x,
-    offset_y)` : image raster d'une pièce (RasterObject) ou None, liée à sa pièce dans un groupe.
+    A simple result or a board (`pieces`: one object per placed copy). `raster_for(res, offset_x, offset_y)`:
+    raster image of a part (RasterObject) or None, linked to its part in a group.
     """
     objects = []
 

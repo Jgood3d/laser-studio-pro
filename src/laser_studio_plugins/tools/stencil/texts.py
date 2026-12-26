@@ -1,6 +1,7 @@
-"""Traductions de Stencil Studio dans la fenêtre des générateurs : clé -> {langue: texte}, ajoutées à celles de
-l'application par plugin_loader. Les textes de la page elle-même sont dans le catalogue du Studio
-(stencil_studio/locales/)."""
+"""Translations of Stencil Studio in the generators window: key -> {language: text}, added to those of the
+application by plugin_loader. The texts of the page itself are in the catalogue of the Studio
+(stencil_studio/locales/).
+"""
 
 TEXTS = {
     "stencil.title": {

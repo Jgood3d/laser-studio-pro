@@ -1,7 +1,6 @@
-"""Logique de l'application, sortie de la fenêtre principale.
+"""Logic of the application, moved out of the main window.
 
-Chaque contrôleur est un objet Python ordinaire : il reçoit à sa
-construction ce dont il a besoin (une page, les calques, des fonctions de
-la fenêtre...), et la fenêtre branche sur ses méthodes les signaux de
-l'interface. Il remplace peu à peu les mixins de FullLaserStudio.
+Each controller is an ordinary Python object: it receives at construction what it needs (a page, the layers,
+functions of the window...), and the window plugs the interface signals into its methods. It gradually replaces
+the mixins of FullLaserStudio.
 """

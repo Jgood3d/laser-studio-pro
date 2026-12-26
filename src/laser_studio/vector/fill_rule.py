@@ -1,7 +1,8 @@
-"""Règle de remplissage d'un tracé. L'éditeur remplit chaque objet en pair-impair : un contour tracé deux fois
-au même endroit s'annule. Les parties d'un même objet qui se recouvrent (lettres serrées, tracé à la plume qui se
-recoupe, morceaux joints) laisseraient donc un trou à la gravure ; souder l'objet le remplace par le contour de la
-surface qu'il couvre en « nonzero », lisible en pair-impair. Géométrie Qt (QtGui) seulement, sans widget."""
+"""Fill rule of a path. The editor fills each object even-odd: a contour drawn twice at the same place cancels out.
+The overlapping parts of a same object (tight letters, pen path crossing itself, joined pieces) would therefore
+leave a hole in the engraving; welding the object replaces it with the contour of the area it covers with
+"nonzero", readable even-odd. Qt geometry (QtGui) only, without widget.
+"""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QTransform
 
@@ -12,8 +13,7 @@ FILL_RULE_PROBE_PX = 1024
 
 
 def even_odd_equivalent(path, fill_rule):
-    """Tracé à remplir en pair-impair qui couvre la même surface que `path` rempli avec `fill_rule`
-    (« nonzero » ou « evenodd »)."""
+    """Path to fill even-odd that covers the same area as `path` filled with `fill_rule` ("nonzero" or "evenodd")."""
     if (fill_rule or "nonzero").strip().lower() == "evenodd" or not rules_differ(path):
         # Les deux règles remplissent pareil (cas courant : trous tracés en sens inverse) : courbes gardées.
         result = type(path)(path)
@@ -29,8 +29,9 @@ def even_odd_equivalent(path, fill_rule):
 
 
 def rules_differ(path):
-    """Vrai si `path` ne couvre pas la même surface en « nonzero » qu'en pair-impair (des contours qui se
-    recouvrent dans le même sens), comparé sur une image de FILL_RULE_PROBE_PX de côté."""
+    """True if `path` does not cover the same area with "nonzero" as even-odd (contours overlapping in the same
+    direction), compared on an image of FILL_RULE_PROBE_PX on a side.
+    """
     box = path.boundingRect()
     if box.isEmpty():
         return False
@@ -53,6 +54,7 @@ def rules_differ(path):
 
 
 def welded(path):
-    """`path` soudé : ses parties qui se recouvrent forment une seule surface (le même tracé, courbes gardées,
-    quand il n'y a rien à souder)."""
+    """`path` welded: its overlapping parts form a single area (the same path, curves kept, when there is nothing to
+    weld).
+    """
     return even_odd_equivalent(path, "nonzero")

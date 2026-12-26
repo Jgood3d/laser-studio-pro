@@ -1,11 +1,11 @@
-"""Découverte des plugins au démarrage : chaque dossier de laser_studio_plugins/tools/ est un outil de l'éditeur
-vectoriel, dont le __init__.py déclare `PLUGIN = ToolPlugin(...)`. La liste obtenue est lue par la fenêtre des
-générateurs (ui/vector_editor/forms.py), le menu Outils (ui/app/menu/actions.py), la barre d'outils
-(ui/app/menu/toolbar_config.py) et GeneratorsController.
+"""Discovery of the plugins at startup: each folder of laser_studio_plugins/tools/ is a vector editor tool, whose
+__init__.py declares `PLUGIN = ToolPlugin(...)`. The resulting list is read by the generators window
+(ui/vector_editor/forms.py), the Tools menu (ui/app/menu/actions.py), the toolbar (ui/app/menu/toolbar_config.py)
+and GeneratorsController.
 
-Les traductions d'un plugin (`PLUGIN.texts`) sont ajoutées à celles de l'application quand il est retenu.
-Un plugin cassé (erreur à l'import, PLUGIN absent ou mal formé, clé ou clé de traduction déjà prise) est noté
-dans le journal et écarté : il ne bloque jamais le démarrage.
+The translations of a plugin (`PLUGIN.texts`) are added to those of the application when it is retained. A broken
+plugin (import error, PLUGIN missing or malformed, key or translation key already taken) is noted in the log and
+set aside: it never blocks startup.
 """
 import importlib
 import pkgutil
@@ -21,7 +21,7 @@ TOOLS_PACKAGE = "laser_studio_plugins.tools"
 
 
 def discover(package_name, plugin_type):
-    """Les plugins `plugin_type` trouvés dans les sous-dossiers du paquet `package_name`, triés par `order`."""
+    """The `plugin_type` plugins found in the subfolders of the `package_name` package, sorted by `order`."""
     package = importlib.import_module(package_name)
     found = {}
     for module in pkgutil.iter_modules(package.__path__):
@@ -49,10 +49,10 @@ def discover(package_name, plugin_type):
 
 @cache
 def tool_plugins():
-    """Les outils de l'éditeur vectoriel, dans l'ordre d'affichage (cherchés une seule fois)."""
+    """The vector editor tools, in display order (searched once only)."""
     return discover(TOOLS_PACKAGE, ToolPlugin)
 
 
 def tool_plugin(key):
-    """L'outil `key`, ou None."""
+    """The tool `key`, or None."""
     return next((tool for tool in tool_plugins() if tool.key == key), None)

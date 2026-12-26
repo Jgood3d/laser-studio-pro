@@ -1,5 +1,4 @@
-"""Gravure d'une image tramée, ligne par ligne, avec surbalayage et
-décalage des lignes retour (phase 1 d'un job)."""
+"""Engraving of a dithered image, line by line, with overscan and shift of the return lines (phase 1 of a job)."""
 import numpy as np
 
 from laser_common.cancel import checkpoint
@@ -13,14 +12,14 @@ from laser_studio.models.layer_modes import normalize_scan_angle
 GRAYSCALE_ALGO = "Niveaux de Gris"
 
 def image_origin(params):
-    """Coin inférieur gauche de l'image à graver sur le plateau (mm), d'après `params` (JobParams).
-    Origine « Centre » : le décalage du job désigne le centre de l'image, sans marge. Sinon, décalage
-    plus, en X seulement, la distance de surbalayage quand il est actif (image_overscan_distance) :
-    sans cette marge, le surbalayage de la première colonne ferait partir la tête en X négatif dès que
-    le décalage vaut 0.
-    Balayage incliné (params.image_scan_angle) : la marge se répartit en X et en Y selon l'angle
-    (image_overscan_margin), pour que le surbalayage ne sorte pas du plateau ni en X ni en Y.
-    Les objets vectoriels reçoivent la même marge à leur import (vector/placement.py)."""
+    """Bottom left corner of the image to engrave on the bed (mm), according to `params` (JobParams). "Centre"
+    (center) origin: the job offset designates the centre of the image, without margin. Otherwise, offset plus, in
+    X only, the overscan distance when it is active (image_overscan_distance): without this margin, the overscan of
+    the first column would send the head to negative X as soon as the offset is 0. Inclined scan
+    (params.image_scan_angle): the margin is split between X and Y according to the angle (image_overscan_margin),
+    so that the overscan leaves the bed neither in X nor in Y. Vector objects receive the same margin when imported
+    (vector/placement.py).
+    """
     if params.origin_pos == ORIGIN_CENTER:
         return params.vector_origin()
     margin_x, margin_y = image_overscan_margin(params)
@@ -28,8 +27,9 @@ def image_origin(params):
 
 
 def image_scan_angle(params):
-    """Angle de balayage (degrés, [0, 180[) de la gravure d'image : celui du calque de gravure
-    (JobParams.image_scan_angle) ; 0 (lignes horizontales) s'il n'est pas donné."""
+    """Scan angle (degrees, [0, 180[) of the image engraving: that of the engraving layer
+    (JobParams.image_scan_angle); 0 (horizontal lines) if not given.
+    """
     try:
         return normalize_scan_angle(getattr(params, "image_scan_angle", 0.0) or 0.0)
     except (TypeError, ValueError):
@@ -37,8 +37,9 @@ def image_scan_angle(params):
 
 
 def image_overscan_margin(params):
-    """(marge en X, marge en Y) en mm du surbalayage de la gravure d'image, selon l'angle de balayage :
-    (distance, 0) en balayage horizontal ; incliné, distance x |cos| et distance x |sin| plus un pas de ligne."""
+    """(X margin, Y margin) in mm of the overscan of the image engraving, according to the scan angle: (distance, 0)
+    for a horizontal scan; inclined, distance x |cos| and distance x |sin| plus one line pitch.
+    """
     distance, angle = image_overscan_distance(params), image_scan_angle(params)
     margin_x, margin_y = scan_margin(distance, angle)
     if angle and distance > 0:
@@ -51,33 +52,34 @@ def image_overscan_margin(params):
 
 
 def image_overscan_distance(params):
-    """Surbalayage (mm) de la gravure d'image : réglage global et calque de gravure
-    (JobParams.image_overscan_enabled) ; 0 s'il est désactivé."""
+    """Overscan (mm) of the image engraving: global setting and engraving layer (JobParams.image_overscan_enabled); 0
+    if disabled.
+    """
     if params.image_overscan_enabled:
         return params.overscan_for(params.width_mm)
     return 0.0
 
 
 def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
-    """G-Code de la gravure de l'image tramée `arr` (0 = brûlé, 255 = intact ;
-    gris en mode « Niveaux de Gris »), à la taille params.width_mm x params.height_mm (JobParams),
-    coin bas-gauche en image_origin(params).
+    """G-Code of the engraving of the dithered image `arr` (0 = burnt, 255 = intact; gray in "Niveaux de Gris"
+    (grayscale) mode), at size params.width_mm x params.height_mm (JobParams), bottom left corner at
+    image_origin(params).
 
-    Commande laser : params.image_cmd ("M3" ou "M4", celle du calque de gravure), écrite une fois au
-    début ; ensuite, seule la puissance S de chaque mouvement est pilotée (voir LaserMoves), et M5 à la fin.
-    progress : fonction appelée avec l'avancement (0 à 70 %), facultative.
+    Laser command: params.image_cmd ("M3" or "M4", that of the engraving layer), written once at the start; then
+    only the S power of each move is driven (see LaserMoves), and M5 at the end. progress: function called with the
+    progress (0 to 70 %), optional.
 
-    Balayage incliné (image_scan_angle(params) différent de 0) : l'image est rééchantillonnée sur la toile
-    du repère de balayage (gcode.scan_frame.rotate_to_scan), les lignes sont balayées comme d'habitude dans ce
-    repère et chaque point est ramené à la machine. `canvas` : (frame, u0, v0, largeur, hauteur) d'une image
-    DÉJÀ mise sur cette toile par l'appelant (images liées, tramées après la rotation) ; `arr` n'est alors
-    pas tournée une seconde fois.
+    Inclined scan (image_scan_angle(params) other than 0): the image is resampled on the canvas of the scan
+    coordinates (gcode.scan_frame.rotate_to_scan), the lines are scanned as usual in these coordinates and each
+    point is brought back to the machine. `canvas`: (frame, u0, v0, width, height) of an image ALREADY put on this
+    canvas by the caller (bound images, dithered after rotation); `arr` is then not rotated a second time.
 
-    Les lignes balayées vont tour à tour de gauche à droite puis de droite à gauche ; la première part de la gauche,
-    ou de la droite si `reverse` (gravure en plusieurs passes : repartir de l'autre côté à chaque passe évite que
-    les mêmes lignes soient toujours brûlées dans le même sens, ce qui marque la matière).
+    The scanned lines go alternately from left to right then from right to left; the first one starts from the
+    left, or from the right if `reverse` (engraving in several passes: starting from the other side at each pass
+    avoids the same lines always being burnt in the same direction, which marks the material).
 
-    Renvoie (lignes, durée en secondes, puissances % des tracés gravés)."""
+    Return (lines, duration in seconds, powers % of the engraved paths).
+    """
     gcode = []
     total_time_seconds = 0.0
     total_power_samples = []

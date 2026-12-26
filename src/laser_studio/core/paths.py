@@ -1,5 +1,4 @@
-"""Chemins de l'application : dossier de l'exécutable, dossier des données
-de l'utilisateur, fichiers de ressources (images, icône)."""
+"""Paths of the application: folder of the executable, folder of the user data, resource files (images, icon)."""
 import sys
 import os
 
@@ -8,32 +7,30 @@ _PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
 def get_app_dir():
-    """Dossier où se trouve réellement l'exécutable (ou le script), pour
-    localiser des fichiers voisins (icône, bannière...). Nécessaire car dans
-    un .exe PyInstaller --onefile, __file__ pointe vers le dossier temporaire
-    d'extraction (sys._MEIPASS), pas vers le dossier du vrai .exe."""
+    """Folder where the executable (or the script) actually is, to locate neighbouring files (icon, banner...). Needed
+    because in a PyInstaller --onefile .exe, __file__ points to the temporary extraction folder (sys._MEIPASS), not
+    to the folder of the real .exe.
+    """
     if getattr(sys, 'frozen', False):
         return os.path.dirname(sys.executable)
     return _PROJECT_DIR
 
 
 def get_bundle_dir():
-    """Dossier temporaire dans lequel PyInstaller extrait les fichiers
-    embarqués via --add-data (utile seulement en mode --onefile compilé ;
-    sinon identique à get_app_dir())."""
+    """Temporary folder into which PyInstaller extracts the files embedded with --add-data (only useful in compiled
+    --onefile mode; otherwise identical to get_app_dir()).
+    """
     if getattr(sys, 'frozen', False):
         return getattr(sys, '_MEIPASS', get_app_dir())
     return get_app_dir()
 
 
 def get_autosave_dir():
-    """Dossier pour les fichiers de données de l'application (sauvegarde
-    automatique de projet, file d'attente...) : un emplacement utilisateur
-    TOUJOURS accessible en écriture, contrairement à get_app_dir() qui peut
-    être en lecture seule une fois l'app installée (ex : Program Files sous
-    Windows sans droits administrateur). Créé automatiquement s'il n'existe
-    pas encore. Avec un dossier de réglages à part (--config-dir), son
-    sous-dossier data/."""
+    """Folder for the data files of the application (automatic project save, job queue...): a user location ALWAYS
+    writable, unlike get_app_dir() which may be read only once the app is installed (e.g. Program Files on Windows
+    without administrator rights). Created automatically if it does not exist yet. With a separate settings folder
+    (--config-dir), its data/ subfolder.
+    """
     # Import ici : core/paths.py reste sans Qt pour qui n'a pas besoin des données de l'utilisateur.
     from laser_studio.core.preferences import config_dir
     folder = config_dir()
@@ -57,14 +54,12 @@ RESOURCES_DIRNAME = "resources"
 
 
 def resource_candidates(filename):
-    """Emplacements possibles d'un fichier de ressource (icône, bannière...),
-    dans l'ordre où find_resource les essaie :
-    1. à côté de l'exécutable, dans resources/ puis directement à côté
-       (ancien emplacement) — pratique pour remplacer/ajouter une image
-       après coup, sans recompiler ;
-    2. dans le bundle PyInstaller, si le fichier a été embarqué au moment
-       de la compilation avec --add-data.
-    Sans PyInstaller, les deux dossiers sont la racine du projet."""
+    """Possible locations of a resource file (icon, banner...), in the order find_resource tries them:
+    1. next to the executable, in resources/ then directly beside it (old location) — handy to replace/add an image
+       afterwards, without recompiling;
+    2. in the PyInstaller bundle, if the file was embedded at build time with --add-data.
+    Without PyInstaller, both folders are the project root.
+    """
     candidates = []
     for folder in (get_app_dir(), get_bundle_dir()):
         for path in (os.path.join(folder, RESOURCES_DIRNAME, filename),
@@ -75,8 +70,9 @@ def resource_candidates(filename):
 
 
 def find_resource(filename):
-    """Premier emplacement existant du fichier de ressource `filename` (voir
-    resource_candidates), ou None s'il est introuvable."""
+    """First existing location of the resource file `filename` (see resource_candidates), or None if it cannot be
+    found.
+    """
     for candidate in resource_candidates(filename):
         if os.path.exists(candidate):
             return candidate

@@ -1,5 +1,4 @@
-"""Profils matériaux : vitesses, puissances et passes de gravure et de
-découpe enregistrées par matière."""
+"""Material profiles: speeds, powers and passes of engraving and cutting saved per material."""
 
 import json
 
@@ -86,9 +85,10 @@ LOOK_KEYS = ("material_color", "burn_color")
 
 
 def material_look(name, material):
-    """Couleurs de l'aperçu de « Graver » pour le profil `name` : {"material_rgb", "burn_rgb"}. Celles du profil
-    (choisies par l'utilisateur, ou importées : une couleur illisible est ignorée), sinon celles de la matière d'aperçu
-    d'un profil fourni, sinon le fond clair."""
+    """Colours of the preview of "Graver" (engrave) for the profile `name`: {"material_rgb", "burn_rgb"}. Those of
+    the profile (chosen by the user, or imported: an unreadable colour is ignored), otherwise those of the
+    preview material of a supplied profile, otherwise the light background.
+    """
     preset = PREVIEW_MATERIALS[PROFILE_PREVIEW.get(name, DEFAULT_PREVIEW_MATERIAL)]
     look = {}
     for key, rgb in zip(LOOK_KEYS, ("material_rgb", "burn_rgb")):
@@ -98,10 +98,11 @@ def material_look(name, material):
 
 
 def image_preset(name, material):
-    """Préréglage d'image proposé par le profil `name` aux images jamais retouchées : celui de la matière d'aperçu
-    d'un profil fourni, même recoloré (les couleurs ne changent que l'aperçu). Profil de l'utilisateur : réglages
-    neutres (""), sauf si sa brûlure est plus claire que sa matière (le laser éclaircit, comme sur l'acrylique
-    noir) : le préréglage de l'acrylique noir, qui met la photo en négatif pour qu'elle sorte à l'endroit."""
+    """Image preset offered by the profile `name` to images never retouched: that of the preview material of a
+    supplied profile, even recoloured (colours only change the preview). User profile: neutral settings (""),
+    unless its burn is lighter than its material (the laser lightens, as on black acrylic): the black acrylic
+    preset, which puts the photo in negative so that it comes out the right way round.
+    """
     if name in PROFILE_PREVIEW:
         return PROFILE_PREVIEW[name]
     look = material_look(name, material)
@@ -111,14 +112,14 @@ def image_preset(name, material):
 
 
 def _luma(rgb):
-    """Luminosité perçue d'une couleur (0-255)."""
+    """Perceived luminance of a colour (0-255)."""
     return 0.299 * rgb[0] + 0.587 * rgb[1] + 0.114 * rgb[2]
 
 
 def capture_material_layers(layer_manager):
-    """Réglages de chaque calque à mémoriser dans un matériau (clé "layers"),
-    avec le rôle (calques de base), l'identifiant et le nom du calque pour
-    le retrouver."""
+    """Settings of each layer to remember in a material (key "layers"), with the role (base layers), the identifier
+    and the name of the layer to find it again.
+    """
     return [
         {"role": getattr(layer, "role", None), "id": layer.id, "name": layer.name,
          **{key: getattr(layer, key) for key in MATERIAL_LAYER_KEYS}}
@@ -127,8 +128,7 @@ def capture_material_layers(layer_manager):
 
 
 def _base_entry(role, power=None, speed=None, passes=None):
-    """Entrée de matériau pour le calque de base `role` : valeurs données, ou
-    celles par défaut du calque de base."""
+    """Material entry for the base layer `role`: given values, or the default ones of the base layer."""
     from laser_studio.models.layers import BASE_LAYER_DEFAULTS
     _key, _color, _mode, d_power, d_speed, d_passes, d_interval = BASE_LAYER_DEFAULTS[role]
     p = int(d_passes if passes is None else passes)
@@ -140,15 +140,14 @@ def _base_entry(role, power=None, speed=None, passes=None):
 
 
 def _material_has_meaningful_cut(material):
-    """True si le matériau fournit des réglages de découpe utilisables.
+    """True if the material provides usable cutting settings.
 
-    On regarde d'abord les clés plates (format ancien ou _job_settings) :
-    pass_c > 0. Sinon on regarde l'entrée cut dans "layers".
+    The flat keys are looked at first (old format or _job_settings): pass_c > 0. Otherwise the cut entry in
+    "layers".
 
-    Les matériaux type Ardoise (pass_c=0) sont considérés sans découpe :
-    on ne doit pas écraser les calques cut existants ni enregistrer des
-    zéros. Même après complete_material (qui met des défauts 90/2 dans
-    layers), le pass_c=0 plat reste prioritaire.
+    Materials such as Slate (pass_c=0) are considered without cutting: the existing cut layers must not be
+    overwritten, nor zeros saved. Even after complete_material (which puts 90/2 defaults in layers), the flat
+    pass_c=0 keeps priority.
     """
     if not material:
         return False
@@ -164,14 +163,13 @@ def _material_has_meaningful_cut(material):
 
 
 def complete_material(material):
-    """Matériau avec, au minimum, une entrée pour chacun des trois calques de
-    base (gravure, découpe, marquage). Renvoie un nouveau dictionnaire.
+    """Material with, at least, an entry for each of the three base layers (engraving, cutting, marking). Return a
+    new dictionary.
 
-    Ancien matériau (sp_e / pw_e / sp_c / pw_c / pass_c) : la gravure reprend
-    sp_e / pw_e, la découpe sp_c / pw_c / pass_c (valeurs par défaut si 0
-    passe : matière qu'on ne découpe pas), le marquage ses valeurs par défaut.
-    Entrée de base manquante : valeurs par défaut. Les autres entrées (calques
-    ajoutés) sont gardées."""
+    Old material (sp_e / pw_e / sp_c / pw_c / pass_c): engraving takes sp_e / pw_e, cutting sp_c / pw_c / pass_c
+    (default values if 0 pass: material which is not cut), marking its default values. Missing base entry:
+    default values. The other entries (added layers) are kept.
+    """
     from laser_studio.models.layers import BASE_LAYER_ROLES
     if not material:
         material = {}
@@ -204,15 +202,13 @@ def complete_material(material):
 
 
 def apply_material_to_layers(layer_manager, material):
-    """Applique un matériau au tableau des calques. Renvoie True si un calque
-    a changé.
+    """Apply a material to the table of layers. Return True if a layer changed.
 
-    Les matériaux sans découpe utile (pass_c=0, ex. Ardoise / Carrelage) ne
-    touchent pas aux calques de découpe déjà présents.
+    Materials without useful cutting (pass_c=0, e.g. Slate / Tile) do not touch the cutting layers already
+    present.
 
-    Si le matériau a encore les clés plates (sp_e/pw_e/sp_c/...), elles
-    priment pour les calques de base engrave/cut (fiable pour les profils
-    DEFAULT et _job_settings).
+    If the material still has the flat keys (sp_e/pw_e/sp_c/...), they prevail for the engrave/cut base layers
+    (reliable for the DEFAULT and _job_settings profiles).
     """
     material = material or {}
     has_cut = _material_has_meaningful_cut(material)
@@ -252,17 +248,14 @@ def apply_material_to_layers(layer_manager, material):
 
 
 class MaterialsController:
-    """Profils matériaux : le modèle (MaterialsModel, `model`) et les actions de
-    la barre d'outils : appliquer, créer, supprimer, exporter, importer.
+    """Material profiles: the model (MaterialsModel, `model`) and the actions of the toolbar: apply, create, delete,
+    export, import.
 
-    Un matériau garde les réglages de chaque calque (clé "layers", voir
-    capture_material_layers), et sous les clés sp_e / pw_e (gravure image :
-    vitesse, puissance), sp_c / pw_c / pass_c (ancienne découpe SVG : vitesse,
-    puissance, passes).
+    A material keeps the settings of each layer (key "layers", see capture_material_layers), and under the keys
+    sp_e / pw_e (image engraving: speed, power), sp_c / pw_c / pass_c (former SVG cut: speed, power, passes).
 
-    Plus de bouton « Enregistrer » : la fenêtre appelle
-    store_current_settings() à chaque changement de calque, et le matériau
-    choisi suit aussitôt.
+    No more "Save" button: the window calls store_current_settings() at each layer change, and the chosen
+    material follows at once.
 
         materials = MaterialsController(
             self, page.material_combo, dict(DEFAULT_MATERIALS_DB),
@@ -270,10 +263,9 @@ class MaterialsController:
         )
         layers_tab.material_selected.connect(materials.apply_selected)
 
-    `combo` : la liste déroulante des matériaux (barre d'outils de l'onglet
-    Calques), tenue à jour à partir des signaux du modèle.
-    `current_settings()` : réglages en cours, au format d'un matériau.
-    `apply_settings(material)` : les applique.
+    `combo`: the drop-down list of materials (toolbar of the Layers tab), kept up to date from the signals of the
+    model. `current_settings()`: current settings, in the format of a material. `apply_settings(material)`:
+    applies them.
     """
 
     def __init__(
@@ -297,23 +289,23 @@ class MaterialsController:
 
     @property
     def materials(self):
-        """Matériaux (nom -> réglages) du modèle."""
+        """Materials (name -> settings) of the model."""
         return self.model.materials
 
     def set_materials(self, materials, block_signals=True):
-        """Remplace toute la liste (projet ouvert, profil machine choisi), sans
-        appliquer de matériau : les calques du projet ou du profil font foi.
-        Chaque matériau est complété avec les trois calques de base
-        (complete_material). `block_signals` : gardé pour compatibilité, la
-        liste déroulante est toujours remplie sans émettre de signal."""
+        """Replace the whole list (project opened, machine profile chosen), without applying any material: the
+        layers of the project or of the profile prevail. Each material is completed with the three base layers
+        (complete_material). `block_signals`: kept for compatibility, the drop-down list is always filled without
+        emitting signals.
+        """
         self.model.set_materials(materials)
 
     def current_look(self):
-        """Couleurs de l'aperçu de « Graver » pour le matériau choisi (material_look)."""
+        """Colours of the preview of "Graver" (engrave) for the chosen material (material_look)."""
         return material_look(self.model.current, self.model.current_material())
 
     def current_image_preset(self):
-        """Préréglage d'image proposé par le matériau choisi (image_preset)."""
+        """Image preset offered by the chosen material (image_preset)."""
         return image_preset(self.model.current, self.model.current_material())
 
     # -- modèle -> liste déroulante
@@ -351,18 +343,19 @@ class MaterialsController:
     # -- actions de la page
 
     def apply_selected(self, *_args):
-        """Applique les réglages du matériau choisi dans la liste."""
+        """Apply the settings of the material chosen in the list."""
         self.choose(self._combo.currentData())
 
     def choose(self, name):
-        """Choisit le matériau `name` et applique ses réglages (liste de Configurer, ou celle de Préparer)."""
+        """Choose the material `name` and apply its settings (list of Configure, or that of Prepare)."""
         if name in self.model.materials:
             self.model.select(name)
             self._apply_settings(self.model.get(name))
 
     def store_current_settings(self):
-        """Enregistre les réglages en cours dans le matériau choisi (appelé à
-        chaque changement de calque), en gardant ses couleurs. Renvoie True s'il a changé."""
+        """Save the current settings into the chosen material (called at each layer change), keeping its colours.
+        Return True if it changed.
+        """
         name = self.model.current
         if name is None:
             return False
@@ -371,7 +364,7 @@ class MaterialsController:
         return self.model.store(name, {**self._current_settings(), **look})
 
     def new_material(self):
-        """Nouveau profil : les réglages en cours, un nom et deux couleurs (au départ celles du profil choisi)."""
+        """New profile: the current settings, a name and two colours (at first those of the chosen profile)."""
         look = material_look(self.model.current, self.model.current_material())
         answer = self._dialogs.ask_material(tr("material.new_profile_title"), tr("material.new_profile_prompt"),
                                             QColor(*look["material_rgb"]).name(), QColor(*look["burn_rgb"]).name())
@@ -384,9 +377,10 @@ class MaterialsController:
         self.model.select(name)
 
     def edit_colors(self):
-        """Bouton « Couleurs… » : les deux couleurs du profil choisi (fourni compris), enregistrées dans le profil.
-        Revenues à celles d'origine (« Rétablir » : la matière d'aperçu d'un profil fourni, le fond clair pour un
-        profil de l'utilisateur), les clés de couleur sont retirées."""
+        """"Couleurs…" (colours) button: the two colours of the chosen profile (supplied ones included), saved in
+        the profile. Back to the original ones ("Rétablir" (restore): the preview material of a supplied profile,
+        the light background for a user profile), the colour keys are removed.
+        """
         name = self.model.current
         if name is None:
             return
@@ -404,6 +398,7 @@ class MaterialsController:
         self.model.store(name, kept)
 
     def delete_selected(self):
+        """Delete the chosen material, after confirmation (the default one cannot be deleted)."""
         name = self._combo.currentData()
         if name == DEFAULT_MATERIAL:
             self._dialogs.warning(tr("material.delete_forbidden_title"), tr("material.delete_forbidden_body"))
@@ -413,6 +408,7 @@ class MaterialsController:
             self.model.remove(name)
 
     def export_materials(self):
+        """Export the materials to a JSON file chosen by the user."""
         path = self._dialogs.save_file(tr("material.export_title"), "materiaux_laser.json", "JSON (*.json)")
         if not path:
             return
@@ -424,6 +420,7 @@ class MaterialsController:
             self._dialogs.error(tr("laser.error"), tr("material.error_export").format(error=e))
 
     def import_materials(self):
+        """Import materials from a JSON file chosen by the user."""
         path = self._dialogs.open_file(tr("material.import_title"), "JSON (*.json)")
         if not path:
             return

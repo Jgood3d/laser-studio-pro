@@ -1,4 +1,4 @@
-"""État GRBL de la machine, et déverrouillage en alarme."""
+"""GRBL state of the machine, and unlocking in alarm."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
@@ -23,18 +23,17 @@ NO_VALUE = "—"
 
 
 def state_text(state):
-    """État GRBL dans la langue de l'interface (« Idle » -> « Prêt ») ; un état inconnu garde son nom GRBL."""
+    """GRBL state in the interface language ("Idle" -> "Ready"); an unknown state keeps its GRBL name."""
     key = f"grbl_state.{state}"
     text = tr(key)
     return state if text == key else text
 
 
 class MachineStateView(QWidget):
-    """Libellé de l'état GRBL (« État : Idle »), coloré selon l'état.
+    """Label of the GRBL state ("State: Idle"), coloured according to the state.
 
-    Il ne lit pas la machine : la fenêtre (plus tard un contrôleur) lui
-    transmet chaque état reçu par set_state(). Le bouton « Déverrouiller »
-    n'apparaît qu'en alarme, et émet unlock_requested :
+    It does not read the machine: the window (later a controller) passes it each received state through
+    set_state(). The "Unlock" button only appears in alarm, and emits unlock_requested:
 
         view = MachineStateView()
         view.unlock_requested.connect(engraver.unlock)
@@ -54,7 +53,7 @@ class MachineStateView(QWidget):
         self.set_state(None)
 
     def set_state(self, state):
-        """Affiche l'état GRBL ; None (graveur déconnecté) : un tiret gris."""
+        """Show the GRBL state; None (engraver disconnected): a grey dash."""
         self.state_label.setText(
             tr("ui.dro_state").format(value=NO_VALUE if state is None else state_text(state))
         )
@@ -66,7 +65,7 @@ class MachineStateView(QWidget):
         self.unlock_button.setVisible(state == "Alarm")
 
     def _unlock_button(self):
-        """Bouton rouge « Déverrouiller », masqué hors alarme."""
+        """Red "Unlock" button, hidden out of alarm."""
         button = QPushButton(tr("ui.unlock_alarm"))
         button.setStyleSheet(
             "background-color: #c0392b; color: white; "

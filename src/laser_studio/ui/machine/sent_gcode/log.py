@@ -1,4 +1,4 @@
-"""Suivi du G-Code envoyé au graveur (panneau machine, à gauche)."""
+"""Follow-up of the G-Code sent to the engraver (machine panel, on the left)."""
 
 from PyQt6.QtWidgets import QGroupBox, QPlainTextEdit, QVBoxLayout
 
@@ -9,9 +9,8 @@ MAX_LINES = 20000
 
 
 class SentGcodeLog(QGroupBox):
-    """Chaque ligne de G-Code s'ajoute ici au moment où elle part vers la
-    machine, pour la file comme pour « Envoyer au laser », avec des repères
-    de début et de fin d'envoi. Le texte reste accessible (`text_edit`).
+    """Each G-Code line is added here when it is sent to the machine, for the queue as for "Send to laser", with
+    marks of beginning and end of sending. The text stays accessible (`text_edit`).
     """
 
     def __init__(self, parent=None):
@@ -26,15 +25,16 @@ class SentGcodeLog(QGroupBox):
         layout.addWidget(self.text_edit)
 
     def clear_lines(self):
+        """Clear the log."""
         self.text_edit.clear()
 
     def append_lines(self, lines):
-        """Ajoute des lignes (G-Code envoyé, ou repères)."""
+        """Add lines (sent G-Code, or marks)."""
         if lines:
             self.text_edit.appendPlainText("\n".join(lines))
 
     def mark_end(self, clean_finish):
-        """Repère de fin d'envoi : terminé, ou interrompu."""
+        """Mark of end of sending: finished, or interrupted."""
         key = (
             "queue.sent_log_done" if clean_finish else "queue.sent_log_stopped"
         )

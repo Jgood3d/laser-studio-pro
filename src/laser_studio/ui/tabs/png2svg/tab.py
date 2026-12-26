@@ -1,4 +1,4 @@
-"""Onglet « Vectorisation d'image » (PNG / JPEG -> SVG)."""
+""""Image vectorization" tab (PNG / JPEG -> SVG)."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QVBoxLayout, QWidget
@@ -7,10 +7,9 @@ from laser_studio.ui.tabs.png2svg.widget import PngToSvgWidget
 
 
 class Png2SvgTab(QWidget):
-    """Barre d'outils (plein écran) au-dessus du widget de conversion.
+    """Toolbar (full screen) above the conversion widget.
 
-    Le widget de conversion (`converter`) convertit l'image en mémoire ;
-    l'onglet relaie ses demandes :
+    The conversion widget (`converter`) converts the image in memory; the tab relays its requests:
 
         tab = Png2SvgTab()
         tab.send_to_vector_requested.connect(png2svg.send_to_vector_editor)

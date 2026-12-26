@@ -1,15 +1,14 @@
-"""Perforation (découpe en pointillé), sans Qt.
+"""Perforation (dashed cut), without Qt.
 
-Un calque en mode Perforation coupe son tracé par traits séparés de vides : les traits de `dash` mm, les
-vides de `gap` mm. La matière reste tenue par les vides : ligne de pliage, ligne à déchirer, pièce qui
-doit rester attachée.
+A layer in Perforation mode cuts its path by strokes separated by gaps: the strokes of `dash` mm, the gaps of
+`gap` mm. The material stays held by the gaps: fold line, tear line, part that must stay attached.
 
-Le motif est ajusté à la longueur du tracé pour finir juste :
-  * tracé fermé : un nombre entier de périodes (trait + vide), donc le dernier vide rejoint le premier
-    trait sans trait coupé en deux ni vide doublé ;
-  * tracé ouvert : il commence et finit par un trait, avec un nombre entier de traits.
-Les longueurs demandées sont mises à l'échelle (au plus d'une demi-période) pour que le motif tienne ; leur
-rapport trait / vide est conservé. Un tracé plus court qu'un trait est coupé en entier.
+The pattern is fitted to the length of the path to end exactly:
+  * closed path: a whole number of periods (stroke + gap), so the last gap joins the first stroke without a
+    stroke cut in two or a doubled gap;
+  * open path: it starts and ends with a stroke, with a whole number of strokes.
+The requested lengths are scaled (by at most half a period) so that the pattern fits; their stroke / gap ratio is
+preserved. A path shorter than a stroke is cut entirely.
 """
 import math
 
@@ -26,7 +25,7 @@ def _cumulative(pts):
 
 
 def _slice(pts, cum, a, b):
-    """Points du tracé entre les abscisses curvilignes a < b."""
+    """Points of the path between curvilinear abscissas a < b."""
     out = []
     for i in range(len(pts) - 1):
         s0, s1 = cum[i], cum[i + 1]
@@ -43,8 +42,9 @@ def _slice(pts, cum, a, b):
 
 
 def pattern(length, dash, gap, closed):
-    """(nombre de traits, trait ajusté, vide ajusté) d'un tracé de `length` mm ; (1, length, 0.0) quand le
-    tracé tient dans un seul trait (ou si les réglages n'ont pas de sens)."""
+    """(number of strokes, fitted stroke, fitted gap) of a path of `length` mm; (1, length, 0.0) when the path fits
+    in a single stroke (or if the settings make no sense).
+    """
     if length <= 0 or dash <= 0 or gap <= 0:
         return 1, length, 0.0
     if closed:
@@ -61,8 +61,9 @@ def pattern(length, dash, gap, closed):
 
 
 def dashes(poly, dash, gap):
-    """Traits à couper d'un tracé perforé : liste de tracés (listes de points), dans le sens du tracé.
-    Un tracé qui tient dans un seul trait, ou des réglages nuls, rendent `[poly]` inchangé."""
+    """Strokes to cut from a perforated path: list of paths (lists of points), in the direction of the path. A path
+    fitting in a single stroke, or zero settings, give `[poly]` unchanged.
+    """
     if len(poly) < 2 or dash <= 0 or gap <= 0:
         return [poly]
     closed = is_closed(poly)
@@ -82,7 +83,7 @@ def dashes(poly, dash, gap):
 
 
 def perforate(polygons, dash, gap):
-    """Tous les tracés de `polygons` en pointillé : (nouveaux tracés, nombre de traits)."""
+    """All the paths of `polygons` dashed: (new paths, number of strokes)."""
     result = []
     for poly in polygons:
         result.extend(dashes(poly, dash, gap))

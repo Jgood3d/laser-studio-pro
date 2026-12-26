@@ -1,4 +1,4 @@
-"""Aperçu SVG zoomable de l'onglet « Vectorisation d'image »."""
+"""Zoomable SVG preview of the "Image vectorization" tab."""
 
 from __future__ import annotations
 
@@ -18,8 +18,9 @@ except ImportError:  # sans QtSvgWidgets, le widget affiche un simple QLabel
 
 
 class ZoomableSvgView(QGraphicsView):
-    """Aperçu SVG avec zoom (molette ou boutons) et déplacement (glisser). Le fond suit le thème ; le dessin est
-    posé sur une feuille blanche, où ses traits noirs restent lisibles même en thème sombre."""
+    """SVG preview with zoom (wheel or buttons) and panning (drag). The background follows the theme; the drawing is
+    placed on a white sheet, where its black strokes stay readable even in a dark theme.
+    """
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -38,11 +39,13 @@ class ZoomableSvgView(QGraphicsView):
         self._has_content = False
 
     def changeEvent(self, event):
+        """Follow a theme change."""
         if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
             self.setBackgroundBrush(theme_color("canvas", "#ffffff"))
         super().changeEvent(event)
 
     def load_svg_bytes(self, svg_bytes: bytes):
+        """Show the SVG given as bytes."""
         self._renderer = QSvgRenderer(QByteArray(svg_bytes))
         self._svg_item.setSharedRenderer(self._renderer)
         rect = self._svg_item.boundingRect()
@@ -56,13 +59,14 @@ class ZoomableSvgView(QGraphicsView):
             self.zoom_fit()
 
     def clear(self):
-        """Vide l'aperçu (même nom que QLabel.clear, utilisé quand QtSvgWidgets manque)."""
+        """Empty the preview (same name as QLabel.clear, used when QtSvgWidgets is missing)."""
         self._renderer = QSvgRenderer()
         self._svg_item.setSharedRenderer(self._renderer)
         self._paper.setRect(QRectF())
         self._has_content = False
 
     def zoom_fit(self):
+        """Fit the drawing in the view."""
         if self._scene.sceneRect().isEmpty():
             return
         self.resetTransform()
@@ -71,12 +75,15 @@ class ZoomableSvgView(QGraphicsView):
         )
 
     def zoom_in(self):
+        """Zoom in."""
         self.scale(1.25, 1.25)
 
     def zoom_out(self):
+        """Zoom out."""
         self.scale(0.8, 0.8)
 
     def wheelEvent(self, event):
+        """Zoom with the mouse wheel."""
         if not self._has_content:
             return
         factor = 1.15 if event.angleDelta().y() > 0 else (1 / 1.15)

@@ -1,7 +1,7 @@
-"""Statistiques d'un G-Code envoyé au graveur, sans Qt : de quoi garder la trace d'une gravure (historique)
-et comparer plus tard la durée estimée à la durée réelle.
+"""Statistics of a G-Code sent to the engraver, without Qt: enough to keep track of an engraving (history) and later
+compare the estimated duration with the real one.
 
-    stats = gcode_statistics(texte)
+    stats = gcode_statistics(text)
     stats["burn_mm"], stats["travel_mm"], stats["max_feed"], stats["bounds"]
 """
 import math
@@ -11,9 +11,10 @@ _WORD_RE = re.compile(r"([A-Z])\s*([-+]?\d*\.?\d+)")
 
 
 def gcode_statistics(gcode_text):
-    """Lignes de commande, déplacements G0 / G1, distance gravée (G1 laser allumé : M3 / M4 avec S > 0),
-    distance à vide (G0, et G1 laser éteint), vitesse F et puissance S maximales, encombrement des
-    déplacements (xmin, ymin, xmax, ymax) en mm. Coordonnées absolues (G90) et relatives (G91)."""
+    """Command lines, G0 / G1 moves, engraved distance (G1 with laser on: M3 / M4 with S > 0), idle distance (G0, and
+    G1 with laser off), maximum F speed and S power, bounding box of the moves (xmin, ymin, xmax, ymax) in mm.
+    Absolute (G90) and relative (G91) coordinates.
+    """
     x = y = 0.0
     absolute = True
     power = 0.0

@@ -1,10 +1,11 @@
-"""Champs numériques réglés en un appel : bornes, décimales, pas et unité posés avant la valeur, pour qu'elle ne
-soit ni bornée ni arrondie par les réglages par défaut de Qt (0..99, 2 décimales)."""
+"""Numeric fields set up in one call: bounds, decimals, step and unit set before the value, so that it is neither
+clamped nor rounded by the default settings of Qt (0..99, 2 decimals).
+"""
 from PyQt6.QtWidgets import QDoubleSpinBox, QSpinBox
 
 
 def double_spin(minimum, maximum, value, decimals=None, step=None, suffix=""):
-    """QDoubleSpinBox ; `decimals` et `step` : ceux de Qt s'ils ne sont pas donnés."""
+    """QDoubleSpinBox; `decimals` and `step`: those of Qt if not given."""
     spin = QDoubleSpinBox()
     spin.setRange(minimum, maximum)
     if decimals is not None:
@@ -17,11 +18,12 @@ def double_spin(minimum, maximum, value, decimals=None, step=None, suffix=""):
 
 
 def mm_spin(minimum, maximum, value, decimals=1, step=1.0):
-    """Longueur en millimètres, une décimale par défaut."""
+    """Length in millimetres, one decimal by default."""
     return double_spin(minimum, maximum, value, decimals, step, " mm")
 
 
 def int_spin(minimum, maximum, value, suffix=""):
+    """QSpinBox with its bounds, value and unit."""
     spin = QSpinBox()
     spin.setRange(minimum, maximum)
     spin.setSuffix(suffix)

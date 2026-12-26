@@ -1,4 +1,4 @@
-"""Textes d'une médaille, en haut et en bas d'un contour fermé (MedalTextDialog)."""
+"""Texts of a medal, at the top and bottom of a closed outline (MedalTextDialog)."""
 from PyQt6.QtWidgets import (
     QHBoxLayout, QFormLayout, QComboBox, QCheckBox, QDialog, QDialogButtonBox, QLineEdit,
 )
@@ -11,7 +11,7 @@ from laser_studio.ui.widgets.spin_boxes import double_spin
 
 
 class MedalTextDialog(QDialog):
-    """Texte de médaille : un texte en haut et un en bas, à l'intérieur du contour fermé sélectionné."""
+    """Medal text: one text at the top and one at the bottom, inside the selected closed outline."""
 
     def __init__(self, layer_manager: LayersModel, parent=None):
         super().__init__(parent)
@@ -51,7 +51,7 @@ class MedalTextDialog(QDialog):
             self.accept()
 
     def values(self):
-        """Arguments de VectorCanvasView.make_medal_texts."""
+        """Arguments of VectorCanvasView.make_medal_texts."""
         return dict(top_text=self.edit_top.text(), bottom_text=self.edit_bottom.text(),
                     font_family=self.combo_font.currentFont().family(), size_mm=self.spin_size.value(),
                     margin_mm=self.spin_margin.value(), layer_id=self.combo_layer.currentData(),

@@ -1,7 +1,8 @@
-"""Fenêtre « Réglages du fond caméra » : épaisseur de la pièce et correction du décalage X / Y, plus des préréglages
-de correction par épaisseur entière (1 à 20 mm). Choisir une épaisseur qui a un préréglage charge sa correction ;
-corriger X ou Y met le préréglage à jour. La liste « Préréglage » saute d'une épaisseur à l'autre et montre celles qui
-sont déjà réglées."""
+""""Réglages du fond caméra" (camera background settings) window: thickness of the part and X / Y offset correction,
+plus correction presets per whole thickness (1 to 20 mm). Choosing a thickness which has a preset loads its
+correction; correcting X or Y updates the preset. The "Preset" list jumps from one thickness to another and shows
+those already set.
+"""
 from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFormLayout, QHBoxLayout, QLabel, QPushButton,
                             QVBoxLayout)
 
@@ -21,8 +22,9 @@ def _format(value):
 
 
 class CameraBackgroundDialog(QDialog):
-    """`presets` : {épaisseur entière en mm: (x, y)}. `answer()` : (épaisseur, x, y, presets) ou None si annulé ;
-    `presets` ne garde que les épaisseurs corrigées (pas (0, 0))."""
+    """`presets`: {whole thickness in mm: (x, y)}. `answer()`: (thickness, x, y, presets) or None if cancelled;
+    `presets` only keeps the corrected thicknesses (not (0, 0)).
+    """
 
     def __init__(self, tag_height_mm, thickness_mm, offset_mm, presets, parent=None):
         super().__init__(parent)
@@ -82,7 +84,7 @@ class CameraBackgroundDialog(QDialog):
     # ------------------------------------------------------------------
 
     def current_preset(self):
-        """L'épaisseur affichée si elle a une entrée (millimètre entier de 1 à 20), sinon None."""
+        """The displayed thickness if it has an entry (whole millimetre from 1 to 20), otherwise None."""
         value = self.spin_thickness.value()
         mm = round(value)
         return int(mm) if mm in PRESET_MM and abs(value - mm) < 1e-9 else None
@@ -92,8 +94,9 @@ class CameraBackgroundDialog(QDialog):
         return f"{mm} mm" if (x, y) == (0.0, 0.0) else f"{mm} mm  (X {_format(x)} · Y {_format(y)})"
 
     def _fill_combo(self):
-        """Une entrée par millimètre, avec la correction quand il y en a une ; l'entrée de l'épaisseur affichée est
-        sélectionnée (aucune pour une épaisseur entre deux millimètres)."""
+        """One entry per millimetre, with the correction when there is one; the entry of the displayed thickness is
+        selected (none for a thickness between two millimetres).
+        """
         self.combo.blockSignals(True)
         self.combo.clear()
         for mm in PRESET_MM:
@@ -137,7 +140,7 @@ class CameraBackgroundDialog(QDialog):
     # ------------------------------------------------------------------
 
     def estimate_missing(self):
-        """Prolonge la correction affichée aux épaisseurs encore à (0, 0), proportionnellement à l'épaisseur."""
+        """Extend the displayed correction to the thicknesses still at (0, 0), proportionally to the thickness."""
         thickness = self.spin_thickness.value()
         if thickness <= 0.0:
             return
@@ -147,7 +150,7 @@ class CameraBackgroundDialog(QDialog):
                 self._store(mm, round(x * mm / thickness, 2), round(y * mm / thickness, 2))
 
     def clear_current(self):
-        """Remet à zéro le préréglage de l'épaisseur affichée, et la correction avec lui."""
+        """Reset the preset of the displayed thickness, and the correction with it."""
         mm = self.current_preset()
         if mm is None:
             return
@@ -156,9 +159,11 @@ class CameraBackgroundDialog(QDialog):
         self._store(mm, 0.0, 0.0)
 
     def presets(self):
+        """The presets with a non zero correction."""
         return {mm: xy for mm, xy in self._presets.items() if xy != (0.0, 0.0)}
 
     def answer(self):
+        """Run the window; (thickness, x, y, presets), or None if cancelled."""
         if self.exec() != QDialog.DialogCode.Accepted:
             return None
         return self.spin_thickness.value(), self.spin_x.value(), self.spin_y.value(), self.presets()

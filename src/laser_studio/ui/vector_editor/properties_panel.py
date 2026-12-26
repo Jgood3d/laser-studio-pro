@@ -1,11 +1,9 @@
-"""Panneau des propriétés de la sélection, sous le canevas de l'éditeur
-vectoriel : description, position X / Y, rotation, calque, largeur / hauteur
-(avec « conserver le ratio » ; point d'ancrage pour une forme seule), réglages
-d'un texte ou d'une image seuls, et pour plusieurs objets aligner et répartir.
+"""Properties panel of the selection, under the canvas of the vector editor: description, X / Y position, rotation,
+layer, width / height (with "keep the ratio"; anchor point for a lone shape), settings of a lone text or image,
+and for several objects align and distribute.
 
-Les widgets sont construits par la fenêtre ; ce panneau les remplit d'après
-la sélection (refresh) et transmet les saisies au contrôleur de l'éditeur
-(VectorEditorController), qui modifie le document.
+The widgets are built by the window; this panel fills them according to the selection (refresh) and passes the
+inputs to the controller of the editor (VectorEditorController), which modifies the document.
 
     panel = VectorPropertiesPanel(widgets, layers, canvas, editor)
     canvas.selection_changed.connect(panel.refresh)
@@ -36,7 +34,7 @@ KEEP_RATIO_PREF = "vector_keep_ratio"      # « conserver le ratio » : dernier 
 
 @dataclass
 class PropertiesWidgets:
-    """Widgets du panneau, construits par la fenêtre."""
+    """Widgets of the panel, built by the window."""
     label: QLabel                 # description de la sélection
     box: QWidget                  # cadre « Position », masqué sans sélection
     x: QDoubleSpinBox
@@ -70,16 +68,17 @@ class PropertiesWidgets:
 
 
 def _has_curved_text(objects):
-    """Vrai si un texte sur un cercle ou le long d'un tracé est dans `objects`, ou dans l'un de leurs groupes :
-    lui ne s'étire pas en largeur (un texte droit, si : group_transform.scale_group)."""
+    """True if a text on a circle or along a path is in `objects`, or in one of their groups: it does not stretch in
+    width (a straight text does: group_transform.scale_group).
+    """
     return any((isinstance(obj, TextObject) and not group_transform.is_straight_text(obj))
                or (isinstance(obj, GroupObject) and _has_curved_text(obj.children)) for obj in objects)
 
 
 class VectorPropertiesPanel(QObject):
-    """Remplit le panneau d'après la sélection du canevas et transmet les
-    saisies au contrôleur de l'éditeur. Signal image_selected(image ou None) : l'image sélectionnée seule (la
-    barre de l'image suit)."""
+    """Fill the panel according to the canvas selection and pass the inputs to the controller of the editor. Signal
+    image_selected(image or None): the image selected alone (the image bar follows).
+    """
 
     image_selected = pyqtSignal(object)
 
@@ -135,7 +134,7 @@ class VectorPropertiesPanel(QObject):
         spin.blockSignals(False)
 
     def refresh(self, _obj=None):
-        """Remet le panneau d'accord avec la sélection du canevas (ou les nœuds choisis, en édition des nœuds)."""
+        """Bring the panel in line with the canvas selection (or the chosen nodes, in node editing)."""
         w = self.w
         if self._show_nodes():
             return
@@ -227,7 +226,7 @@ class VectorPropertiesPanel(QObject):
         return (w.text, w.font, w.bold, w.italic, w.font_size, w.letter_spacing, w.stretch)
 
     def _show_text(self, obj):
-        """Réglages du texte `obj` dans les champs, sans les renvoyer au contrôleur."""
+        """Settings of the text `obj` in the fields, without sending them back to the controller."""
         w = self.w
         for widget in self._text_widgets():
             widget.blockSignals(True)
@@ -244,7 +243,7 @@ class VectorPropertiesPanel(QObject):
             widget.blockSignals(False)
 
     def _show_image(self, obj):
-        """Réglages de l'image `obj` dans les champs, sans les renvoyer au contrôleur."""
+        """Settings of the image `obj` in the fields, without sending them back to the controller."""
         values = self.editor.images.values(obj)
         box = self.w.image_row.resolution_box
         self._showing_image = True
@@ -280,8 +279,9 @@ class VectorPropertiesPanel(QObject):
             self.refresh()
 
     def _show_nodes(self):
-        """En édition des nœuds, avec des nœuds choisis : X / Y sont les leurs (les autres réglages se retirent).
-        Des valeurs différentes : la première, en rouge ; en taper une les aligne tous. Faux sinon."""
+        """In node editing, with chosen nodes: X / Y are theirs (the other settings are withdrawn). Different
+        values: the first one, in red; typing one aligns them all. False otherwise.
+        """
         w, nodes = self.w, self.canvas.nodes
         self._nodes_shown = nodes.active and bool(nodes.selected)
         for spin in (w.x, w.y):
@@ -314,17 +314,17 @@ class VectorPropertiesPanel(QObject):
             self.on_position_changed(value)
 
     def on_layer_changed(self, _index):
+        """Layer chosen in the list: give it to the selection."""
         self.editor.set_selected_layer(self.w.layer.currentData())
 
     def on_object_moved(self, obj):
-        """Objet déplacé à la souris : X / Y mis à jour sans redéclencher
-        on_position_changed (boucle de signaux)."""
+        """Object moved with the mouse: X / Y updated without triggering on_position_changed again (signal loop)."""
         if self.w.box.isEnabled():
             self._set_quietly(self.w.x, obj.x_mm)
             self._set_quietly(self.w.y, obj.y_mm)
 
     def on_position_changed(self, _value):
-        """Déplace l'objet ou le groupe sélectionné vers la position saisie."""
+        """Move the selected object or group to the entered position."""
         self.editor.move_selection_to(self.w.x.value(), self.w.y.value(), self.w.rotation.value())
 
     @staticmethod
@@ -334,8 +334,10 @@ class VectorPropertiesPanel(QObject):
         return right - left, top - bottom
 
     def _force_ratio(self, forced):
-        """Un texte sur un cercle ou un tracé ne s'étire pas en largeur (seul son espacement suivrait) : avec un tel
-        texte dans la sélection, le ratio est conservé d'office ; sinon le bouton reprend le choix de l'utilisateur."""
+        """A text on a circle or a path does not stretch in width (only its spacing would follow): with such a text
+        in the selection, the ratio is kept automatically; otherwise the button takes back the choice of the
+        user.
+        """
         lock = self.w.ratio_lock
         lock.blockSignals(True)
         lock.setChecked(forced or self._keep_ratio)
@@ -344,6 +346,7 @@ class VectorPropertiesPanel(QObject):
         lock.setToolTip(tr("ui.vector_keep_ratio_text_tip") if forced else tr("ui.vector_keep_ratio_tip"))
 
     def on_ratio_lock_toggled(self, checked):
+        """Remember the "keep the ratio" choice."""
         self._keep_ratio = checked
         ui_preferences().set(KEEP_RATIO_PREF, checked)
         self._remember_ratio()
@@ -353,17 +356,19 @@ class VectorPropertiesPanel(QObject):
         self._ratio = self.w.width.value() / height if height > 0 else None
 
     def on_width_changed(self, width):
+        """Width entered: the height follows if the ratio is locked, then apply the size."""
         if self.w.ratio_lock.isChecked() and self._ratio:
             self._set_quietly(self.w.height, width / self._ratio)
         self._apply_size()
 
     def on_height_changed(self, height):
+        """Height entered: the width follows if the ratio is locked, then apply the size."""
         if self.w.ratio_lock.isChecked() and self._ratio:
             self._set_quietly(self.w.width, height * self._ratio)
         self._apply_size()
 
     def _describe(self, objects):
-        """Ligne de description de la sélection (nature, taille, calque)."""
+        """Description line of the selection (nature, size, layer)."""
         group_left, group_bottom, group_right, group_top = arrange.group_bounds(objects)
         if len(objects) > 1:
             desc = (
@@ -401,8 +406,9 @@ class VectorPropertiesPanel(QObject):
         return desc
 
     def _apply_size(self):
-        """Largeur / hauteur saisies ; pour une forme avec l'ancrage verrouillé,
-        le coin choisi (ou l'origine = 1er point) reste fixe."""
+        """Entered width / height; for a shape with locked anchor, the chosen corner (or the origin = 1st point)
+        stays fixed.
+        """
         w = self.w
         anchor_id = None
         if w.anchor_lock.isChecked():

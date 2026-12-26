@@ -1,6 +1,6 @@
-"""Cadre « Position du job sur le plateau » : origine du repère et décalage, liés au modèle JobPlacement.
+""""Job position on the bed" frame: origin of the reference and offset, bound to the JobPlacement model.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.machine.job_position import JobPositionBox
 

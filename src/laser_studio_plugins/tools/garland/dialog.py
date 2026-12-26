@@ -1,6 +1,7 @@
-"""Page « Guirlande / Prénom » : le type en deux boutons, des rubriques repliables (seuls les réglages utiles sont
-montrés), des alertes qui proposent la correction ; aperçu Plan / 3D calculé hors du fil de l'interface, avec la
-taille de l'ensemble face au plateau."""
+""""Garland / Name" page: the type as two buttons, foldable headings (only the useful settings are shown), alerts
+which offer the fix; Plan / 3D preview computed off the interface thread, with the size of the whole against the
+bed.
+"""
 from __future__ import annotations
 
 import dataclasses
@@ -53,7 +54,7 @@ BRIDGE = QColor("#3fbf7f")
 
 
 def _mm_path(contours):
-    """QPainterPath des contours en mm (Y vers le haut), règle pair-impair."""
+    """QPainterPath of the contours in mm (Y up), even-odd rule."""
     path = QPainterPath()
     path.setFillRule(Qt.FillRule.OddEvenFill)
     for contour in contours:
@@ -63,8 +64,9 @@ def _mm_path(contours):
 
 
 def shapes_of(result):
-    """Ce que l'aperçu dessine du résultat, calculé dans le fil de l'aperçu : lettres, pieds et socles, gravure,
-    ponts ajoutés (chemins en mm)."""
+    """What the preview draws of the result, computed in the preview thread: letters, feet and bases, engraving,
+    added bridges (paths in mm).
+    """
     return {"letters": _mm_path([c for p in result.pieces if p.kind in ("letter", "word") for c in p.cut]),
             "supports": _mm_path([c for p in result.pieces if p.kind not in ("letter", "word") for c in p.cut]),
             "engrave": _mm_path(result.engrave_contours),
@@ -72,7 +74,7 @@ def shapes_of(result):
 
 
 def raster_texture(params, result, ppm):
-    """(QImage, largeur mm, hauteur mm) de l'image raster composée sur les lettres, ou None (se calcule dans un fil)."""
+    """(QImage, width mm, height mm) of the raster image composed on the letters, or None (computed in a thread)."""
     if not params.decor_raster:
         return None
     from . import raster as garland_raster
@@ -92,19 +94,20 @@ def raster_texture(params, result, ppm):
 
 
 def fits_bed(result, bed):
-    """Vrai si l'ensemble tient sur le plateau (largeur, hauteur), tel qu'il sera posé."""
+    """True if the whole fits on the bed (width, height), as it will be placed."""
     return result.width <= bed[0] + 1e-6 and result.height <= bed[1] + 1e-6
 
 
 def _plural(key, n):
-    """Clé `key_1` pour un seul, `key` (avec {n}) sinon."""
+    """Key `key_1` for a single one, `key` (with {n}) otherwise."""
     return tr(f"{key}_1") if n == 1 else tr(key).format(n=n)
 
 
 class GarlandPreview(ZoomablePreview):
-    """Les pièces vues de face, telles qu'elles seront découpées : lettres, pieds et socles, gravure, ponts ajoutés
-    (vert), la ficelle en pointillé (aperçu seulement) et, si l'ensemble dépasse, le plateau en pointillé. Se zoome
-    (molette, glisser, double-clic)."""
+    """The parts seen from the front, as they will be cut: letters, feet and bases, engraving, added bridges
+    (green), the string as dashes (preview only) and, if the whole goes beyond, the bed as dashes. Zoomable
+    (wheel, drag, double click).
+    """
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -116,21 +119,24 @@ class GarlandPreview(ZoomablePreview):
         self.setMinimumSize(300, 260)
 
     def set_result(self, result, shapes, texture=None, bed=None):
+        """Show a computed result."""
         self.result, self.shapes, self.texture, self.bed, self.message = result, shapes, texture, bed, ""
         self.update()
 
     def set_message(self, message):
+        """Show a message instead of the parts."""
         self.result, self.shapes, self.texture, self.bed, self.message = None, None, None, None, message
         self.update()
 
     def bed_rect(self):
-        """Cadre du plateau (mm), centré sur l'ensemble ; pas plus haut que nécessaire pour une guirlande longue."""
+        """Box of the bed (mm), centred on the whole; no taller than necessary for a long garland."""
         w, h = self.result.width, self.result.height
         bw, bh = self.bed
         rh = min(bh, h + 10.0)
         return QRectF((w - bw) / 2.0, (h - rh) / 2.0, bw, rh)
 
     def paintEvent(self, _event):
+        """Draw the parts, the string and the bed."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
@@ -184,6 +190,8 @@ class GarlandPreview(ZoomablePreview):
 
 
 class GarlandGeneratorDialog(QDialog):
+    """Page of the garland / name generator."""
+
     def __init__(self, parent=None, layers=None, saved_settings=None, bed=None):
         super().__init__(parent)
         # Pas de boutons à elle : « Importer », « Réinitialiser » et l'erreur sont dans le pied de la fenêtre des
@@ -394,6 +402,7 @@ class GarlandGeneratorDialog(QDialog):
         self._worker.run_now()                 # la page s'ouvre sans attendre le calcul
 
     def showEvent(self, event):
+        """Fit the width of the settings column at the first display."""
         super().showEvent(event)
         if not self._fitted:
             # Largeur de la colonne à la première apparition (le thème a posé ses marges), rubriques dépliées : en
@@ -408,7 +417,7 @@ class GarlandGeneratorDialog(QDialog):
     # -- fabrique de champs ----------------------------------------------------------------------------------
 
     def _section(self, column, key, title_key, opened):
-        """Rubrique repliable (titre `title_key`), ajoutée à la colonne ; renvoie son formulaire."""
+        """Foldable heading (title `title_key`), added to the column; returns its form."""
         section = Section(tr(title_key), expanded=bool(opened.get(key, True)))
         section.setProperty("title", tr(title_key))
         self._sections[key] = section
@@ -418,7 +427,7 @@ class GarlandGeneratorDialog(QDialog):
 
     @staticmethod
     def _choices(items, columns=0):
-        """Choix en boutons côte à côte (`columns` : en grille) : [(clé du texte, donnée)]."""
+        """Choice as buttons side by side (`columns`: in a grid): [(key of the text, data)]."""
         buttons = ChoiceButtons(columns=columns)
         for key, data in items:
             buttons.addItem(tr(key), data)
@@ -426,7 +435,7 @@ class GarlandGeneratorDialog(QDialog):
 
     @staticmethod
     def _combo(form, key, items):
-        """Liste déroulante (choix nombreux ou longs) : [(clé du texte ou None : la donnée telle quelle, donnée)]."""
+        """Drop-down list (many or long choices): [(key of the text or None: the data as is, data)]."""
         combo = QComboBox()
         for text_key, data in items:
             combo.addItem(tr(text_key) if text_key else str(data), data)
@@ -435,7 +444,7 @@ class GarlandGeneratorDialog(QDialog):
 
     @staticmethod
     def _row(*widgets):
-        """Plusieurs champs sur une ligne du formulaire, le premier prend la place."""
+        """Several fields on one row of the form, the first takes the room."""
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
@@ -445,7 +454,7 @@ class GarlandGeneratorDialog(QDialog):
 
     @staticmethod
     def _signal(widget):
-        """Le signal « la valeur a changé » du champ."""
+        """The "value has changed" signal of the field."""
         if isinstance(widget, QCheckBox):
             return widget.toggled
         if isinstance(widget, (QLineEdit, QPlainTextEdit)):
@@ -483,7 +492,7 @@ class GarlandGeneratorDialog(QDialog):
                 widget.setCurrentIndex(index)
 
     def _apply(self, settings):
-        """Recopie des réglages enregistrés (ou ceux par défaut) dans les champs."""
+        """Copy saved settings (or the default ones) into the fields."""
         for key, widget in self._fields.items():
             if key in settings:
                 self._set(widget, settings[key])
@@ -496,7 +505,7 @@ class GarlandGeneratorDialog(QDialog):
         self._set(self.combo_holes, holes if holes in (1, 2) else DEFAULT_SETTINGS["holes"])
 
     def _show_rows(self, widgets, visible):
-        """Une option sans effet dans le choix en cours est cachée, avec son libellé."""
+        """An option without effect in the current choice is hidden, with its label."""
         for w in widgets:
             # Le widget lui-même, ou la ligne qui le porte (champ avec son curseur, fichier et « Parcourir… »)
             while w is not None and not any(f.getWidgetPosition(w)[0] >= 0 for f in self._forms):
@@ -512,11 +521,11 @@ class GarlandGeneratorDialog(QDialog):
         self._worker.schedule()
 
     def preview_busy(self):
-        """Vrai tant qu'un calcul de l'aperçu attend ou tourne (tests)."""
+        """True while a computation of the preview is waiting or running (tests)."""
         return self._worker.busy()
 
     def _update_visibility(self, *_args):
-        """Seuls les réglages qui changent quelque chose dans le choix en cours sont montrés."""
+        """Only the settings which change something in the current choice are shown."""
         stand = self.combo_mode.currentData() == "stand"
         self._sections["hook"].setVisible(not stand)
         self._sections["stand"].setVisible(stand)
@@ -561,7 +570,7 @@ class GarlandGeneratorDialog(QDialog):
                         decor == "image")
 
     def _update_summaries(self, *_args):
-        """Le titre d'une rubrique repliée résume ses réglages (« Lettres · écart 4 mm · points reliés »)."""
+        """The title of a folded heading summarizes its settings ("Letters · gap 4 mm · dots linked")."""
         letters = [format_numbers(tr("garland.summary.gap"), gap=self.spin_letter_gap.value())]
         if self.spin_outline.value() > 0:
             letters.append(format_numbers(tr("garland.summary.outline"), outline=self.spin_outline.value()))
@@ -588,22 +597,26 @@ class GarlandGeneratorDialog(QDialog):
     # -- valeurs lues par le contrôleur ----------------------------------------------------------------------
 
     def cut_layer_id(self):
+        """Identifier of the chosen cutting layer."""
         return self.combo_cut_layer.currentData()
 
     def engrave_layer_id(self):
+        """Identifier of the chosen engraving layer."""
         return self.combo_engrave_layer.currentData()
 
     def font_options(self):
+        """(family, bold, italic) of the text."""
         return self.font_row.value()
 
     def hole_style(self):
-        """Trou choisi ; sans trou, le dernier choisi (gardé dans les réglages)."""
+        """Chosen hole; without a hole, the last chosen one (kept in the settings)."""
         hook = self.combo_hook.currentData()
         if hook in gl.HOLE_STYLES:
             self._hole_style = hook
         return self._hole_style
 
     def params(self) -> gl.GarlandParams:
+        """Parameters of the garland read from the fields."""
         values = {key: self._get(widget) for key, widget in self._fields.items() if key in PARAM_FIELDS}
         values.update(
             holes=0 if self.combo_hook.currentData() == "none" else self.combo_holes.currentData(),
@@ -612,7 +625,7 @@ class GarlandGeneratorDialog(QDialog):
         return gl.GarlandParams(**values)
 
     def settings(self):
-        """Les réglages mémorisés pour la prochaine ouverture."""
+        """The settings remembered for the next opening."""
         p = self.params()
         saved = {field: getattr(p, field) for field in DEFAULT_SETTINGS if hasattr(p, field)}
         saved.update({**self.font_row.settings(),          # « italic » gardé grisé : revient avec une police qui l'a
@@ -621,8 +634,9 @@ class GarlandGeneratorDialog(QDialog):
         return saved
 
     def reset_settings(self):
-        """« Réinitialiser » (pied de la fenêtre des générateurs) : réglages par défaut ; restent le texte, la police,
-        les fichiers du dessin et les calques."""
+        """"Reset" (footer of the generators window): default settings; the text, the font, the drawing files and
+        the layers stay.
+        """
         self._apply({k: v for k, v in DEFAULT_SETTINGS.items() if k not in RESET_KEEPS})
         self._update_visibility()
         self._update_summaries()
@@ -642,7 +656,7 @@ class GarlandGeneratorDialog(QDialog):
     # -- aperçu (fil à part) ---------------------------------------------------------------------------------
 
     def _prepare_preview(self):
-        """Dans le fil de l'interface : lit les réglages, renvoie le calcul à faire dans le fil de l'aperçu."""
+        """In the interface thread: read the settings, return the computation to run in the preview thread."""
         params, font = self.params(), self.font_options()
 
         def job():
@@ -679,8 +693,9 @@ class GarlandGeneratorDialog(QDialog):
         self.tabs_preview.invalidate()
 
     def _show_alerts(self, result, fits):
-        """Alerte de la rubrique Texte (taille, caractères absents, lettres fines) et de la rubrique Accroche (lettres
-        sans trou), chacune avec sa correction en un clic quand elle est simple."""
+        """Alert of the Text heading (size, missing characters, thin letters) and of the Hanging heading (letters
+        without hole), each with its one click fix when it is simple.
+        """
         lines, fix = [], None
         if not fits:
             lines.append(format_numbers(tr("garland.alert.too_big"), w=result.width, h=result.height,
@@ -718,7 +733,7 @@ class GarlandGeneratorDialog(QDialog):
         self.pane.set_legend(legend)
 
     def _refresh_status(self, *_args):
-        """Pied de la page : erreur, « Calcul… », ou l'ensemble plus grand que le plateau ; « Importer 10 pièces »."""
+        """Footer of the page: error, "Computing…", or the whole larger than the bed; "Import 10 parts"."""
         if self._error:
             self.page_state.update(ready=False, status=self._error, level="error", import_text="")
             return

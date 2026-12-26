@@ -1,8 +1,8 @@
-"""Fenêtres bornées à l'écran : sur un portable à 125 % ou 150 % (1536 × 816, 1280 × 672 pixels logiques), une
-fenêtre plus grande que la surface disponible cache ses boutons sous le bord.
+"""Windows bounded to the screen: on a laptop at 125 % or 150 % (1536 × 816, 1280 × 672 logical pixels), a window
+larger than the available area hides its buttons under the edge.
 
-    fit_to_screen(dialog, 1320, 900)      # taille voulue, bornée à l'écran ; minimum borné de même
-    size = available_size(dialog)          # surface disponible moins la barre de titre
+    fit_to_screen(dialog, 1320, 900)      # wanted size, bounded to the screen; minimum bounded likewise
+    size = available_size(dialog)          # available area minus the title bar
 """
 from PyQt6.QtCore import QSize, Qt
 
@@ -12,24 +12,27 @@ TITLE_BAR = 31
 
 
 def title_bar_height(window):
-    """Hauteur de la barre de titre de `window` (cadre compris) : celle mesurée une fois la fenêtre montrée, au
-    moins TITLE_BAR (avant l'affichage, le cadre n'est pas encore connu)."""
+    """Height of the title bar of `window` (frame included): the one measured once the window is shown, at least
+    TITLE_BAR (before display, the frame is not yet known).
+    """
     return max(window.frameGeometry().height() - window.geometry().height(), TITLE_BAR)
 
 
 def available_size(window):
-    """Taille que peut prendre le contenu de `window` : la surface disponible de son écran (barre des tâches ôtée),
-    moins sa barre de titre."""
+    """Size that the content of `window` can take: the available area of its screen (task bar removed), minus its
+    title bar.
+    """
     area = window.screen().availableGeometry()
     return QSize(area.width(), area.height() - title_bar_height(window))
 
 
 def fit_to_screen(window, width=None, height=None):
-    """Taille d'ouverture (`width` × `height`, par défaut la taille actuelle) et taille minimale de `window`, bornées
-    à la surface disponible de son écran, barre de titre comprise. Un minimum imposé par la mise en page plus
-    grand que l'écran est ramené à l'écran (le contenu défile ou se resserre au lieu de sortir de l'écran). Une
-    fenêtre pas encore placée (ni move ni restoreGeometry) est centrée sur sa fenêtre parente, barre de titre
-    comprise dans l'écran : Qt ne compte pas un cadre qu'il ne connaît pas encore."""
+    """Opening size (`width` × `height`, by default the current size) and minimum size of `window`, bounded to the
+    available area of its screen, title bar included. A minimum imposed by the layout larger than the screen is
+    brought back to the screen (the content scrolls or tightens instead of leaving the screen). A window not yet
+    placed (neither move nor restoreGeometry) is centred on its parent window, title bar included in the screen:
+    Qt does not count a frame it does not know yet.
+    """
     available = available_size(window)
     minimum = window.minimumSizeHint().expandedTo(window.minimumSize())
     if minimum.width() > available.width() or minimum.height() > available.height():

@@ -1,5 +1,5 @@
-"""En-tête de la fenêtre : badge « LSP », nom du projet (modifiable sur place) et ce qu'on sait de lui, puis
-les étapes du travail en boutons, à la place de la barre d'onglets.
+"""Header of the window: "LSP" badge, name of the project (editable in place) and what is known about it, then the
+steps of the work as buttons, instead of the tab bar.
 
     header = AppHeader()
     header.name_edited.connect(project.set_name)
@@ -8,18 +8,18 @@ les étapes du travail en boutons, à la place de la barre d'onglets.
     header.set_steps([(tab, "Préparer", False), (relief, "Gravure en relief", True), (suivi, "Phecda — 42 %",
                       ENGRAVING)], current=tab)
 
-C'est une vue : `step_requested(onglet)` quand on clique une étape, `close_requested(onglet)` sur sa croix
-(onglets fermables : relief, vectorisation, séparation, suivi d'une gravure), `name_edited(nom)` quand le
-nom est validé (Entrée ou sortie du champ), puis `save_requested` si c'est par Entrée. Dès qu'il y a plus d'un
-onglet de gravure (ENGRAVING), ils sont regroupés derrière un seul bouton « Gravures (N) ▾ » dont le menu les
-liste (titre et avancement) ; de même pour les outils ouverts depuis le menu Outils, sous « Outils (N) ▾ » ; la
-croix à côté ferme celui qui est affiché. MainTabs.bind_header
-la tient d'accord avec les onglets. `set_emergency_stop(action)` ajoute à droite le bouton rouge de l'arrêt
-d'urgence (l'action F9), visible tant que l'action est active. À sa gauche, la pastille d'état du graveur :
-`set_engraver_badge((sorte, pourcentage, infobulle))` ou None pour la cacher (controllers/engraver_badge.py),
-`badge_clicked` au clic. Sur un petit écran, `set_app_menus(actions)` montre à gauche du badge un bouton ☰ qui
-ouvre les menus de la fenêtre. Entre les deux, `set_pause_action(action)` montre « Pause » ou « Reprendre » pendant les
-gravures (`pause_clicked` au clic, controllers/pause_all.py) : un clic suffit, quelle que soit la page.
+It is a view: `step_requested(tab)` when a step is clicked, `close_requested(tab)` on its cross (closable tabs:
+relief, vectorization, separation, follow of an engraving), `name_edited(name)` when the name is validated (Enter
+or leaving the field), then `save_requested` if it is by Enter. As soon as there is more than one engraving tab
+(ENGRAVING), they are grouped behind a single "Gravures (N) ▾" (engravings) button whose menu lists them (title
+and progress); the same for the tools opened from the Tools menu, under "Outils (N) ▾" (tools); the cross beside
+closes the displayed one. MainTabs.bind_header keeps it in agreement with the tabs. `set_emergency_stop(action)`
+adds on the right the red emergency stop button (the F9 action), visible as long as the action is enabled. On its
+left, the engraver state pill: `set_engraver_badge((kind, percentage, tooltip))` or None to hide it
+(controllers/engraver_badge.py), `badge_clicked` on click. On a small screen, `set_app_menus(actions)` shows on
+the left of the badge a ☰ button which opens the menus of the window. Between the two, `set_pause_action(action)`
+shows "Pause" or "Reprendre" (resume) during engravings (`pause_clicked` on click, controllers/pause_all.py): one
+click is enough, whatever the page.
 """
 import os
 
@@ -47,7 +47,7 @@ ENGRAVING = "engraving"
 
 
 def badge_text(kind, percent=None):
-    """Texte de la pastille : « En gravure 42 % » quand l'avancement est connu."""
+    """Text of the pill: "En gravure 42 %" (engraving) when the progress is known."""
     if kind == eb.ENGRAVING and percent is not None:
         return tr("badge.engraving_percent").format(percent=percent)
     return tr(f"badge.{kind}")
@@ -66,9 +66,10 @@ def _dot(color):
 
 
 class _EmergencyButton(QPushButton):
-    """Bouton d'arrêt d'urgence, jamais plus étroit que sa taille. Le thème impose aux boutons un minimum de 44 px,
-    qui laisse la rangée rogner un bouton « Fixed » ; et il lui donne ses marges après coup, donc la taille juste
-    n'est connue qu'à la mise en forme : le minimum se recale à chaque changement de style ou de police."""
+    """Emergency stop button, never narrower than its size. The theme imposes on buttons a minimum of 44 px, which
+    lets the row clip a "Fixed" button; and it gives it its margins afterwards, so the right size is only known
+    at polish time: the minimum is readjusted at each change of style or font.
+    """
 
     def event(self, event):
         result = super().event(event)
@@ -80,6 +81,8 @@ class _EmergencyButton(QPushButton):
 
 
 class AppHeader(QWidget):
+    """Header of the main window."""
+
     step_requested = pyqtSignal(object)
     close_requested = pyqtSignal(object)
     name_edited = pyqtSignal(str)
@@ -163,18 +166,19 @@ class AppHeader(QWidget):
         self._shown_name = ""
 
     def set_app_menus(self, menus):
-        """Petit écran : bouton ☰ à gauche du badge, qui ouvre les menus `menus` (actions de la barre de menus,
-        AppMenuBar.fold)."""
+        """Small screen: ☰ button on the left of the badge, which opens the menus `menus` (actions of the menu bar,
+        AppMenuBar.fold).
+        """
         menu = QMenu(self.menu_button)
         menu.addActions(menus)
         self.menu_button.setMenu(menu)
         self.menu_button.show()
 
     def set_emergency_stop(self, action):
-        """Bouton rouge de l'arrêt d'urgence, à droite : il déclenche `action` (F9, le même chemin que le clavier,
-        qui arrête aussi les gravures des onglets de suivi), et se montre tant qu'elle est active (un graveur
-        connecté ou une gravure suivie). Dans l'en-tête, qu'on ne peut pas masquer, contrairement à la barre
-        d'outils."""
+        """Red emergency stop button, on the right: it triggers `action` (F9, the same path as the keyboard, which
+        also stops the engravings of the follow tabs), and shows as long as it is enabled (an engraver connected
+        or an engraving followed). In the header, which cannot be hidden, unlike the toolbar.
+        """
         button = _EmergencyButton(tr("menu.job.emergency_stop_button"))
         button.setObjectName("header_emergency_stop")
         button.setProperty("role", "danger")              # rouge dans tous les thèmes (theme.py)
@@ -192,8 +196,9 @@ class AppHeader(QWidget):
         self.emergency_button = button
 
     def set_pause_action(self, step):
-        """Bouton « Pause » ou « Reprendre » à gauche de l'arrêt d'urgence, sur toutes les pages, pour toutes les
-        gravures (controllers/pause_all.py) : ls.PAUSE, ls.RESUME, ou None (caché, aucune gravure en cours)."""
+        """"Pause" or "Reprendre" (resume) button on the left of the emergency stop, on all pages, for all
+        engravings (controllers/pause_all.py): ls.PAUSE, ls.RESUME, or None (hidden, no running engraving).
+        """
         shown = step in (ls.PAUSE, ls.RESUME)
         self.pause_button.setVisible(shown)
         if shown:
@@ -201,7 +206,7 @@ class AppHeader(QWidget):
             self.pause_button.setAccessibleName(tr(f"launch.{step}"))
 
     def set_engraver_badge(self, badge):
-        """Pastille d'état du graveur : (sorte, pourcentage ou None, infobulle), ou None pour la cacher."""
+        """Engraver state pill: (kind, percentage or None, tooltip), or None to hide it."""
         self.engraver_badge.setVisible(badge is not None)
         if badge is None:
             return
@@ -215,8 +220,9 @@ class AppHeader(QWidget):
     # -- nom du projet
 
     def set_project(self, name, path, bed_w, bed_h):
-        """Nom du projet (vide : « Sans titre » en grisé) ; dessous, son fichier (`path`, "" : pas encore
-        enregistré) et la taille du plateau en mm."""
+        """Name of the project (empty: "Sans titre" (untitled) greyed out); below, its file (`path`, "": not saved
+        yet) and the size of the bed in mm.
+        """
         self._shown_name = name
         if not self.name_edit.hasFocus():
             self.name_edit.setText(name)
@@ -238,8 +244,9 @@ class AppHeader(QWidget):
     # -- étapes
 
     def set_steps(self, steps, current):
-        """`steps` : (onglet, titre, fermable) des onglets affichés, dans l'ordre ; `current` : l'onglet affiché.
-        Fermable : False (étape), True, ou ENGRAVING (onglet de gravure)."""
+        """`steps`: (tab, title, closable) of the shown tabs, in order; `current`: the displayed tab. Closable:
+        False (step), True, or ENGRAVING (engraving tab).
+        """
         menu = next((group.menu() for group in (self.engravings_button, self.tools_button)
                      if group is not None and group.menu().isVisible()), None)
         if menu is not None:
@@ -303,10 +310,11 @@ class AppHeader(QWidget):
             self._add_group(key, items, current)
 
     def _add_group(self, key, items, current):
-        """Plusieurs onglets d'une sorte (`key` : "engravings_button" ou "tools_button", l'attribut qui garde le
-        bouton) : un seul bouton « Gravures (N) ▾ » ou « Outils (N) ▾ », dont le menu les liste (titre, avec
-        l'avancement d'une gravure) et ouvre celui choisi ; coché quand l'un d'eux est affiché, avec la croix qui
-        le ferme."""
+        """Several tabs of one kind (`key`: "engravings_button" or "tools_button", the attribute holding the
+        button): a single "Gravures (N) ▾" or "Outils (N) ▾" button, whose menu lists them (title, with the
+        progress of an engraving) and opens the chosen one; checked when one of them is displayed, with the cross
+        which closes it.
+        """
         button = QToolButton()
         button.setObjectName("step_button")
         button.setProperty("closable", True)

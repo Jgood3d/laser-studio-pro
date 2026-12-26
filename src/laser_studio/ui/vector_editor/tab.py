@@ -1,20 +1,18 @@
-"""Onglet « Préparer » (éditeur vectoriel) : en haut, Importer (tant que le canevas est vide), la barre d'édition
-qui suit l'objet choisi (noms écrits) et la grille magnétique ; le canevas avec, à sa gauche, la barre fixe des
-outils (sélection, texte, outils de dessin et de formes) ; à droite, la liste des objets (ObjectsPanel), avec les
-propriétés de la sélection en dessous (alignement compris, pour plusieurs objets).
+""""Préparer" (prepare) tab (vector editor): at the top, Import (as long as the canvas is empty), the edit bar which
+follows the chosen object (written names) and the magnetic grid; the canvas with, on its left, the fixed bar of
+tools (selection, text, drawing and shape tools); on the right, the object list (ObjectsPanel), with the
+properties of the selection below (alignment included, for several objects).
 
     tab = VectorEditorTab(canvas)
     tab.command.connect(lambda name: commands[name]())      # "rotate", "align_left"...
     tab.draw_tool_requested.connect(editor.choose_draw_tool)
     editor.draw_tool_changed.connect(tab.show_draw_tool)
 
-C'est une vue : chaque bouton émet `command(nom)` (noms dans COMMANDS),
-les outils de la souris `draw_tool_requested(outil)`, l'interrupteur « Fond
-caméra » `camera_background_toggled(actif)`, son bouton « Actualiser »
-`camera_refresh_requested()` et ses « Réglages » `camera_settings_requested()` ; la grille magnétique
-règle le canevas directement. Le panneau des propriétés
-(VectorPropertiesPanel) remplit `properties_widgets` ; la liste des objets
-(`objects_panel`) émet ses propres signaux.
+It is a view: each button emits `command(name)` (names in COMMANDS), the mouse tools `draw_tool_requested(tool)`,
+the "Camera background" switch `camera_background_toggled(active)`, its "Refresh" button
+`camera_refresh_requested()` and its "Settings" `camera_settings_requested()`; the magnetic grid sets the canvas
+directly. The properties panel (VectorPropertiesPanel) fills `properties_widgets`; the object list
+(`objects_panel`) emits its own signals.
 """
 from PyQt6.QtCore import QEvent, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QAction, QActionGroup, QIcon, QKeySequence
@@ -176,8 +174,9 @@ COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
 
 
 def _grouped(entries, actions, make_menu):
-    """Actions de la barre d'édition, celles d'un groupe (EDIT_GROUPS) remplacées par le bouton à menu du groupe,
-    à la place de son premier outil ; make_menu(groupe) crée l'action du bouton. None = séparateur."""
+    """Actions of the edit bar, those of a group (EDIT_GROUPS) replaced by the menu button of the group, at the
+    place of its first tool; make_menu(group) creates the action of the button. None = separator.
+    """
     group_of = {name: group for group, (_key, _icon, names) in EDIT_GROUPS.items() for name in names}
     result, menus = [], {}
     for entry, action in zip(entries, actions):
@@ -195,7 +194,7 @@ def _grouped(entries, actions, make_menu):
 
 
 def _toolbar(actions):
-    """Barre d'outils fixe de `actions` ; None = séparateur."""
+    """Fixed toolbar of `actions`; None = separator."""
     bar = QToolBar()
     for action in actions:
         if action is None:
@@ -206,7 +205,7 @@ def _toolbar(actions):
 
 
 class VectorEditorTab(QWidget):
-    """`canvas` : VectorCanvasView, placé dans l'onglet sous la rangée des outils."""
+    """`canvas`: VectorCanvasView, placed in the tab under the row of tools."""
 
     command = pyqtSignal(str)
     operation_hovered = pyqtSignal(str)       # bouton booléen survolé (aperçu du résultat) ; "" : plus survolé
@@ -320,8 +319,9 @@ class VectorEditorTab(QWidget):
     # -- construction
 
     def _action(self, text, tooltip, command=None, icon_name=None):
-        """Action des barres d'outils : `text`, infobulle `tooltip`, icône Breeze dans la couleur du thème ;
-        émet command(`command`) si elle est donnée."""
+        """Action of the toolbars: `text`, tooltip `tooltip`, Breeze icon in the theme colour; emits
+        command(`command`) if it is given.
+        """
         action = QAction(text, self)
         action.setToolTip(with_shortcut(tooltip, command))           # le raccourci là où on le cherche
         if icon_name:
@@ -334,8 +334,9 @@ class VectorEditorTab(QWidget):
         return action
 
     def _image_actions(self):
-        """Boutons pour l'image sélectionnée : recadrer, pivoter, miroirs,
-        réinitialiser, supprimer, comparer les algorithmes, afficher l'originale (sans réglages ni tramage)."""
+        """Buttons for the selected image: crop, rotate, mirrors, reset, delete, compare algorithms, show the
+        original (without settings nor dithering).
+        """
         self.image_actions = {}
         actions = []
         for entry in IMAGE_ACTIONS:
@@ -358,6 +359,7 @@ class VectorEditorTab(QWidget):
         return [*actions, self.show_original_action]
 
     def eventFilter(self, watched, event):
+        """Refit the edit bar on resize, and forward to the canvas the keys the object list leaves to it."""
         if event.type() == QEvent.Type.Resize and watched is self.edit_toolbar:
             self._fit_edit_bar()
         # hasFocus : pendant qu'un nom se tape, les touches qui remontent du champ ne touchent pas au dessin.
@@ -375,21 +377,23 @@ class VectorEditorTab(QWidget):
         return super().eventFilter(watched, event)
 
     def enable_combine(self, _obj=None):
-        """Boutons booléens actifs dès deux objets choisis (ou un groupe, dont ils changent l'opération) ;
-        « Diviser » demande deux objets."""
+        """Boolean buttons enabled from two chosen objects (or a group, whose operation they change); "Divide" asks
+        for two objects.
+        """
         objects = [item.obj for item in self.canvas.selected_items_vector()]
         one_group = len(objects) == 1 and isinstance(objects[0], GroupObject)
         for name in COMBINE_COMMANDS:
             self.edit_actions[name].setEnabled(len(objects) >= 2 or (one_group and name != "divide"))
 
     def show_image_toolbar(self, visible):
-        """Actions de l'image : montrées quand une image est sélectionnée seule (VectorPropertiesPanel)."""
+        """Image actions: shown when an image is selected alone (VectorPropertiesPanel)."""
         self._image_shown = bool(visible)
         self.update_edit_bar()
 
     def update_edit_bar(self, *_args):
-        """La barre d'édition suit la sélection : rien de choisi, une image, une forme ou un texte, plusieurs
-        objets. Les boutons d'import ne restent que sur un canevas vide."""
+        """The edit bar follows the selection: nothing chosen, an image, a shape or a text, several objects. The
+        import buttons only remain on an empty canvas.
+        """
         objects = [item.obj for item in self.canvas.selected_items_vector()]
         n, image = len(objects), getattr(self, "_image_shown", False)
         shapes = n > 0 and not image
@@ -408,8 +412,9 @@ class VectorEditorTab(QWidget):
         self._fit_edit_bar()
 
     def _fit_edit_bar(self):
-        """Noms écrits dans la barre d'édition tant qu'elle tient ; sinon icônes seules, le nom restant en infobulle :
-        sur un petit écran, aucun bouton ne part sous « » »."""
+        """Names written in the edit bar as long as it fits; otherwise icons only, the name staying in a tooltip: on
+        a small screen, no button goes under "»".
+        """
         if self._fitting:
             return
         self._fitting = True
@@ -421,7 +426,7 @@ class VectorEditorTab(QWidget):
             self._fitting = False
 
     def _name_edit_buttons(self, named):
-        """Boutons de la barre d'édition avec leur nom écrit (`named`) ou en icône seule ; ICON_ONLY ne change pas."""
+        """Buttons of the edit bar with their written name (`named`) or as icon only; ICON_ONLY does not change."""
         style = Qt.ToolButtonStyle.ToolButtonTextBesideIcon if named else Qt.ToolButtonStyle.ToolButtonIconOnly
         icon_only = {self.edit_actions.get(name) or self.image_actions.get(name) for name in ICON_ONLY}
         for action in self.edit_toolbar.actions():
@@ -430,7 +435,7 @@ class VectorEditorTab(QWidget):
                 button.setToolButtonStyle(style)
 
     def _fill_more_menu(self, menu):
-        """Menu « Plus » : toutes les actions de la sélection (Tracé, Transformer, Verrouiller, Sélectionner…)."""
+        """"Plus" (more) menu: all actions of the selection (Path, Transform, Lock, Select…)."""
         menu.clear()
         selected = self.canvas.items.selected()
         if selected:
@@ -438,7 +443,7 @@ class VectorEditorTab(QWidget):
             add_select_entries(menu, self.canvas, selected)
 
     def _group_action(self, group):
-        """Bouton à menu d'un groupe d'outils (EDIT_GROUPS) : icône, libellé en infobulle, menu titré."""
+        """Menu button of a group of tools (EDIT_GROUPS): icon, label in a tooltip, titled menu."""
         key, icon, _names = EDIT_GROUPS[group]
         action = self._action(tr(key), tr(f"{key}_tip"), icon_name=icon)
         action.setMenu(QMenu(tr(key), self))
@@ -447,8 +452,9 @@ class VectorEditorTab(QWidget):
         return action
 
     def _align_menu(self):
-        """Bouton « ⋯ » de l'alignement : aligner sur la sélection, le premier objet choisi ou le plateau ;
-        répartir avec un écart tapé."""
+        """"⋯" button of alignment: align on the selection, the first chosen object or the bed; distribute with a
+        typed gap.
+        """
         button = self._action("⋯", tr("ui.vector_align_more_tip"))
         menu = QMenu(self)
         group = QActionGroup(menu)
@@ -467,12 +473,13 @@ class VectorEditorTab(QWidget):
 
     @staticmethod
     def _actions(entries, make):
-        """Actions d'une barre d'outils : make(*entrée) pour chaque entrée, None (séparateur) gardé tel quel."""
+        """Actions of a toolbar: make(*entry) for each entry, None (separator) kept as is."""
         return [make(*entry) if entry else None for entry in entries]
 
     def _top_row(self):
-        """Importer (canevas vide), la barre d'édition, puis « Affichage » à droite : accroche, vue laser, caméra.
-        Le plein écran est celui de la barre d'outils principale."""
+        """Import (empty canvas), the edit bar, then "View" on the right: snapping, laser view, camera. Full screen
+        is that of the main toolbar.
+        """
         row = QHBoxLayout()
         row.setSpacing(4)
         # Même gros bouton que « Charger Image » ; un SVG / DXF déposé dessus est importé (dropEvent de la fenêtre).
@@ -573,7 +580,7 @@ class VectorEditorTab(QWidget):
         return row
 
     def show_materials(self, names, current):
-        """Profils matériaux `names`, `current` choisi (sans émettre material_chosen)."""
+        """Material profiles `names`, `current` chosen (without emitting material_chosen)."""
         combo = self.material_combo
         blocked = combo.blockSignals(True)
         combo.clear()
@@ -692,9 +699,9 @@ class VectorEditorTab(QWidget):
         self.align_toolbar.setToolTip(tr("ui.vector_align_box"))
 
     def _properties_box(self):
-        """Propriétés de la sélection, sous la liste des objets : description, position, rotation, calque ;
-        taille (avec « conserver le ratio ») et ancrage (formes seulement). Masquées sans sélection ; remplies
-        par VectorPropertiesPanel."""
+        """Properties of the selection, under the object list: description, position, rotation, layer; size (with
+        "keep the ratio") and anchor (shapes only). Hidden without selection; filled by VectorPropertiesPanel.
+        """
         box = QGroupBox(tr("ui.selection_props_box"))
         form = QVBoxLayout(box)
         form.setContentsMargins(8, 6, 8, 6)
@@ -857,14 +864,15 @@ class VectorEditorTab(QWidget):
     # -- état
 
     def show_camera_background(self, shown):
-        """Coche ou décoche l'interrupteur « Fond caméra », sans émettre de demande."""
+        """Tick or untick the "Camera background" switch, without emitting a request."""
         blocked = self.camera_toggle.blockSignals(True)
         self.camera_toggle.setChecked(shown)
         self.camera_toggle.blockSignals(blocked)
 
     def set_camera_correction(self, summary):
-        """Réglages du fond caméra en cours (« 5 mm · X +2.25 · Y +1.7 ») dans le menu Affichage et les infobulles :
-        on voit ce qui est appliqué sans rouvrir la fenêtre."""
+        """Current camera background settings ("5 mm · X +2.25 · Y +1.7") in the View menu and the tooltips: what is
+        applied shows without opening the window again.
+        """
         self.camera_settings.setText(f"{tr('ui.vector_camera_settings')}  ({summary})")
         for action, key in ((self.camera_refresh, "ui.vector_camera_refresh_tip"),
                             (self.camera_toggle, "ui.vector_camera_toggle_tip")):
@@ -872,42 +880,45 @@ class VectorEditorTab(QWidget):
             action.setToolTip(f"{tip}\n{summary}")
 
     def show_nodes_toolbar(self, active):
-        """Barre des nœuds visible pendant l'édition des nœuds (canvas.nodes_mode_changed)."""
+        """Node bar visible during node editing (canvas.nodes_mode_changed)."""
         self.nodes_toolbar.setVisible(active)
         if active:
             self.nodes_toolbar.place()
 
     def show_hint(self, text):
-        """Indice de l'outil actif (VectorCanvasView.hint_changed) : dans la barre d'état, ou sous le canevas."""
+        """Hint of the active tool (VectorCanvasView.hint_changed): in the status bar, or under the canvas."""
         self.hint_label.setText(text)
         self._publish_hint()
 
     def _publish_hint(self):
-        """Petit écran (densité compacte) : dans la fenêtre principale, l'indice va dans sa barre d'état
-        (hint_shown), sur une ligne. Sinon, et en plein écran (fenêtre à part, sans barre d'état), il reste sous le
-        canevas."""
+        """Small screen (compact density): in the main window, the hint goes into its status bar (hint_shown), on
+        one line. Otherwise, and in full screen (separate window, without status bar), it stays under the canvas.
+        """
         in_status_bar = isinstance(self.window(), QMainWindow) and compact_density()
         self.hint_label.setVisible(not in_status_bar)
         self.hint_shown.emit(self.hint_label.text() if in_status_bar and self.isVisible() else "")
 
     def showEvent(self, event):
+        """Publish the hint again when the tab is shown."""
         super().showEvent(event)
         self._publish_hint()
 
     def hideEvent(self, event):
+        """Withdraw the hint from the status bar when the tab is hidden."""
         super().hideEvent(event)
         self.hint_shown.emit("")
 
     def show_sketch_mode(self, on):
-        """Enfonce le bouton Croquis si un croquis est ouvert, sans émettre de demande."""
+        """Press the Sketch button if a sketch is open, without emitting a request."""
         self._sketch_on = bool(on)
         blocked = self.sketch_button.blockSignals(True)
         self.sketch_button.setChecked(self._sketch_on)
         self.sketch_button.blockSignals(blocked)
 
     def show_draw_tool(self, tool):
-        """Coche le bouton de l'outil de la souris `tool` (None : sélection ; un mode coche son bouton, qui le
-        reprendra), sans émettre de demande."""
+        """Tick the button of the mouse tool `tool` (None: selection; a mode ticks its button, which will take it
+        again), without emitting a request.
+        """
         family = next((name for name, modes in TOOL_VARIANTS.items() if tool in modes), tool)
         if family in self.draw_modes:
             self.draw_modes[family] = tool

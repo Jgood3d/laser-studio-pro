@@ -1,5 +1,4 @@
-"""Ouverture d'une image à graver et sa taille d'origine (sans Qt), d'après la résolution (DPI) enregistrée dans
-le fichier."""
+"""Opening of an image to engrave and its original size (without Qt), from the resolution (DPI) recorded in the file."""
 from PIL import Image
 
 DEFAULT_DPI = 96.0       # sans indication dans le fichier : résolution d'écran courante (celle de Inkscape, Paint...)
@@ -9,7 +8,7 @@ MM_PER_INCH = 25.4
 
 
 def read_dpi(info):
-    """DPI horizontal lu dans le dictionnaire `info` de Pillow ; None si absent ou invalide."""
+    """Horizontal DPI read from the Pillow `info` dictionary; None if absent or invalid."""
     value = None
     dpi = info.get("dpi")
     if dpi:
@@ -26,9 +25,9 @@ def read_dpi(info):
 
 
 def natural_size_mm(width_px, height_px, dpi=None, max_w=None, max_h=None, default_dpi=DEFAULT_DPI):
-    """(largeur mm, hauteur mm, dpi utilisés, réduite ?). Les proportions de l'image sont toujours conservées ;
-    si max_w / max_h (zone de travail de la machine) sont donnés et que l'image est plus grande, elle est
-    réduite pour y tenir."""
+    """(width mm, height mm, dpi used, reduced?). The proportions of the image are always kept; if max_w / max_h (work
+    area of the machine) are given and the image is larger, it is reduced to fit.
+    """
     used = dpi or default_dpi
     w_mm = width_px / used * MM_PER_INCH
     h_mm = height_px / used * MM_PER_INCH
@@ -44,11 +43,11 @@ def natural_size_mm(width_px, height_px, dpi=None, max_w=None, max_h=None, defau
 
 
 def open_grayscale_image(path):
-    """(image en niveaux de gris, DPI enregistrés ou None) de `path`. Les PNG avec
-    transparence (RGBA, LA, ou palette avec canal alpha) sont aplatis sur un fond
-    blanc avant la conversion : sinon PIL garde les valeurs RGB brutes des pixels
-    transparents (souvent noires), qui se retrouveraient gravées comme si elles
-    étaient opaques. Lève une exception si le fichier est illisible."""
+    """(grayscale image, recorded DPI or None) of `path`. PNGs with transparency (RGBA, LA, or palette with alpha
+    channel) are flattened on a white background before conversion: otherwise PIL keeps the raw RGB values of the
+    transparent pixels (often black), which would end up engraved as if they were opaque. Raise an exception if the
+    file is unreadable.
+    """
     img = Image.open(path)
     file_dpi = read_dpi(img.info)          # lu avant les conversions, qui perdent les métadonnées
     if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):

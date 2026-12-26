@@ -1,10 +1,9 @@
-"""Barre d'outils principale, sur la rangée de l'en-tête.
+"""Main toolbar, on the header row.
 
-La liste des boutons est personnalisable (issue #190) : configuration
-chargée depuis les préférences, reconstruite à la volée ; au-delà de
-VISIBLE_ACTIONS icônes, la suite va dans un menu « … ». Restent toujours
-présents, alignés à droite : le plein écran et le bouton de soutien ko-fi.
-« Générer le G-Code » n'y est plus : « Graver » calcule tout seul (menu Job, F5, recherche F3).
+The list of buttons is customizable (issue #190): configuration loaded from the preferences, rebuilt on the fly;
+beyond VISIBLE_ACTIONS icons, the rest goes into a "…" menu. Always present, aligned on the right: full screen
+and the ko-fi support button. "Generate the G-Code" is no longer there: "Graver" computes by itself (Job menu,
+F5, search F3).
 """
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -31,12 +30,11 @@ VISIBLE_ACTIONS = 5
 
 
 class AppToolBar(QToolBar):
-    """Barre d'outils : raccourcis du menu, image et G-code.
+    """Toolbar: shortcuts of the menu, image and G-code.
 
-    Elle reprend les actions de AppActions (mêmes icône, libellé, raccourci
-    et état que dans le menu) et y ajoute, tout à droite, le plein écran et
-    le bouton de soutien ko-fi.
-    La connexion au graveur est dans le panneau machine (ConnectionPanel).
+    It takes up the actions of AppActions (same icon, label, shortcut and state as in the menu) and adds, at the
+    far right, full screen and the ko-fi support button. The connection to the engraver is in the machine panel
+    (ConnectionPanel).
     """
 
     # Demande d'ouverture de la page de personnalisation (Paramètres).
@@ -60,7 +58,7 @@ class AppToolBar(QToolBar):
     # -- construction / reconstruction
 
     def rebuild(self, action_ids=None):
-        """Vide la barre et la reconstruit depuis `action_ids` (ou les préférences)."""
+        """Empty the bar and rebuild it from `action_ids` (or the preferences)."""
         if action_ids is None:
             action_ids = load_toolbar_actions()
         self.clear()
@@ -95,7 +93,7 @@ class AppToolBar(QToolBar):
         self.addWidget(BuyMeACoffeeButton(self.iconSize().height()))
 
     def apply_and_save(self, action_ids):
-        """Enregistre la configuration et reconstruit la barre immédiatement."""
+        """Save the configuration and rebuild the bar immediately."""
         cleaned = save_toolbar_actions(action_ids)
         self.rebuild(cleaned)
         return cleaned
@@ -103,7 +101,7 @@ class AppToolBar(QToolBar):
     # -- widgets fixes
 
     def _more_menu(self):
-        """Bouton « … » en fin de barre et son menu, pour les icônes qui ne tiennent pas dans la rangée."""
+        """"…" button at the end of the bar and its menu, for the icons which do not fit in the row."""
         button = QToolButton()
         button.setText("…")
         button.setToolTip(tr("toolbar.more"))
@@ -115,7 +113,7 @@ class AppToolBar(QToolBar):
 
     @staticmethod
     def _spacer():
-        """Espace extensible : pousse les widgets suivants à droite."""
+        """Expanding spacer: pushes the following widgets to the right."""
         spacer = QWidget()
         spacer.setObjectName("toolbar_spacer")         # fond de la barre, pas celui des fenêtres (theme.py)
         spacer.setSizePolicy(

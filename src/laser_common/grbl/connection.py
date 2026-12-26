@@ -1,4 +1,4 @@
-"""Gestionnaire de connexion USB / GRBL."""
+"""USB / GRBL connection manager."""
 import contextlib
 import math
 import time
@@ -27,8 +27,9 @@ UNKNOWN_POSITION = (math.nan, math.nan, math.nan)
 
 
 def _read_axes(report, name):
-    """(x, y, z) du champ `name` d'un rapport d'état : Z à 0 s'il manque, axes suivants ignorés ;
-    UNKNOWN_POSITION si le champ est absent ou illisible."""
+    """(x, y, z) of the `name` field of a status report: Z at 0 if missing, further axes ignored; UNKNOWN_POSITION if
+    the field is absent or unreadable.
+    """
     match = _AXES_RES[name].search(report)
     if not match:
         return UNKNOWN_POSITION
@@ -40,7 +41,7 @@ def _read_axes(report, name):
 
 
 class LaserUSBController:
-    """Gestionnaire de connexion USB / GRBL"""
+    """USB / GRBL connection manager."""
     def __init__(self):
         self.ser = None
         self._lock = threading.Lock()
@@ -63,19 +64,21 @@ class LaserUSBController:
 
     @staticmethod
     def parse_status_line(line):
-        """Lit une ligne de rapport d'état GRBL : (état, x, y, z), ou None si ce n'est pas un rapport complet
-        « <…> ». Un rapport complet prouve que le graveur répond, même sans position lisible : x, y et z valent
-        alors NaN (UNKNOWN_POSITION)."""
+        """Read a GRBL status report line: (state, x, y, z), or None if it is not a complete "<…>" report. A complete
+        report proves that the engraver replies, even without a readable position: x, y and z are then NaN
+        (UNKNOWN_POSITION).
+        """
         match = _REPORT_RE.match(line.strip())
         if not match:
             return None
         return match.group(1), *_read_axes(match.group(), "WPos" if "WPos:" in match.group() else "MPos")
 
     def update_last_status(self, line):
-        """Lit une ligne d'état et met à jour last_state/x/y/z. Renvoie (état, x, y, z) en coordonnées de
-        travail, celles du G-Code et de l'aperçu : une position machine (MPos, $10=1) est corrigée du dernier
-        décalage WCO reçu, pour qu'après un « Origine ici » (G92 X0 Y0) la tête soit en 0:0. Position inconnue :
-        NaN, voir parse_status_line. None si la ligne n'est pas un rapport complet."""
+        """Read a status line and update last_state/x/y/z. Return (state, x, y, z) in work coordinates, those of the
+        G-Code and of the preview: a machine position (MPos, $10=1) is corrected by the last WCO offset received,
+        so that after "Origine ici" (set origin here, G92 X0 Y0) the head is at 0:0. Unknown position: NaN, see
+        parse_status_line. None if the line is not a complete report.
+        """
         parsed = self.parse_status_line(line)
         if parsed:
             if "WCO:" in line:
@@ -91,18 +94,15 @@ class LaserUSBController:
         return parsed
 
     def query_status(self, timeout=0.5):
-        """Envoie une requête de statut temps réel ('?', un seul caractère —
-        GRBL y répond immédiatement sans consommer le buffer RX du G-Code en
-        cours, contrairement à une commande classique terminée par '\\n') et
-        lit la réponse. Réservé à l'utilisation hors streaming actif (voir
-        StatusPollThread) : pendant un job, c'est GCodeStreamerThread qui
-        interroge lui-même périodiquement, pour éviter toute concurrence
-        d'accès au port série entre deux threads.
+        r"""Send a real time status request ('?', a single character — GRBL answers it immediately without consuming
+        the RX buffer of the running G-Code, unlike a regular command ended by '\n') and read the reply. Reserved
+        for use outside active streaming (see StatusPollThread): during a job, GCodeStreamerThread polls
+        periodically by itself, to avoid any concurrent access to the serial port from two threads.
 
-        None : pas de réponse dans le délai (une ligne tronquée n'en est pas une) ; un graveur qui répond sans
-        position lisible rend une position NaN (parse_status_line). Une erreur du port (câble débranché) n'est
-        pas avalée : elle remonte (OSError, dont serial.SerialException) pour que StatusPollThread ferme
-        la connexion."""
+        None: no reply within the timeout (a truncated line is not one); an engraver replying without a readable
+        position gives a NaN position (parse_status_line). A port error (unplugged cable) is not swallowed: it
+        propagates (OSError, including serial.SerialException) so that StatusPollThread closes the connection.
+        """
         with self._lock:
             if not (self.ser and self.ser.is_open):
                 return None
@@ -116,16 +116,16 @@ class LaserUSBController:
             return None
 
     def port_present(self):
-        """Faux si le port de la connexion n'est plus dans la liste du système : sous Windows, un port
-        débranché reste « ouvert », et c'est souvent le seul signe du débranchement."""
+        """False if the port of the connection is no longer in the system list: on Windows, an unplugged port stays
+        "open", and this is often the only sign of the unplugging.
+        """
         port = self.last_port
         if not port or port == SIMULATED_PORT:
             return True
         return any(info.device == port for info in serial.tools.list_ports.comports())
 
     def is_connected(self):
-        """Vrai si le port série est ouvert (sous Windows, il peut le rester après un débranchement : voir
-        port_present)."""
+        """True if the serial port is open (on Windows, it may remain so after unplugging: see port_present)."""
         return bool(self.ser and self.ser.is_open)
 
     # Attente maximale d'une première réponse de GRBL à la connexion : une carte ESP32 (Grbl_ESP32, FluidNC)
@@ -134,10 +134,11 @@ class LaserUSBController:
     _STATUS_POLL_INTERVAL = 0.5
 
     def connect(self, port, baudrate=115200):
-        """Ouvre `port` et attend que GRBL réponde, comme LaserGRBL : port ouvert sans DTR ni RTS (pas de
-        redémarrage matériel de la carte), réinitialisation logicielle (Ctrl-X), puis demande d'état « ? »
-        répétée jusqu'au premier rapport « <…> ». Faux si le port ne s'ouvre pas ou si rien ne répond en
-        CONNECT_TIMEOUT secondes (mauvais port, mauvaise vitesse, autre protocole que GRBL)."""
+        """Open `port` and wait for GRBL to reply, like LaserGRBL: port opened without DTR or RTS (no hardware reboot
+        of the board), software reset (Ctrl-X), then "?" status request repeated until the first "<…>" report.
+        False if the port does not open or if nothing replies within CONNECT_TIMEOUT seconds (wrong port, wrong
+        speed, a protocol other than GRBL).
+        """
         log.info("USB : connexion à %s (%d baud)", port, baudrate)
         try:
             speed = simulation_speed()
@@ -178,8 +179,9 @@ class LaserUSBController:
             return False
 
     def _wait_for_grbl(self, port):
-        """Réinitialise GRBL (Ctrl-X) puis l'interroge (« ? ») jusqu'à son premier rapport d'état. Les lignes
-        reçues entre-temps (accueil « Grbl 1.1h », [MSG:…]) vont au journal : elles identifient la machine."""
+        """Reset GRBL (Ctrl-X) then poll it ("?") until its first status report. The lines received meanwhile ("Grbl
+        1.1h" greeting, [MSG:…]) go to the log: they identify the machine.
+        """
         ser = self.ser
         ser.reset_input_buffer()
         ser.write(b"\x18")
@@ -201,7 +203,7 @@ class LaserUSBController:
         return False
 
     def disconnect(self):
-        """Ferme le port et oublie l'état et la position connus de la machine."""
+        """Close the port and forget the known state and position of the machine."""
         log.info("USB : déconnexion")
         with self._lock:
             if self.ser and self.ser.is_open:
@@ -222,14 +224,14 @@ class LaserUSBController:
     DEFAULT_COMMAND_TIMEOUT = 2.0
 
     def send_command(self, cmd, timeout=None, since=None):
-        """Envoie une commande et lit la réponse jusqu'à 'ok' / 'error' /
-        'ALARM'. `timeout` (secondes) : par défaut 2 s, porté à 90 s pour le
-        homing ($H, $HX...) afin de ne pas renvoyer une réponse tronquée
-        pendant que la machine est encore en mouvement.
+        """Send a command and read the reply up to 'ok' / 'error' / 'ALARM'. `timeout` (seconds): 2 s by default,
+        raised to 90 s for homing ($H, $HX...) so as not to return a truncated reply while the machine is still
+        moving.
 
-        `since` (last_reset relevé au départ d'une suite de commandes) : rien n'est envoyé si un reset a été
-        demandé depuis. Un reset demandé pendant l'attente de la réponse y met fin : GRBL ne répondra plus, et le
-        reset attend ce verrou."""
+        `since` (last_reset noted at the start of a series of commands): nothing is sent if a reset was requested
+        since then. A reset requested while waiting for the reply ends the wait: GRBL will not reply any more, and
+        the reset is waiting for this lock.
+        """
         if timeout is None:
             timeout = (self.SLOW_COMMAND_TIMEOUT if cmd.strip().upper().startswith("$H")
                        else self.DEFAULT_COMMAND_TIMEOUT)
@@ -264,8 +266,9 @@ class LaserUSBController:
                 return f"ERROR: Connexion perdue ({e})"
 
     def send_raw_byte(self, raw_bytes, wait=True):
-        """Envoie une commande temps réel. Un reset annule d'abord les suites de commandes en cours (last_reset).
-        `wait` faux : écrit sans attendre le verrou du port (arrêt d'urgence pendant une prise d'origine)."""
+        """Send a real time command. A reset first cancels the running series of commands (last_reset). `wait` false:
+        write without waiting for the port lock (emergency stop during homing).
+        """
         if raw_bytes == SOFT_RESET:
             self.last_reset = object()          # avant le verrou : celui qui l'attend aussi doit le voir
         with self._lock if wait else contextlib.nullcontext():

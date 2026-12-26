@@ -1,12 +1,12 @@
-"""Empêcher la mise en veille pendant une gravure, sans Qt (Laser Studio et le Compagnon).
+"""Prevent sleep during an engraving, without Qt (Laser Studio and the Compagnon).
 
-    handle = inhibit_sleep("Gravure en cours", who="Laser Studio Compagnon")
+    handle = inhibit_sleep("Engraving in progress", who="Laser Studio Compagnon")
     ...
     handle.release()
 
-Windows : SetThreadExecutionState ; macOS : caffeinate ; Linux : systemd-inhibit (logind). Laser Studio essaie
-d'abord D-Bus par Qt (laser_studio/core/power.py). Toujours sûr : en cas d'échec, un NullInhibitor (la gravure
-continue, sans blocage). Le blocage est levé à la fin du processus dans tous les cas.
+Windows: SetThreadExecutionState; macOS: caffeinate; Linux: systemd-inhibit (logind). Laser Studio first tries
+D-Bus through Qt (laser_studio/core/power.py). Always safe: on failure, a NullInhibitor (the engraving goes on,
+without blocking). The blocking is lifted at the end of the process in all cases.
 """
 import logging
 import os
@@ -20,14 +20,14 @@ LINUX_START_CHECK = 2.0      # secondes : systemd-inhibit refusé (polkit) s'arr
 
 
 class NullInhibitor:
-    """Aucun moyen disponible : ne fait rien."""
+    """No means available: does nothing."""
 
     def release(self):
-        """Rien à libérer."""
+        """Nothing to release."""
 
 
 class WindowsInhibitor:
-    """Blocage de la veille par SetThreadExecutionState (`keep_display` : écran allumé aussi)."""
+    """Sleep blocking through SetThreadExecutionState (`keep_display`: screen kept on too)."""
     ES_CONTINUOUS = 0x80000000
     ES_SYSTEM_REQUIRED = 0x00000001
     ES_DISPLAY_REQUIRED = 0x00000002
@@ -41,12 +41,12 @@ class WindowsInhibitor:
         self._set(flags)
 
     def release(self):
-        """Rend à Windows sa gestion normale de la veille."""
+        """Give Windows back its normal sleep management."""
         self._set(self.ES_CONTINUOUS)
 
 
 class _ProcessInhibitor:
-    """Blocage tenu par un processus fils, arrêté par release()."""
+    """Blocking held by a child process, stopped by release()."""
 
     def release(self):
         if self._proc.poll() is None:
@@ -58,7 +58,7 @@ class _ProcessInhibitor:
 
 
 class MacInhibitor(_ProcessInhibitor):
-    """Blocage de la veille par caffeinate (`keep_display` : écran allumé aussi)."""
+    """Sleep blocking through caffeinate (`keep_display`: screen kept on too)."""
     def __init__(self, keep_display):
         args = ["caffeinate", "-i", "-w", str(os.getpid())]
         if keep_display:
@@ -67,9 +67,10 @@ class MacInhibitor(_ProcessInhibitor):
 
 
 class LinuxSystemdInhibitor(_ProcessInhibitor):
-    """systemd-inhibit --what=sleep:idle[:handle-lid-switch] … tail --pid=<pid> -f /dev/null. Un refus de logind
-    (polkit : un service sans session a besoin d'une règle, voir packaging/compagnon) est journalisé, sans faire
-    attendre l'appelant."""
+    """systemd-inhibit --what=sleep:idle[:handle-lid-switch] … tail --pid=<pid> -f /dev/null. A refusal from logind
+    (polkit: a service without a session needs a rule, see packaging/compagnon) is logged, without making the
+    caller wait.
+    """
 
     def __init__(self, reason, who, lid=False):
         what = "sleep:idle:handle-lid-switch" if lid else "sleep:idle"
@@ -94,8 +95,9 @@ class LinuxSystemdInhibitor(_ProcessInhibitor):
 
 
 def inhibit_sleep(reason="Gravure en cours", keep_display=False, who="Laser Studio Pro"):
-    """Bloque la mise en veille (et, avec `keep_display`, l'extinction de l'écran ; sous Linux, la fermeture du
-    capot). Renvoie un objet avec release() ; NullInhibitor si rien n'a marché (raison journalisée)."""
+    """Block sleep (and, with `keep_display`, turning off the screen; on Linux, closing the lid). Return an object
+    with release(); NullInhibitor if nothing worked (reason logged).
+    """
     try:
         if sys.platform == "win32":
             return WindowsInhibitor(keep_display)

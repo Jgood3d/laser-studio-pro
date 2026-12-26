@@ -1,1 +1,1 @@
-"""Boîtes de dialogue ouvertes depuis les onglets, un sous-paquet par boîte."""
+"""Dialog boxes opened from the tabs, one subpackage per box."""

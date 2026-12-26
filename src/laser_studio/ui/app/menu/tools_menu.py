@@ -1,4 +1,4 @@
-"""Menu Outils : assistants ponctuels, hors du flux principal d'un job."""
+"""Tools menu: occasional assistants, outside the main flow of a job."""
 
 from PyQt6.QtWidgets import QMenu
 
@@ -6,8 +6,9 @@ from laser_studio.i18n import tr
 
 
 class ToolsMenu(QMenu):
-    """Menu Outils : matrice de test, Stencil Studio, onglets annexes, import vectoriel, puis le
-    sous-menu Générateurs, une entrée par outil de la fenêtre des générateurs (bibliothèque comprise)."""
+    """Tools menu: test matrix, Stencil Studio, side tabs, vector import, then the Generators submenu, one entry per
+    tool of the generators window (library included).
+    """
 
     def __init__(self, actions, parent=None):
         super().__init__(tr("menu.tools"), parent)

@@ -1,7 +1,6 @@
-"""Page « Configuration GRBL » : commande laser, surbalayage, G-Code de
-début et de fin, réglages GRBL complets.
+""""GRBL configuration" page: laser command, overscan, start and end G-Code, full GRBL settings.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.settings.grbl_config import GrblConfigPage
 

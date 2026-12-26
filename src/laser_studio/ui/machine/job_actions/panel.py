@@ -1,5 +1,6 @@
-"""Panneau des actions de job : cadrage, centre de la gravure, zéro, aller au zéro, répétition, puis les macros de
-l'utilisateur."""
+"""Panel of the job actions: framing, centre of the engraving, zero, go to zero, repeat, then the macros of the
+user.
+"""
 
 from PyQt6.QtCore import QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QIcon, QPen, QPolygonF
@@ -12,18 +13,16 @@ from laser_studio.ui.utils import painted_icon, themed_icon, tool_button
 
 
 class JobActionsPanel(QGroupBox):
-    """Actions sur le job courant, à droite du panneau de pilotage.
+    """Actions on the current job, at the right of the control panel.
 
-    Comme JogControlPanel, il ne pilote pas la machine : chaque bouton émet
-    un signal, auquel la fenêtre (plus tard un contrôleur) s'abonne.
+    Like JogControlPanel, it does not drive the machine: each button emits a signal, to which the window (later a
+    controller) subscribes.
 
         panel = JobActionsPanel()
         panel.frame_requested.connect(engraver.frame)
 
-    Les boutons sont construits à partir d'une liste d'actions (voir
-    _actions). Dessous, un bouton par macro de l'utilisateur (set_macros) :
-    un clic émet macro_requested(rang) ; le bouton « Macros… » émet
-    manage_macros_requested.
+    The buttons are built from a list of actions (see _actions). Below, one button per macro of the user
+    (set_macros): a click emits macro_requested(index); the "Macros…" button emits manage_macros_requested.
     """
 
     frame_requested = pyqtSignal()
@@ -77,9 +76,10 @@ class JobActionsPanel(QGroupBox):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_allowed(self, can):
-        """`can(action)` (MachineConnection.can) : cadrage et zéros (ms.JOG), macros (ms.MACRO), « Répéter »
-        (ms.SEND_JOB, une fois un job envoyé). Le bouton « Macros… » reste toujours actif : on prépare ses
-        macros sans graveur branché."""
+        """`can(action)` (MachineConnection.can): framing and zeros (ms.JOG), macros (ms.MACRO), "Repeat"
+        (ms.SEND_JOB, once a job has been sent). The "Macros…" button stays always active: macros can be prepared
+        without an engraver plugged in.
+        """
         for name, button in self.buttons.items():
             if name not in ("macros", "repeat", "resume"):
                 button.setEnabled(can(ms.JOG))
@@ -91,12 +91,12 @@ class JobActionsPanel(QGroupBox):
         self._update_repeat()
 
     def set_repeat_enabled(self, enabled):
-        """Active « Répéter le dernier job » une fois un job envoyé (si un job peut partir)."""
+        """Enable "Repeat the last job" once a job has been sent (if a job can be sent)."""
         self._repeat_allowed = enabled
         self._update_repeat()
 
     def set_resume_enabled(self, enabled):
-        """Active « Reprendre » quand un job s'est arrêté avant la fin (si un job peut partir)."""
+        """Enable "Resume" when a job has stopped before the end (if a job can be sent)."""
         self._resume_allowed = enabled
         self._update_repeat()
 
@@ -105,8 +105,9 @@ class JobActionsPanel(QGroupBox):
         self.buttons["resume"].setEnabled(self._can_resume and self._resume_allowed)
 
     def set_macros(self, entries):
-        """Boutons des macros : `entries` = (rang, nom, infobulle, allume le laser). Le rang est renvoyé par
-        macro_requested. Une macro qui allume le laser est marquée d'un ⚠ ."""
+        """Buttons of the macros: `entries` = (index, name, tooltip, turns on the laser). The index is given back by
+        macro_requested. A macro which turns on the laser is marked with a ⚠ .
+        """
         for button in self.macro_buttons:
             self._macro_grid.removeWidget(button)
             button.deleteLater()
@@ -129,7 +130,7 @@ class JobActionsPanel(QGroupBox):
     # -- construction
 
     def _actions(self):
-        """Liste des actions : (nom, icône, clé de l'infobulle, signal)."""
+        """List of the actions: (name, icon, key of the tooltip, signal)."""
         return (
             ("frame", self._frame_icon(), "ui.frame", self.frame_requested),
             ("frame_contour", self._frame_contour_icon(), "ui.frame_contour", self.frame_contour_requested),
@@ -172,7 +173,7 @@ class JobActionsPanel(QGroupBox):
     # -- icônes
 
     def _frame_icon(self):
-        """Cadrage : rectangle en pointillés avec ses quatre coins marqués."""
+        """Framing: dotted rectangle with its four corners marked."""
 
         def draw(painter, color):
             painter.setPen(QPen(color, 2, Qt.PenStyle.DashLine))
@@ -185,7 +186,7 @@ class JobActionsPanel(QGroupBox):
         return painted_icon(self.palette(), draw)
 
     def _frame_contour_icon(self):
-        """Cadrage au plus près : contour en pointillés d'une forme en L, qui suit son creux."""
+        """Tight framing: dotted outline of an L shape, which follows its hollow."""
 
         def draw(painter, color):
             painter.setPen(QPen(color, 2, Qt.PenStyle.DashLine))
@@ -195,7 +196,7 @@ class JobActionsPanel(QGroupBox):
         return painted_icon(self.palette(), draw)
 
     def _point_center_icon(self):
-        """Centre de la gravure : un point blanc au milieu d'un rond (cerné, visible sur un thème clair)."""
+        """Centre of the engraving: a white dot in the middle of a circle (outlined, visible on a light theme)."""
 
         def draw(painter, color):
             painter.setPen(QPen(color, 2))
@@ -207,9 +208,9 @@ class JobActionsPanel(QGroupBox):
         return painted_icon(self.palette(), draw)
 
     def _crosshair_icon(self, with_arrow=False):
-        """Origine de travail : viseur.
+        """Work origin: crosshair.
 
-        `with_arrow` : petite flèche qui y va (« Go zéro »).
+        `with_arrow`: small arrow going there ("Go to zero").
         """
 
         def draw(painter, color):

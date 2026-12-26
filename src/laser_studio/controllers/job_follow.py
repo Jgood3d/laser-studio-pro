@@ -1,16 +1,16 @@
-"""Gravures en parallèle : chacune est suivie dans son propre onglet.
+"""Parallel engravings: each one is followed in its own tab.
 
-Le panneau Graveur sert à préparer et lancer ; au lancement, la gravure est confiée à un suivi (son onglet) et le
-panneau est libéré pour préparer le job suivant sur une autre machine. Une machine reste occupée tant que son
-onglet est ouvert. Aucune limite sur le nombre de machines ou de Compagnons.
+The Engraver panel is used to prepare and launch; at launch, the engraving is handed to a follow (its tab) and
+the panel is freed to prepare the next job on another machine. A machine stays busy as long as its tab is open.
+No limit on the number of machines or Compagnons.
 
-- `JobFollow` : machine d'un Compagnon, qui grave seul ; le suivi n'écoute que les événements de sa machine
-  (RemoteMachine ouverte sans la connecter) et relaie pause, reprise, arrêt et arrêt d'urgence. Une gravure déjà
-  en cours (au démarrage, ou en connectant le panneau à une machine qui grave) a aussi son onglet
-  (`follow_running`) ;
-- `LocalJobFollow` : graveur USB ; le suivi reçoit la liaison série ouverte du panneau
-  (MachineConnection.hand_over, sans rouvrir le port) et envoie lui-même les lignes : son onglet ne se ferme pas
-  pendant la gravure.
+- `JobFollow`: machine of a Compagnon, which engraves on its own; the follow only listens to the events of its
+  machine (RemoteMachine opened without connecting it) and relays pause, resume, stop and emergency stop. An
+  engraving already running (at startup, or when connecting the panel to an engraving machine) also has its tab
+  (`follow_running`);
+- `LocalJobFollow`: USB engraver; the follow receives the open serial link of the panel
+  (MachineConnection.hand_over, without reopening the port) and sends the lines itself: its tab does not close
+  during the engraving.
 
     follows = JobFollowController(compagnon.remote_for, dialogs)
     follows.opened.connect(window_tabs.open_follow_tab)
@@ -41,15 +41,16 @@ ACTIVE_STATES = (STARTING, RUNNING, PAUSED)
 
 
 class _Follow(QObject):
-    """Ce que les onglets et le contrôleur lisent d'une gravure suivie, USB ou Compagnon.
+    """What the tabs and the controller read of a followed engraving, USB or Compagnon.
 
-    Signaux : state_changed(état) ; progress(lignes du G-Code gravées, total) ; position(x, y) de la tête ;
-    log(message) ; job_changed() : job suivant de la file. `gcode_text` : le G-Code affiché dans l'onglet (à plat) ;
-    `port` : la machine occupée.
+    Signals: state_changed(state); progress(engraved G-Code lines, total); position(x, y) of the head;
+    log(message); job_changed(): next job of the queue. `gcode_text`: the G-Code shown in the tab (flat); `port`:
+    the busy machine.
 
-    File d'attente (`queue`, [{name, gcode, stream, info}]) : ses jobs passent l'un après l'autre dans le même
-    suivi ; chaque fin propre lance le suivant, le premier échec arrête la file (état final de la gravure).
-    `index` : le job en cours. Sans file, `queue` est vide."""
+    Queue (`queue`, [{name, gcode, stream, info}]): its jobs run one after the other in the same follow; each
+    clean end launches the next, the first failure stops the queue (final state of the engraving). `index`: the
+    current job. Without queue, `queue` is empty.
+    """
 
     state_changed = pyqtSignal(str)
     job_changed = pyqtSignal()
@@ -69,8 +70,9 @@ class _Follow(QObject):
         self.index = 0
 
     def _next_job(self):
-        """Job de la file fini proprement : passe au suivant (G-Code, total, avancement) ; False s'il n'y en a
-        plus."""
+        """Job of the queue finished cleanly: move to the next (G-Code, total, progress); False if there is none
+        left.
+        """
         if self.index + 1 >= len(self.queue):
             return False
         self.index += 1
@@ -82,7 +84,7 @@ class _Follow(QObject):
 
     @property
     def active(self):
-        """Vrai tant que la gravure n'est pas terminée (en cours, en pause, ou pas encore lancée)."""
+        """True as long as the engraving is not finished (running, paused, or not launched yet)."""
         return self.state in ACTIVE_STATES
 
     def _set_state(self, state):
@@ -92,7 +94,7 @@ class _Follow(QObject):
 
 
 class JobFollow(_Follow):
-    """Une gravure lancée sur une machine d'un Compagnon (`port` : « compagnon:<id>/<machine> »)."""
+    """An engraving launched on a machine of a Compagnon (`port`: "compagnon:<id>/<machine>")."""
 
     _started = pyqtSignal(dict)        # réponses du Compagnon, reçues dans un thread d'arrière-plan
     _refused = pyqtSignal(str)
@@ -114,17 +116,19 @@ class JobFollow(_Follow):
 
     @property
     def label(self):
+        """Label of the followed machine."""
         return self.remote.label
 
     def start(self, stream_text, name, **info):
-        """Envoie `stream_text` (ce que reçoit la machine) au Compagnon et lance sa gravure ; `info` :
-        thumbnail, estimated_seconds."""
+        """Send `stream_text` (what the machine receives) to the Compagnon and launch its engraving; `info`:
+        thumbnail, estimated_seconds.
+        """
         self.remote.open(connect=False)
         self.remote.start_job(stream_text, name, on_started=self._started.emit, on_refused=self._refused.emit,
                               **info)
 
     def attach(self, job):
-        """Suit la gravure `job` (résumé du Compagnon) déjà en cours sur la machine, au lieu d'en lancer une."""
+        """Follow the engraving `job` (Compagnon summary) already running on the machine, instead of launching one."""
         self.job_id = job.get("id")
         self._offset = resumed_offset(job, self.gcode_text)
         log.info("Suivi : gravure %s déjà en cours sur %s", self.job_id, self.port)
@@ -133,19 +137,23 @@ class JobFollow(_Follow):
         self._on_progress(job)                         # lignes déjà gravées : tout de suite dans l'aperçu
 
     def pause(self):
+        """Ask the Compagnon to pause the engraving."""
         self.remote.job_action("pause")
 
     def resume(self):
+        """Ask the Compagnon to resume the engraving."""
         self.remote.job_action("resume")
 
     def cancel(self):
+        """Ask the Compagnon to cancel the engraving."""
         self.remote.job_action("cancel")
 
     def emergency_stop(self):
+        """Ask the Compagnon for an emergency stop of the machine."""
         self.remote.emergency_stop()
 
     def close(self):
-        """Ne suit plus la gravure (elle continue sur le Compagnon si elle n'est pas finie)."""
+        """Stop following the engraving (it goes on on the Compagnon if not finished)."""
         self.remote.close(disconnect=False)
 
     # -- événements du Compagnon
@@ -163,16 +171,18 @@ class JobFollow(_Follow):
         self._set_state(REFUSED)
 
     def _on_status(self, machine):
-        """État de la machine (snapshot, machine.state) : sa gravure n'est plus la nôtre alors qu'aucun job.finished
-        n'est arrivé (finie avant l'ouverture du flux) : sa fiche d'historique est relue."""
+        """Machine state (snapshot, machine.state): its engraving is no longer ours while no job.finished arrived
+        (finished before the stream opened): its history record is read again.
+        """
         if self.job_id is None or not self.active or "job" not in machine:
             return
         if (machine["job"] or {}).get("id") != self.job_id:
             self._read_record()
 
     def _read_record(self):
-        """Relit la fiche d'historique de la gravure suivie (en arrière-plan) : finie, elle termine le suivi
-        comme un job.finished (reçu deux fois, le second est ignoré)."""
+        """Read again the history record of the followed engraving (in the background): finished, it ends the follow
+        like a job.finished (received twice, the second one is ignored).
+        """
         job_id = self.job_id
 
         def ended(jobs):
@@ -205,11 +215,12 @@ class JobFollow(_Follow):
 
 
 class LocalJobFollow(_Follow):
-    """Une gravure sur un graveur USB, envoyée par `connection` (MachineConnection reçue du panneau par
-    hand_over) ; `label` : « /dev/ttyUSB0 - USB Serial ». `recorder` (JobHistoryRecorder sur `connection`, ou
-    None) note la gravure dans l'historique. Reprise (EngraverController.resume_job) : `offset` lignes du job
-    entier avant la 1re envoyée (aperçu, `acked` comptent en lignes du job entier), `start_line` notée dans
-    l'historique."""
+    """An engraving on a USB engraver, sent by `connection` (MachineConnection received from the panel through
+    hand_over); `label`: "/dev/ttyUSB0 - USB Serial". `recorder` (JobHistoryRecorder on `connection`, or None)
+    notes the engraving in the history. Resume (EngraverController.resume_job): `offset` lines of the whole job
+    before the first one sent (preview, `acked` count in lines of the whole job), `start_line` noted in the
+    history.
+    """
 
     local = True
 
@@ -226,7 +237,7 @@ class LocalJobFollow(_Follow):
         connection.log.connect(self.log)
 
     def start(self, stream_text):
-        """Envoie `stream_text` (ce que reçoit la machine) ; l'aperçu garde `gcode_text`."""
+        """Send `stream_text` (what the machine receives); the preview keeps `gcode_text`."""
         if self._recorder is not None:
             self._recorder.job_started(self.gcode_text, resumed_from_line=self._start_line)
         self._set_state(RUNNING)
@@ -236,22 +247,25 @@ class LocalJobFollow(_Follow):
             self._set_state(REFUSED)
 
     def pause(self):
+        """Pause the sending and switch to the paused state."""
         self.connection.pause()
         self._set_state(PAUSED)
 
     def resume(self):
+        """Resume the sending and switch to the running state."""
         self.connection.resume()
         self._set_state(RUNNING)
 
     def cancel(self):
-        """Pas d'arrêt doux en USB : arrêt de l'envoi et reset de GRBL, comme l'arrêt d'urgence."""
+        """No soft stop over USB: stop of the sending and reset of GRBL, like the emergency stop."""
         self.connection.soft_reset()
 
     def emergency_stop(self):
+        """Soft reset of the engraver."""
         self.connection.soft_reset()
 
     def close(self):
-        """Gravure finie : la liaison série se ferme, la machine redevient disponible pour le panneau."""
+        """Engraving finished: the serial link closes, the machine becomes available for the panel again."""
         self.connection.disconnect()
 
     def _on_acked(self, acked):
@@ -272,19 +286,21 @@ class LocalJobFollow(_Follow):
 
 
 class JobFollowController(QObject):
-    """Les gravures suivies, une par onglet ; une machine dont l'onglet est ouvert est occupée (busy_ports).
+    """The followed engravings, one per tab; a machine whose tab is open is busy (busy_ports).
 
-    Signaux : opened(JobFollow) : un onglet de suivi est à ouvrir ; changed() : une gravure a changé d'état, a été
-    lancée ou fermée (liste des ports, arrêt d'urgence à mettre à jour)."""
+    Signals: opened(JobFollow): a follow tab is to be opened; changed(): an engraving changed state, was launched
+    or closed (port list, emergency stop to update).
+    """
 
     opened = pyqtSignal(object)
     changed = pyqtSignal()
     _found = pyqtSignal(object, str, dict, object)   # G-Code d'une gravure en cours téléchargé (ou None)
 
     def __init__(self, remote_factory, dialogs, upload_info=lambda _text: {}, recorder_factory=None, parent=None):
-        """`remote_factory(port)` -> RemoteMachine (CompagnonController.remote_for) ; `upload_info(gcode)` ->
-        {thumbnail, estimated_seconds} joints au fichier envoyé ; `recorder_factory(connection)` ->
-        JobHistoryRecorder d'une gravure USB (historique), ou None."""
+        """`remote_factory(port)` -> RemoteMachine (CompagnonController.remote_for); `upload_info(gcode)` ->
+        {thumbnail, estimated_seconds} attached to the sent file; `recorder_factory(connection)` ->
+        JobHistoryRecorder of a USB engraving (history), or None.
+        """
         super().__init__(parent)
         self._remote_factory = remote_factory
         self.dialogs = dialogs
@@ -298,9 +314,10 @@ class JobFollowController(QObject):
         self._found.connect(self._on_found)
 
     def launch(self, port, gcode_text, stream_text=None, queue=None):
-        """Lance `gcode_text` (ou `stream_text`, G-Code converti pour la machine) sur la machine `port` d'un
-        Compagnon et ouvre son onglet de suivi ; `queue` : [(nom, G-Code, texte machine)] d'une file d'attente,
-        dont le premier job est celui-ci. Renvoie le JobFollow."""
+        """Launch `gcode_text` (or `stream_text`, G-Code converted for the machine) on the machine `port` of a
+        Compagnon and open its follow tab; `queue`: [(name, G-Code, machine text)] of a job queue, whose first
+        job is this one. Return the JobFollow.
+        """
         follow = JobFollow(self._remote_factory(port), port, gcode_text, parent=self,
                            queue=self._queue(queue, self._upload_info))
         self._add(follow)
@@ -310,9 +327,10 @@ class JobFollowController(QObject):
 
     def launch_local(self, connection, port, label, gcode_text, stream_text=None, offset=0, start_line=None,
                      queue=None):
-        """Lance `gcode_text` (ou `stream_text`) sur le graveur USB dont `connection` (MachineConnection.hand_over)
-        tient la liaison série, et ouvre son onglet de suivi ; `offset`, `start_line` : reprise (LocalJobFollow) ;
-        `queue` : file d'attente, comme pour launch. Renvoie le LocalJobFollow."""
+        """Launch `gcode_text` (or `stream_text`) on the USB engraver whose serial link `connection`
+        (MachineConnection.hand_over) holds, and open its follow tab; `offset`, `start_line`: resume
+        (LocalJobFollow); `queue`: job queue, as for launch. Return the LocalJobFollow.
+        """
         recorder = self._recorder_factory(connection) if self._recorder_factory is not None else None
         follow = LocalJobFollow(connection, port, label, gcode_text, recorder=recorder, offset=offset,
                                 start_line=start_line, parent=self, queue=self._queue(queue))
@@ -323,20 +341,23 @@ class JobFollowController(QObject):
 
     @staticmethod
     def _queue(queue, info=lambda _gcode: {}):
-        """File d'attente [(nom, G-Code, texte machine)] -> entrées du suivi ; `info` : upload_info (Compagnon)."""
+        """Job queue [(name, G-Code, machine text)] -> entries of the follow; `info`: upload_info (Compagnon)."""
         return [{"name": name, "gcode": gcode, "stream": stream, "info": info(gcode)}
                 for name, gcode, stream in queue or []]
 
     def follow_running_jobs(self, running):
-        """Ouvre un onglet pour chaque gravure en cours de `running` ([(port, résumé du job)],
-        CompagnonController.running_jobs) qui n'en a pas encore : au démarrage de Laser Studio."""
+        """Open a tab for each running engraving of `running` ([(port, job summary)],
+        CompagnonController.running_jobs) which has none yet: at the startup of Laser Studio.
+        """
         for port, job in running:
             self.follow_running(port, job)
 
     def follow_running(self, port, job, gcode_text=None):
-        """Ouvre l'onglet de suivi de la gravure `job` déjà en cours sur la machine `port` d'un Compagnon (lancée
-        avant l'ouverture de Laser Studio, ou par un autre poste). Sans `gcode_text`, le G-Code de la gravure est
-        d'abord téléchargé depuis le Compagnon (en arrière-plan). Rien si la machine a déjà son onglet."""
+        """Open the follow tab of the engraving `job` already running on the machine `port` of a Compagnon (launched
+        before Laser Studio was opened, or from another computer). Without `gcode_text`, the G-Code of the
+        engraving is first downloaded from the Compagnon (in the background). Nothing if the machine already has
+        its tab.
+        """
         if port in self.busy_ports() or port in self._pending or not job.get("file_id"):
             return
         remote = self._remote_factory(port)
@@ -373,20 +394,22 @@ class JobFollowController(QObject):
         self.opened.emit(follow)
 
     def busy_ports(self):
-        """Ports des machines dont l'onglet de suivi est ouvert."""
+        """Ports of the machines whose follow tab is open."""
         return {follow.port for follow in self.follows}
 
     def any_active(self):
+        """True if at least one followed engraving is not finished."""
         return any(follow.active for follow in self.follows)
 
     def local_active(self):
-        """Vrai si une gravure USB suivie n'est pas finie : ce poste envoie ses lignes (pas de mise en veille)."""
+        """True if a followed USB engraving is not finished: this computer sends its lines (no sleep)."""
         return any(follow.active and follow.local for follow in self.follows)
 
     def close(self, follow):
-        """Ferme l'onglet de `follow` ; la machine redevient disponible. Gravure pas finie : sur un Compagnon,
-        après confirmation (elle continue là-bas) ; en USB, refusé (ce poste envoie ses lignes : l'arrêter d'abord).
-        Renvoie True si l'onglet peut se fermer."""
+        """Close the tab of `follow`; the machine becomes available again. Engraving not finished: on a Compagnon,
+        after confirmation (it goes on there); over USB, refused (this computer sends its lines: stop it first).
+        Return True if the tab can close.
+        """
         if follow.active and follow.local:
             self.dialogs.warning(tr("follow.close_title"), tr("follow.close_local_running"))
             return False
@@ -402,8 +425,9 @@ class JobFollowController(QObject):
         return True
 
     def pause_all(self):
-        """Pause de toutes les gravures suivies en cours (bouton de l'en-tête) ; une gravure pas encore partie
-        (starting) ne peut pas l'être : notée au journal."""
+        """Pause all the followed running engravings (header button); an engraving not started yet (starting) cannot
+        be: noted in the log.
+        """
         for follow in self.follows:
             if follow.state == RUNNING:
                 follow.pause()
@@ -411,19 +435,20 @@ class JobFollowController(QObject):
                 log.warning("Pause : gravure de %s pas encore partie, pas mise en pause", follow.port)
 
     def resume_all(self):
-        """Sortie de pause de toutes les gravures suivies en pause (bouton de l'en-tête)."""
+        """Leave pause for all the followed paused engravings (header button)."""
         for follow in self.follows:
             if follow.state == PAUSED:
                 follow.resume()
 
     def emergency_stop_all(self):
-        """Arrêt d'urgence de toutes les gravures suivies qui ne sont pas finies."""
+        """Emergency stop of all the followed engravings which are not finished."""
         for follow in self.follows:
             if follow.active:
                 follow.emergency_stop()
 
     def shutdown(self):
-        """Fermeture de l'application : plus aucun suivi (les gravures continuent sur les Compagnons ; une
-        gravure USB s'arrête avec la liaison série)."""
+        """Application closing: no more follow (the engravings go on on the Compagnons; a USB engraving stops with
+        the serial link).
+        """
         for follow in self.follows:
             follow.close()
