@@ -24,7 +24,7 @@ def local_addresses():
     Returns:
         The list of IPv4 addresses as strings, possibly empty.
     """
-    import ifaddr                                  # import local : dépendance de zeroconf, utile ici seulement
+    import ifaddr                                  # local import: zeroconf dependency, useful here only
     found = []
     for adapter in ifaddr.get_adapters():
         for ip in adapter.ips:
@@ -78,7 +78,7 @@ class Announcer:
             log.warning("mDNS : aucune adresse réseau, Compagnon non annoncé (saisie manuelle de l'adresse)")
             return False
         if self._factory is None:
-            from zeroconf import Zeroconf                    # import local : seulement quand on annonce
+            from zeroconf import Zeroconf                    # local import: only when announcing
             self._factory = Zeroconf
         self._info = service_info(self.compagnon_id, self.name, self.port, addresses)
         self._zeroconf = self._factory()

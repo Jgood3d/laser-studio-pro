@@ -26,8 +26,8 @@ from laser_common.files import atomic_write_text
 PAIRING_FILE = "pairing.json"
 TOKENS_FILE = "tokens.json"
 LOCK_FILE = "auth.lock"
-PAIRING_TTL = 300            # secondes de validité d'un code d'appairage
-MAX_FAILURES = 5             # codes faux avant annulation du code
+PAIRING_TTL = 300            # seconds of validity of a pairing code
+MAX_FAILURES = 5             # wrong codes before the code is cancelled
 ROLES = ("operator", "admin")
 NAME_MAX = 64
 
@@ -45,7 +45,7 @@ def _file_lock(path):
     """Exclusive lock between processes (service and command line)."""
     with open(path, "a+b") as f:
         if os.name == "nt":
-            import msvcrt                                  # import local : Windows seulement
+            import msvcrt                                  # local import: Windows only
             f.seek(0)
             msvcrt.locking(f.fileno(), msvcrt.LK_LOCK, 1)
             try:
@@ -54,7 +54,7 @@ def _file_lock(path):
                 f.seek(0)
                 msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
         else:
-            import fcntl                                   # import local : Linux, macOS
+            import fcntl                                   # local import: Linux, macOS
             fcntl.flock(f.fileno(), fcntl.LOCK_EX)
             try:
                 yield
@@ -67,7 +67,7 @@ class AuthStore:
 
     def __init__(self, data_dir, clock=time.time):
         self.data_dir = data_dir
-        self.clock = clock                                 # remplaçable dans les tests
+        self.clock = clock                                 # replaceable in tests
         os.makedirs(data_dir, mode=0o700, exist_ok=True)
 
     def _path(self, name):
@@ -86,7 +86,7 @@ class AuthStore:
     def _locked(self):
         return _file_lock(self._path(LOCK_FILE))
 
-    # --- appairage
+    # --- pairing
 
     def new_pairing_code(self, role="operator"):
         """New 6 digit code (replaces the previous one); returns (code, expiry in epoch seconds).

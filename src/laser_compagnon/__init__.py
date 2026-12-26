@@ -10,9 +10,9 @@ Without PyQt6 nor laser_studio: only laser_common is shared (tests/test_laser_co
 """
 
 __version__ = "1.0.0"
-# Version de l'API : préfixe /api/<API_VERSION>/, changée seulement pour un changement incompatible.
+# API version: /api/<API_VERSION>/ prefix, changed only for an incompatible change.
 API_VERSION = 1
-# Possibilités ajoutées sans changement incompatible (donc sans changer API_VERSION, qui changerait aussi le préfixe
-# des adresses et couperait les clients existants) : un client les lit dans /discover avant de s'y fier.
-# resume_checks : reprise refusée sans nouvelle prise d'origine (homing_required) et une seule fois (already_resumed).
+# Capabilities added without an incompatible change (so without changing API_VERSION, which would also change the
+# address prefix and cut off existing clients): a client reads them in /discover before relying on them.
+# resume_checks: resume refused without a new homing (homing_required) and only once (already_resumed).
 FEATURES = ["resume_checks"]

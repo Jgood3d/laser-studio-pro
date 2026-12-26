@@ -29,21 +29,21 @@ import time
 
 log = logging.getLogger("laser_compagnon.events")
 
-SAMPLE_INTERVAL = 0.25             # secondes : aussi le rythme maximal de machine.position
+SAMPLE_INTERVAL = 0.25             # seconds: also the maximum rate of machine.position
 PROGRESS_INTERVAL = 1.0
-SLOW_INTERVAL = 2.0                # ports et fichiers
+SLOW_INTERVAL = 2.0                # ports and files
 SYSTEM_INTERVAL = 30.0
-MAX_SUBSCRIBERS = 8                # chaque flux occupe un fil du serveur (server.THREADS)
-QUEUE_SIZE = 1000                  # client trop lent : déconnecté, il se reconnecte et reçoit l'état complet
-DISK_WARNING_RATIO = 0.10          # moins de 10 % d'espace libre
+MAX_SUBSCRIBERS = 8                # each stream takes a server thread (server.THREADS)
+QUEUE_SIZE = 1000                  # client too slow: disconnected, it reconnects and receives the full state
+DISK_WARNING_RATIO = 0.10          # less than 10 % free space
 TEMPERATURE_WARNING_C = 75.0
 THERMAL_FILE = "/sys/class/thermal/thermal_zone0/temp"
-# Raspberry Pi : mot d'état du micrologiciel (même valeur que « vcgencmd get_throttled »), exposé par le noyau.
+# Raspberry Pi: firmware status word (same value as "vcgencmd get_throttled"), exposed by the kernel.
 THROTTLED_FILES = ("/sys/devices/platform/soc/soc:firmware/get_throttled",
                    "/sys/devices/platform/soc/soc:firmware/raspberrypi-hwmon/get_throttled")
-UNDERVOLTAGE_NOW = 0x1             # tension d'alimentation trop basse en ce moment
-THROTTLED_NOW = 0x4                # processeur bridé en ce moment
-UNDERVOLTAGE_SINCE_BOOT = 0x10000  # sous-tension survenue depuis le démarrage
+UNDERVOLTAGE_NOW = 0x1             # supply voltage too low right now
+THROTTLED_NOW = 0x4                # processor throttled right now
+UNDERVOLTAGE_SINCE_BOOT = 0x10000  # under-voltage occurred since boot
 STATE_FIELDS = ("connected", "device", "state", "unresponsive", "error", "activity", "homed")
 
 
@@ -77,8 +77,8 @@ class EventBus:
         self.list_ports = list_ports or registry.list_ports
         self.temperature = temperature or cpu_temperature
         self.throttled = throttled or cpu_throttled
-        # Réentrant : le ramasse-miettes peut fermer un flux abandonné (son « finally » appelle unsubscribe) dans
-        # un fil qui tient déjà le verrou (subscribe, publish) ; un Lock simple s'y bloquerait pour de bon.
+        # Reentrant: the garbage collector may close an abandoned stream (its "finally" calls unsubscribe) in
+        # a thread that already holds the lock (subscribe, publish); a plain Lock would deadlock there for good.
         self._lock = threading.RLock()
         self._subscribers = []
         self._seq = 0
@@ -97,7 +97,7 @@ class EventBus:
         self._warnings = set()
         self._last_progress = self._last_slow = self._last_system = 0.0
 
-    # --- abonnés
+    # --- subscribers
 
     def subscribe(self):
         """Add a subscriber; returns its queue.
@@ -135,7 +135,7 @@ class EventBus:
             for subscriber in list(self._subscribers):
                 try:
                     subscriber.put_nowait(None)
-                except queue.Full:  # client trop lent : sa file pleine sera abandonnée avec lui
+                except queue.Full:  # client too slow: its full queue will be dropped with it
                     pass
             self._subscribers.clear()
 
@@ -163,14 +163,14 @@ class EventBus:
                 try:
                     subscriber.put_nowait(message)
                 except queue.Full:
-                    # Client trop lent : son flux se termine (None), il se reconnectera et recevra l'état complet.
+                    # Client too slow: its stream ends (None), it will reconnect and receive the full state.
                     log.warning("Événements : client trop lent, déconnecté")
-                    if subscriber in self._subscribers:      # peut-être déjà retiré par le ramasse-miettes
+                    if subscriber in self._subscribers:      # possibly already removed by the garbage collector
                         self._subscribers.remove(subscriber)
                     subscriber.get_nowait()
                     subscriber.put_nowait(None)
 
-    # --- échantillonnage
+    # --- sampling
 
     def _loop(self):
         while True:
@@ -212,7 +212,7 @@ class EventBus:
             if job is not None and (progress_due or job.id != previous):
                 self.publish("job.progress", job.summary())
             self._jobs_seen[mid] = job.id if job else None
-        while self.jobs.ended:                     # chaque gravure finie, même entre deux relevés
+        while self.jobs.ended:                     # each finished engraving, even between two readings
             self._job_finished(self.jobs.ended.popleft())
         if progress_due:
             self._last_progress = now
@@ -367,7 +367,7 @@ def stream(bus, subscriber, keepalive=15.0):
             except queue.Empty:
                 yield ": keepalive\n\n"
                 continue
-            if message is None:                    # client trop lent : fin du flux, il se reconnectera
+            if message is None:                    # client too slow: end of the stream, it will reconnect
                 return
             yield message
     finally:

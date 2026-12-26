@@ -34,7 +34,7 @@ class CompagnonAuth(HTTPTokenAuth):
         if not token:
             token = request.cookies.get(SESSION_COOKIE)
             if token and request.method not in SAFE_METHODS and request.headers.get(CSRF_HEADER) != "1":
-                return None                               # cookie sans l'en-tête : requête peut-être forgée
+                return None                               # cookie without the header: request possibly forged
         if token and self.verify_token_callback:
             return self.ensure_sync(self.verify_token_callback)(token)
         return None
@@ -59,5 +59,5 @@ def _verify_token(token):
 
 @auth.get_user_roles
 def _roles(client):
-    # Un administrateur a aussi tous les droits de l'opérateur.
+    # An administrator also has all the operator's rights.
     return ["operator", "admin"] if client["role"] == "admin" else ["operator"]
