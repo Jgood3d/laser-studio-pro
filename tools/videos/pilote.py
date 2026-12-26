@@ -30,11 +30,13 @@ if not os.environ.get("LASER_STUDIO_CONFIG_DIR") or os.environ.get("DISPLAY") !=
 SCENARIO = lecteur.lire_fichier(SCENARIO_MD)
 sys.argv = ["laser-studio-pro"]
 
-from PyQt6.QtCore import QPoint, QTimer                                      # noqa: E402
+from PyQt6.QtCore import QPoint, Qt, QTimer                                      # noqa: E402
 from PyQt6.QtGui import QCursor                                              # noqa: E402
 from PyQt6.QtWidgets import QApplication                                     # noqa: E402
 
 app = QApplication(sys.argv)
+# Boîtes « Ouvrir » de Qt, au thème de l'application : la boîte GTK montrerait les signets de la session.
+app.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs)
 
 # Jamais de vraie caméra : l'énumération d'OpenCV ouvrirait /dev/video*.
 import cv2                                                                   # noqa: E402
@@ -75,6 +77,10 @@ if SCENARIO.meta["theme"]:
     PREFS.set("app_theme", SCENARIO.meta["theme"])
 
 import gestes as module_gestes                                               # noqa: E402
+
+# Dossier courant neutre : les boîtes « Ouvrir » s'ouvrent là, pas dans le dépôt de la personne qui tourne.
+os.makedirs(module_gestes.DOSSIER_NEUTRE, exist_ok=True)
+os.chdir(module_gestes.DOSSIER_NEUTRE)
 
 
 class Timeline:

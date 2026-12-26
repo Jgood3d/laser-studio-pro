@@ -11,14 +11,16 @@ Les moments utiles au montage sont notés par `marque` (voir montage.py) :
 import importlib
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 import time
 
 from PyQt6.QtCore import QPoint, QRect
 from PyQt6.QtGui import QAction, QCursor, QKeyEvent, QKeySequence
-from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QDialog, QLabel, QLineEdit, QMenu, QMenuBar,
-                             QTabBar, QTableWidget, QToolButton, QWidget)
+from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QComboBox, QDialog, QFileDialog, QLabel, QLineEdit,
+                             QMenu, QMenuBar, QScrollArea, QTabBar, QTableWidget, QToolButton, QWidget)
 
 import lecteur
 import touches as noms_touches
@@ -41,6 +43,8 @@ TEXTES_GRAVURE = {
            "running": "Engraving: the burnt line appears live",
            "done": "Engraving finished!"},
 }
+# Dossier neutre des fichiers ouverts pendant un tournage (le pilote s'y place : boîtes « Ouvrir » comprises).
+DOSSIER_NEUTRE = os.path.join(tempfile.gettempdir(), "lsp-videos")
 OUI = ("Yes", "Oui", "Ja", "Sí", "&Yes", "&Oui")
 FERMER = ("OK", "Ok", "Fermer", "Close", "Schließen", "Cerrar")
 
@@ -54,6 +58,8 @@ def texte(w):
     """Texte affiché par un widget (bouton, onglet, champ, fenêtre), ou ""."""
     if isinstance(w, QToolButton) and not w.text() and w.defaultAction() is not None:
         return propre(w.defaultAction().text())
+    if isinstance(w, QComboBox):                     # liste déroulante : la valeur affichée
+        return propre(w.currentText())
     for attr in ("text", "title", "windowTitle"):
         f = getattr(w, attr, None)
         if callable(f):
@@ -140,6 +146,22 @@ class Gestes:
         for w in self.visibles(QLabel):
             if texte(w) == voulu:
                 return Cible(w)
+        # Puis tout autre widget par son texte (cadre de groupe, liste déroulante, champ), enfin par le début, jusqu'à
+        # un mot entier, de son infobulle (bouton à icône seule « Homing ($H) » : « Homing »), du texte d'invite
+        # d'un champ (« Un prénom par ligne : … ») ou du texte d'un bouton.
+        tous = self.visibles()
+        for w in tous:
+            if texte(w) == voulu:
+                return Cible(w)
+        indices = [(w, propre(indice)) for w in tous
+                   for indice in (w.toolTip(), getattr(w, "placeholderText", str)(),
+                                  texte(w) if isinstance(w, QAbstractButton) else "")]
+        for w, indice in indices:                  # « X+ » exact avant « X+ Y+ »
+            if indice == voulu:
+                return Cible(w)
+        for w, indice in indices:
+            if indice.startswith(voulu) and not indice[len(voulu):len(voulu) + 1].isalnum():
+                return Cible(w)
         return None
 
     def _dans_la_vue(self, vue, voulu):
@@ -148,11 +170,16 @@ class Gestes:
         modele = vue.model()
         if modele is None:
             return None
-        a_voir = [modele.index(r, c) for r in range(modele.rowCount()) for c in range(modele.columnCount())]
+        try:
+            colonnes = modele.columnCount()
+        except TypeError:                  # QAbstractListModel (QListWidget) : méthode privée en PyQt6, une colonne
+            colonnes = 1
+        a_voir = [modele.index(r, c) for r in range(modele.rowCount()) for c in range(colonnes)]
         for index in a_voir:
             champ = vue.indexWidget(index)
             champs = [champ] + (champ.findChildren(QWidget) if champ is not None else [])
             if propre(str(index.data() or "")) == voulu or any(w is not None and texte(w) == voulu for w in champs):
+                vue.scrollTo(index)          # liste déroulante rouverte, défilée sur sa valeur actuelle
                 rect = vue.visualRect(index)
                 if rect.isValid() and vue.viewport().rect().intersects(rect):
                     return Cible(vue, global_rect(vue.viewport(), rect))
@@ -162,6 +189,13 @@ class Gestes:
         cible = self.chercher(libelle)
         if cible is None:
             raise self.erreur(f"libellé introuvable à l'écran : « {libelle} »")
+        # Widget hors de vue dans une zone défilante (bouton en bas d'un long panneau) : la zone défile d'abord.
+        zone = cible.widget.parentWidget()
+        while zone is not None and not isinstance(zone, QScrollArea):
+            zone = zone.parentWidget()
+        if zone is not None and cible.rect == Cible(cible.widget).rect:     # le widget lui-même, pas une ligne
+            zone.ensureWidgetVisible(cible.widget)
+            cible = Cible(cible.widget, action=cible.action)
         return cible
 
     def raccourci(self, cible):
@@ -303,6 +337,12 @@ class Gestes:
             else:
                 cible = yield from self.attend(lambda lib=libelle: self._dans_un_menu(lib), delai=5,
                                                quoi=f"entrée de menu « {libelle} »")
+            # Pas de diagonale, qui survolerait un autre titre de la barre ou une autre entrée (le menu ouvert
+            # changerait) : d'abord vers le bas dans le menu déroulé, vers la droite dans un sous-menu.
+            if i == 1:
+                yield from self.deplace(QPoint(QCursor.pos().x(), cible.point.y()), 0.4)
+            elif i > 1:
+                yield from self.deplace(QPoint(cible.rect.left() + 12, QCursor.pos().y()), 0.4)
             if i == len(chemin) - 1:
                 self.montre_raccourci(cible, libelle)
             yield from self.clique(cible, apres=0.5 if i < len(chemin) - 1 else APRES_CLIC)
@@ -411,6 +451,27 @@ class Gestes:
 
     def a_bandeau(self, position):
         yield 1                            # lu au début de l'étape (jouer)
+
+    def a_ouvrir(self, chemin):
+        """Dans la boîte « Ouvrir » déjà affichée : le fichier (chemin relatif au scénario) est copié dans un dossier
+        neutre, où la boîte est placée (rien de l'arborescence de la personne qui tourne à l'écran), puis son nom
+        est tapé et validé."""
+        source = os.path.join(os.path.dirname(os.path.abspath(self.fichier)), chemin)
+        if not os.path.isfile(source):
+            raise self.erreur(f"fichier introuvable : {source}")
+        boite = yield from self.attend(
+            lambda: next((w for w in self.app.topLevelWidgets() if isinstance(w, QFileDialog) and w.isVisible()),
+                         None), delai=10, quoi="boîte d'ouverture de fichier")
+        os.makedirs(DOSSIER_NEUTRE, exist_ok=True)
+        shutil.copy(source, DOSSIER_NEUTRE)
+        boite.setDirectory(DOSSIER_NEUTRE)
+        yield 800
+        champ = boite.findChild(QLineEdit, "fileNameEdit")
+        if champ is None:
+            raise self.erreur("champ du nom de fichier introuvable dans la boîte d'ouverture")
+        yield from self.clique(champ, apres=0.3)
+        yield from self.a_taper(os.path.basename(source))
+        yield from self.a_touche(noms_touches.analyser("Entrée"))
 
     def a_python(self, module, fonction):
         """Échappatoire : `fonction(gestes)` d'un module voisin du scénario ; un générateur est joué comme un geste."""

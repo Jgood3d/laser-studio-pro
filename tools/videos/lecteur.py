@@ -56,6 +56,7 @@ ACTIONS = (
     ("vitesse_normale", r"vitesse normale"),
     ("graver", r"graver jusqu['’]à la fin"),
     ("bandeau", r"bandeau en (?P<position>haut|bas)"),
+    ("ouvrir", rf"ouvrir le fichier {_lib('chemin')}"),
     ("python", r"python (?P<module>[\w.]+):(?P<fonction>\w+)"),
     ("zoomer", rf"zoomer sur {_lib('libelle')}"),
     ("dezoomer", r"dézoomer"),

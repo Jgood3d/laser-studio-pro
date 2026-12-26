@@ -7,7 +7,9 @@ texte de l'étape dessous, raccourcis clavier affichés, zooms, cadres, accélé
 pour YouTube : MP4 H.264 1920 × 1080 à 30 images/s, son AAC, sous-titres `.srt` et description avec les chapitres
 minutés (`-description.txt`).
 
-- `videos/scenarios/` : les scénarios (`.md`), un par vidéo ;
+- `videos/scenarios/` : les scénarios (`.md`), un par vidéo, numérotés dans l'ordre de la série
+  (`01-prise-en-main.md`, `02-outil-bibliotheque.md`…) ;
+- `videos/medias/` : les images ouvertes pendant les tournages, libres de droits (`SOURCES.md`) ;
 - `videos/reglages-neutres.ini` : les réglages de départ de l'application pendant un tournage ;
 - `tools/videos/` : les outils (`tourner.py` qui fait tout, `lecteur.py`, `touches.py`, `pilote.py`,
   `gestes.py`, `montage.py`) ;
@@ -103,13 +105,13 @@ avec un point pour les décimales (la virgule sépare X et Y).
 
 | Action | Effet |
 |---|---|
-| `cliquer « libellé »` | clic sur le bouton, la carte, l'onglet, l'élément de liste ou l'entrée de menu ouvert qui porte ce libellé |
+| `cliquer « libellé »` | clic sur le bouton, la carte, l'onglet, l'élément de liste ou l'entrée de menu ouvert qui porte ce libellé ; à défaut, sur le cadre de groupe (« Connexion »), la liste déroulante (sa valeur affichée : « Personnalisé ») ou le champ (« 100,0 mm ») qui l'affiche, ou, en dernier, le widget dont l'infobulle, le texte d'invite ou le texte de bouton commence par ce libellé suivi d'un mot entier (« Homing » pour « Homing ($H) », « Importer » pour « Importer 6 pièces ») ; la même recherche sert à `survoler`, `zoomer sur` et `encadrer`, et un élément caché en bas d'un panneau défilant est d'abord amené à l'écran |
 | `cliquer menu « Outils » › « Générateurs » › « Boîte »` | ouvre le menu de la barre puis chaque sous-menu, et clique la dernière entrée |
 | `cliquer au plateau X,Y mm` | clic en un point du plateau de l'éditeur vectoriel (premier point d'une forme…) |
 | `onglet Configurer` | change d'onglet (Préparer, Configurer, Graver, ou un onglet par son texte) |
 | `outil Rectangle` | choisit un outil de l'éditeur par son nom (texte ou infobulle du bouton) |
 | `tracer de X,Y à X,Y mm` | clic-glisser sur le plateau |
-| `taper « texte »` | tape le texte au clavier (cotes d'une forme, nom…) |
+| `taper « texte »` | tape le texte au clavier (cotes d'une forme, nom…) ; sans lettres accentuées, que xdotool perd sur l'écran virtuel (« Noé » devient « No ») |
 | `touche Ctrl+Z` | envoie un raccourci ; affiché dans un badge (voir plus bas) |
 | `sélectionner le calque « Découpe »` | choisit la ligne de ce calque dans un tableau (onglet Configurer) |
 | `survoler « libellé »` | amène le pointeur sur l'élément, sans cliquer |
@@ -122,6 +124,7 @@ avec un point pour les décimales (la virgule sépare X et Y).
 | `dézoomer` | retour animé à l'écran entier |
 | `encadrer « libellé »` | cadre ambré arrondi autour de l'élément, jusqu'à l'étape suivante |
 | `bandeau en haut` / `bandeau en bas` | place le bandeau de texte de cette étape et des suivantes (en haut pour ne pas cacher le bas de l'écran) |
+| `ouvrir le fichier « ../medias/photo.jpg »` | dans la boîte « Ouvrir » déjà affichée, choisit ce fichier (chemin relatif au scénario), copié d'abord dans un dossier neutre pour ne rien montrer de votre arborescence |
 | `python module:fonction` | échappatoire, rare : appelle `fonction(gestes)` d'un module placé à côté du scénario (voir `tools/videos/gestes.py`) |
 
 Une action inconnue, un libellé introuvable à l'écran ou une touche inconnue arrêtent le tournage avec le numéro
@@ -187,4 +190,9 @@ Un clic sur un bouton ou une entrée de menu qui a un raccourci clavier affiche 
 L'application démarre avec un dossier de réglages neuf (`--config-dir`), où `videos/reglages-neutres.ini` est
 copié comme `UIConfig.ini` (format INI de Qt : clés de `[General]`, sous-clés dans leur section, par exemple
 `[first_steps]` `show_at_launch=false`). La langue et le thème de l'en-tête passent devant. Rien n'est lu ni
-écrit dans les réglages de la personne qui tourne la vidéo.
+écrit dans les réglages de la personne qui tourne la vidéo. Les boîtes « Ouvrir » sont celles de Qt (jamais la
+boîte du bureau, qui montrerait vos signets) et s'ouvrent dans un dossier temporaire neutre (`lsp-videos`), où
+`ouvrir le fichier` copie le fichier demandé.
+
+Les images des scénarios sont dans `videos/medias/`, avec leur origine, leur auteur et leur licence dans
+`videos/medias/SOURCES.md` : seulement des médias libres (domaine public, CC0), sans personne reconnaissable.

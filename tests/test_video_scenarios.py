@@ -12,8 +12,9 @@ import touches  # noqa: E402
 
 try:
     import montage  # noqa: E402  (PyQt6 : seulement ses calculs de temps et de plans sont testés ici)
+    import gestes  # noqa: E402
 except ImportError:
-    montage = None
+    montage = gestes = None
 
 EN_TETE = "---\ntitre: Essai\n---\n"
 
@@ -46,6 +47,7 @@ class LecteurTests(unittest.TestCase):
             ("graver jusqu'à la fin", "graver", {}),
             ("graver jusqu’à la fin", "graver", {}),
             ("bandeau en haut", "bandeau", {"position": "haut"}),
+            ("ouvrir le fichier « ../medias/photo.jpg »", "ouvrir", {"chemin": "../medias/photo.jpg"}),
             ("python gestes_maison:geste", "python", {"module": "gestes_maison", "fonction": "geste"}),
             ("zoomer sur « Découpe »", "zoomer", {"libelle": "Découpe"}),
             ("dézoomer", "dezoomer", {}),
@@ -98,6 +100,8 @@ class LecteurTests(unittest.TestCase):
             with self.subTest(nom):
                 scenario = lecteur.lire_fichier(os.path.join(dossier, nom))
                 self.assertTrue(scenario.etapes)
+                for action in (a for e in scenario.etapes for a in e.actions if a.verbe == "ouvrir"):
+                    self.assertTrue(os.path.isfile(os.path.join(dossier, action.args["chemin"])), action.texte)
 
 
 class CartesTests(unittest.TestCase):
@@ -184,6 +188,36 @@ class MontageTests(unittest.TestCase):
         self.assertEqual(montage.chapitres([(3, "Ouverture"), (5, "1. Un"), (16, "2. Deux"), (20, "3. Trois")]),
                          [(0, "Ouverture"), (16, "2. Deux")])
         self.assertEqual(montage.minute(75.4), "1:15")
+
+
+@unittest.skipIf(gestes is None, "PyQt6 non importable ici")
+class ChercherTests(unittest.TestCase):
+    """Un libellé retrouvé à l'écran (gestes.Gestes.chercher), avec une fenêtre Qt hors écran, sans pilote."""
+
+    def test_label_by_text_tooltip_placeholder_or_button_start(self):
+        from PyQt6.QtWidgets import (QApplication, QComboBox, QGroupBox, QPlainTextEdit, QPushButton, QToolButton,
+                                     QVBoxLayout, QWidget)
+        app = QApplication.instance() or QApplication(["essai"])
+        fenetre = QWidget()
+        boites = QVBoxLayout(fenetre)
+        widgets = {"groupe": QGroupBox("Connexion"), "liste": QComboBox(), "champ": QPlainTextEdit(),
+                   "importer": QPushButton("Importer 6 pièces"), "xy": QToolButton(), "x": QToolButton()}
+        widgets["liste"].addItems(["Personnalisé", "MDF 4mm"])
+        widgets["champ"].setPlaceholderText("Un prénom par ligne : une boule par prénom")
+        widgets["xy"].setToolTip("X+ Y+")
+        widgets["x"].setToolTip("X+")
+        for w in widgets.values():
+            boites.addWidget(w)
+        fenetre.show()
+        try:
+            g = gestes.Gestes(app, fenetre, lambda *a, **k: None, lecteur.lire(EN_TETE + "## a\n"), "essai.md")
+            for libelle, cle in (("Connexion", "groupe"), ("Personnalisé", "liste"), ("Un prénom par ligne", "champ"),
+                                 ("Importer", "importer"), ("X+", "x"), ("X+ Y+", "xy")):
+                with self.subTest(libelle):
+                    self.assertIs(g.chercher(libelle).widget, widgets[cle])
+            self.assertIsNone(g.chercher("Import"))            # pas au milieu d'un mot
+        finally:
+            fenetre.close()
 
 
 class TouchesTests(unittest.TestCase):
