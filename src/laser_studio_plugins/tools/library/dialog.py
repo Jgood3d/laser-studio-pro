@@ -249,42 +249,73 @@ class LibraryDialog(QDialog):
     # -- état
 
     def icon_size(self):
-        """Size of the thumbnails (px)."""
+        """Size of the thumbnails (px).
+
+        Returns:
+            The size in px.
+        """
         return self.size_slider.value()
 
     def current_category(self):
-        """Key of the selected category."""
+        """Key of the selected category.
+
+        Returns:
+            The category key, `ALL_CATEGORIES` without selection.
+        """
         entry = self.category_list.currentItem()
         return entry.data(Qt.ItemDataRole.UserRole) if entry else ALL_CATEGORIES
 
     def visible_items(self):
-        """Displayed models: chosen category, search and sort."""
+        """Displayed models: chosen category, search and sort.
+
+        Returns:
+            The list of `LibraryItem`.
+        """
         category = self.current_category()
         items = filter_items(self._categories, None if category == ALL_CATEGORIES else category,
                              self.search_edit.text())
         return sort_items(items, self.sort_combo.currentData())
 
     def current_item(self):
-        """Model selected in the grid, or None."""
+        """Model selected in the grid, or None.
+
+        Returns:
+            The `LibraryItem`, or None.
+        """
         entry = self.grid.currentItem()
         return self._items.get(entry.data(Qt.ItemDataRole.UserRole)) if entry else None
 
     def chosen(self):
-        """(model, variants, replaced texts) chosen by "Import", or None."""
+        """(model, variants, replaced texts) chosen by "Import", or None.
+
+        Returns:
+            The tuple (model, variants, texts), or None.
+        """
         return self._chosen
 
     def chosen_params(self):
         """{setting: value} of the sheet of the chosen model; {} when it was imported from the grid, or if it is not
         parametric (default settings).
+
+        Returns:
+            A copy of the dictionary.
         """
         return dict(self._chosen_params)
 
     def chosen_images(self):
-        """{image zone: ImageChoice} of the images chosen in the sheet (empty: none)."""
+        """{image zone: ImageChoice} of the images chosen in the sheet (empty: none).
+
+        Returns:
+            A copy of the dictionary.
+        """
         return dict(self._chosen_images)
 
     def settings(self):
-        """What the page keeps from one opening to the next (kept by the generators window)."""
+        """What the page keeps from one opening to the next (kept by the generators window).
+
+        Returns:
+            A dictionary with `category`, `search`, `sort`, `model` and, if known, `clearance`.
+        """
         current = self.details.item if self.details is not None else self.current_item()
         settings = {"category": self.current_category(), "search": self.search_edit.text(),
                     "sort": self.sort_combo.currentData(), "model": current.key if current is not None else ""}
@@ -328,6 +359,9 @@ class LibraryDialog(QDialog):
     def refresh(self, *_args):
         """Fill the grid according to the category, the search and the sort. The models whose thumbnail is not yet
         known are shown without image, and receive it then from a thread, one after the other.
+
+        Args:
+            _args: signal arguments, unused.
         """
         current = self.current_item()
         selected = current.key if current is not None else self._last_model
@@ -382,7 +416,11 @@ class LibraryDialog(QDialog):
             self._loader.run_now()
 
     def thumbnails_pending(self):
-        """True while thumbnails remain to be received."""
+        """True while thumbnails remain to be received.
+
+        Returns:
+            True while loading.
+        """
         return bool(self._pending) or self._loader.busy()
 
     def finish_thumbnails(self):
@@ -407,7 +445,11 @@ class LibraryDialog(QDialog):
     # -- fiche
 
     def show_details(self, item=None):
-        """Sheet of `item` (by default the selected model) instead of the grid."""
+        """Sheet of `item` (by default the selected model) instead of the grid.
+
+        Args:
+            item: `LibraryItem`, None for the selected one.
+        """
         item = item or self.current_item()
         if item is None or self._chosen is not None:
             return
@@ -721,7 +763,11 @@ class LibraryDetails(QWidget):
             self.preview.set_image(self._preview_image)
 
     def show_tab(self, kind):
-        """Show the tab `kind` (TAB_PREVIEW, TAB_PHOTO, TAB_SVG, TAB_ABOUT), if it exists."""
+        """Show the tab `kind` (TAB_PREVIEW, TAB_PHOTO, TAB_SVG, TAB_ABOUT), if it exists.
+
+        Args:
+            kind: `TAB_PREVIEW`, `TAB_PHOTO`, `TAB_SVG` or `TAB_ABOUT`.
+        """
         if kind in self._tab_kinds:
             self.tabs.setCurrentIndex(self._tab_kinds.index(kind))
 
@@ -740,15 +786,27 @@ class LibraryDetails(QWidget):
     # -- choix en cours
 
     def params(self):
-        """{setting: value} of a parametric model ({} for an ordinary model)."""
+        """{setting: value} of a parametric model ({} for an ordinary model).
+
+        Returns:
+            The dictionary {key: value}.
+        """
         return {key: _value(field) for key, field in self._param_spins.items()}
 
     def variants(self):
-        """{variant group: chosen option}."""
+        """{variant group: chosen option}.
+
+        Returns:
+            The dictionary {group: option}.
+        """
         return {key: combo.currentData() for key, combo in self._combos.items()}
 
     def texts(self):
-        """{text: TextChange}, for the modified texts only (content, font or size)."""
+        """{text: TextChange}, for the modified texts only (content, font or size).
+
+        Returns:
+            The dictionary {text: `TextChange`}.
+        """
         changes = {}
         for key, (edit, font, size, field, start_family, start_size) in self._text_edits.items():
             # Comparé à l'état initial des champs : une police absente est affichée par une police de remplacement,
@@ -763,7 +821,11 @@ class LibraryDetails(QWidget):
         return changes
 
     def images(self):
-        """{image zone: ImageChoice} of the chosen images, for the zones of the model with the chosen options."""
+        """{image zone: ImageChoice} of the chosen images, for the zones of the model with the chosen options.
+
+        Returns:
+            The dictionary {image zone: `ImageChoice`}.
+        """
         try:
             keys = {slot.key for slot in find_image_slots(self._svg_path(), self.variants())}
         except SvgImportError:
@@ -776,7 +838,11 @@ class LibraryDetails(QWidget):
         return parametric.svg_path(self.item, self.params())
 
     def state(self):
-        """(Import possible, state, level) for the common footer."""
+        """(Import possible, state, level) for the common footer.
+
+        Returns:
+            The tuple (ready, status text, level).
+        """
         return self._ready, self._status, self._level
 
     def _set_state(self, ready, status, level):
@@ -937,7 +1003,11 @@ class LibraryDetails(QWidget):
         self._worker.schedule()
 
     def refresh_drawing(self, *_args):
-        """Preview computed again without waiting for the delay (in the thread)."""
+        """Preview computed again without waiting for the delay (in the thread).
+
+        Args:
+            _args: signal arguments, unused.
+        """
         self._svg_image = None
         self._set_state(False, tr("library.computing"), "busy")
         self._worker.run_now()

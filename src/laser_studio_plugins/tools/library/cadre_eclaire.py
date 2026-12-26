@@ -57,6 +57,15 @@ def _cadre_text(ident, label, x, y, size, content):
 def _plate(t, notch_top, notch_bottom, clear=DEFAULT_CLEARANCE):
     """Plate OUTER_W x OUTER_H (y up, centred) with mortises of depth t+clearance on the 4 edges. The top / bottom
     edges only receive mortises if asked (like the reference model).
+
+    Args:
+        t: wood thickness in mm.
+        notch_top: True for mortises on the top edge.
+        notch_bottom: True for mortises on the bottom edge.
+        clear: clearance in mm.
+
+    Returns:
+        The contour, a list of (x, y) points, Y up, centred on (0, 0).
     """
     hw, hh, e, h = OUTER_W / 2, OUTER_H / 2, t + clear, _TAB_W / 2
     top = [-1.5 * _EDGE_PITCH, -0.5 * _EDGE_PITCH, 0.5 * _EDGE_PITCH, 1.5 * _EDGE_PITCH]
@@ -161,6 +170,12 @@ def cadre_photo_10x15_eclaire_svg(values):
     """Backlit box frame 10x15 (after the reference model): Front with retaining window, 2 backs (with / without
     support), 2 sides, Top with cut out, Bottom, 2 easel supports with 3 tenons, 2 U passage frames (large glass
     / lithophane opening, small back opening). Tenons and mortises follow the wood thickness.
+
+    Args:
+        values: settings `thickness`, `depth` in mm and `clearance`; the depth is raised if too small.
+
+    Returns:
+        The SVG document.
     """
     t = float(values["thickness"])
     clear = clearance(values)
@@ -271,5 +286,12 @@ def cadre_photo_10x15_eclaire_svg(values):
 
 # Alias attendu par BUILDERS
 def cadre_photo_10x15_eclaire(values):
-    """Builder of the lit 10 × 15 photo frame."""
+    """Builder of the lit 10 × 15 photo frame.
+
+    Args:
+        values: settings of the frame.
+
+    Returns:
+        The SVG document.
+    """
     return cadre_photo_10x15_eclaire_svg(values)

@@ -17,7 +17,14 @@ _PATHS = {}            # (générateur, dimensions) -> SVG déjà écrit : le g�
 
 
 def default_values(item):
-    """{key: default value} of the dimensions of `item` ({} for an ordinary model)."""
+    """{key: default value} of the dimensions of `item` ({} for an ordinary model).
+
+    Args:
+        item: `LibraryItem`.
+
+    Returns:
+        The dictionary {key: default value}.
+    """
     return {p.key: p.default for p in item.parameters}
 
 
@@ -25,6 +32,13 @@ def resolve_values(item, values=None):
     """Dimensions to use: those of `values` bounded to the minimum and maximum of the model and brought to the step
     of the setting (or to the closest allowed choice), the default value for any missing or unreadable key.
     Unknown keys are ignored.
+
+    Args:
+        item: `LibraryItem`.
+        values: wanted {key: value}, or None.
+
+    Returns:
+        The dictionary {key: value} for every setting of the model.
     """
     resolved = {}
     for parameter in item.parameters:
@@ -45,7 +59,15 @@ def resolve_values(item, values=None):
 
 
 def is_default(item, values=None):
-    """True if `values` gives the default dimensions again (the SVG of the folder is then the right one)."""
+    """True if `values` gives the default dimensions again (the SVG of the folder is then the right one).
+
+    Args:
+        item: `LibraryItem`.
+        values: wanted {key: value}, or None.
+
+    Returns:
+        True for the default dimensions.
+    """
     resolved = resolve_values(item, values)
     return all(abs(resolved[key] - value) < 1e-9 for key, value in default_values(item).items())
 
@@ -62,6 +84,13 @@ def svg_path(item, values=None):
     """Path of the SVG of `item` for the dimensions `values`. An ordinary model, or default dimensions: the file of
     the model. Otherwise the SVG computed by the generator of the model, written once per set of dimensions in a
     temporary folder.
+
+    Args:
+        item: `LibraryItem`.
+        values: wanted {key: value}, or None.
+
+    Returns:
+        The path of the SVG file to import.
     """
     build = BUILDERS.get(item.builder)
     if build is None or not item.parameters or is_default(item, values):

@@ -24,6 +24,12 @@ _REDUCED = {}                  # (fichier, date) -> (taille réelle, QImage réd
 def _reduced(path):
     """(real size in pixels, gray image reduced to PREVIEW_MAX_PX) of `path`, kept while the application runs:
     cropping again or reopening the sheet does not read a 4000 × 3000 photo again.
+
+    Args:
+        path: image file.
+
+    Returns:
+        The pair ((width, height) in pixels of the file, grayscale `QImage` reduced).
     """
     try:
         key = (path, os.path.getmtime(path))
@@ -168,7 +174,12 @@ class _Canvas(QWidget):
         event.accept()
 
     def zoom_at(self, zoom, point=None):
-        """Zoom by `zoom` keeping the same point of the image under `point` (widget; None: the centre)."""
+        """Zoom by `zoom` keeping the same point of the image under `point` (widget; None: the centre).
+
+        Args:
+            zoom: new zoom, kept within the limits of `library_image`.
+            point: `QPointF` of the widget, None for the centre.
+        """
         frame = self._frame()
         if point is None:
             point = frame.center()
@@ -213,11 +224,21 @@ class ImageFraming(QWidget):
         self.reset.clicked.connect(self._reset)
 
     def set_slot(self, shape, aspect):
-        """Shape of the zone (QPainterPath in a square of side 1) and its proportions (width / height)."""
+        """Shape of the zone (QPainterPath in a square of side 1) and its proportions (width / height).
+
+        Args:
+            shape: `QPainterPath` of the zone.
+            aspect: width / height of the zone.
+        """
         self.canvas.set_slot(shape, aspect)
 
     def set_image(self, path, view=None):
-        """Show `path`; `view`: (zoom, cx, cy) to take back, otherwise image filling the zone."""
+        """Show `path`; `view`: (zoom, cx, cy) to take back, otherwise image filling the zone.
+
+        Args:
+            path: image file.
+            view: (zoom, cx, cy) to restore, or None.
+        """
         self.canvas.set_image(path)
         if view:
             self.canvas.set_view(*view)
@@ -230,7 +251,11 @@ class ImageFraming(QWidget):
         self.setVisible(False)
 
     def view(self):
-        """(zoom, cx, cy) of the current framing."""
+        """(zoom, cx, cy) of the current framing.
+
+        Returns:
+            The tuple (zoom, cx, cy).
+        """
         return self.canvas.view()
 
     def _sync_slider(self):

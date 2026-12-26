@@ -85,6 +85,12 @@ def _chevalet_morph(pts, T, side, clear=DEFAULT_CLEARANCE):
 def chevalet_photo(values):
     """Easel for a frame / photo: 2 legs with crossed slot and 2 braces. Curves from the DXF (arcs / bulges
     flattened). The slot width follows the wood thickness (designed for 3 mm, adapted 2.5–6 mm).
+
+    Args:
+        values: settings `thickness` in mm and `clearance`.
+
+    Returns:
+        The SVG document.
     """
     T = float(values["thickness"])
     parts_raw = _CHEVALET_GEOM["parts"]

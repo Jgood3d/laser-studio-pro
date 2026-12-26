@@ -112,18 +112,34 @@ class LibraryItem:
     def label(self, text):
         """Displayed name of a name read in the SVG (option group, option, replaceable text): translated by the
         `labels` table, word by word failing that, otherwise as is.
+
+        Args:
+            text: name read in the SVG.
+
+        Returns:
+            The displayed name.
         """
         return translate_label(text, self.labels)
 
     def matches(self, text):
         """True if each word of `text` appears in the title, the description, the keywords or the category (ignoring
         accents, case, and "œ" / "oe").
+
+        Args:
+            text: searched words.
+
+        Returns:
+            True if all are found; also True for an empty search.
         """
         haystack = _plain(" ".join([self.title, self.description, " ".join(self.tags), self.category_title]))
         return all(word in haystack for word in _plain(text).split())
 
     def has_photo_thumbnail(self):
-        """True if the photo is used as thumbnail."""
+        """True if the photo is used as thumbnail.
+
+        Returns:
+            True if `thumbnail` is "photo" and a photo exists.
+        """
         return self.thumbnail == "photo" and bool(self.preview_path)
 
 
@@ -147,6 +163,13 @@ def translate_label(text, labels):
     """`text` according to the `labels` table ({name: displayed name}, already in the wanted language): the whole
     name if it is there, otherwise each name of the table found as a whole word in `text` ("10 × 15 cm paysage,
     bois 3 mm").
+
+    Args:
+        text: name to translate.
+        labels: {name: displayed name}, or empty.
+
+    Returns:
+        The translated text.
     """
     if not labels or not text:
         return text
@@ -160,7 +183,14 @@ def translate_label(text, labels):
 
 
 def pretty_name(name):
-    """"totem-brevet_aviron" -> "Totem brevet aviron"."""
+    """"totem-brevet_aviron" -> "Totem brevet aviron".
+
+    Args:
+        name: folder or setting name.
+
+    Returns:
+        The readable name.
+    """
     text = name.replace("_", " ").replace("-", " ").strip()
     return text[:1].upper() + text[1:] if text else name
 
@@ -168,6 +198,13 @@ def pretty_name(name):
 def _localized(value, language):
     """Text of a JSON field: string, or {"fr": ..., "en": ...} (requested language, else French, else English, else
     the first).
+
+    Args:
+        value: string, {language: text} dictionary or None.
+        language: wanted language code.
+
+    Returns:
+        The text, "" for None.
     """
     if isinstance(value, dict):
         for lang in (language, "fr", "en"):
@@ -222,6 +259,12 @@ def _find_readme(folder, files, language):
 def _unit(value):
     """Displayed unit of a dimension: "mm" if the field is missing, none for an empty string (a number of names, for
     instance).
+
+    Args:
+        value: `unit` field of info.json, or None.
+
+    Returns:
+        The unit.
     """
     return "mm" if value is None else str(value)
 
@@ -229,6 +272,13 @@ def _unit(value):
 def _read_choices(entry, language):
     """(values, names) of the choices of a setting: list of numbers, or of {"value": number, "label": translated
     name}.
+
+    Args:
+        entry: setting entry of info.json.
+        language: wanted language code.
+
+    Returns:
+        The pair (tuple of values, tuple of names or empty).
     """
     values, labels = [], []
     for choice in entry.get("choices") or ():
@@ -244,6 +294,13 @@ def _read_choices(entry, language):
 def _read_parameters(info, language):
     """(generator, [LibraryParameter]) of the `parametric` block of info.json. Without a known generator or a valid
     dimension, the model stays an ordinary SVG: ("", []).
+
+    Args:
+        info: content of info.json.
+        language: wanted language code.
+
+    Returns:
+        The pair (builder name, list of `LibraryParameter`).
     """
     from .builders import BUILDERS   # à la lecture seulement : le catalogue ne dépend de rien d'autre
     block = info.get("parametric")
@@ -290,6 +347,13 @@ def _read_credits(info, language):
 def _read_labels(table, language):
     """{name read in the SVG: name in `language`} from a table {name: {language: name}}; a name without translation
     in the requested language is left as is (the French of the SVG).
+
+    Args:
+        table: {name: {language: name}}, or None.
+        language: wanted language code.
+
+    Returns:
+        The dictionary {name: translated name}.
     """
     labels = {}
     for name, value in (table or {}).items():
@@ -301,6 +365,16 @@ def _read_labels(table, language):
 def load_item(folder, category, language="fr", labels=None, category_title=""):
     """Model of the folder `folder`, or None if there is no SVG. `labels`: common table {name: {language: name}} of
     the library, completed by that of the model.
+
+    Args:
+        folder: folder of the model.
+        category: category key.
+        language: wanted language code.
+        labels: common translation table, or None.
+        category_title: displayed name of the category.
+
+    Returns:
+        The `LibraryItem`, or None.
     """
     try:
         files = sorted(os.listdir(folder))
@@ -343,6 +417,13 @@ def load_catalog(roots, language="fr"):
     """Categories (sorted by name, models sorted by title) of the `roots` folders: each subfolder is a category,
     each of its subfolders a model. A same category present in several roots gathers their models; a same model
     is only read once (the first root wins). Empty categories are omitted.
+
+    Args:
+        roots: folders of the library.
+        language: wanted language code.
+
+    Returns:
+        The list of categories.
     """
     categories = {}
     seen = set()
@@ -378,20 +459,45 @@ def load_catalog(roots, language="fr"):
 
 
 def filter_items(categories, category_key=None, query=""):
-    """Models of the category `category_key` (None: all) which answer the search `query`."""
+    """Models of the category `category_key` (None: all) which answer the search `query`.
+
+    Args:
+        categories: list of categories.
+        category_key: key of a category, None for all.
+        query: searched words.
+
+    Returns:
+        The list of `LibraryItem`.
+    """
     return [item for c in categories for item in c.items
             if category_key in (None, c.key) and item.matches(query)]
 
 
 def category_counts(categories, query=""):
-    """{category key: number of models which answer the search}, and None: the total."""
+    """{category key: number of models which answer the search}, and None: the total.
+
+    Args:
+        categories: list of categories.
+        query: searched words.
+
+    Returns:
+        A dictionary {category key: count, None: total}.
+    """
     counts = {c.key: sum(1 for item in c.items if item.matches(query)) for c in categories}
     counts[None] = sum(counts.values())
     return counts
 
 
 def sort_items(items, order=SORT_RECENT):
-    """Models by title (SORT_NAME), or the last added first (SORT_RECENT; same date: by title)."""
+    """Models by title (SORT_NAME), or the last added first (SORT_RECENT; same date: by title).
+
+    Args:
+        items: list of `LibraryItem`.
+        order: `SORT_RECENT` or `SORT_NAME`.
+
+    Returns:
+        A new sorted list.
+    """
     by_name = sorted(items, key=lambda i: _plain(i.title))
     if order == SORT_RECENT:
         return sorted(by_name, key=lambda i: i.added, reverse=True)
@@ -399,13 +505,23 @@ def sort_items(items, order=SORT_RECENT):
 
 
 def license_name(identifier):
-    """(short name, address) of a known licence, or (the text as is, "") for an old info.json."""
+    """(short name, address) of a known licence, or (the text as is, "") for an old info.json.
+
+    Args:
+        identifier: SPDX identifier, or free text.
+
+    Returns:
+        The pair (short name, address).
+    """
     return LICENSES.get(identifier, (identifier, ""))
 
 
 def library_roots():
     """Existing resources/library/ folders: beside the executable, then in the bundle (or at the root of the
     project, without PyInstaller).
+
+    Returns:
+        The list of real paths, possibly empty.
     """
     from laser_studio.plugin_api import paths   # à la première ouverture
     roots = []
