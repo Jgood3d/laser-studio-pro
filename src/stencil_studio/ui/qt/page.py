@@ -2,15 +2,19 @@
 `settings()`, `reset_settings()`, « Importer » = `accept()`), faite pour être posée telle quelle dans la fenêtre des
 générateurs : c'est la page de l'outil « stencil » (laser_studio_plugins/tools/stencil/).
 
-À gauche, la colonne de réglages (settings_column.py) : Image, Rendu (rendu et style en boutons, style choisi
-d'office d'après l'image), Forme et taille, Détails, Solidité (alerte avec correction), puis les rubriques repliées.
-À droite, trois onglets : Photo (cadre et sujet, vue reprise de la branche feat/stencil ; pipette des couleurs du
-relief en couches), Pochoir (résultat ; détails retirés en orange, attaches fragiles en bleu, ponts en rouge ; ponts
-manuels et guides du low poly tracés à la souris) et Rendu (bois, rétroéclairage, plaques empilées, caisson).
+À gauche, la recherche dans les réglages puis la colonne de réglages (settings_column.py) : Image, Rendu (rendu et
+style en boutons, style choisi d'office d'après l'image ; les autres rendus ont leur style de la page web), Forme et
+taille, Détails, Solidité (alerte avec correction), puis les rubriques repliées. À droite, trois onglets : Photo (cadre
+et sujet, vue reprise de la branche feat/stencil ; pipette des couleurs du relief en couches), Pochoir (résultat ;
+détails retirés en orange, attaches fragiles en bleu, ponts en rouge ; ponts manuels et guides du low poly tracés à la
+souris) et Rendu (bois, rétroéclairage, plaques empilées, caisson ; matière, original et superposition pour vérifier
+le calcul) ; dessous, les statistiques complètes du dernier calcul.
 
 Rubrique repliée « Caisson lumineux » : ses pièces et le test de souplesse s'ajoutent à l'import, posés à droite de la
-plaque dans le même SVG ; le gabarit du diffuseur s'enregistre en PDF (document à imprimer, pas des contours).
-« Mes réglages » : réglages enregistrés sous un nom (fichier JSON du dossier de données de l'utilisateur).
+plaque dans le même SVG, ou s'enregistrent seuls (SVG, DXF) ; le gabarit du diffuseur s'enregistre en PDF (document à
+imprimer, pas des contours). « Mes réglages » : réglages enregistrés sous un nom (fichier JSON du dossier de données
+de l'utilisateur), exportés ou importés ; son menu ⋯ enregistre et charge aussi un fichier de réglages au format de
+la page web (réglages, cadre, sujet).
 
 Le calcul (controllers/service.py, le même que la page web) tourne en arrière-plan (BackgroundPreview) : 640 px
 pendant un geste (curseur, cadre), 1 200 px au repos. « Importer » écrit les contours dans un SVG temporaire

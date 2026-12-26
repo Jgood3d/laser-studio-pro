@@ -22,6 +22,19 @@ The previous version stays in the **Tools › Stencil Studio** menu, unchanged.
    put together; **Box** shows its parts to cut.
 5. Click **Import**.
 
+## Settings, views and statistics { #réglages-vues-et-statistiques }
+
+- The **Search a setting…** field, above the settings, keeps only those whose name or help contains the
+  searched word (accents ignored) and opens their sections; empty it to go back to the previous display.
+- A changed setting shows **↺** to the right of its field: a click puts it back to its starting value. Its
+  section shows a **•**.
+- Each rendering has its ready-made style in the **Rendering** section (halftone dots, lines, low poly, QR
+  code, layered relief); **Standard** puts back the settings that this style changes.
+- The **Render** tab also offers **Material**, **Original** and **Overlay** (the photo under the result), to
+  check the computation.
+- Under the tabs, the complete statistics of the last computation: contours, bridges, removed pieces,
+  threshold, share of the subject, duration, and the summary of the box in its views.
+
 ## Layered relief { #relief-en-couches }
 
 The **Layered relief** rendering cuts several plates to stack and glue: the first one, at the back, is solid;
@@ -62,12 +75,19 @@ and back, or finger-jointed walls that follow the shape.
   bend best.
 - **Save the diffuser template (PDF)…**: the diffuser at real size, to print at 100 % (no scaling) to
   trace its outline on the diffusing sheet.
+- **Export**: the parts of the box or the flexibility test alone, in SVG or DXF, saved to a file without
+  going through the editor.
 
 ## My settings { #mes-réglages }
 
 In the **Rendering** section, **My settings** keeps your settings under a name (**⋯** button, **Save as…**)
 to call them back later; **⋯**, **Delete** removes the chosen settings. The frame and the subject, specific
 to each image, are not saved.
+
+**⋯**, **Export my settings…** writes them all to a file, to keep or to share; **Import my settings…** adds
+those of such a file (also exported from the previous version of Stencil Studio). **Save settings** and
+**Load settings** keep in a file the settings of a plate with its frame and its subject; both versions of
+Stencil Studio read them back.
 
 ## In the editor { #dans-léditeur }
 
