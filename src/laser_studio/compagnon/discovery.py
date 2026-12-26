@@ -39,7 +39,7 @@ def browse(timeout=3.0):
     """
     if not available():
         return []
-    from zeroconf import ServiceBrowser, Zeroconf     # import local : bibliothèque facultative
+    from zeroconf import ServiceBrowser, Zeroconf     # local import: optional library
 
     found = {}
 
