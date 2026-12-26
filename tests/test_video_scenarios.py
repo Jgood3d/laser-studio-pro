@@ -354,6 +354,7 @@ class ChercherTests(unittest.TestCase):
         fenetre.show()
         try:
             g = gestes.Gestes(app, fenetre, lambda *a, **k: None, lecteur.lire(EN_TETE + "## a\n"), "essai.md")
+            g.fenetres = lambda: [fenetre]     # pas les fenêtres laissées visibles par d'autres tests du processus
             for libelle, cle in (("Connexion", "groupe"), ("Personnalisé", "liste"), ("Un prénom par ligne", "champ"),
                                  ("Importer", "importer"), ("X+", "x"), ("X+ Y+", "xy")):
                 with self.subTest(libelle):
