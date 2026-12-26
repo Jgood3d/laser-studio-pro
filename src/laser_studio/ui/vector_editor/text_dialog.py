@@ -18,13 +18,13 @@ from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.spin_boxes import double_spin
 from laser_studio.ui.widgets.screen_fit import title_bar_height
 
-# Ancien nom du modèle des calques (models/layers.py).
+# Old name of the layers model (models/layers.py).
 
 
 class TextInsertDialog(QDialog):
     """LightBurn like dialog box to insert/edit a text object."""
 
-    # Position d'un texte sur un cercle selon le côté choisi (degrés, 90 = haut, 270 = bas).
+    # Position of a text on a circle according to the chosen side (degrees, 90 = top, 270 = bottom).
     _ARC_SIDE_DEG = {"top": 90.0, "bottom": 270.0, "left": 180.0, "right": 0.0}
 
     def __init__(self, layer_manager: LayersModel, text_obj: TextObject = None, parent=None, on_preview=None,
@@ -50,12 +50,12 @@ class TextInsertDialog(QDialog):
         self._original_state = dict(text_obj.__dict__) if text_obj is not None else None
         self._follow_points = list(getattr(text_obj, "follow_points", None) or [])
         self._follow_guide_id = getattr(text_obj, "follow_guide_id", None)
-        self._place_touched = False      # l'utilisateur a choisi lui-même la position
-        self._syncing = False            # réglage modifié par le code, pas par l'utilisateur
+        self._place_touched = False      # the user chose the position themselves
+        self._syncing = False            # setting changed by the code, not by the user
 
         layout = QFormLayout(self)
 
-        # Préréglages : police, taille, disposition... enregistrés sous un nom.
+        # Presets: font, size, layout... saved under a name.
         self.combo_preset = QComboBox()
         self.btn_preset_save = QPushButton(tr("vector.dlg.preset_save"))
         self.btn_preset_delete = QPushButton(tr("vector.dlg.preset_delete"))
@@ -71,7 +71,7 @@ class TextInsertDialog(QDialog):
 
         self.edit_text = QLineEdit(text_obj.text if (text_obj and not is_new) else tr("vector.dlg.text_default"))
         if is_new:
-            self.edit_text.selectAll()      # on tape directement le texte voulu
+            self.edit_text.selectAll()      # we type the wanted text directly
         layout.addRow(tr("vector.dlg.text_label"), self.edit_text)
 
         self.combo_font = FontComboBox()
@@ -115,13 +115,13 @@ class TextInsertDialog(QDialog):
         self.spin_arc_radius.valueChanged.connect(self._update_arc_enabled)
         self._update_arc_enabled()
 
-        # Texte le long d'un autre objet (voir VectorCanvasView.make_text_follow_object) : position sur le
-        # tracé, sens, décalage. Affiché seulement pour un texte déjà posé sur un tracé.
+        # Text along another object (see VectorCanvasView.make_text_follow_object): position on the
+        # path, direction, offset. Shown only for a text already placed on a path.
         self._has_follow = bool(text_obj and getattr(text_obj, "follow_points", None))
         if not self._has_follow:
-            # Texte sur un cercle (rayon, côté, angle). Pour un texte posé sur un tracé, ces réglages ne
-            # servent à rien : la position, le côté et la distance se règlent ci-dessous, donc on ne
-            # les affiche pas (des champs grisés laissaient croire à une panne).
+            # Text on a circle (radius, side, angle). For a text placed on a path, these settings are of
+            # no use: position, side and distance are set below, so we do not
+            # show them (greyed out fields suggested a fault).
             layout.addRow(tr("vector.dlg.arc_radius"), self.spin_arc_radius)
             layout.addRow(tr("vector.dlg.arc_side"), self.combo_arc_side)
             layout.addRow(tr("vector.dlg.arc_angle"), self.spin_arc_center)
@@ -150,7 +150,7 @@ class TextInsertDialog(QDialog):
             self.chk_follow_detach = QCheckBox(tr("vector.dlg.follow_detach"))
             layout.addRow(self.chk_follow_detach)
 
-        # Position des lettres par rapport au trait (cercle ou contour).
+        # Position of the letters relative to the stroke (circle or outline).
         self.combo_anchor = QComboBox()
         for anchor in ANCHORS:
             self.combo_anchor.addItem(tr("vector.dlg.anchor_" + anchor), anchor)
@@ -158,7 +158,7 @@ class TextInsertDialog(QDialog):
         self.combo_anchor.setCurrentIndex(max(0, self.combo_anchor.findData(current_anchor)))
         layout.addRow(tr("vector.dlg.anchor"), self.combo_anchor)
 
-        # Étaler : règle l'espacement pour que le texte couvre une part du cercle ou du contour.
+        # Spread: sets the spacing so that the text covers a part of the circle or outline.
         spread_row = QHBoxLayout()
         self.spin_span = double_spin(1.0, 100.0, 100.0, decimals=0, suffix=" %")
         self.btn_spread = QPushButton(tr("vector.dlg.spread_btn"))
@@ -197,7 +197,7 @@ class TextInsertDialog(QDialog):
             if idx >= 0:
                 self.combo_layer.setCurrentIndex(idx)
         elif text_obj is None:
-            # Nouveau texte : calque de gravure par défaut (le premier calque sinon).
+            # New text: engraving layer by default (the first layer otherwise).
             engrave = self.layer_manager.engrave_layer()
             idx = self.combo_layer.findData(engrave.id) if engrave is not None else -1
             if idx >= 0:
@@ -221,7 +221,7 @@ class TextInsertDialog(QDialog):
         self._sync_place_combo()
         self._wire_live_preview()
 
-    # -- Position : haut / bas / gauche / droite ---------------------------------------------------------
+    # -- Position: top / bottom / left / right ------------------------------------------------------------
 
     def _make_place_combo(self):
         combo = QComboBox()
@@ -270,7 +270,7 @@ class TextInsertDialog(QDialog):
             self._place_touched = True
         self._sync_place_combo()
 
-    # -- Aperçu en direct --------------------------------------------------------------------------------
+    # -- Live preview ------------------------------------------------------------------------------------
 
     def _wire_live_preview(self):
         """Each setting redraws the text on the canvas, without waiting for "OK"."""
@@ -294,10 +294,10 @@ class TextInsertDialog(QDialog):
         try:
             self.get_object()
             self._on_preview()
-        except Exception:       # un réglage en cours de saisie ne doit jamais fermer la boîte
+        except Exception:       # a setting being typed must never close the dialog
             pass
 
-    # -- Étaler le texte ---------------------------------------------------------------------------------
+    # -- Spread the text ---------------------------------------------------------------------------------
 
     def _spread_text(self):
         """Set the letter spacing so that the text covers the requested share of the circle or outline."""
@@ -316,7 +316,7 @@ class TextInsertDialog(QDialog):
         spacing = spacing_to_span(obj.text_advances_mm(), span, wrap)
         self.spin_spacing.setValue(min(self.spin_spacing.maximum(), max(self.spin_spacing.minimum(), spacing)))
 
-    # -- Préréglages -------------------------------------------------------------------------------------
+    # -- Presets -----------------------------------------------------------------------------------------
 
     def _reload_presets(self, select=None):
         self.combo_preset.clear()
@@ -398,11 +398,11 @@ class TextInsertDialog(QDialog):
             frame = parent.window().frameGeometry()
             screen = self.screen().availableGeometry()
             x = min(frame.right() - self.width() - 20, screen.right() - self.width())
-            # move() place le cadre : la barre de titre compte dans la hauteur, sinon les boutons sortent de l'écran.
+            # move() places the frame: the title bar counts in the height, otherwise the buttons leave the screen.
             bottom = screen.bottom() - self.height() - title_bar_height(self)
             y = min(max(frame.top() + 80, screen.top()), bottom)
             self.move(max(x, screen.left()), y)
-        except Exception:   # pas d'écran connu (hors écran, fenêtre fermée) : position par défaut de Qt
+        except Exception:   # no known screen (off screen, window closed): Qt's default position
             pass
 
     def done(self, result):
@@ -481,10 +481,10 @@ class TextInsertDialog(QDialog):
         obj.text_anchor = self.combo_anchor.currentData() or "above"
         if self._has_follow:
             if self.chk_follow_detach.isChecked():
-                obj.follow_points = None        # redevient un texte droit
+                obj.follow_points = None        # becomes straight text again
                 obj.follow_guide_id = None
             else:
-                obj.follow_points = list(self._follow_points)    # (l'aperçu a pu détacher le texte)
+                obj.follow_points = list(self._follow_points)    # (the preview may have detached the text)
                 obj.follow_guide_id = self._follow_guide_id
                 obj.follow_center = self.spin_follow_pos.value() / 100.0
                 obj.follow_reverse = self.chk_follow_reverse.isChecked()
