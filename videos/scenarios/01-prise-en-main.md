@@ -4,6 +4,7 @@ sous-titre: Le tour du logiciel en 3 minutes · graveur simulé
 langue: fr
 simulation: 20
 style: cadre
+locuteur: 40
 ---
 
 # Prise en main
