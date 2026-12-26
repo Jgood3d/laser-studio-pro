@@ -20,7 +20,7 @@ from .. import core, lightbox, subject_ai
 from ..core import quality
 from ..models.presets import SETTINGS_FORMAT
 
-GRAB_SIZE = 700  # résolution interne de GrabCut (px, grand côté)
+GRAB_SIZE = 700  # internal resolution of GrabCut (px, long side)
 
 
 def parse_sbox(raw):
@@ -106,7 +106,7 @@ def parse_settings(data):
         try:
             out["F"] = {"cx": float(frame.get("cx") or 0.5), "cy": float(frame.get("cy") or 0.5),
                         "w": float(frame.get("w") or 1)}
-        except (TypeError, ValueError):      # cadre illisible : celui de l'image reste
+        except (TypeError, ValueError):      # unreadable frame: that of the image stays
             pass
     box = data.get("B")
     if "B" in data and (box is None or parse_sbox(box)):
@@ -184,11 +184,11 @@ class StudioService:
         self.session = session
         self.cache = types.SimpleNamespace(sig=None, result=None, subj_key=None, subject=None, subj_full=False,
                                            ai_used=False)
-        self.lock = threading.Lock()      # un seul calcul à la fois
+        self.lock = threading.Lock()      # one computation at a time
         self._meta = threading.Lock()
-        self._latest = 0                  # dernier numéro de requête d'aperçu reçu
+        self._latest = 0                  # last preview request number received
 
-    # -- image et repères (appelés sous self.lock par le serveur)
+    # -- image and marks (called under self.lock by the server)
 
     def load_image(self, data, name):
         """Load a new photo and forget the cached result.
@@ -208,7 +208,7 @@ class StudioService:
         """
         self.session.set_hints(png_bytes)
 
-    # -- calcul
+    # -- computation
 
     def subject_mask(self, box, margin, shape_hw, moving, sbox=None, rot=0.0, ai=False):
         """Mask (0/1) of the subject for the frame `box`.
@@ -240,9 +240,9 @@ class StudioService:
         key = key + (bool(ai) and not use_full,)
         if cache.subj_key != key:
             if moving and not use_full:
-                return None  # pendant le glissement : pas de calcul lent
+                return None  # while dragging: no slow computation
             got = None
-            if ai and not use_full:          # IA : seulement quand l'utilisateur n'a rien dessiné
+            if ai and not use_full:          # AI: only when the user has drawn nothing
                 got = core.ai_mask(s.crop(box, 500, rot))
             cache.ai_used = got is not None
             if got is not None:
@@ -254,7 +254,7 @@ class StudioService:
                 cache.subject = core.remove_background(small, rect, None, size=500)
             cache.subj_key, cache.subj_full = key, use_full
         mask = cache.subject
-        if cache.subj_full and rot and float(rot) % 360 != 0:      # cadre tourné : on échantillonne le masque de la photo
+        if cache.subj_full and rot and float(rot) % 360 != 0:      # rotated frame: the mask of the photo is sampled
             W, H = s.img.size
             dw, dh = s.disp_size
             mx, my = core.rot_maps(box, shape_hw, float(rot))
@@ -266,7 +266,7 @@ class StudioService:
             dw, dh = s.disp_size
             l, t, r, b = box
             h, w = shape_hw
-            if l < 0 or t < 0 or r > W or b > H:   # cadre qui déborde de la photo : hors photo = pas de sujet
+            if l < 0 or t < 0 or r > W or b > H:   # frame overflowing the photo: outside the photo = no subject
                 M = np.array([[(r - l) / w * dw / W, 0, l * dw / W], [0, (b - t) / h * dh / H, t * dh / H]], np.float64)
                 up = cv2.warpAffine(mask.astype(np.uint8) * 255, M, (w, h),
                                     flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP, borderValue=0)
@@ -299,7 +299,7 @@ class StudioService:
         box = core.frame_box(W, H, fr)
         rot = 0.0 if fr.get("full") else float(fr.get("rot", 0) or 0) % 360
         pd = {k: v for k, v in p.to_dict().items()
-              if not k.startswith("box_")}   # le caisson ne change pas le résultat
+              if not k.startswith("box_")}   # the lightbox does not change the result
         mbr = parse_manual(req.get("mbr"))
         lpg = parse_guides(req.get("lpg")) if p.output == "lowpoly" else None
         sig = json.dumps([s.img_id, box, rot, work, pd, isolate, round(margin, 3),
@@ -310,7 +310,7 @@ class StudioService:
         subject = self.subject_mask(box, margin, rgb.shape[:2], moving, sbox, rot, bool(p.ai_subject)) if isolate else None
         failed = False
         if subject is not None and subject.mean() < 0.01:
-            subject, failed = None, True  # détection ratée (sujet quasi vide) : on n'applique pas le masque
+            subject, failed = None, True  # failed detection (subject nearly empty): the mask is not applied
         res = core.process(rgb, p, subject, core.valid_mask(box, W, H, rgb.shape[:2], rot), manual=mbr, guides=lpg)
         if isolate:
             res.stats["subject_pct"] = None if subject is None else round(100.0 * float(subject.mean()), 1)
@@ -323,7 +323,7 @@ class StudioService:
         cache.sig, cache.result = sig, res
         return res
 
-    # -- demandes de l'interface
+    # -- requests from the interface
 
     def preview_result(self, req):
         """Preview of a request.
@@ -353,7 +353,7 @@ class StudioService:
                 style["params"] = p
                 stats["box"] = lightbox.summary(lightbox.make_box(res, p))
             image = core.render_view(res, view, style)
-            if req.get("quality"):          # version Qt : détails retirés et attaches fragiles (core/quality.py)
+            if req.get("quality"):          # Qt version: removed details and fragile attachments (core/quality.py)
                 p = core.Params.from_dict(req.get("params"))
                 stats["quality"] = quality.report(res, p)
                 if view == "result":
@@ -391,7 +391,7 @@ class StudioService:
                    "dxf": core.dxf_string(res.polys_mm, res.h_mm, frame=fr, marks=res.marks_polys, layers=res.layer_polys),
                    "stats": res.stats,
                    "name": os.path.splitext(self.session.name)[0]}
-            if res.engrave is not None:   # gravure : image tramée à la bonne résolution + SVG avec image
+            if res.engrave is not None:   # engraving: dithered image at the right resolution + SVG with image
                 out["png"] = core.engrave_png_bytes(res)
                 out["svg_image"] = core.svg_engrave_string(res)
             if req.get("what") == "flextest":
