@@ -1,5 +1,7 @@
 """QR code tool: content, matrix -> merged outlines, size, quiet zone, inversion, reading check (without Qt)."""
+import sys
 import unittest
+from unittest import mock
 
 import numpy as np
 
@@ -56,7 +58,9 @@ class SizeTests(unittest.TestCase):
         inverted = geometry.build_qr(URL, "M", 40.0, 2, True)
         self.assertEqual(plain.engraved + inverted.engraved, (plain.modules + 4) ** 2)
         self.assertEqual(bounds(inverted.polygons), (0.0, 0.0, 40.0, 40.0))
+        # Engraving that darkens: an inverted code is negative; inverted is meant for engraving that lightens
         self.assertEqual(geometry.scan_check(inverted), "inverted")
+        self.assertEqual(geometry.scan_check(inverted, invert=True), "ok")
 
     def test_correction_level_changes_the_code(self):
         self.assertLess(geometry.build_qr(URL, "L").modules, geometry.build_qr(URL * 4, "H").modules)
@@ -74,6 +78,11 @@ class ContentTests(unittest.TestCase):
                          'WIFI:T:WPA;S:Ma\\;Box;P:p\\"w;;')
         self.assertEqual(geometry.payload("wifi", ssid="Café", password="x", security="nopass"),
                          "WIFI:T:nopass;S:Café;;")
+
+    def test_wifi_payload_does_not_load_opencv(self):
+        with mock.patch.dict(sys.modules, {"cv2": None, "stencil_studio.core.qr": None}):
+            self.assertEqual(geometry.payload("wifi", ssid="a:b", password="c,d", security="WEP"),
+                             "WIFI:T:WEP;S:a\\:b;P:c\\,d;;")
 
     def test_text_payload_and_reading(self):
         text = geometry.payload("text", text=URL)

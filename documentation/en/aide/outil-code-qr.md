@@ -16,19 +16,21 @@ vector object whose neighbouring modules are merged into clean outlines, ready f
 ## Settings
 
 - **Code size (mm)**: side of the code, quiet zone included.
-- **Error correction**: L (7 %), M (15 %), Q (25 %) or H (30 %). Higher correction reads even if some modules
+- **Error correction**: L (7%), M (15%), Q (25%) or H (30%). Higher correction reads even if some modules
   are damaged, but needs more modules, hence smaller modules at the same size.
-- **Quiet zone (modules)**: empty margin around the code. The standard asks for 4; 2 are enough for most
-  phones.
-- **Invert**: for a material that hardly darkens when engraved (slate, anodised metal), the background and the
-  quiet zone are engraved and the modules stay light. Most phones read an inverted code.
+- **Quiet zone (modules)**: margin around the code. The standard asks for 4. Below, a warning reminds you
+  that the code only reads if the material all around keeps the shade of its background.
+- **Invert**: tick it when engraving lightens the material (slate, anodised metal, dark wood). Engraving the
+  modules would then give a negative code; with **Invert**, the background and the quiet zone are engraved,
+  the modules stay dark and the code reads the right way round.
 - **Engraving layer**: the layer that receives the code (an engraving layer by default).
 
 ## Readability
 
 A warning appears under the settings when a module is smaller than 0.8 mm: the beam spills over the light
 modules and the code may not read. Enlarge the code, lower the correction or shorten the content. The
-generated code is also read back, as a phone would.
+generated code is also read back, as a phone would, as it will look once engraved (engraving that darkens the
+material, or that lightens it with **Invert**).
 
 Always make a test: engrave the code on an offcut and read it with your phone before starting the part.
 

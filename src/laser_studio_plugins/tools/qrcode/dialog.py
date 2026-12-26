@@ -13,6 +13,7 @@ from laser_studio.plugin_ui import (
 )
 
 from . import geometry
+from .build import error_text
 
 # Plate and engraving colours of the preview (material colours, not interface ones)
 MATERIAL = "#e8d3a8"
@@ -234,7 +235,7 @@ class QrCodeDialog(QDialog):
 
         def job():
             result = geometry.build_qr(**params)
-            return params, result, geometry.scan_check(result)
+            return params, result, geometry.scan_check(result, params["invert"])
         return job
 
     def _deliver(self, res, error):
@@ -244,13 +245,13 @@ class QrCodeDialog(QDialog):
             res: (params, `QrResult`, reading check), or None on error.
             error: exception raised by the thread, or None.
         """
-        if isinstance(error, ValueError):
-            self._show(self.params(), None, tr("qrcode.too_long"))
-            return
         if error is not None:
-            raise error
+            self._show(self.params(), None, error_text(error))
+            return
         params, result, scan = res
         notes = []
+        if params["quiet"] < geometry.MIN_QUIET:
+            notes.append(format_numbers(tr("qrcode.small_quiet"), minimum=geometry.MIN_QUIET))
         if result.module_mm < geometry.MIN_MODULE_MM:
             notes.append(format_numbers(tr("qrcode.small_modules"), module=round(result.module_mm, 2),
                                         minimum=geometry.MIN_MODULE_MM))

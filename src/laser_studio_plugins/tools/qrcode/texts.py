@@ -89,8 +89,8 @@ TEXTS = {
     "qrcode.ec_tip": {
         "fr": "Une correction plus forte se lit même si des modules sont abîmés, mais donne un code plus grand. "
               "L : 7 %, M : 15 %, Q : 25 %, H : 30 %.",
-        "en": "Higher correction reads even if some modules are damaged, but makes a bigger code. L: 7 %, "
-              "M: 15 %, Q: 25 %, H: 30 %.",
+        "en": "Higher correction reads even if some modules are damaged, but makes a bigger code. L: 7%, "
+              "M: 15%, Q: 25%, H: 30%.",
         "de": "Eine höhere Korrektur liest auch beschädigte Module, ergibt aber einen größeren Code. L: 7 %, "
               "M: 15 %, Q: 25 %, H: 30 %.",
         "es": "Una corrección mayor se lee aunque haya módulos dañados, pero da un código más grande. L: 7 %, "
@@ -101,26 +101,34 @@ TEXTS = {
         "es": "Zona de silencio (módulos):",
     },
     "qrcode.quiet_tip": {
-        "fr": "Marge vide autour du code, en modules : 4 selon la norme, 2 suffisent à la plupart des téléphones.",
-        "en": "Empty margin around the code, in modules: 4 by the standard, 2 are enough for most phones.",
-        "de": "Leerer Rand um den Code, in Modulen: 4 laut Norm, 2 reichen den meisten Handys.",
-        "es": "Margen vacío alrededor del código, en módulos: 4 según la norma, 2 bastan a la mayoría de móviles.",
+        "fr": "Marge autour du code, en modules : 4 selon la norme. En dessous, la matière autour du code doit "
+              "garder la teinte de son fond.",
+        "en": "Margin around the code, in modules: 4 by the standard. Below, the material around the code must "
+              "keep the shade of its background.",
+        "de": "Rand um den Code, in Modulen: 4 laut Norm. Darunter muss das Material um den Code den Farbton "
+              "seines Hintergrunds behalten.",
+        "es": "Margen alrededor del código, en módulos: 4 según la norma. Por debajo, el material alrededor del "
+              "código debe conservar el tono de su fondo.",
     },
     "qrcode.invert": {
-        "fr": "Inverser (modules clairs sur fond gravé)",
-        "en": "Invert (light modules on an engraved background)",
-        "de": "Invertieren (helle Module auf graviertem Hintergrund)",
-        "es": "Invertir (módulos claros sobre fondo grabado)",
+        "fr": "Inverser (graver le fond, pas les modules)",
+        "en": "Invert (engrave the background, not the modules)",
+        "de": "Invertieren (Hintergrund gravieren, nicht die Module)",
+        "es": "Invertir (grabar el fondo, no los módulos)",
     },
     "qrcode.invert_tip": {
-        "fr": "Pour une matière qui fonce peu à la gravure (ardoise, métal anodisé) : le fond et la zone de silence "
-              "sont gravés, les modules restent clairs.",
-        "en": "For a material that hardly darkens when engraved (slate, anodised metal): the background and the "
-              "quiet zone are engraved, the modules stay light.",
-        "de": "Für ein Material, das beim Gravieren kaum dunkler wird (Schiefer, eloxiertes Metall): Hintergrund "
-              "und Ruhezone werden graviert, die Module bleiben hell.",
-        "es": "Para un material que apenas oscurece al grabar (pizarra, metal anodizado): se graban el fondo y la "
-              "zona de silencio, los módulos quedan claros.",
+        "fr": "À cocher quand la gravure éclaircit la matière (ardoise, métal anodisé, bois foncé) : graver les "
+              "modules donnerait un code en négatif. Le fond et la zone de silence sont gravés, les modules restent "
+              "sombres et le code se lit à l'endroit.",
+        "en": "Tick it when engraving lightens the material (slate, anodised metal, dark wood): engraving the "
+              "modules would give a negative code. The background and the quiet zone are engraved, the modules "
+              "stay dark and the code reads the right way round.",
+        "de": "Ankreuzen, wenn das Gravieren das Material aufhellt (Schiefer, eloxiertes Metall, dunkles Holz): "
+              "gravierte Module ergäben einen negativen Code. Hintergrund und Ruhezone werden graviert, die Module "
+              "bleiben dunkel und der Code wird richtig herum gelesen.",
+        "es": "Márquelo cuando el grabado aclara el material (pizarra, metal anodizado, madera oscura): grabar los "
+              "módulos daría un código en negativo. Se graban el fondo y la zona de silencio, los módulos quedan "
+              "oscuros y el código se lee al derecho.",
     },
     "qrcode.layer": {
         "fr": "Calque de gravure :", "en": "Engraving layer:", "de": "Gravurebene:", "es": "Capa de grabado:",
@@ -184,10 +192,29 @@ TEXTS = {
               "texto.",
     },
     "qrcode.scan_inverted": {
-        "fr": "Le code QR se lit en négatif (clair sur sombre) : la plupart des téléphones le lisent quand même.",
-        "en": "The QR code reads inverted (light on dark): most phones read it anyway.",
-        "de": "Der QR-Code wird invertiert gelesen (hell auf dunkel): die meisten Handys lesen ihn trotzdem.",
-        "es": "El código QR se lee invertido (claro sobre oscuro): la mayoría de móviles lo leen igualmente.",
+        "fr": "Le code QR ne se relit qu'en négatif (clair sur sombre) : la plupart des téléphones le lisent quand "
+              "même.",
+        "en": "The QR code only reads back in negative (light on dark): most phones read it anyway.",
+        "de": "Der QR-Code lässt sich nur negativ zurücklesen (hell auf dunkel): die meisten Handys lesen ihn "
+              "trotzdem.",
+        "es": "El código QR solo se relee en negativo (claro sobre oscuro): la mayoría de móviles lo leen "
+              "igualmente.",
+    },
+    "qrcode.small_quiet": {
+        "fr": "Zone de silence de moins de {minimum} modules : le code ne se lit que si la matière tout autour a la "
+              "même teinte que son fond.",
+        "en": "Quiet zone under {minimum} modules: the code only reads if the material all around has the same "
+              "shade as its background.",
+        "de": "Ruhezone unter {minimum} Modulen: Der Code ist nur lesbar, wenn das Material rundherum denselben "
+              "Farbton wie sein Hintergrund hat.",
+        "es": "Zona de silencio de menos de {minimum} módulos: el código solo se lee si el material de alrededor "
+              "tiene el mismo tono que su fondo.",
+    },
+    "qrcode.error": {
+        "fr": "Le code QR n'a pas pu être créé : {error}",
+        "en": "The QR code could not be created: {error}",
+        "de": "Der QR-Code konnte nicht erstellt werden: {error}",
+        "es": "No se pudo crear el código QR: {error}",
     },
     "qrcode.done": {
         "fr": "Code QR ajouté : {size} × {size} mm.", "en": "QR code added: {size} × {size} mm.",

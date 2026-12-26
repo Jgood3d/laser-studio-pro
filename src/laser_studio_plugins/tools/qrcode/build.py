@@ -17,6 +17,20 @@ def request(ctx, saved):
     return ctx.layers, saved
 
 
+def error_text(error):
+    """Translated message of a failed code.
+
+    Args:
+        error: exception raised by `geometry.build_qr` (ValueError of the encoder, ImportError without OpenCV…).
+
+    Returns:
+        "Content too long" when the capacity of a QR code is exceeded, otherwise a message giving the cause.
+    """
+    if isinstance(error, ValueError) and "too long" in str(error):
+        return tr("qrcode.too_long")
+    return tr("qrcode.error").format(error=error)
+
+
 def to_object(result, layer_id):
     """The code as ONE editor object: merged outlines, even-odd fill, ready for the engraving fill.
 
@@ -39,8 +53,8 @@ def build(ctx, choice):
     """
     try:
         result = geometry.build_qr(**choice.params)
-    except ValueError as e:
-        ctx.dialogs.warning(tr("qrcode.title"), str(e))
+    except Exception as e:                  # shown, not raised: OpenCV missing or too old, content too long
+        ctx.dialogs.warning(tr("qrcode.title"), error_text(e))
         return
     obj = to_object(result, choice.cut_layer)
     if obj is None or not ctx.import_objects([obj]):

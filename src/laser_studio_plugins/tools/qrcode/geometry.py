@@ -4,13 +4,13 @@ The matrix comes from the QR encoder of Stencil Studio, lent by plugin_api (`qr_
 application.
 """
 from dataclasses import dataclass
-from types import SimpleNamespace
 
 import numpy as np
 
 # Below this module side the code is hard to read once engraved: same limit as the engraving mode of the QR code
 # of Stencil Studio (a diode spot of 0.1 to 0.2 mm burns over the edges of the light modules).
 MIN_MODULE_MM = 0.8
+MIN_QUIET = 4                # quiet zone asked by the QR code standard, in modules
 EC_LEVELS = ("L", "M", "Q", "H")
 SECURITIES = ("WPA", "WEP", "nopass")
 
@@ -38,7 +38,9 @@ class QrResult:
 
 
 def payload(kind, text="", ssid="", password="", security="WPA"):
-    """Text to encode, built by the encoder of Stencil Studio.
+    """Text to encode; Wi-Fi in the standard format, escaped like `qr_payload` of Stencil Studio.
+
+    Built here without OpenCV: the page calls it in the interface thread.
 
     Args:
         kind: "text" (link or free text) or "wifi".
@@ -50,9 +52,16 @@ def payload(kind, text="", ssid="", password="", security="WPA"):
     Returns:
         The text to encode, possibly empty.
     """
-    from laser_studio.plugin_api import qr_code     # lent module: OpenCV loaded at the first code
-    return qr_code.qr_payload(SimpleNamespace(qr_kind=kind, qr_text=text, qr_ssid=ssid, qr_pass=password,
-                                              qr_sec=security))
+    if kind != "wifi":
+        return str(text or "")
+
+    def esc(value):
+        """Escape the special characters of the Wi-Fi format."""
+        return "".join("\\" + ch if ch in '\\;,:"' else ch for ch in str(value or ""))
+
+    security = security if security in SECURITIES else "WPA"
+    secret = "" if security == "nopass" else f"P:{esc(password)};"
+    return f"WIFI:T:{security};S:{esc(ssid)};{secret};"
 
 
 def grid_outlines(grid):
@@ -145,17 +154,22 @@ def build_qr(text, ec="Q", size_mm=30.0, quiet=4, invert=False):
     return QrResult(polygons, matrix.shape[0], module, int(grid.sum()), text, grid)
 
 
-def scan_check(result):
+def scan_check(result, invert=False):
     """Read the code back, as a phone would, with the check of Stencil Studio.
+
+    The code is rendered as it will look: engraving darkens the material, except for an inverted code, made for a
+    material that engraving lightens (slate, anodised metal, dark wood); both are then read the right way round.
 
     Args:
         result: `QrResult` to read.
+        invert: the code is inverted (engraving lightens the material).
 
     Returns:
         "ok", "inverted" (readable only in negative) or "fail".
     """
     from laser_studio.plugin_api import qr_code     # lent module: OpenCV loaded at the first code
     px = 4
-    picture = np.kron(result.grid.astype(np.uint8), np.ones((px, px), np.uint8))
+    dark = ~result.grid if invert else result.grid
+    picture = np.kron(dark.astype(np.uint8), np.ones((px, px), np.uint8))
     side = picture.shape[0]
     return qr_code.qr_scan_check(picture, dict(x0=0, y0=0, S=side, n=result.grid.shape[0], text=result.text))

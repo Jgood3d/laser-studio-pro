@@ -21,10 +21,11 @@ verschmolzen sind, bereit für die Gravurfüllung.
 - **Codegröße (mm)**: Seitenlänge des Codes, Ruhezone inbegriffen.
 - **Fehlerkorrektur**: L (7 %), M (15 %), Q (25 %) oder H (30 %). Eine höhere Korrektur liest auch
   beschädigte Module, braucht aber mehr Module, also kleinere Module bei gleicher Größe.
-- **Ruhezone (Module)**: leerer Rand um den Code. Die Norm verlangt 4; 2 reichen den meisten Handys.
-- **Invertieren**: für ein Material, das beim Gravieren kaum dunkler wird (Schiefer, eloxiertes Metall),
-  werden Hintergrund und Ruhezone graviert und die Module bleiben hell. Die meisten Handys lesen einen
-  invertierten Code.
+- **Ruhezone (Module)**: Rand um den Code. Die Norm verlangt 4. Darunter erinnert eine Warnung daran, dass
+  der Code nur lesbar ist, wenn das Material rundherum den Farbton seines Hintergrunds behält.
+- **Invertieren**: ankreuzen, wenn das Gravieren das Material aufhellt (Schiefer, eloxiertes Metall, dunkles
+  Holz). Gravierte Module ergäben dann einen negativen Code; mit **Invertieren** werden Hintergrund und
+  Ruhezone graviert, die Module bleiben dunkel und der Code wird richtig herum gelesen.
 - **Gravurebene**: die Ebene, die den Code erhält (standardmäßig eine Gravurebene).
 
 ## Lesbarkeit
@@ -32,7 +33,8 @@ verschmolzen sind, bereit für die Gravurfüllung.
 Eine Warnung erscheint unter den Einstellungen, wenn ein Modul kleiner als 0,8 mm ist: Der Strahl greift auf
 die hellen Module über und der Code ist womöglich nicht lesbar. Vergrößern Sie den Code, senken Sie die
 Korrektur oder kürzen Sie den Inhalt. Der erzeugte Code wird außerdem zurückgelesen, wie es ein Handy tun
-würde.
+würde, so wie er graviert aussehen wird (Gravur, die das Material abdunkelt, oder mit **Invertieren**
+aufhellt).
 
 Machen Sie immer einen Test: Gravieren Sie den Code auf ein Reststück und lesen Sie ihn mit Ihrem Handy, bevor
 Sie das Werkstück starten.

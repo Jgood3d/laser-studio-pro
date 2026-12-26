@@ -20,17 +20,19 @@ relleno de grabado.
 - **Tamaño del código (mm)**: lado del código, zona de silencio incluida.
 - **Corrección de errores**: L (7 %), M (15 %), Q (25 %) o H (30 %). Una corrección mayor se lee aunque haya
   módulos dañados, pero necesita más módulos, es decir, módulos más pequeños con el mismo tamaño.
-- **Zona de silencio (módulos)**: margen vacío alrededor del código. La norma pide 4; 2 bastan a la mayoría
-  de móviles.
-- **Invertir**: para un material que apenas oscurece al grabar (pizarra, metal anodizado), se graban el fondo
-  y la zona de silencio y los módulos quedan claros. La mayoría de móviles leen un código invertido.
+- **Zona de silencio (módulos)**: margen alrededor del código. La norma pide 4. Por debajo, un aviso recuerda
+  que el código solo se lee si el material de alrededor conserva el tono de su fondo.
+- **Invertir**: márquelo cuando el grabado aclara el material (pizarra, metal anodizado, madera oscura).
+  Grabar los módulos daría entonces un código en negativo; con **Invertir**, se graban el fondo y la zona de
+  silencio, los módulos quedan oscuros y el código se lee al derecho.
 - **Capa de grabado**: la capa que recibe el código (una capa de grabado por defecto).
 
 ## Legibilidad
 
 Aparece un aviso bajo los ajustes cuando un módulo mide menos de 0,8 mm: el haz desborda sobre los módulos
 claros y el código puede no leerse. Agrande el código, baje la corrección o acorte el contenido. El código
-generado también se relee, como lo haría un móvil.
+generado también se relee, como lo haría un móvil, tal como quedará grabado (grabado que oscurece el
+material, o que lo aclara con **Invertir**).
 
 Haga siempre una prueba: grabe el código en un retal y léalo con su móvil antes de lanzar la pieza.
 

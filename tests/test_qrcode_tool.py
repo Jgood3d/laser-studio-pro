@@ -2,6 +2,7 @@
 import time
 import unittest
 from types import SimpleNamespace
+from unittest import mock
 
 import support  # noqa: F401
 
@@ -12,8 +13,11 @@ try:
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
+    from laser_studio.plugin_api import tr
     from laser_studio.plugin_loader import tool_plugins
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
+    from laser_studio_plugins.tools.qrcode import build as qr_build
+    from laser_studio_plugins.tools.qrcode import geometry as qr_geometry
     from laser_studio_plugins.tools.qrcode.dialog import DEFAULTS, QrCodeDialog
     from job_fakes import FakeDialogs, memory_preferences
 except ImportError:  # PyQt6 missing
@@ -67,6 +71,23 @@ class QrCodePageTests(unittest.TestCase):
         self.wait(page)
         self.assertFalse(page.warning.isHidden())
         self.assertRegex(page.warning.text(), r"0[,.]8")
+
+    def test_small_quiet_zone_warns(self):
+        page = self.page({"text": "https://exemple.fr", "size_mm": 40.0, "quiet": 1})
+        self.wait(page)
+        self.assertFalse(page.warning.isHidden())
+        self.assertIn("4", page.warning.text())
+
+    def test_encoder_errors_give_their_cause(self):
+        self.assertEqual(qr_build.error_text(ValueError("text too long for a QR code")), tr("qrcode.too_long"))
+        failure = ValueError("OpenCV too old (QRCodeEncoder)")
+        self.assertIn("OpenCV too old", qr_build.error_text(failure))
+        self.assertNotEqual(qr_build.error_text(failure), tr("qrcode.too_long"))
+        with mock.patch.object(qr_geometry, "build_qr", side_effect=ImportError("No module named 'cv2'")):
+            page = self.page({"text": "https://exemple.fr"})
+            self.wait(page)
+        self.assertFalse(page.page_state.ready)
+        self.assertIn("cv2", page.page_state.status)
 
     def test_empty_content_blocks_import(self):
         page = self.page({"text": ""})

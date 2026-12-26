@@ -24,11 +24,13 @@ gravure.
 - **Correction d'erreur** : L (7 %), M (15 %), Q (25 %) ou H (30 %). Une
   correction plus forte se lit même si des modules sont abîmés, mais
   demande plus de modules, donc des modules plus petits à taille égale.
-- **Zone de silence (modules)** : marge vide autour du code. La norme en
-  demande 4 ; 2 suffisent à la plupart des téléphones.
-- **Inverser** : pour une matière qui fonce peu à la gravure (ardoise,
-  métal anodisé), le fond et la zone de silence sont gravés et les modules
-  restent clairs. La plupart des téléphones lisent un code inversé.
+- **Zone de silence (modules)** : marge autour du code. La norme en
+  demande 4. En dessous, un avertissement le rappelle : le code ne se lit
+  que si la matière tout autour garde la teinte de son fond.
+- **Inverser** : à cocher quand la gravure éclaircit la matière (ardoise,
+  métal anodisé, bois foncé). Graver les modules donnerait alors un code en
+  négatif ; avec **Inverser**, le fond et la zone de silence sont gravés,
+  les modules restent sombres et le code se lit à l'endroit.
 - **Calque de gravure** : le calque qui reçoit le code (un calque de
   gravure par défaut).
 
@@ -37,7 +39,9 @@ gravure.
 Un avertissement apparaît sous les réglages quand un module mesure moins de
 0,8 mm : le faisceau déborde sur les modules clairs et le code risque de ne
 pas se lire. Agrandissez le code, baissez la correction ou raccourcissez le
-contenu. Le code généré est aussi relu, comme le ferait un téléphone.
+contenu. Le code généré est aussi relu, comme le ferait un téléphone, tel
+qu'il apparaîtra une fois gravé (gravure qui fonce la matière, ou qui
+l'éclaircit avec **Inverser**).
 
 Faites toujours un essai : gravez le code sur une chute et lisez-le avec
 votre téléphone avant de lancer la pièce.
