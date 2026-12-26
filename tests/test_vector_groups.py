@@ -392,6 +392,9 @@ class EditorGroupTests(unittest.TestCase):
         panel.invert_check.setChecked(True)
         panel.algorithm_combo.setCurrentText("Atkinson")
         self.assertEqual((image.settings, image.algo), ({"contrast": 30, "invert": True}, "Atkinson"))
+        w.ratio_lock.setChecked(True)
+        w.width.setValue(40.0)                                        # la description suit la taille saisie
+        self.assertIn("40.0 × 20.0 mm", w.label.text())
 
     def test_text_settings_in_the_properties(self):
         from laser_studio.ui.vector_editor.tab import VectorEditorTab

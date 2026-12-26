@@ -1,0 +1,1 @@
+**La description de la sélection suit la taille saisie.** Après avoir changé la largeur ou la hauteur dans le panneau des propriétés, la ligne qui décrit l'objet (par exemple « Image gravée (300.0 × 199.2 mm) ») gardait l'ancienne taille jusqu'à la sélection suivante. Elle se met à jour aussitôt.
