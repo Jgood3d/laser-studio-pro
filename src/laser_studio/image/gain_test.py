@@ -20,6 +20,18 @@ def build_gain_test_array(lines_per_mm, mirror=False, patch_mm=8.0, gap_mm=1.5, 
     compenser_gain_point(tone, gain); the gain values are engraved to the left of each row. Return (uint8 array: 0
     = burnt, 255 = intact; width_mm; height_mm). mirror=True flips everything horizontally, for an engraving seen
     through the glass (the text then reads the right way on the other side).
+
+    Args:
+        lines_per_mm: engraving resolution.
+        mirror: flip horizontally.
+        patch_mm: side of a cell in mm.
+        gap_mm: space between cells in mm.
+        label_mm: width of the label column in mm.
+        gains: gain values, one row each.
+        tones: tones, one column each.
+
+    Returns:
+        (array, width_mm, height_mm).
     """
     lpm = float(lines_per_mm)
 

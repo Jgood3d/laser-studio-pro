@@ -34,6 +34,17 @@ MAX_PIXELS = 16_000_000
 def grid_size(w_mm, h_mm, lines_mm):
     """(columns, lines) of the engraving grid of a w_mm x h_mm image at `lines_mm` lines/mm: at least 1 x 1. Raise
     ValueError if a dimension or the resolution is zero or negative, or if the grid exceeds MAX_PIXELS.
+
+    Args:
+        w_mm: width in mm.
+        h_mm: height in mm.
+        lines_mm: lines per mm.
+
+    Returns:
+        (columns, lines).
+
+    Raises:
+        ValueError: non positive dimension or resolution, or grid too large.
     """
     if w_mm <= 0 or h_mm <= 0 or lines_mm <= 0:
         raise ValueError("dimensions ou résolution invalides")
@@ -46,6 +57,15 @@ def grid_size(w_mm, h_mm, lines_mm):
 def resample(image, w_mm, h_mm, lines_mm):
     """`image` (PIL, grayscale) scaled to the engraving grid (grid_size): one value per engraved point. Reduction is
     done with a Lanczos filter, which keeps details without creating steps.
+
+    Args:
+        image: PIL image.
+        w_mm: engraved width in mm.
+        h_mm: engraved height in mm.
+        lines_mm: lines per mm.
+
+    Returns:
+        The "L" image at grid size.
     """
     cols, rows = grid_size(w_mm, h_mm, lines_mm)
     gray = image.convert("L")
@@ -61,6 +81,16 @@ def to_levels(gray, levels, *, invert=False, gamma=1.0, smoothing_px=0.0):
     surface; `invert` reverses (white is the deepest: height map of a hollow, of a mould). `gamma`: depth curve
     (depth ** gamma); `smoothing_px`: Gaussian blur (in pixels of the engraving grid) that softens the steps
     between layers.
+
+    Args:
+        gray: PIL image or uint8 array.
+        levels: number of layers, brought back into `LEVELS_RANGE`.
+        invert: white is the deepest.
+        gamma: depth curve.
+        smoothing_px: blur radius in pixels.
+
+    Returns:
+        The uint8 layer map.
     """
     levels = int(min(max(levels, LEVELS_RANGE[0]), LEVELS_RANGE[1]))
     image = gray if isinstance(gray, Image.Image) else Image.fromarray(np.asarray(gray, dtype=np.uint8), "L")
@@ -78,6 +108,12 @@ def parse_depths(text):
     by spaces, semicolons or newlines (the comma is a decimal comma: "0,05 0,11 0,16"). Return the increasing list,
     or None if the text is empty, unreadable, decreasing, has fewer than LEVELS_RANGE[0] values or more than
     LEVELS_RANGE[1].
+
+    Args:
+        text: depths typed by the user, None accepted.
+
+    Returns:
+        The list of depths in mm, or None.
     """
     parts = [part for part in re.split(r"[;\s]+", str(text or "").strip()) if part]
     try:
@@ -94,6 +130,15 @@ def to_levels_measured(gray, depths, *, invert=False, smoothing_px=0.0):
     """Like to_levels, but the wanted depth (from 0 to the last measure, black = the deepest) is converted into a
     number of passes from the depths really measured (parse_depths): a relief linear in millimetres, however the
     laser removes material. uint8 array from 0 to len(depths).
+
+    Args:
+        gray: PIL image or uint8 array.
+        depths: increasing measured depths in mm.
+        invert: white is the deepest.
+        smoothing_px: blur radius in pixels.
+
+    Returns:
+        The uint8 pass map.
     """
     image = gray if isinstance(gray, Image.Image) else Image.fromarray(np.asarray(gray, dtype=np.uint8), "L")
     image = image.convert("L")
@@ -118,6 +163,13 @@ def subject_mask(gray, tolerance=12):
     (black in the corners, gray gradient elsewhere, as on a depth map). The largest object is retained, its holes
     are filled. A subject without sharp edge, more than 98 % of the image, or an image without detail are decided
     by the difference (> `tolerance`) with the median value of the border. Same size as `gray`.
+
+    Args:
+        gray: PIL image or uint8 array.
+        tolerance: gray difference with the border, for the fallback.
+
+    Returns:
+        The boolean mask.
     """
     arr = np.asarray(gray.convert("L") if isinstance(gray, Image.Image) else gray, dtype=np.uint8)
     height, width = arr.shape
@@ -155,6 +207,14 @@ def _largest_filled(mask):
 def fit_mask(mask, size, margin_px=0):
     """`mask` (bool) brought to the `size` (width, height) of the engraving map, then enlarged (or reduced if
     negative) by `margin_px` points: the subject and its margin, True where the relief must be engraved.
+
+    Args:
+        mask: boolean mask.
+        size: (width, height) in points.
+        margin_px: growth in points, negative to shrink.
+
+    Returns:
+        The boolean mask.
     """
     width, height = size
     fitted = cv2.resize(mask.astype(np.uint8), (width, height), interpolation=cv2.INTER_NEAREST)
@@ -168,6 +228,15 @@ def fit_mask(mask, size, margin_px=0):
 def auto_points(gray, mask=None, low=1.0, high=99.0):
     """Automatic (black point, white point): the values below which lie `low` % and `high` % of the points (of those
     of `mask` if given, otherwise of the whole image). A difference of at least 8 levels is guaranteed.
+
+    Args:
+        gray: PIL image or uint8 array.
+        mask: points to measure, None for all.
+        low: percentile of the black point.
+        high: percentile of the white point.
+
+    Returns:
+        (black, white).
     """
     arr = np.asarray(gray.convert("L") if isinstance(gray, Image.Image) else gray, dtype=np.uint8)
     values = arr[mask] if mask is not None and mask.any() else arr.ravel()
@@ -181,6 +250,14 @@ def auto_points(gray, mask=None, low=1.0, high=99.0):
 def stretch_levels(gray, black, white):
     """Grayscale image whose values ≤ `black` become 0 (the deepest), those ≥ `white` 255 (the surface), the rest
     being spread between the two. PIL "L" image.
+
+    Args:
+        gray: PIL image.
+        black: value mapped to 0.
+        white: value mapped to 255.
+
+    Returns:
+        The "L" image.
     """
     image = gray.convert("L")
     if black <= 0 and white >= 255:
@@ -194,6 +271,17 @@ def silhouette_outline(gray, width_mm, height_mm, margin_mm=0.0, tolerance=12, m
     """Closed contour (points in mm, origin bottom left of the relief, Y upwards) of the subject of `gray` stretched
     over `width_mm` x `height_mm`, enlarged by `margin_mm`. The largest object is retained; the contour is
     simplified (deviation of 0.05 mm at most). None if the image is uniform (nothing to surround).
+
+    Args:
+        gray: PIL image of the relief.
+        width_mm: width of the relief.
+        height_mm: height of the relief.
+        margin_mm: margin around the subject.
+        tolerance: see `subject_mask`.
+        max_side_px: working size limit.
+
+    Returns:
+        The closed list of points, or None.
     """
     image = gray.convert("L")
     scale = min(1.0, max_side_px / max(image.size))
@@ -223,6 +311,12 @@ def silhouette_outline(gray, width_mm, height_mm, margin_mm=0.0, tolerance=12, m
 def max_level(level_map):
     """Deepest layer of `level_map` (0: nothing to engrave). This is the number of distinct passes: layers deeper than
     that have no point.
+
+    Args:
+        level_map: array of layer numbers.
+
+    Returns:
+        The highest layer number.
     """
     return int(level_map.max()) if level_map.size else 0
 
@@ -230,6 +324,13 @@ def max_level(level_map):
 def pass_mask(level_map, number):
     """Array of pass `number` (1 = the widest) in the image engraving format: 0 for engraved points (depth >= number),
     255 for points left intact.
+
+    Args:
+        level_map: array of layer numbers.
+        number: pass number, from 1.
+
+    Returns:
+        The uint8 array of 0 and 255.
     """
     return np.where(level_map >= number, 0, 255).astype(np.uint8)
 
@@ -238,6 +339,14 @@ def staircase_levels(cols, rows, steps):
     """Test staircase: `rows` x `cols` points, cut into `steps` vertical bands of the same width whose layer is 1, 2,
     ... steps from left to right. Engraved pass after pass (pass_mask), band k is engraved k times: the depth
     obtained after 1, 2, ... steps passes can be read on the material.
+
+    Args:
+        cols: number of columns.
+        rows: number of rows.
+        steps: number of bands.
+
+    Returns:
+        The uint8 array of layer numbers.
     """
     steps = max(1, int(steps))
     cols, rows = max(1, int(cols)), max(1, int(rows))
@@ -248,6 +357,13 @@ def staircase_levels(cols, rows, steps):
 def depth_preview(level_map, levels):
     """Grayscale image (PIL) of the layer map, for the preview: light = surface, dark = deep, with the whole gray
     range used so that each layer stands out.
+
+    Args:
+        level_map: array of layer numbers.
+        levels: number of layers.
+
+    Returns:
+        The "L" image.
     """
     levels = max(1, int(levels))
     shade = 255 - np.rint(level_map.astype(np.float64) * 255.0 / levels)

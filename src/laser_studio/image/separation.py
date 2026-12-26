@@ -17,6 +17,17 @@ FEUILLES_A4 = ((210, 297), (297, 210))
 def boite_recadrage(sw, sh, aspect, zoom=1.0, ox=0.5, oy=0.5):
     """Area (left, top, right, bottom) of the source image that will be engraved. aspect = width/height of the plate;
     zoom >= 1 tightens the framing; ox, oy (0..1) move the area within the image (0.5 = centred).
+
+    Args:
+        sw: source width in pixels.
+        sh: source height in pixels.
+        aspect: width / height of the plate.
+        zoom: tightening factor, at least 1.
+        ox: horizontal position, 0 to 1.
+        oy: vertical position, 0 to 1.
+
+    Returns:
+        (left, top, right, bottom) in pixels.
     """
     if sw / sh > aspect:
         bh = float(sh)
@@ -33,7 +44,20 @@ def boite_recadrage(sw, sh, aspect, zoom=1.0, ox=0.5, oy=0.5):
 
 
 def cadrer(img, px_w, px_h, cadrage=0, zoom=1.0, ox=0.5, oy=0.5):
-    """Bring the image to the exact size px_w x px_h. cadrage: 0 = crop (with zoom / offset ox, oy), 1 = stretch."""
+    """Bring the image to the exact size px_w x px_h. cadrage: 0 = crop (with zoom / offset ox, oy), 1 = stretch.
+
+    Args:
+        img: PIL image.
+        px_w: target width in pixels.
+        px_h: target height in pixels.
+        cadrage: 0 to crop, 1 to stretch.
+        zoom: tightening factor.
+        ox: horizontal position, 0 to 1.
+        oy: vertical position, 0 to 1.
+
+    Returns:
+        The resized image.
+    """
     size = (max(1, int(px_w)), max(1, int(px_h)))
     if cadrage == 0:
         box = boite_recadrage(img.width, img.height, size[0] / size[1], zoom, ox, oy)
@@ -42,12 +66,27 @@ def cadrer(img, px_w, px_h, cadrage=0, zoom=1.0, ox=0.5, oy=0.5):
 
 
 def tonalite_v(img_array):
-    """Tonality = max channel (V of HSV), 0..1. It is what drives the black layer."""
+    """Tonality = max channel (V of HSV), 0..1. It is what drives the black layer.
+
+    Args:
+        img_array: RGB array (H, W, 3).
+
+    Returns:
+        Array (H, W) from 0 to 1.
+    """
     return img_array.astype(np.float32).max(axis=2) / 255.0
 
 
 def compenser_gain_point(tone, gain=0.0):
-    """Compensate the widening of burnt dots (dot gain), gain 0..1."""
+    """Compensate the widening of burnt dots (dot gain), gain 0..1.
+
+    Args:
+        tone: array of tones, 0 to 1.
+        gain: dot gain, 0 to 1.
+
+    Returns:
+        The compensated tones.
+    """
     if gain <= 0:
         return tone
     x = np.linspace(0.0, 1.0, 1025, dtype=np.float32)
@@ -56,7 +95,16 @@ def compenser_gain_point(tone, gain=0.0):
 
 
 def calculer_calque_couleur(img_array, saturation=1.4, clarte=1.0):
-    """Color layer: hue + saturation at maximum brightness (V = 1)."""
+    """Color layer: hue + saturation at maximum brightness (V = 1).
+
+    Args:
+        img_array: RGB array (H, W, 3), 0 to 255.
+        saturation: saturation factor.
+        clarte: brightness factor.
+
+    Returns:
+        RGB array from 0 to 1.
+    """
     a = img_array.astype(np.float32) / 255.0
     mx = np.maximum(a.max(axis=2, keepdims=True), 0.05)
     mn_n = np.minimum(a.min(axis=2, keepdims=True) / mx, 1.0)
@@ -71,6 +119,14 @@ def calculer_calque_couleur(img_array, saturation=1.4, clarte=1.0):
 def simuler_retroeclairage(lumiere, couleur, intensite=1.0):
     """Backlighting in linear light (lumiere: fraction of cleared glass, shape (H, W, 1); couleur: (H, W, 3) in 0..1).
     Return sRGB 0..1.
+
+    Args:
+        lumiere: share of cleared glass.
+        couleur: color layer.
+        intensite: light intensity factor.
+
+    Returns:
+        RGB array from 0 to 1.
     """
     lin = np.where(couleur <= 0.04045, couleur / 12.92, ((couleur + 0.055) / 1.055) ** 2.4)
     e = np.clip(lumiere * lin * intensite, 0.0, 1.0)
@@ -78,7 +134,14 @@ def simuler_retroeclairage(lumiere, couleur, intensite=1.0):
 
 
 def vers_lineaire(couleur):
-    """sRGB 0..1 -> linear light (to compute only once per color layer)."""
+    """sRGB 0..1 -> linear light (to compute only once per color layer).
+
+    Args:
+        couleur: sRGB array, 0 to 1.
+
+    Returns:
+        The float32 linear array.
+    """
     return np.where(couleur <= 0.04045, couleur / 12.92, ((couleur + 0.055) / 1.055) ** 2.4).astype(np.float32)
 
 
@@ -94,13 +157,28 @@ _LUT_SRGB = _construire_lut_srgb()
 def simuler_vers_image(lumiere, lin, intensite=1.0):
     """Fast version of simuler_retroeclairage: `lin` = vers_lineaire(couleur) already computed, sRGB encoding through
     a lookup table. Return a PIL image.
+
+    Args:
+        lumiere: share of cleared glass, (H, W, 1).
+        lin: color layer in linear light.
+        intensite: light intensity factor.
+
+    Returns:
+        The RGB image.
     """
     e = np.clip(lumiere * lin * intensite, 0.0, 1.0)
     return Image.fromarray(_LUT_SRGB[(e * 4095.0 + 0.5).astype(np.uint16)])
 
 
 def array_vers_image(a):
-    """Grayscale PIL image of an array of values from 0 to 1."""
+    """Grayscale PIL image of an array of values from 0 to 1.
+
+    Args:
+        a: array of values from 0 to 1.
+
+    Returns:
+        The image.
+    """
     return Image.fromarray((np.clip(a, 0.0, 1.0) * 255 + 0.5).astype(np.uint8))
 
 
@@ -108,6 +186,17 @@ def tonalite_plaque(source, w_mm, h_mm, px_mm, cadrage=(0, 1.0, 0.5, 0.5), gain=
     """Tonality of the `source` image (PIL RGB) framed on a plate of `w_mm` × `h_mm`, dot gain `gain` (0..1)
     compensated: grayscale PIL image. Density: at least `px_mm` (engraving resolution), at least 2000 px and at
     most 6000 px on the long side.
+
+    Args:
+        source: PIL RGB image.
+        w_mm: plate width in mm.
+        h_mm: plate height in mm.
+        px_mm: minimum pixels per mm.
+        cadrage: (mode, zoom, ox, oy), see `cadrer`.
+        gain: dot gain, 0 to 1.
+
+    Returns:
+        The "L" image.
     """
     longest = max(w_mm, h_mm)
     scale = min(max(px_mm, 2000.0 / longest), 6000.0 / longest)
@@ -118,19 +207,49 @@ def tonalite_plaque(source, w_mm, h_mm, px_mm, cadrage=(0, 1.0, 0.5, 0.5), gain=
 
 def calque_impression(source, w_mm, h_mm, dpi, cadrage=(0, 1.0, 0.5, 0.5), saturation=1.4, clarte=1.0,
                       miroir=False):
-    """Color layer to print: same physical size as the plate, at `dpi`, flipped if `miroir`."""
+    """Color layer to print: same physical size as the plate, at `dpi`, flipped if `miroir`.
+
+    Args:
+        source: PIL RGB image.
+        w_mm: plate width in mm.
+        h_mm: plate height in mm.
+        dpi: print resolution.
+        cadrage: (mode, zoom, ox, oy), see `cadrer`.
+        saturation: saturation factor.
+        clarte: brightness factor.
+        miroir: flip horizontally.
+
+    Returns:
+        The image to print.
+    """
     img = cadrer(source, round(w_mm / 25.4 * dpi), round(h_mm / 25.4 * dpi), *cadrage)
     color = array_vers_image(calculer_calque_couleur(np.asarray(img), saturation, clarte))
     return ImageOps.mirror(color) if miroir else color
 
 
 def tient_sur_a4(w_mm, h_mm):
-    """True if a `w_mm` × `h_mm` plate fits on an A4 sheet, in portrait or landscape."""
+    """True if a `w_mm` × `h_mm` plate fits on an A4 sheet, in portrait or landscape.
+
+    Args:
+        w_mm: plate width in mm.
+        h_mm: plate height in mm.
+
+    Returns:
+        True if it fits.
+    """
     return any(w_mm <= pw and h_mm <= ph for pw, ph in FEUILLES_A4)
 
 
 def ramener_a4(w_mm, h_mm):
-    """The largest size of the same proportions that fits on an A4 sheet (to 1/100 mm, by default)."""
+    """The largest size of the same proportions that fits on an A4 sheet (to 1/100 mm, by default).
+
+    Args:
+        w_mm: plate width in mm.
+        h_mm: plate height in mm.
+
+    Returns:
+        (width, height) in mm.
+    """
     scale = min(1.0, max(min(pw / w_mm, ph / h_mm) for pw, ph in FEUILLES_A4))
     return math.floor(w_mm * scale * 100) / 100, math.floor(h_mm * scale * 100) / 100
 
@@ -138,6 +257,16 @@ def ramener_a4(w_mm, h_mm):
 def generer_pdf_impression(img_couleur, dpi, chemin_pdf, w_mm, h_mm):
     """A4 PDF with the color layer at 1:1 scale, centred, with corner marks. Return False if the plate does not fit on
     an A4 sheet.
+
+    Args:
+        img_couleur: color layer, already at `dpi`.
+        dpi: print resolution.
+        chemin_pdf: PDF file to write.
+        w_mm: plate width in mm.
+        h_mm: plate height in mm.
+
+    Returns:
+        True if the PDF was written.
     """
     for pw_mm, ph_mm in FEUILLES_A4:
         if w_mm <= pw_mm and h_mm <= ph_mm:

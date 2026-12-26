@@ -8,6 +8,12 @@ SHARPNESS_MAX = 100
 def sharpen_radius(lines_per_mm=None):
     """Radius of the filter in pixels: proportional to the engraving resolution (~0.2 mm of detail), bounded. Without
     known resolution (comparison thumbnails): 1 pixel.
+
+    Args:
+        lines_per_mm: engraving resolution, None if unknown.
+
+    Returns:
+        The radius in pixels.
     """
     if not lines_per_mm or lines_per_mm <= 0:
         return 1.0
@@ -19,6 +25,14 @@ def sharpen_image(img, amount, lines_per_mm=None):
 
     amount: 0 (no effect, the image is returned as is) to 100 (very strong). Set BEFORE dithering: a sharp contour
     gives better distributed dots, hence a more readable engraving, especially on small details (faces, text).
+
+    Args:
+        img: PIL grayscale image.
+        amount: 0 to 100.
+        lines_per_mm: engraving resolution, None if unknown.
+
+    Returns:
+        The sharpened image, or `img` itself.
     """
     amount = max(0.0, min(float(amount), float(SHARPNESS_MAX)))
     if amount <= 0:
@@ -43,6 +57,15 @@ def cartoon_filter(arr, radius_px, black_percent, detail_px=1.0):
     `radius_px`, the "mask radius"): relative difference = 1 − pixel / neighbourhood. The threshold is chosen so
     that `black_percent` % of the image is beyond it: these pixels become black, smaller differences darken in
     proportion. Return a new float array; the input image is not modified.
+
+    Args:
+        arr: grayscale image, 0 to 255.
+        radius_px: mask radius in pixels.
+        black_percent: share of the image turned black, 0 to 100.
+        detail_px: softening radius in pixels.
+
+    Returns:
+        The new float32 array.
     """
     from scipy.ndimage import gaussian_filter     # importé ici : scipy n'est chargé qu'à la première utilisation
 
@@ -64,12 +87,27 @@ def cartoon_filter(arr, radius_px, black_percent, detail_px=1.0):
 
 
 def cartoon_radius_px(radius_mm, lines_per_mm):
-    """Radius of the mask in pixels of the engraved image (`lines_per_mm` pixels per mm)."""
+    """Radius of the mask in pixels of the engraved image (`lines_per_mm` pixels per mm).
+
+    Args:
+        radius_mm: mask radius in mm.
+        lines_per_mm: resolution of the image.
+
+    Returns:
+        The radius in pixels.
+    """
     return max(0.0, float(radius_mm)) * float(lines_per_mm or 0)
 
 
 def cartoon_detail_px(lines_per_mm):
-    """Size in pixels of the details of the cartoon effect, according to the engraving resolution."""
+    """Size in pixels of the details of the cartoon effect, according to the engraving resolution.
+
+    Args:
+        lines_per_mm: resolution of the image.
+
+    Returns:
+        The size in pixels.
+    """
     return max(_CARTOON_DETAIL_MM * float(lines_per_mm or 0), 0.5)
 
 
@@ -89,6 +127,16 @@ def charcoal_filter(arr, radius_px, black_percent, smudge_percent, tone_px=1.0):
     smudged: `smudge_percent` % of the tones of the photo (softened, `tone_px`) fill the shadows, like charcoal
     smudged with a finger. 0 % smudging: strokes alone on a white background. Return a new float array; the input
     image is not modified.
+
+    Args:
+        arr: grayscale image, 0 to 255.
+        radius_px: stroke radius in pixels.
+        black_percent: blackness of the strokes, 0 to 100.
+        smudge_percent: share of the photo tones kept, 0 to 100.
+        tone_px: softening radius of the tones in pixels.
+
+    Returns:
+        The new float32 array.
     """
     from scipy.ndimage import gaussian_filter     # importé ici : scipy n'est chargé qu'à la première utilisation
 

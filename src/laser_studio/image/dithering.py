@@ -53,6 +53,12 @@ _LABEL_KEYS = {
 def algorithm_label(name):
     """Displayed name of the algorithm `name` in the interface language. `name` (from ALGORITHMS) remains the
     identifier saved in projects, preferences and materials: never save the displayed name.
+
+    Args:
+        name: identifier from `ALGORITHMS`.
+
+    Returns:
+        The translated name, or `name` if it has no label.
     """
     from laser_studio.i18n import tr
     key = _LABEL_KEYS.get(name)
@@ -117,6 +123,9 @@ def _diffuse_loops(arr, out, kdy, kdx, kw):
 def _numba_diffuse():
     """_diffuse_loops compiled by numba (kept in cache on disk, as before), or None if numba does not load (installed,
     but incompatible with NumPy for instance).
+
+    Returns:
+        The compiled function, or None.
     """
     global _compiled_diffuse
     if _compiled_diffuse is None:
@@ -133,6 +142,13 @@ def _diffuse_pure_python(arr_in, kernel):
     """Fallback without numba: error diffusion remains intrinsically sequential (each pixel depends on the previous
     one), hence impossible to vectorize with numpy. Native Python lists are used here, much faster than scalar
     access to a numpy array in a Python loop (2 to 4x faster in this precise case).
+
+    Args:
+        arr_in: 2D array, 0 to 255.
+        kernel: error diffusion kernel.
+
+    Returns:
+        The uint8 array of 0 and 255.
     """
     h, w = arr_in.shape
     rows = arr_in.tolist()
@@ -156,6 +172,13 @@ def _diffuse_pure_python(arr_in, kernel):
 def apply_error_diffusion(arr_in, algo):
     """Dithering of `arr_in` (float32, 0 to 255) by the `algo` algorithm: error diffusion, or ordered dithering for
     the "Bayer" ones. Return a uint8 array of 0 and 255; an unknown algorithm is treated as Jarvis, Judice & Ninke.
+
+    Args:
+        arr_in: 2D float32 array, 0 to 255.
+        algo: algorithm identifier.
+
+    Returns:
+        The uint8 array of 0 and 255.
     """
     if algo == "Floyd-Steinberg":
         pil_img = Image.fromarray(np.clip(arr_in, 0, 255).astype(np.uint8))
@@ -184,6 +207,13 @@ def apply_bayer_dither(arr_in, algo):
     repeats in a regular pattern. More regular/repetitive result (dot screen), often appreciated on wood for its
     even texture without "trails" unlike Floyd-Steinberg. Also much faster (no sequential dependency between
     pixels).
+
+    Args:
+        arr_in: 2D array, 0 to 255.
+        algo: "Bayer" identifier, which gives the matrix size.
+
+    Returns:
+        The uint8 array of 0 and 255.
     """
     bayer_2x2 = np.array([[0, 2], [3, 1]], dtype=np.float64)
     bayer_4x4 = np.array([
@@ -207,6 +237,14 @@ def apply_bayer_dither(arr_in, algo):
 def apply_tone(img, brightness=0, contrast=0):
     """Brightness and contrast on a PIL image (any mode). Same scale as ImageSettings: −100…+100 (0 = unchanged).
     Return a new image (or `img` if both are zero).
+
+    Args:
+        img: PIL image.
+        brightness: −100…+100, None counts as 0.
+        contrast: −100…+100, None counts as 0.
+
+    Returns:
+        The adjusted image.
     """
     brightness = int(brightness or 0)
     contrast = int(contrast or 0)
@@ -221,7 +259,16 @@ def apply_tone(img, brightness=0, contrast=0):
 
 
 def apply_tone_array(arr, brightness=0, contrast=0):
-    """Like `apply_tone`, on a uint8 array (grayscale or RGB)."""
+    """Like `apply_tone`, on a uint8 array (grayscale or RGB).
+
+    Args:
+        arr: uint8 image array.
+        brightness: −100…+100.
+        contrast: −100…+100.
+
+    Returns:
+        The adjusted uint8 array, or `arr` itself.
+    """
     brightness = int(brightness or 0)
     contrast = int(contrast or 0)
     if brightness == 0 and contrast == 0:
@@ -243,6 +290,14 @@ def apply_settings(gray, settings, px_per_mm):
     worth its neutral value, the others are ignored): tones, comic effect, sharpness then negative, in the order of
     process_image, before dithering; an image engraved as is (`as_is`) only keeps the negative. `px_per_mm`:
     resolution of `gray`. Without adjustment, returns `gray` itself.
+
+    Args:
+        gray: 2D uint8 image.
+        settings: photo adjustments, or None.
+        px_per_mm: resolution of `gray`.
+
+    Returns:
+        The adjusted uint8 array.
     """
     values = {**IMAGE_SETTINGS, **{k: v for k, v in (settings or {}).items() if k in IMAGE_SETTINGS}}
     if values == IMAGE_SETTINGS:
@@ -281,6 +336,14 @@ BINARY_TOLERANCE = 40
 def is_binary(img, min_share=BINARY_MIN_SHARE, tolerance=BINARY_TOLERANCE):
     """True if at least `min_share` of the pixels of `img` (PIL, grayscale) are almost black or almost white (within
     `tolerance`): an already dithered image, which can be engraved as is.
+
+    Args:
+        img: PIL image.
+        min_share: share of extreme pixels required, 0 to 1.
+        tolerance: distance from 0 or 255 accepted.
+
+    Returns:
+        True for an already dithered or empty image.
     """
     arr = np.asarray(img.convert("L"))
     if arr.size == 0:
@@ -293,6 +356,13 @@ def process_image(raw_image, params):
     """Image ready to engrave: `raw_image` (PIL, grayscale) scaled to the engraving size (w_mm × h_mm at lmm
     lines/mm), mirrors, tones, comic effect, sharpness, negative then dithering. Return (uint8 array: 0 = burnt,
     PIL image of the array), or None if there is no image or if the size is less than one pixel.
+
+    Args:
+        raw_image: PIL grayscale image, or None.
+        params: image settings dictionary (`w_mm`, `h_mm`, `lmm`, tones, dithering…).
+
+    Returns:
+        (array, PIL image), or None.
     """
     if not raw_image:
         return None
@@ -341,6 +411,13 @@ def _process_as_is(raw_image, params):
     size by nearest neighbour (without smoothing, to keep each dot), mirrors, negative, then threshold at 128.
     Returns like process_image; the size is rounded (and not truncated) so that an image where 1 pixel = 1
     engraving line does not lose a pixel.
+
+    Args:
+        raw_image: PIL image.
+        params: as for `process_image`.
+
+    Returns:
+        (array, PIL image).
     """
     lmm = params['lmm']
     px_w = max(1, round(params['w_mm'] * lmm))
@@ -382,6 +459,19 @@ def comparison_thumbnails(raw_image, brightness, contrast, gamma, sharpness, inv
     current tone settings (gamma × 100). `cartoon`: (cartoon_r, cartoon_k, engraving width in mm) to apply the
     comic effect at the scale of the thumbnail; `charcoal`: (charcoal_r, charcoal_k, charcoal_s, engraving width in
     mm) for the charcoal effect. Computed on a low resolution miniature: almost instantaneous.
+
+    Args:
+        raw_image: PIL grayscale image.
+        brightness: −100…+100.
+        contrast: −100…+100.
+        gamma: gamma × 100.
+        sharpness: 0 to 100.
+        invert: negative.
+        cartoon: comic effect settings, or None.
+        charcoal: charcoal effect settings, or None.
+
+    Returns:
+        [(algorithm, array), …].
     """
     img = raw_image.copy()
     img.thumbnail((THUMBNAIL_SIZE, THUMBNAIL_SIZE), Image.Resampling.LANCZOS)
