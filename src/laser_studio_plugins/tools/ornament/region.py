@@ -31,7 +31,14 @@ BRIDGE_MM = 1.5
 
 
 def union_path(polygons):
-    """Union of polygons as a QPainterPath (winding fill)."""
+    """Union of polygons as a QPainterPath (winding fill).
+
+    Args:
+        polygons: list of contours in mm.
+
+    Returns:
+        The `QPainterPath`.
+    """
     path = QPainterPath()
     path.setFillRule(Qt.FillRule.WindingFill)
     for points in polygons:
@@ -42,6 +49,15 @@ def union_path(polygons):
 def text_path(text, family, bold=False, italic=False):
     """Contour of the name, Y up, capitals of TEXT_CAP_REF units (common rule of the text tools), letters merged.
     Empty path without text.
+
+    Args:
+        text: name.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `QPainterPath`.
     """
     if not text.strip():
         return QPainterPath()
@@ -52,6 +68,13 @@ def migrate_settings(saved, default_font):
     """Saved settings of a previous version, converted only once (`settings_version`): a "Name size" set by hand was
     the height of the whole name (accents and descenders included), it is now that of the capitals. Recomputed on
     the first saved name, which thus keeps the same size. Automatic size (0): nothing to convert.
+
+    Args:
+        saved: saved settings, or None.
+        default_font: font family used if none is saved.
+
+    Returns:
+        A new dictionary, empty without settings.
     """
     out = dict(saved or {})
     if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
@@ -72,7 +95,14 @@ def migrate_settings(saved, default_font):
 
 
 def text_bounds(path):
-    """(x0, y0, x1, y1) of the contour of the name, or None if it is empty."""
+    """(x0, y0, x1, y1) of the contour of the name, or None if it is empty.
+
+    Args:
+        path: `QPainterPath` of the name.
+
+    Returns:
+        The tuple (x0, y0, x1, y1), or None.
+    """
     if path.isEmpty():
         return None
     r = path.boundingRect()
@@ -98,6 +128,12 @@ def _contours(region, dx, dy):
 def _rings(region):
     """Contours of `region` (QPolygonF, in 1/FLATTEN_SCALE mm) and their depth: 0 for the outside of the bauble, 1
     for its voids, 2 for a piece placed in a void (detached), 3 for the hole of this piece…
+
+    Args:
+        region: `QPainterPath` of the material.
+
+    Returns:
+        The pair (list of `QPolygonF`, list of their depths).
     """
     polys = [p for p in region.toSubpathPolygons(QTransform.fromScale(FLATTEN_SCALE, FLATTEN_SCALE)) if p.count() >= 3]
     rects = [p.boundingRect() for p in polys]
@@ -130,6 +166,14 @@ def assemble(geometry, text=None, bridge=True):
     the inner contours (holes, counters). `bridge`: the detached pieces (dot of an i, accent, diaeresis, hyphen,
     letter touching nothing) are linked to the rest by bridges of BRIDGE_MM; otherwise they are counted
     (`islands`) and their contours returned apart (`island_contours`) so that the preview shows them.
+
+    Args:
+        geometry: `OrnamentGeometry`.
+        text: `QPainterPath` of the name, or None.
+        bridge: True to link the detached pieces.
+
+    Returns:
+        The `Assembly`, in mm.
     """
     disc = union_path(geometry.outer[:1])
     body = union_path(geometry.outer)
@@ -190,6 +234,13 @@ def assemble_engraving(geometry, text=None):
     """ENGRAVED contours (name engraved on the band and rule): (contours of the name, contours of the rule), in the
     same reference as `assemble`. The name keeps its counters (the hole of an a, an e, an o) as separate
     contours. Two empty lists if the name is cut out.
+
+    Args:
+        geometry: `OrnamentGeometry`.
+        text: `QPainterPath` of the name, or None.
+
+    Returns:
+        The pair (contours of the name, contours of the rule).
     """
     if not geometry.engrave_text:
         return [], []
@@ -209,7 +260,16 @@ OrnamentParts = namedtuple("OrnamentParts", "geometry cut name frame bridges isl
 
 
 def warnings_for(geometry, islands, missing=""):
-    """Warnings of a bauble, without blocking the import: codes `ornament.warn.<code>` and their values."""
+    """Warnings of a bauble, without blocking the import: codes `ornament.warn.<code>` and their values.
+
+    Args:
+        geometry: `OrnamentGeometry`.
+        islands: number of pieces that would fall.
+        missing: characters absent from the font.
+
+    Returns:
+        A list of (code, values).
+    """
     out = []
     if islands:
         out.append(("islands", {"n": islands}))
@@ -228,6 +288,18 @@ def build_ornament_parts(params, family="Sans Serif", bold=False, italic=False):
     """From the parameters to the parts: `OrnamentParts` (geometry, cutting contours, contours of the engraved name
     and of the engraved rule; number of added bridges and of pieces which would fall, their contours for the
     preview; warnings).
+
+    Args:
+        params: `OrnamentParams`.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `OrnamentParts`.
+
+    Raises:
+        OrnamentError: invalid settings.
     """
     from .geometry import build_ornament
 
@@ -249,6 +321,18 @@ _CACHE_LOCK = threading.Lock()
 def cached_parts(params, family="Sans Serif", bold=False, italic=False):
     """Like `build_ornament_parts`, kept in memory (the last `_CACHE_MAX` baubles); safe from a computation thread.
     An `OrnamentError` is not kept: it is raised at each call.
+
+    Args:
+        params: `OrnamentParams`.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `OrnamentParts`, shared: do not modify.
+
+    Raises:
+        OrnamentError: invalid settings.
     """
     key = (tuple(sorted(vars(params).items())), family, bool(bold), bool(italic))
     with _CACHE_LOCK:

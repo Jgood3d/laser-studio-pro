@@ -33,17 +33,46 @@ HOLLY_STYLES = ("Trio", "Duo")
 
 
 def ellipse(cx, cy, rx, ry, n=48) -> Polygon:
-    """Ellipse as a polygon."""
+    """Ellipse as a polygon.
+
+    Args:
+        cx: X of the centre.
+        cy: Y of the centre.
+        rx: half width.
+        ry: half height.
+        n: number of points.
+
+    Returns:
+        The polygon.
+    """
     return [(cx + rx * math.cos(2 * math.pi * i / n), cy + ry * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def rect(x0, y0, x1, y1) -> Polygon:
-    """Rectangle as a polygon."""
+    """Rectangle as a polygon.
+
+    Args:
+        x0: left.
+        y0: bottom.
+        x1: right.
+        y1: top.
+
+    Returns:
+        The 4 corners, counterclockwise.
+    """
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
 def star_points_for(style, index):
-    """Number of branches of the `index`-th star for a style ("Mixed" alternates 5, 4 and 8)."""
+    """Number of branches of the `index`-th star for a style ("Mixed" alternates 5, 4 and 8).
+
+    Args:
+        style: star style name.
+        index: rank of the star.
+
+    Returns:
+        The number of branches: 4, 5 or 8.
+    """
     if style == "Mixte":
         return (5, 4, 8)[index % 3]
     return {"4 branches": 4, "8 branches": 8}.get(style, 5)
@@ -82,7 +111,15 @@ class MotifShape:
         return self.ymax - self.ymin
 
     def contains(self, x, y):
-        """True if (x, y) is in material of the motif (full shapes minus cuts, plus late shapes)."""
+        """True if (x, y) is in material of the motif (full shapes minus cuts, plus late shapes).
+
+        Args:
+            x: abscissa in mm.
+            y: ordinate in mm.
+
+        Returns:
+            True in the material.
+        """
         if any(point_in_polygon(x, y, p) for p in self.late):
             return True
         return any(point_in_polygon(x, y, p) for p in self.solids) and not any(
@@ -91,11 +128,18 @@ class MotifShape:
     def axis_top(self):
         """Height of the highest point of the axis (x = 0) which is in material: where the hanging rod or the tip
         sinking into the ring is attached.
+
+        Returns:
+            The Y in mm.
         """
         return self._scan(self.ymax, self.ymin)
 
     def axis_bottom(self):
-        """Same for the lowest point of the axis: where the motif rests on the ring."""
+        """Same for the lowest point of the axis: where the motif rests on the ring.
+
+        Returns:
+            The Y in mm.
+        """
         return self._scan(self.ymin, self.ymax)
 
     def _scan(self, start, stop, steps=400):
@@ -106,7 +150,16 @@ class MotifShape:
         return (self.ymax + self.ymin) / 2.0
 
     def transformed(self, rotation=0.0, dx=0.0, dy=0.0):
-        """Copy rotated by `rotation` degrees around the origin then offset by (dx, dy)."""
+        """Copy rotated by `rotation` degrees around the origin then offset by (dx, dy).
+
+        Args:
+            rotation: angle in degrees.
+            dx: shift along X in mm.
+            dy: shift along Y in mm.
+
+        Returns:
+            A new `MotifShape`.
+        """
         a = math.radians(rotation)
         ca, sa = math.cos(a), math.sin(a)
 
@@ -121,7 +174,15 @@ class MotifShape:
 # ---------------------------------------------------------------------------------------------------------
 
 def tree_shape(h, style="Classique") -> MotifShape:
-    """Tiered fir of height `h`, foot at (0, 0), ONE simple contour."""
+    """Tiered fir of height `h`, foot at (0, 0), ONE simple contour.
+
+    Args:
+        h: height in mm.
+        style: "Simple", "Fin" or any other for three tiers.
+
+    Returns:
+        The `MotifShape`.
+    """
     tiers = {"Simple": 1, "Fin": 5}.get(style, 3)
     top_w = {"Simple": 0.55, "Fin": 0.50}.get(style, 0.62) * h
     trunk_w = max(1.6, 0.09 * h)
@@ -172,6 +233,12 @@ def santa_shape(h) -> MotifShape:
     its pompom, rounded fur band, two lobed beard, hollowed face closed at the bottom by the moustache (two
     loops) and the nose. Everything is welded: the pompom touches the tip of the cap, the moustache the beard.
     Under ~17 mm of height, the face would be too thin: a full silhouette remains.
+
+    Args:
+        h: height in mm.
+
+    Returns:
+        The `MotifShape`.
     """
     s = h
     # Bonnet : le sommet est sur l'axe (là s'attache la suspente), la pointe retombe vers la droite.
@@ -203,6 +270,12 @@ def santa_shape(h) -> MotifShape:
 def snowman_shape(h) -> MotifShape:
     """Snowman of height `h`, foot at (0, 0): two balls and a top hat; eyes and buttons hollowed when it is large
     enough.
+
+    Args:
+        h: height in mm.
+
+    Returns:
+        The `MotifShape`.
     """
     s = h
     body = circle(0.0, 0.27 * s, 0.27 * s, 64)
@@ -224,6 +297,12 @@ def snowman_shape(h) -> MotifShape:
 def gift_shape(h) -> MotifShape:
     """Gift parcel of height `h`, foot at (0, 0): box, lid, two loop bow; ribbon slot in the box and hollowed loops
     when they are large enough.
+
+    Args:
+        h: height in mm.
+
+    Returns:
+        The `MotifShape`.
     """
     s = h
     box = rect(-0.42 * s, 0.0, 0.42 * s, 0.57 * s)
@@ -253,6 +332,12 @@ def _arc(cx, cy, r, a0, a1, n=40):
 def moon_shape(h) -> MotifShape:
     """Crescent moon of height `h`, open to the right, foot at (0, 0). The two tips are blunted (stopped before the
     meeting point of the circles) so as not to break.
+
+    Args:
+        h: height in mm.
+
+    Returns:
+        The `MotifShape`.
     """
     big = h / 2.0
     inner, dx = 0.82 * big, 0.42 * big
@@ -280,7 +365,15 @@ def _holly_leaf(length, width, lobes=3) -> Polygon:
 
 
 def holly_shape(h, style="Trio") -> MotifShape:
-    """Holly of height `h`, berries at the bottom: three leaves ("Trio", the central one straight) or two ("Duo")."""
+    """Holly of height `h`, berries at the bottom: three leaves ("Trio", the central one straight) or two ("Duo").
+
+    Args:
+        h: height in mm.
+        style: "Duo" for two leaves, otherwise three.
+
+    Returns:
+        The `MotifShape`.
+    """
     leaf_len, leaf_w = 0.82 * h, 0.34 * h
     leaves = []
     angles = (-42.0, 0.0, 42.0) if style != "Duo" else (-30.0, 30.0)
@@ -301,6 +394,14 @@ def holly_shape(h, style="Trio") -> MotifShape:
 def _min_gap(inner: Sequence[Point], outer: Sequence[Point], above=-math.inf) -> float:
     """Smallest distance from the vertices of `inner` to the sides of `outer` located above `above`: the wall which
     separates them (lower down, another full shape doubles the wall).
+
+    Args:
+        inner: vertices of the inner contour.
+        outer: outer contour.
+        above: only the sides above this Y count.
+
+    Returns:
+        The distance in mm, infinite without side.
     """
     best = math.inf
     for i, (ax, ay) in enumerate(outer):
@@ -318,6 +419,12 @@ def _min_gap(inner: Sequence[Point], outer: Sequence[Point], above=-math.inf) ->
 def candle_shape(h) -> MotifShape:
     """Candle of height `h`, foot at (0, 0): saucer, body, drop shaped flame welded to the body; the flame is
     hollowed when it is large enough.
+
+    Args:
+        h: height in mm.
+
+    Returns:
+        The `MotifShape`.
     """
     s = h
     body_w = max(0.22 * s, 2 * MIN_DETAIL_MM)
@@ -355,7 +462,14 @@ def _chaikin(points, iterations=2):
 
 
 def bell_shape(h) -> MotifShape:
-    """Bell of height `h`, foot (bottom of the clapper) at (0, 0): knob, flared dome, rim, clapper."""
+    """Bell of height `h`, foot (bottom of the clapper) at (0, 0): knob, flared dome, rim, clapper.
+
+    Args:
+        h: height in mm.
+
+    Returns:
+        The `MotifShape`.
+    """
     s = h
     half = [(0.0, 0.88), (0.07, 0.86), (0.12, 0.80), (0.15, 0.68), (0.17, 0.54), (0.20, 0.40), (0.25, 0.26),
             (0.31, 0.17), (0.34, 0.14), (0.34, 0.10)]
@@ -372,7 +486,14 @@ def bell_shape(h) -> MotifShape:
 
 
 def bulb_shape(h) -> MotifShape:
-    """Garland bulb of height `h`, the socket at the top (hanging point), foot of the bulb at y = 0."""
+    """Garland bulb of height `h`, the socket at the top (hanging point), foot of the bulb at y = 0.
+
+    Args:
+        h: height in mm.
+
+    Returns:
+        The `MotifShape`.
+    """
     s = h
     return MotifShape([circle(0.0, 0.42 * s, 0.34 * s, 40), rect(-0.13 * s, 0.66 * s, 0.13 * s, s)])
 

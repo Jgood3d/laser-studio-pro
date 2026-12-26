@@ -59,6 +59,12 @@ def _path(contours, w, h):
 def shapes_of(parts):
     """What the preview draws of a bauble (`OrnamentParts`), computed in the preview thread: width, height and paths
     of the cut, of the engraving, of the bridges and of the pieces which will fall.
+
+    Args:
+        parts: `OrnamentParts`.
+
+    Returns:
+        A dictionary with w, h in mm and the `QPainterPath` cut, engrave, bridges and islands.
     """
     w, h = parts.geometry.width, parts.geometry.height
     return {"w": w, "h": h, "cut": _path(parts.cut, w, h),
@@ -67,7 +73,18 @@ def shapes_of(parts):
 
 
 def paint_shapes(p, shapes, rect, background, zoom=1.0, pan=None, pad=14, line=1.6):
-    """Draw a bauble (`shapes_of`) framed in `rect`, at the given zoom and offset: preview and thumbnails."""
+    """Draw a bauble (`shapes_of`) framed in `rect`, at the given zoom and offset: preview and thumbnails.
+
+    Args:
+        p: active painter.
+        shapes: dictionary from `shapes_of`.
+        rect: `QRectF` to fill, in px.
+        background: `QColor` of the background.
+        zoom: zoom factor, 1 frames the bauble.
+        pan: `QPointF` shift in px, or None.
+        pad: free border in px.
+        line: width of the cut line in px.
+    """
     w, h = max(shapes["w"], 1e-6), max(shapes["h"], 1e-6)
     scale = min((rect.width() - 2 * pad) / w, (rect.height() - 2 * pad) / h) * zoom
     if scale <= 0:
@@ -91,7 +108,16 @@ def paint_shapes(p, shapes, rect, background, zoom=1.0, pan=None, pad=14, line=1
 
 
 def render_thumbnail(parts, size, background):
-    """`size` × `size` thumbnail of a model (QImage: can be drawn outside the interface thread)."""
+    """`size` × `size` thumbnail of a model (QImage: can be drawn outside the interface thread).
+
+    Args:
+        parts: `OrnamentParts`.
+        size: side of the image in px.
+        background: `QColor` of the background.
+
+    Returns:
+        The `QImage`.
+    """
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(background)
     p = QPainter(image)
@@ -107,7 +133,14 @@ def _plural(n, key):
 
 
 def summary(parts):
-    """Added bridges or pieces which will fall, in a few words (line under the preview, footer of the page); ""."""
+    """Added bridges or pieces which will fall, in a few words (line under the preview, footer of the page); "".
+
+    Args:
+        parts: `OrnamentParts`.
+
+    Returns:
+        The line, or "" without bridge or piece that would fall.
+    """
     if parts.islands:
         return _plural(parts.islands, "ornament.line.islands")
     if parts.bridges:
@@ -116,7 +149,15 @@ def summary(parts):
 
 
 def state_text(parts, error=None):
-    """State of a name in the list of the series: (text, true if there is a problem)."""
+    """State of a name in the list of the series: (text, true if there is a problem).
+
+    Args:
+        parts: `OrnamentParts`, ignored with an error.
+        error: `OrnamentError`, or None.
+
+    Returns:
+        The pair (text, True if there is a problem).
+    """
     if error is not None:
         return tr("ornament.state.error").format(error=error_text(error)), True
     for code, values in parts.warnings:
@@ -143,13 +184,22 @@ class OrnamentPreview(ZoomablePreview):
         self.message = ""
 
     def set_shapes(self, shapes, message=""):
-        """Show the computed shapes, or a message."""
+        """Show the computed shapes, or a message.
+
+        Args:
+            shapes: dictionary from `shapes_of`, or None.
+            message: text shown instead of the bauble.
+        """
         self.shapes = shapes
         self.message = message
         self.update()
 
     def paintEvent(self, _event):
-        """Draw the bauble."""
+        """Draw the bauble.
+
+        Args:
+            _event: paint event, unused.
+        """
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         background = theme_color("canvas", "#1a1d24")
@@ -481,6 +531,9 @@ class OrnamentGeneratorDialog(QDialog):
     def _update_bounds(self, *_args):
         """Maximum of the fields = that of the validation for the chosen diameter: one can no longer type a ring or
         a motif larger than the bauble allows.
+
+        Args:
+            _args: signal arguments, unused.
         """
         d = self.spin_d.value()
         self.spin_ring.setMaximum(d * 0.25)
@@ -517,12 +570,20 @@ class OrnamentGeneratorDialog(QDialog):
             self.edit_name.setPlainText("\n".join(names))
 
     def preview_busy(self):
-        """True while a computation of the preview or of the series is waiting or running (tests)."""
+        """True while a computation of the preview or of the series is waiting or running (tests).
+
+        Returns:
+            True if the preview or series thread is busy.
+        """
         return self._worker.busy() or self._series_worker.busy()
 
     # -- modèles ---------------------------------------------------------------------------------------------
     def apply_preset(self, key):
-        """Copy the settings of a model into the form (name, font, dimensions and layers stay)."""
+        """Copy the settings of a model into the form (name, font, dimensions and layers stay).
+
+        Args:
+            key: key of the model, unknown ones are ignored.
+        """
         preset = ornament_presets.BY_KEY.get(key)
         if preset is not None:
             self._apply_settings(preset.settings)
@@ -551,6 +612,9 @@ class OrnamentGeneratorDialog(QDialog):
     def _prepare_thumbs(self):
         """Thumbnails of the models with the first name, the current font and dimensions: those already drawn are
         reused, the others are computed in the thread (one by one).
+
+        Returns:
+            A function for the thread returning one `QImage` per model, a null one if the model is invalid.
         """
         family, bold, italic = self.font_options()
         name = (self.names() or [""])[0] or "Emma"
@@ -629,31 +693,62 @@ class OrnamentGeneratorDialog(QDialog):
 
     # -- état ----------------------------------------------------------------------------------------------
     def cut_layer_id(self):
-        """Identifier of the chosen cutting layer."""
+        """Identifier of the chosen cutting layer.
+
+        Returns:
+            The identifier of the layer chosen in the list.
+        """
         return self.combo_layer.currentData()
 
     def engrave_layer_id(self):
-        """Identifier of the chosen engraving layer."""
+        """Identifier of the chosen engraving layer.
+
+        Returns:
+            The identifier of the layer chosen in the list.
+        """
         return self.combo_engrave_layer.currentData()
 
     def is_engraved(self):
-        """True if the name is engraved."""
+        """True if the name is engraved.
+
+        Returns:
+            True for an engraved name, False for a cut one.
+        """
         return self.combo_name_mode.currentData() == "Gravé"
 
     def font_options(self):
-        """(family, bold, italic) of the name."""
+        """(family, bold, italic) of the name.
+
+        Returns:
+            The tuple (family, bold, italic).
+        """
         return self.font_row.value()
 
     def sheet(self):
-        """Dimensions of the material (width, height) in mm."""
+        """Dimensions of the material (width, height) in mm.
+
+        Returns:
+            The pair (width, height) in mm.
+        """
         return self.spin_sheet_w.value(), self.spin_sheet_h.value()
 
     def names(self):
-        """The typed names, one per line (one bauble each)."""
+        """The typed names, one per line (one bauble each).
+
+        Returns:
+            The list of names.
+        """
         return ornament_batch.parse_names(self.edit_name.toPlainText())
 
     def params(self, name=None):
-        """Parameters of a bauble; without `name`, that of the first name."""
+        """Parameters of a bauble; without `name`, that of the first name.
+
+        Args:
+            name: name engraved on the bauble, None for the first typed one.
+
+        Returns:
+            An `OrnamentParams`.
+        """
         if name is None:
             name = (self.names() or [""])[0]
         return og.OrnamentParams(
@@ -673,7 +768,11 @@ class OrnamentGeneratorDialog(QDialog):
         )
 
     def settings(self):
-        """Settings to remember."""
+        """Settings to remember.
+
+        Returns:
+            A dictionary of settings, with `settings_version`, the unfolded sections and the 3D panel.
+        """
         p = self.params()
         return {
             "settings_version": SETTINGS_VERSION,
@@ -740,6 +839,10 @@ class OrnamentGeneratorDialog(QDialog):
     def _prepare_series(self):
         """Series: each name computed in the thread (taken from the cache if it already was), for its state in the
         list and the board; the placement will only have to place them.
+
+        Returns:
+            A function for the thread returning {name: (parts or None, error or None)}, or None with less
+            than two names.
         """
         names = self.names()
         if len(names) < 2:
@@ -837,5 +940,12 @@ class OrnamentGeneratorDialog(QDialog):
 
 
 def error_text(error):
-    """Translated message of an OrnamentError (key `ornament.err.<code>`)."""
+    """Translated message of an OrnamentError (key `ornament.err.<code>`).
+
+    Args:
+        error: `OrnamentError`.
+
+    Returns:
+        The translated message.
+    """
     return generator_error_text("ornament", error)

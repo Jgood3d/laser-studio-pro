@@ -6,13 +6,29 @@ from laser_studio.plugin_api import (
 
 
 def request(ctx, saved):
-    """Arguments of the window: layers, saved settings and sheet size."""
+    """Arguments of the window: layers, saved settings and sheet size.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        saved: settings remembered from the last window, or None.
+
+    Returns:
+        The arguments of the window: (layers, saved, default sheet size).
+    """
     # Taille de la feuille de matière : à choisir dans la fenêtre (dernière saisie, sinon le plateau).
     return ctx.layers, saved, ctx.sheet_default()
 
 
 def warning_text(code, values):
-    """Translated text of a bauble warning (`region.warnings_for`): key `ornament.warn.<code>`."""
+    """Translated text of a bauble warning (`region.warnings_for`): key `ornament.warn.<code>`.
+
+    Args:
+        code: warning code, without prefix.
+        values: values of the message.
+
+    Returns:
+        The translated text.
+    """
     return format_numbers(tr(f"ornament.warn.{code}"), **values)
 
 
@@ -20,6 +36,11 @@ def build(ctx, choice):
     """One bauble per name: welded contour and inner ones (cut), engraved name and rule, gathered in ONE group per
     bauble. A series is arranged as a grid on sheets of the size of the material; if it takes more than one, the
     baubles are selected and the notification offers nesting.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window: `balls` (list of (name, params)), `font`, `sheet` (width, height)
+            in mm and layers.
     """
     sheet_w, sheet_h = choice.sheet
     ctx.remember_sheet(sheet_w, sheet_h)        # l'imbrication reprendra cette taille de feuille
@@ -92,6 +113,15 @@ def ornament_to_objects(contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
     `contours` comes from `region.assemble`: the first is the outer one. Each contour is already unique there
     (the material is welded), so nothing is cut twice.
+
+    Args:
+        contours: cut contours from `region.assemble`, the outer one first.
+        layer_id: cutting layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of editor objects, empty without contour.
     """
     if not contours:
         return []
@@ -111,6 +141,16 @@ def ornament_engrave_to_objects(name_contours, frame_contours, layer_id, offset_
     """Christmas bauble, engraved name -> engraving objects: ONE object for the name (its counters stay holes) and
     ONE for the rule of the band. The contours come from `region.assemble_engraving`, in the same reference as
     those of the cut: the engraving therefore falls exactly on the band.
+
+    Args:
+        name_contours: engraved contours of the name.
+        frame_contours: contours of the rule.
+        layer_id: engraving layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of editor objects, possibly empty.
     """
     objects = []
     for contours, tag in ((name_contours, "ornament:name"), (frame_contours, "ornament:frame")):
