@@ -254,7 +254,7 @@ class CommandsLockTests(unittest.TestCase):
                                         "addWidget(self.jog_panel", "addWidget(self.job_actions_panel")]
         self.assertNotIn("dro_panel", src)
         self.assertEqual(order, sorted(order))
-        self.assertRegex(src, r"# Boutons actifs d'après l'état du graveur.*\s+"
+        self.assertRegex(src, r"# Buttons enabled according to the engraver state.*\s+"
                               r"panel\.set_machine_state\(connection\.is_connected\(\), connection\.can\)")
 
 
