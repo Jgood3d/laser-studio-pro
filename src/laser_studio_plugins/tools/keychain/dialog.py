@@ -386,7 +386,7 @@ class KeychainGeneratorDialog(QDialog):
         from laser_studio.plugin_api import dithering
         ALGORITHMS = dithering.ALGORITHMS
         for name in ALGORITHMS:
-            self.combo_algo.addItem(name, name)
+            self.combo_algo.addItem(dithering.algorithm_label(name), name)
         self._select(self.combo_algo, saved.get("raster_algo", ""))
         self.combo_algo.setToolTip(tr("gen.raster_algo.tip"))
         engrave_form.addRow(tr("keychain.raster_algo"), self.combo_algo)

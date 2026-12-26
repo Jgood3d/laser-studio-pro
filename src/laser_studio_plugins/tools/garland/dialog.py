@@ -298,8 +298,9 @@ class GarlandGeneratorDialog(QDialog):
                                            ("garland.decor_render.raster", True)])
         form.addRow(tr("garland.decor_render"), self.combo_render)
         from laser_studio.plugin_api import dithering   # tramages : chargés avec la page, pas au démarrage
-        self.combo_algo = self._combo(form, "garland.raster_algo", [("garland.raster_algo.default", "")]
-                                      + [(None, name) for name in dithering.ALGORITHMS])
+        self.combo_algo = self._combo(form, "garland.raster_algo", [("garland.raster_algo.default", "")])
+        for name in dithering.ALGORITHMS:
+            self.combo_algo.addItem(dithering.algorithm_label(name), name)
         self.combo_algo.setToolTip(tr("gen.raster_algo.tip"))
         self.spin_dx = double_spin(-200.0, 200.0, 0.0, 0, 5.0)
         form.addRow(tr("garland.decor_dx"), self.spin_dx)

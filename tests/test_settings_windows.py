@@ -491,7 +491,7 @@ class ShowWindowTests(unittest.TestCase):
         stored[module.ALGORITHM_SETTING] = "Algorithme disparu"                 # plus dans la liste : ignoré
         self.assertEqual(module.remembered_algorithm(), "Floyd-Steinberg")
         # Choix dans la liste de l'image ou dans la comparaison : mémorisé (ImageObjectActions.choose_algorithm).
-        self.assertIn("panel.algorithm_combo.textActivated.connect(images.choose_algorithm)",
+        self.assertIn("algo.activated.connect(lambda index: images.choose_algorithm(algo.itemData(index)))",
                       read(os.path.join("ui", "vector_editor", "builder.py")))
         self.assertIn("dialog.algorithm_chosen.connect(on_choose)",
                       read(os.path.join("ui", "vector_editor", "forms.py")))
