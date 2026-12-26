@@ -372,7 +372,7 @@ def generate_jigsaw_edge(
     """Edge with a knob: flat -> shoulder -> neck -> overhanging round head -> neck -> shoulder -> flat.
 
     tab_depth = height of the head, tab_span = width of the head, neck_width = width of the neck (relative),
-    t_mid = position of the knob along the edge (0..1), jitter = variation of size of THIS knob (-0.3..+0.3).
+    t_mid = position of the knob along the edge (0..1), jitter = variation of size of THIS knob (-0.25..+0.25).
     knob_unit = reference size (mm) of the knobs; by default the length of the edge.
 
     Args:
