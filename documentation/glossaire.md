@@ -67,6 +67,9 @@ plus fort. Voir [Focale et taille du point](comprendre/focale.md).
 
 ## G
 
+**Gain de point** : autre nom de l'[engraissement du point](#e), utilisé dans l'imprimerie. Laser Studio Pro
+parle d'engraissement du point.
+
 **G-Code** : le langage que comprend le graveur : des lignes de texte comme « va en X 10 Y 20 » ou « allume le
 laser à 50 % ». Laser Studio Pro le calcule à partir de votre dessin, puis l'envoie ligne par ligne.
 Voir [Graveurs compatibles](materiel/graveurs-compatibles.md).
