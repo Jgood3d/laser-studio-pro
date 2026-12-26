@@ -1,6 +1,6 @@
 """Langue de l'interface (mémorisée entre deux sessions) et traduction."""
 
-from PyQt6.QtCore import QLocale
+from PyQt6.QtCore import QLibraryInfo, QLocale, QTranslator
 
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n.translations import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, TRANSLATIONS
@@ -39,6 +39,21 @@ def set_language(lang_code):
         return
     _current_lang = lang_code
     ui_preferences().set("language", lang_code)
+
+
+def install_qt_translator(app):
+    """Traduit les textes propres à Qt (boutons standard Oui / Non / Annuler des boîtes de dialogue, menus
+    contextuels des champs) dans la langue de l'interface : qtbase_<langue>.qm, livré avec Qt (PyQt6, paquet
+    qt6-qttranslations sous Fedora). Sans ce fichier, Qt garde l'anglais. Renvoie le traducteur installé ou None."""
+    lang = get_current_language()
+    if lang == "en":
+        return None
+    translator = QTranslator(app)          # enfant de l'application : vit aussi longtemps qu'elle
+    folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
+    if not translator.load(f"qtbase_{lang}", folder):
+        return None
+    app.installTranslator(translator)
+    return translator
 
 
 def tr(key):
