@@ -21,10 +21,14 @@ Durée estimée : 3 min.
 ## ouverture : Une *chaise* de maison de poupée
 
 > Quatre pièces, trois fusions, quelques nœuds
+voix: Dessinons une chaise de maison de poupée.
+voix: Quelques rectangles, des fusions, et quelques nœuds.
 
 ## 1. Le dossier
 
 > R, un clic, puis 40, Tab, 90, Entrée : le dossier et les pieds arrière d'une seule pièce
+voix: On commence par le dossier.
+voix: Un seul rectangle forme le dossier et les pieds arrière.
 
 - cliquer « Dessiner texte et formes »
 - touche R
@@ -39,6 +43,7 @@ Durée estimée : 3 min.
 ## 2. La fenêtre du dossier
 
 > Un second rectangle, 24 × 30 mm, posé dans le haut du dossier
+voix: Un second rectangle, plus petit, en haut du dossier.
 
 - touche R
 - cliquer au plateau 28,90 mm
@@ -53,6 +58,8 @@ Durée estimée : 3 min.
 ## 3. Différence
 
 > V, un glisser autour des deux, puis Alt+- : le petit rectangle évide le grand
+voix: On sélectionne les deux, puis on fait la différence.
+voix: Le petit rectangle évide le grand.
 
 - touche V
 - tracer de 10,140 à 70,30 mm
@@ -63,6 +70,8 @@ Durée estimée : 3 min.
 ## 4. Les pieds avant
 
 > Un rectangle de 40 × 45 mm, et un de 30 × 30 mm qui dépasse en bas
+voix: Pour les pieds avant, deux rectangles.
+voix: Le second dépasse en bas.
 
 - touche R
 - cliquer au plateau 90,40 mm
@@ -83,6 +92,8 @@ Durée estimée : 3 min.
 ## 5. L'arche des pieds
 
 > Même geste, même Alt+- : il reste deux pieds et une traverse
+voix: Même geste, même différence.
+voix: Il reste deux pieds et une traverse.
 
 - touche V
 - tracer de 80,95 à 140,25 mm
@@ -92,6 +103,7 @@ Durée estimée : 3 min.
 ## 6. L'assise et son tenon
 
 > Une assise de 40 × 40 mm et un tenon de 10 × 6 mm, réunis par Alt++ (union)
+voix: Puis l'assise et son tenon, réunis en une seule forme.
 
 - touche R
 - cliquer au plateau 160,40 mm
@@ -116,6 +128,8 @@ Durée estimée : 3 min.
 ## 7. Les autres fusions
 
 > Le menu « Combiner » les réunit toutes : union, différence, intersection, exclusion, diviser
+voix: Le menu Combiner propose toutes les fusions.
+voix: Union, différence, intersection, et d'autres encore.
 
 - cliquer « Combiner »
 - pause 2.5 s
@@ -124,6 +138,8 @@ Durée estimée : 3 min.
 ## 8. Les nœuds
 
 > Entrée sur le dossier : ses nœuds apparaissent ; un glisser incline le haut
+voix: Entrée affiche les nœuds du dossier.
+voix: Un simple glisser incline le haut.
 
 - cliquer au plateau 20,100 mm
 - touche Entrée
@@ -136,6 +152,7 @@ Durée estimée : 3 min.
 ## 9. Dupliquer et miroir
 
 > Ctrl+D duplique les pieds avant, un glisser range la copie, Maj+H la retourne : les pieds arrière
+voix: On duplique les pieds avant, puis on retourne la copie en miroir.
 
 - cliquer au plateau 90,70 mm
 - touche Ctrl+D
@@ -147,6 +164,7 @@ Durée estimée : 3 min.
 ## 10. Ranger
 
 > Un glisser autour de tout, Ctrl+G groupe ; 4 cadre toutes les pièces
+voix: On groupe le tout, puis on cadre toutes les pièces.
 
 - touche Échap
 - tracer de 5,190 à 295,15 mm
@@ -158,8 +176,12 @@ Durée estimée : 3 min.
 ## 11. Prête à découper
 
 > Toutes les pièces sont sur le calque Découpe : il reste à graver
+voix: Toutes les pièces sont sur le calque de découpe.
+voix: La chaise est prête.
 
 - onglet Graver
 - pause 3 s
 
 ## fin
+
+voix: Laser Studio Pro est gratuit et open source. À vous de graver !
