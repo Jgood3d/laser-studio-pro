@@ -53,7 +53,16 @@ class TooManySubscribers(Exception):
 
 
 def format_event(event_id, event_type, data):
-    """SSE message: id, type and JSON data on one line."""
+    """SSE message: id, type and JSON data on one line.
+
+    Args:
+        event_id: sequence number of the event.
+        event_type: type of the event.
+        data: JSON serializable data.
+
+    Returns:
+        The server-sent events message.
+    """
     return f"id: {event_id}\nevent: {event_type}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
 
 
@@ -91,7 +100,14 @@ class EventBus:
     # --- abonnés
 
     def subscribe(self):
-        """Add a subscriber; returns its queue."""
+        """Add a subscriber; returns its queue.
+
+        Returns:
+            The queue of the new subscriber.
+
+        Raises:
+            TooManySubscribers: `MAX_SUBSCRIBERS` clients already listen.
+        """
         with self._lock:
             if len(self._subscribers) >= MAX_SUBSCRIBERS:
                 raise TooManySubscribers()
@@ -104,7 +120,11 @@ class EventBus:
         return subscriber
 
     def unsubscribe(self, subscriber):
-        """Remove a subscriber."""
+        """Remove a subscriber.
+
+        Args:
+            subscriber: queue returned by `subscribe()`.
+        """
         with self._lock:
             if subscriber in self._subscribers:
                 self._subscribers.remove(subscriber)
@@ -120,13 +140,22 @@ class EventBus:
             self._subscribers.clear()
 
     def snapshot(self):
-        """"snapshot" message: complete state, sent at each (re)connection."""
+        """"snapshot" message: complete state, sent at each (re)connection.
+
+        Returns:
+            The "snapshot" message with the state of all machines.
+        """
         with self._lock:
             event_id = self._seq
         return format_event(event_id, "snapshot", {"machines": [m.to_dict() for m in self.registry.all()]})
 
     def publish(self, event_type, data):
-        """Send an event to all subscribers."""
+        """Send an event to all subscribers.
+
+        Args:
+            event_type: type of the event.
+            data: JSON serializable data.
+        """
         with self._lock:
             self._seq += 1
             message = format_event(self._seq, event_type, data)
@@ -157,6 +186,9 @@ class EventBus:
     def sample(self, now=None):
         """Compare the state with the one already published and publish the differences (called by the thread, or by
         the tests).
+
+        Args:
+            now: time from `time.monotonic()`, None for the current one.
         """
         now = time.monotonic() if now is None else now
         machines = {m.id: m for m in self.registry.all()}
@@ -240,7 +272,11 @@ def _without_position(status):
 
 
 def cpu_temperature():
-    """Temperature of the processor (°C) on Raspberry Pi and most Linux; None elsewhere."""
+    """Temperature of the processor (°C) on Raspberry Pi and most Linux; None elsewhere.
+
+    Returns:
+        The temperature in °C, or None.
+    """
     try:
         with open(THERMAL_FILE, encoding="ascii") as f:
             return int(f.read().strip()) / 1000.0
@@ -252,6 +288,12 @@ def cpu_throttled(path=None):
     """"get_throttled" status word of a Raspberry Pi (bit 0: under voltage, bit 2: throttled; bits 16 and 18:
     happened since startup), or None elsewhere. Read in /sys when the kernel exposes it, otherwise by "vcgencmd
     get_throttled" (the Raspberry Pi 3 does not always have the file).
+
+    Args:
+        path: file to read instead of the known ones, None to try them then `vcgencmd`.
+
+    Returns:
+        The status word as an integer, or None.
     """
     for candidate in ((path,) if path else THROTTLED_FILES):
         try:
@@ -272,6 +314,9 @@ def cpu_throttled(path=None):
 def supply_voltage():
     """Supply voltage (V) read by the firmware of the Raspberry Pi 5 ("vcgencmd pmic_read_adc EXT5V_V"); None if the
     command is absent, refused or does not answer (Raspberry Pi 4 and earlier: no measure).
+
+    Returns:
+        The voltage in V, or None.
     """
     try:
         done = subprocess.run(["vcgencmd", "pmic_read_adc", "EXT5V_V"], capture_output=True, text=True, timeout=2,
@@ -285,6 +330,14 @@ def supply_voltage():
 def power_state(flags, voltage=None):
     """Summary of the status word for the API and the page: None outside Raspberry, otherwise the indicators and, if
     the Raspberry measures it, the supply voltage.
+
+    Args:
+        flags: status word of `cpu_throttled()`, or None.
+        voltage: supply voltage in V, or None.
+
+    Returns:
+        Booleans "undervoltage", "throttled" and "undervoltage_since_boot", "raw" word and "voltage_v",
+        or None without status word.
     """
     if flags is None:
         return None
@@ -296,6 +349,14 @@ def power_state(flags, voltage=None):
 def stream(bus, subscriber, keepalive=15.0):
     """Generator of the SSE stream of a client: reconnection delay, complete state, then the events; a comment line
     every `keepalive` seconds keeps the connection open (and reveals a gone client).
+
+    Args:
+        bus: EventBus.
+        subscriber: queue returned by `bus.subscribe()`.
+        keepalive: delay in seconds between keep-alive comments.
+
+    Yields:
+        Strings of the server-sent events stream.
     """
     try:
         yield "retry: 3000\n\n"

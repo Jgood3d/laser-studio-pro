@@ -89,7 +89,17 @@ class AuthStore:
     # --- appairage
 
     def new_pairing_code(self, role="operator"):
-        """New 6 digit code (replaces the previous one); returns (code, expiry in epoch seconds)."""
+        """New 6 digit code (replaces the previous one); returns (code, expiry in epoch seconds).
+
+        Args:
+            role: role of the client that will use the code, one of `ROLES`.
+
+        Returns:
+            The tuple (code, expiry in epoch seconds).
+
+        Raises:
+            ValueError: unknown role.
+        """
         if role not in ROLES:
             raise ValueError(f"rôle inconnu : {role}")
         code = f"{secrets.randbelow(10 ** 6):06d}"
@@ -102,6 +112,17 @@ class AuthStore:
     def pair(self, code, client_name):
         """Exchange a valid code for a token; returns (token, record of the client). The code is used only once.
         Raises PairingRefused otherwise.
+
+        Args:
+            code: 6 digit code typed by the user.
+            client_name: name of the client, 1 to `NAME_MAX` characters.
+
+        Returns:
+            The tuple (token, record of the client).
+
+        Raises:
+            PairingRefused: no pairing in progress, expired or wrong code.
+            ValueError: empty or too long client name.
         """
         client_name = (client_name or "").strip()
         if not client_name or len(client_name) > NAME_MAX:
@@ -123,6 +144,16 @@ class AuthStore:
     def create_client(self, client_name, role):
         """New client without pairing code (login to the web page with the administrator password); returns (token,
         record of the client).
+
+        Args:
+            client_name: name of the client.
+            role: one of `ROLES`.
+
+        Returns:
+            The tuple (token, record of the client).
+
+        Raises:
+            ValueError: unknown role.
         """
         if role not in ROLES:
             raise ValueError(f"rôle inconnu : {role}")
@@ -145,6 +176,12 @@ class AuthStore:
     def verify(self, token):
         """Public record of the client which carries `token`, or None (read again at each request: a revocation by
         the command line applies at once).
+
+        Args:
+            token: token sent by the client.
+
+        Returns:
+            The public record of the client, or None.
         """
         if not token:
             return None
@@ -155,11 +192,22 @@ class AuthStore:
         return None
 
     def clients(self):
-        """Public records of the clients."""
+        """Public records of the clients.
+
+        Returns:
+            The list of public records.
+        """
         return [_public(c) for c in self._read(TOKENS_FILE, [])]
 
     def revoke(self, client_id):
-        """Delete the token of the client `client_id`; True if it existed."""
+        """Delete the token of the client `client_id`; True if it existed.
+
+        Args:
+            client_id: identifier of the client.
+
+        Returns:
+            True if a token was deleted.
+        """
         with self._locked():
             tokens = self._read(TOKENS_FILE, [])
             kept = [c for c in tokens if c["id"] != client_id]

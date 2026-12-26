@@ -126,14 +126,22 @@ class CameraStream:
             return self._seq, self._jpeg
 
     def snapshot(self):
-        """JPEG image taken after the request (never an old image)."""
+        """JPEG image taken after the request (never an old image).
+
+        Returns:
+            The JPEG bytes.
+        """
         with self._cond:
             after = self._seq
         self._ensure_running()
         return self._next_frame(after)[1]
 
     def frames(self):
-        """Successive JPEG images of the stream, as long as the viewer stays; a silent camera ends the stream."""
+        """Successive JPEG images of the stream, as long as the viewer stays; a silent camera ends the stream.
+
+        Yields:
+            JPEG bytes of each new image, until the camera goes silent.
+        """
         with self._cond:
             self.viewers += 1
             seq = self._seq
@@ -165,7 +173,11 @@ class CameraManager:
         self._settings = self._load()
 
     def available(self):
-        """True if OpenCV is there."""
+        """True if OpenCV is there.
+
+        Returns:
+            True if OpenCV is there.
+        """
         return self._list_devices is not None and self._factory is not None
 
     def _check_available(self):
@@ -180,12 +192,25 @@ class CameraManager:
             return {}
 
     def settings(self, camera_id):
-        """Settings of a camera, defaults included."""
+        """Settings of a camera, defaults included.
+
+        Args:
+            camera_id: identifier of the camera.
+
+        Returns:
+            The dictionary of its settings.
+        """
         return {**DEFAULT_SETTINGS, **self._settings.get(camera_id, {})}
 
     def cameras(self, refresh=False):
         """Detected cameras: [{id, name, settings}]. The detection opens each device: it is only redone (refresh) if
         no capture is running.
+
+        Args:
+            refresh: True detects the devices again, ignored while a capture is running.
+
+        Returns:
+            The list of dictionaries with "id", "name" and "settings".
         """
         self._check_available()
         with self._lock:
@@ -196,7 +221,17 @@ class CameraManager:
         return [{"id": cid, "name": d.name, "settings": self.settings(cid)} for cid, d in devices.items()]
 
     def stream(self, camera_id):
-        """Capture of a camera, started if needed."""
+        """Capture of a camera, started if needed.
+
+        Args:
+            camera_id: identifier of the camera.
+
+        Returns:
+            Its `CameraStream`.
+
+        Raises:
+            CameraError: OpenCV is missing or unknown camera.
+        """
         self._check_available()
         if self._devices is None:
             self.cameras()
@@ -214,7 +249,18 @@ class CameraManager:
             raise CameraError("too_many_viewers", f"déjà {MAX_VIEWERS} flux caméra en cours", 503)
 
     def update_settings(self, camera_id, **values):
-        """Change resolution, frame rate or quality (bounds LIMITS); the capture starts again with the new settings."""
+        """Change resolution, frame rate or quality (bounds LIMITS); the capture starts again with the new settings.
+
+        Args:
+            camera_id: identifier of the camera.
+            values: settings to change, keys of `LIMITS` ; None keeps the current value.
+
+        Returns:
+            The complete new settings.
+
+        Raises:
+            CameraError: unknown camera or value out of bounds.
+        """
         stream = self.stream(camera_id)
         settings = self.settings(camera_id)
         for key, value in values.items():

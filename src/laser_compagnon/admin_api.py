@@ -45,12 +45,20 @@ def _run(action, *args, **kwargs):
 
 
 def control():
-    """Machine control of the application."""
+    """Machine control of the application.
+
+    Returns:
+        The `MachineControl` of the running application.
+    """
     return current_app.extensions["compagnon_control"]
 
 
 def macro_store():
-    """Macro store of the application."""
+    """Macro store of the application.
+
+    Returns:
+        The `MacroStore` of the running application.
+    """
     return current_app.extensions["compagnon_macros"]
 
 
@@ -144,7 +152,18 @@ class PowerOut(Schema):
            description="Dans tout état de GRBL ; refusée pendant une gravure ou une prise d'origine (machine_busy). "
                        "« $H » lance la prise d'origine en arrière-plan.")
 def command(machine_id, json_data):
-    """Send one raw G-Code line to a machine."""
+    """Send one raw G-Code line to a machine.
+
+    Args:
+        machine_id: identifier of the machine.
+        json_data: validated request body, "line" is the G-Code line.
+
+    Returns:
+        The JSON body with the "response" of GRBL.
+
+    Raises:
+        HTTPError: the command is refused by the machine.
+    """
     return {"response": _run(control().console, machine_id, json_data["line"])}
 
 
@@ -156,7 +175,18 @@ def command(machine_id, json_data):
            description="Réglages numériques seulement (jamais $RST, $N0…), machine au repos ou en alarme ; renvoie "
                        "les réglages relus.")
 def write_settings(machine_id, json_data):
-    """Write GRBL settings and return them as read again."""
+    """Write GRBL settings and return them as read again.
+
+    Args:
+        machine_id: identifier of the machine.
+        json_data: validated request body, "settings" maps "$N" to a number.
+
+    Returns:
+        The JSON body with the "settings" read again.
+
+    Raises:
+        HTTPError: the machine refuses the change.
+    """
     return {"settings": _run(control().write_settings, machine_id, json_data["settings"])}
 
 
@@ -165,7 +195,11 @@ def write_settings(machine_id, json_data):
 @admin.output(MacrosOut)
 @admin.doc(summary="Macros enregistrées sur le Compagnon")
 def list_macros():
-    """List the macros."""
+    """List the macros.
+
+    Returns:
+        The JSON body with the "macros".
+    """
     return {"macros": macro_store().listing()}
 
 
@@ -175,7 +209,17 @@ def list_macros():
 @admin.output(MacrosOut)
 @admin.doc(summary="Remplace la liste des macros (administrateur)", responses={400: "Macro invalide (invalid_macro)"})
 def replace_macros(json_data):
-    """Replace the list of macros."""
+    """Replace the list of macros.
+
+    Args:
+        json_data: validated request body, "macros" is the new complete list.
+
+    Returns:
+        The JSON body with the saved "macros".
+
+    Raises:
+        HTTPError: a macro is invalid.
+    """
     return {"macros": _run(macro_store().replace, json_data["macros"])}
 
 
@@ -186,7 +230,18 @@ def replace_macros(json_data):
            description="Machine au repos. Une macro qui allume le laser (fires_laser) doit être confirmée "
                        "par le client avant l'appel.")
 def run_macro(machine_id, index):
-    """Run a macro on a machine."""
+    """Run a macro on a machine.
+
+    Args:
+        machine_id: identifier of the machine.
+        index: position of the macro in the list.
+
+    Returns:
+        The state of the machine as a dictionary.
+
+    Raises:
+        HTTPError: unknown macro or command refused by the machine.
+    """
     macro = _run(macro_store().get, index)
     return _run(control().run_macro, machine_id, macro).to_dict()
 
@@ -196,7 +251,11 @@ def run_macro(machine_id, index):
 @admin.output(SystemOut)
 @admin.doc(summary="État du Compagnon : version, disque, température, charge, machines")
 def system():
-    """Return the state of the Compagnon."""
+    """Return the state of the Compagnon.
+
+    Returns:
+        Version, uptime, disk space in MB, CPU temperature, power state, load and machine counts.
+    """
     usage = shutil.disk_usage(current_app.config["COMPAGNON"]["data_dir"])
     machines = current_app.extensions["compagnon_machines"].all()
     return {"version": __version__, "api_version": API_VERSION, "python": platform.python_version(),
@@ -219,7 +278,17 @@ def system():
                       500: "Arrêt refusé par le système (power_refused) : règle polkit absente, par exemple",
                       501: "Système non pris en charge (power_unsupported)"})
 def power(json_data):
-    """Shut down or restart the computer."""
+    """Shut down or restart the computer.
+
+    Args:
+        json_data: validated request body, "action" is the key of `POWER_COMMANDS`.
+
+    Returns:
+        The JSON body with the "action" started.
+
+    Raises:
+        HTTPError: an engraving is running, unsupported system or refused command.
+    """
     action = json_data["action"]
     if any(m.job is not None for m in current_app.extensions["compagnon_machines"].all()):
         abort(409, "Gravure en cours : attendre la fin ou l'annuler", extra_data={"code": "job_running"})
@@ -245,7 +314,11 @@ def power(json_data):
            description=f"Journal du service et journaux des {MAX_JOB_LOGS} dernières gravures.",
            responses={200: {"description": "application/zip"}})
 def logs():
-    """Return a ZIP archive of the logs."""
+    """Return a ZIP archive of the logs.
+
+    Returns:
+        The response sending the ZIP archive as an attachment.
+    """
     data_dir = current_app.config["COMPAGNON"]["data_dir"]
     files = []
     for folder, limit in ((os.path.join(data_dir, LOGS_DIR), None), (os.path.join(data_dir, "jobs", "logs"),

@@ -523,7 +523,7 @@ class ModifyTool(CanvasTool):
             obj: object cut by the scissors.
             subs: its subpaths after the cut.
             parts: pieces just produced by the cut.
-            previous_cut: point or piece of the previous cut, or None.
+            previous_cut: point (x, y) in mm of the previous cut, or None.
             removal: True if a segment was removed.
         """
         canvas = self.canvas

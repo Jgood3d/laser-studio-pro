@@ -12,7 +12,11 @@ BOUNDARY = "frame"
 
 
 def manager():
-    """Camera manager of the application."""
+    """Camera manager of the application.
+
+    Returns:
+        The `CameraManager` of the running application.
+    """
     return current_app.extensions["compagnon_cameras"]
 
 
@@ -57,7 +61,11 @@ class CamerasOut(Schema):
              description="Paramètre facultatif « refresh=1 » : nouvelle détection (seulement si aucune caméra ne "
                          "filme). camera_unavailable si OpenCV est absent du Compagnon.")
 def list_cameras():
-    """List the detected cameras."""
+    """List the detected cameras.
+
+    Returns:
+        The JSON body with the "cameras" ; the query "refresh=1" detects them again.
+    """
     return {"cameras": _run(manager().cameras, refresh=request.args.get("refresh") == "1")}
 
 
@@ -67,7 +75,17 @@ def list_cameras():
                                                                        404: "Caméra inconnue (camera_not_found)",
                                                                        503: "Pas d'image (camera_unavailable)"})
 def snapshot(camera_id):
-    """Return a JPEG photo of a camera."""
+    """Return a JPEG photo of a camera.
+
+    Args:
+        camera_id: identifier of the camera.
+
+    Returns:
+        The JPEG response.
+
+    Raises:
+        HTTPError: camera unknown or unavailable.
+    """
     jpeg = _run(lambda: manager().stream(camera_id).snapshot())
     return Response(jpeg, mimetype="image/jpeg", headers={"Cache-Control": "no-store"})
 
@@ -78,7 +96,17 @@ def snapshot(camera_id):
              responses={200: {"description": "multipart/x-mixed-replace (images JPEG)"},
                         503: "Trop de flux (too_many_viewers) ou pas d'image (camera_unavailable)"})
 def stream(camera_id):
-    """Return the MJPEG stream of a camera."""
+    """Return the MJPEG stream of a camera.
+
+    Args:
+        camera_id: identifier of the camera.
+
+    Returns:
+        The MJPEG streaming response.
+
+    Raises:
+        HTTPError: camera unknown, unavailable or too many viewers.
+    """
     camera = _run(manager().stream, camera_id)
     _run(manager().viewer_slot)
 
@@ -96,7 +124,17 @@ def stream(camera_id):
 @cameras.output(CameraSettings)
 @cameras.doc(summary="Réglages d'une caméra")
 def get_settings(camera_id):
-    """Return the settings of a camera."""
+    """Return the settings of a camera.
+
+    Args:
+        camera_id: identifier of the camera.
+
+    Returns:
+        The settings of the camera.
+
+    Raises:
+        HTTPError: unknown camera.
+    """
     _run(manager().stream, camera_id)                    # caméra inconnue : 404
     return manager().settings(camera_id)
 
@@ -108,5 +146,16 @@ def get_settings(camera_id):
 @cameras.doc(summary="Change les réglages d'une caméra (administrateur)",
              description="La capture repart avec les nouveaux réglages ; un flux en cours peut se couper.")
 def put_settings(camera_id, json_data):
-    """Change the settings of a camera."""
+    """Change the settings of a camera.
+
+    Args:
+        camera_id: identifier of the camera.
+        json_data: validated request body, the settings to change.
+
+    Returns:
+        The complete new settings.
+
+    Raises:
+        HTTPError: unknown camera or invalid value.
+    """
     return _run(manager().update_settings, camera_id, **json_data)

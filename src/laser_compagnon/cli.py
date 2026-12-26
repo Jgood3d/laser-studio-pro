@@ -36,6 +36,12 @@ def _cert_paths(args, config):
 def _announce(announcer):
     """Start the mDNS announcement; True if it is in place. A failure does not prevent the service from running:
     Laser Studio can type the address by hand.
+
+    Args:
+        announcer: `Announcer` of the service.
+
+    Returns:
+        True if the service is announced.
     """
     try:
         if announcer.start():
@@ -137,7 +143,14 @@ def _revoke(args, config):
 
 
 def main(argv=None):
-    """Run the laser-compagnon command; returns the exit code."""
+    """Run the laser-compagnon command; returns the exit code.
+
+    Args:
+        argv: command line arguments, None for those of the process.
+
+    Returns:
+        The exit code.
+    """
     parser = argparse.ArgumentParser(prog="laser-compagnon", description="Laser Studio Compagnon")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help=f"fichier TOML (défaut : {DEFAULT_CONFIG_PATH})")
     commands = parser.add_subparsers(dest="command", required=True)
