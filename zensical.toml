@@ -60,6 +60,7 @@ nav = [
     { "Porte-clés" = "aide/outil-porte-cles.md" },
     { "Dessous de verre" = "aide/outil-dessous-de-verre.md" },
     { "Guirlande / Prénom" = "aide/outil-guirlande.md" },
+    { "Séparation couleur / verre" = "aide/outil-separation.md" },
   ] },
   { "Compagnon" = "compagnon.md" },
   { "Nouveautés" = [
