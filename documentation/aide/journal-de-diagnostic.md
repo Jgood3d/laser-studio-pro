@@ -63,7 +63,8 @@ des données** (ligne « Données » du journal), d'un lancement à l'autre :
   personnelles ; il ne dépasse pas 1 Mo et les trois précédents sont gardés
   (`errors.log.1` à `errors.log.3`) ;
 - `crash_trace.previous.log` : ce qui a été enregistré lors du dernier
-  plantage (`crash_trace.log` pour la séance en cours).
+  plantage, votre nom d'utilisateur masqué (`crash_trace.log` pour la
+  séance en cours).
 
 Si le support vous les demande, joignez-les à votre message.
 

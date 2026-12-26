@@ -43,6 +43,8 @@ class ErrorGuardTests(unittest.TestCase):
         patcher = mock.patch.object(error_guard, "show_error_report", side_effect=self._fake_box)
         patcher.start()
         self.addCleanup(patcher.stop)
+        self.terminal = mock.patch.object(sys, "__excepthook__").start()
+        self.addCleanup(mock.patch.stopall)
         self.guard = error_guard.ErrorGuard()
         self.guard.install()
 
@@ -61,6 +63,21 @@ class ErrorGuardTests(unittest.TestCase):
         self.assertIn("_raise_error", log)
         self.assertNotIn("/home/bob", log)
         self.assertEqual(len(self.shown), 1)
+
+    def test_trace_still_printed_to_terminal(self):
+        sys.excepthook(*_exc_info())
+        self.terminal.assert_called_once()
+
+    def test_exit_and_ctrl_c_pass_without_window(self):
+        for error in (KeyboardInterrupt, SystemExit):
+            sys.excepthook(error, error(), None)
+        self.app.processEvents()
+        self.assertEqual(self.shown, [])
+        self.assertEqual(self.terminal.call_count, 2)
+
+    def test_error_inside_hook_does_not_raise(self):
+        self.guard.error_raised = mock.Mock(emit=mock.Mock(side_effect=RuntimeError("deleted")))
+        sys.excepthook(*_exc_info())        # must not raise
 
     def test_one_window_per_burst(self):
         for _ in range(5):
@@ -90,6 +107,18 @@ class ErrorGuardTests(unittest.TestCase):
         self.assertIn("Laser Studio Pro", report)
         self.assertNotIn("/home/bob", report)
 
+    def test_window_again_after_box_destroyed(self):
+        from PyQt6.QtCore import QCoreApplication, QEvent
+        from laser_studio.ui.dialogs.error_report import show_error_report
+        error_guard.show_error_report.side_effect = show_error_report
+        sys.excepthook(*_exc_info())
+        self.app.processEvents()
+        self.assertIsNotNone(self.guard.box)
+        self.assertIsNone(self.guard.box.parent())      # a closed tool window cannot destroy it
+        self.guard.box.close()
+        QCoreApplication.sendPostedEvents(None, QEvent.Type.DeferredDelete)
+        self.assertIsNone(self.guard.box)
+
     def test_real_dialog_is_non_modal(self):
         from PyQt6.QtCore import Qt
         from laser_studio.ui.dialogs.error_report import show_error_report
@@ -107,10 +136,13 @@ class CrashFilesTests(unittest.TestCase):
     def test_previous_crash_detected_once(self):
         path = os.path.join(self.folder, debug_log.CRASH_TRACE_FILENAME)
         with open(path, "w", encoding="utf-8") as file:
-            file.write("Fatal Python error: Segmentation fault\n")
-        self.assertIn("Segmentation fault", debug_log.take_previous_crash(self.folder))
+            file.write('Fatal Python error: Segmentation fault\n  File "/home/bob/x.py", line 1\n')
+        text = debug_log.take_previous_crash(self.folder)
+        self.assertIn("Segmentation fault", text)
+        self.assertNotIn("bob", text)
         self.assertFalse(os.path.exists(path))
-        self.assertTrue(os.path.exists(os.path.join(self.folder, debug_log.PREVIOUS_CRASH_FILENAME)))
+        with open(os.path.join(self.folder, debug_log.PREVIOUS_CRASH_FILENAME), encoding="utf-8") as file:
+            self.assertNotIn("bob", file.read())
         self.assertEqual(debug_log.take_previous_crash(self.folder), "")
 
     def test_empty_trace_is_not_a_crash(self):
@@ -151,7 +183,6 @@ class CrashFilesTests(unittest.TestCase):
     def _remove(handler):
         root = logging.getLogger()
         root.removeHandler(handler)
-        root.removeHandler(logging.lastResort)
         handler.close()
         debug_log._error_file = None
 

@@ -54,6 +54,22 @@ def _quit_before_pyqt_cleanup():
     os._exit(_exit_code)
 
 
+def _startup_failed(log, splash, error):
+    """Log a critical startup error and close the splash screen.
+
+    Args:
+        log: logger of the application.
+        splash: splash screen.
+        error: the exception.
+
+    Returns:
+        The message for the terminal: the error is also in errors.log, but the terminal must say why.
+    """
+    log.exception("Démarrage : erreur critique")
+    splash.finish(None)
+    return f"Erreur critique au lancement : {error}"
+
+
 def main():
     """Start the application: splash screen, main window, then the Qt event loop."""
     # Startup stopwatch: the main window does not open before
@@ -153,23 +169,25 @@ def main():
         # The wait goes through a QTimer: the application keeps running
         # and the splash stays displayed meanwhile.
         def show_main_window():
-            window.showMaximized()
-            project_opener.attach(window.project.open_path)
-            if window.first_steps.should_show_at_launch():
-                open_first_steps(window, window.first_steps)
-            splash.finish(window)
-            if previous_crash:     # non modal: the user goes on working
-                show_error_report(window, tr("error_report.previous_crash"), error_report(previous_crash),
-                                  open_diagnostic_log)
+            try:
+                window.showMaximized()
+                project_opener.attach(window.project.open_path)
+                if window.first_steps.should_show_at_launch():
+                    open_first_steps(window, window.first_steps)
+                splash.finish(window)
+                if previous_crash:     # non modal: the user goes on working
+                    show_error_report(window, tr("error_report.previous_crash"), error_report(previous_crash),
+                                      open_diagnostic_log)
+            except Exception as error:
+                # Run by a timer, outside the try below: sys.exit would only reach the error hook.
+                print(_startup_failed(log, splash, error), file=sys.stderr)
+                app.exit(1)
 
         remaining_ms = round(SPLASH_SCREEN_DURATION * 1000) - startup_timer.elapsed()
         QTimer.singleShot(max(0, remaining_ms), show_main_window)
 
     except Exception as e:
-        log.exception("Démarrage : erreur critique")
-        splash.finish(None)
-        # The log stays in memory without LASER_STUDIO_DEBUG: the terminal must also say why.
-        sys.exit(f"Erreur critique au lancement : {e}")
+        sys.exit(_startup_failed(log, splash, e))
 
     exit_code = app.exec()
     # Window destroyed BEFORE Python shuts down: otherwise PyQt's cleanup

@@ -173,10 +173,7 @@ def install_error_file_log(folder=None):
     handler.setLevel(logging.WARNING)
     handler.setFormatter(logging.Formatter("%(asctime)s [%(threadName)s] %(levelname)s %(name)s %(message)s"))
     handler.addFilter(hide_in_record)   # other loggers than get_logger() do not hide personal data themselves
-    root = logging.getLogger()
-    root.addHandler(handler)
-    # Without it, a handler on the root logger silences Python's last resort output: warnings left the terminal.
-    root.addHandler(logging.lastResort)
+    logging.getLogger().addHandler(handler)
     _error_file = handler
     return handler
 
@@ -192,14 +189,17 @@ def take_previous_crash(folder=None):
         folder: folder of the file, the data folder by default.
 
     Returns:
-        The text, or "" if the previous launch ended without a fatal error.
+        The text, personal data hidden (also in the renamed file), or "" if the previous launch ended without a fatal
+        error.
     """
     path = os.path.join(folder or get_autosave_dir(), CRASH_TRACE_FILENAME)
     try:
         with open(path, encoding="utf-8", errors="replace") as file:
-            text = file.read().strip()
+            text = hide_private_data(file.read().strip())
         if text:
-            os.replace(path, os.path.join(os.path.dirname(path), PREVIOUS_CRASH_FILENAME))
+            with open(os.path.join(os.path.dirname(path), PREVIOUS_CRASH_FILENAME), "w", encoding="utf-8") as file:
+                file.write(text + "\n")
+            os.remove(path)
     except OSError:
         return ""
     return text
@@ -216,6 +216,8 @@ def enable_crash_trace(folder=None):
     """
     global _crash_file
     path = os.path.join(folder or get_autosave_dir(), CRASH_TRACE_FILENAME)
+    # shortcut: a second instance empties the trace of the first one, and on Windows faulthandler may also write
+    # non fatal exceptions there; use a file per process if a false or lost report is ever seen.
     try:
         crash_file = open(path, "w", encoding="utf-8")   # noqa: SIM115 - stays open until the process ends
     except OSError:

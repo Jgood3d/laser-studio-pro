@@ -43,12 +43,15 @@ class ErrorGuard(QObject):
             exc_traceback: its traceback.
             thread: thread where it was raised, None for the main one.
         """
-        if issubclass(exc_type, KeyboardInterrupt):
-            sys.__excepthook__(exc_type, exc_value, exc_traceback)
+        sys.__excepthook__(exc_type, exc_value, exc_traceback)     # the trace stays in the terminal, as before
+        if issubclass(exc_type, (KeyboardInterrupt, SystemExit)):  # Ctrl+C or a wanted exit: no window
             return
-        where = f" (fil {thread.name})" if thread is not None else ""
-        get_logger().error("Exception non rattrapée%s", where, exc_info=(exc_type, exc_value, exc_traceback))
-        self.error_raised.emit("".join(traceback.format_exception(exc_type, exc_value, exc_traceback)))
+        try:
+            where = f" (fil {thread.name})" if thread is not None else ""
+            get_logger().error("Exception non rattrapée%s", where, exc_info=(exc_type, exc_value, exc_traceback))
+            self.error_raised.emit("".join(traceback.format_exception(exc_type, exc_value, exc_traceback)))
+        except Exception:   # the last safety net must not raise: the trace is already in the terminal
+            pass
 
     def handle_thread(self, args):
         """threading.excepthook: same as handle; SystemExit ends the thread quietly, as by default.
@@ -65,9 +68,9 @@ class ErrorGuard(QObject):
         if self.box is not None or (self._last_shown is not None and now - self._last_shown < BURST_SECONDS):
             return
         self._last_shown = now
-        self.box = show_error_report(QApplication.activeWindow(), tr("error_report.text"), error_report(trace),
-                                     open_diagnostic_log)
-        self.box.finished.connect(self._closed)
+        # No parent: a tool window closed under the box would destroy it, and no window would show again.
+        self.box = show_error_report(None, tr("error_report.text"), error_report(trace), open_diagnostic_log)
+        self.box.destroyed.connect(self._closed)    # WA_DeleteOnClose: also emitted when the box is closed
 
     def _closed(self):
         self.box = None

@@ -52,8 +52,8 @@ del registro) de un arranque a otro:
 
 - `errors.log`: las advertencias y los errores, sin datos personales; nunca supera 1 MB y se conservan los
   tres anteriores (`errors.log.1` a `errors.log.3`);
-- `crash_trace.previous.log`: lo que se registró en el último cierre inesperado (`crash_trace.log` para la
-  sesión en curso).
+- `crash_trace.previous.log`: lo que se registró en el último cierre inesperado, con su nombre de usuario
+  oculto (`crash_trace.log` para la sesión en curso).
 
 Si el soporte se los pide, adjúntelos a su mensaje.
 

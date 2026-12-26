@@ -55,8 +55,8 @@ Protokolls) von einem Start zum nächsten erhalten:
 
 - `errors.log`: die Warnungen und Fehler, ohne persönliche Daten; sie wird nie größer als 1 MB, und die
   drei vorherigen werden aufbewahrt (`errors.log.1` bis `errors.log.3`);
-- `crash_trace.previous.log`: was beim letzten Absturz aufgezeichnet wurde (`crash_trace.log` für die
-  laufende Sitzung).
+- `crash_trace.previous.log`: was beim letzten Absturz aufgezeichnet wurde, Ihr Benutzername ausgeblendet
+  (`crash_trace.log` für die laufende Sitzung).
 
 Wenn der Support Sie darum bittet, hängen Sie sie an Ihre Nachricht an.
 

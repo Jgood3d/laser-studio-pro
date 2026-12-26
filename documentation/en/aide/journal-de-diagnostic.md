@@ -52,8 +52,8 @@ launch to the next:
 
 - `errors.log`: the warnings and errors, without personal data; it never exceeds 1 MB and the three
   previous ones are kept (`errors.log.1` to `errors.log.3`);
-- `crash_trace.previous.log`: what was recorded at the last crash (`crash_trace.log` for the current
-  session).
+- `crash_trace.previous.log`: what was recorded at the last crash, your user name hidden
+  (`crash_trace.log` for the current session).
 
 If the support asks for them, attach them to your message.
 
