@@ -16,7 +16,7 @@ try:
     from laser_studio_plugins.tools.keychain import dialog as keychain_dialog
     from laser_studio_plugins.tools.keychain.rows import MAX_COPIES, KeychainRows, rows_from_settings
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 
@@ -27,7 +27,7 @@ class KeychainRowsTest(unittest.TestCase):
         cls.app = support.qapp()
 
     def test_old_settings_become_rows(self):
-        # Préférences d'avant la liste : un prénom par ligne dans « text », une seule image dans « image_path »
+        # Preferences from before the list: one first name per line in "text", a single image in "image_path"
         old = {"text": "Emma\n\n  Léo \nNoah", "image_path": "/images/chat.png"}
         self.assertEqual(rows_from_settings(old, "text"), [["Emma", 1], ["Léo", 1], ["Noah", 1]])
         self.assertEqual(rows_from_settings(old, "image"), [["/images/chat.png", 1]])
@@ -40,10 +40,10 @@ class KeychainRowsTest(unittest.TestCase):
     def test_rows_copies_and_total(self):
         rows = KeychainRows("text", [["Emma", 2]])
         rows.add(["Léo", ""], 3)
-        self.assertEqual(rows.total(), 5)                          # la ligne vide ne compte pas
+        self.assertEqual(rows.total(), 5)                          # the empty line does not count
         self.assertEqual(rows.entries(), [("Emma", 2), ("Léo", 3)])
         rows.set_copies(0, 0)
-        self.assertEqual(rows.entries()[0], ("Emma", 1))           # au moins un exemplaire
+        self.assertEqual(rows.entries()[0], ("Emma", 1))           # at least one copy
         rows.remove([1, 2])
         self.assertEqual(rows.rows(), [["Emma", 1]])
 
@@ -69,7 +69,7 @@ class KeychainListDialogTest(unittest.TestCase):
         layers = [LaserLayer("Découpe", mode=MODE_CUT), LaserLayer("Gravure", mode=MODE_FILL)]
         dialog = PLUGIN.dialog(None, layers, saved, (0.0, 0.0))
         self.addCleanup(lambda: sip.isdeleted(dialog) or dialog.deleteLater())
-        dialog._worker.cancel()                                    # pas d'aperçu : ces tests lisent la liste
+        dialog._worker.cancel()                                    # no preview: these tests read the list
         return dialog
 
     def names(self, dialog):
@@ -85,20 +85,20 @@ class KeychainListDialogTest(unittest.TestCase):
         QApplication.clipboard().setText("Léo\n\nNoah\n")
         dialog.btn_paste.click()
         self.assertEqual(self.names(dialog), ["Emma", "Léo", "Noah"])
-        self.assertEqual(dialog.table.currentIndex().row(), 1)    # les lignes ajoutées sont montrées
+        self.assertEqual(dialog.table.currentIndex().row(), 1)    # the added lines are shown
 
     def test_csv_import_fills_the_table(self):
         dialog = self.open(text="Emma")
         with mock.patch.object(keychain_dialog, "import_names", return_value=["Jade", "Louis"]):
             dialog.btn_csv.click()
         self.assertEqual(self.names(dialog), ["Emma", "Jade", "Louis"])
-        with mock.patch.object(keychain_dialog, "import_names", return_value=None):   # annulé
+        with mock.patch.object(keychain_dialog, "import_names", return_value=None):   # cancelled
             dialog.btn_csv.click()
         self.assertEqual(len(self.names(dialog)), 3)
 
     def test_add_and_remove_rows(self):
         dialog = self.open(text="Emma\nLéo")
-        dialog.btn_add.click()                                     # une ligne à remplir, tout de suite en saisie
+        dialog.btn_add.click()                                     # a line to fill in, in edit mode right away
         self.assertEqual(self.names(dialog), ["Emma", "Léo", ""])
         self.assertEqual(dialog.rows.total(), 2)
         dialog.table.selectRow(0)
@@ -111,7 +111,7 @@ class KeychainListDialogTest(unittest.TestCase):
         with mock.patch.object(keychain_dialog.QFileDialog, "getOpenFileNames", return_value=files):
             dialog.btn_add.click()
         self.assertEqual(self.names(dialog), ["/images/a.png", "/images/b.png"])
-        self.assertTrue(dialog.btn_paste.isHidden())               # coller des prénoms : mode prénom seulement
+        self.assertTrue(dialog.btn_paste.isHidden())               # paste first names: first-name mode only
 
     def test_selected_row_is_the_one_computed(self):
         dialog = self.open(text="Emma\nLéo")
@@ -156,16 +156,16 @@ class KeychainSheetPlanTest(unittest.TestCase):
         from laser_studio_plugins.tools.keychain import sheet as ks
         with mock.patch.object(ks.ng, "nest", wraps=ks.ng.nest) as nest:
             self.kb.plan_sheet(self.params, self.font, [("Emma", 3), ("Léo", 3)], 120, 200, 2.0)
-        self.assertEqual(tuple(nest.call_args.kwargs["angles"]), (0.0, 90.0))      # ni 180° ni 270°
+        self.assertEqual(tuple(nest.call_args.kwargs["angles"]), (0.0, 90.0))      # neither 180° nor 270°
 
     def test_only_the_changed_name_is_computed_again(self):
         with mock.patch.object(self.kg, "build_keychain", wraps=self.kg.build_keychain) as build:
             self.kb.sheet_entries(self.params, self.font, [("Emma", 1), ("Léo", 2), ("Noah", 1)])
             self.assertEqual(build.call_count, 3)
             entries = self.kb.sheet_entries(self.params, self.font, [("Emma", 1), ("Jade", 2), ("Noah", 1)])
-            self.assertEqual(build.call_count, 4)                                   # Jade seulement
+            self.assertEqual(build.call_count, 4)                                   # Jade only
             self.assertEqual([e.label for e in entries], ["Emma", "Jade", "Noah"])
-            self.params.margin_mm = 4.0                                             # réglage commun changé : tout
+            self.params.margin_mm = 4.0                                             # common setting changed: all
             self.kb.sheet_entries(self.params, self.font, [("Emma", 1)])
             self.assertEqual(build.call_count, 5)
 

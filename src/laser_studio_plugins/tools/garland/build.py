@@ -14,7 +14,7 @@ def request(ctx, saved):
     Returns:
         The arguments of the window: (layers, saved, (bed width, bed height) in mm).
     """
-    # Le plateau : la page dit si l'ensemble y tient.
+    # The bed: the page says whether the whole set fits on it.
     return ctx.layers, saved, (ctx.bed_w, ctx.bed_h)
 
 
@@ -26,7 +26,7 @@ def build(ctx, choice):
         ctx: `ToolContext` of the editor.
         choice: choice of the window: `params`, `font` (family, bold, italic) and layers.
     """
-    from . import generator as garland_generator   # à la première utilisation (polices, Qt)
+    from . import generator as garland_generator   # on first use (fonts, Qt)
 
     try:
         family, bold, italic = choice.font
@@ -55,7 +55,7 @@ def build(ctx, choice):
     sheet_w, sheet_h = ctx.sheet_default()
     w, h = result.width, result.height
     if not ((w <= sheet_w and h <= sheet_h) or (w <= sheet_h and h <= sheet_w)):
-        # Plus grand que la feuille : l'import reste fait ; les pièces sont sélectionnées, prêtes pour l'imbrication.
+        # Larger than the sheet: import still happens; the parts are selected, ready for nesting.
         ctx.select(items)
         notes.append(format_numbers(tr("garland.nest"), w=float(sheet_w), h=float(sheet_h)))
     ctx.dialogs.notify(" ".join(notes))
@@ -116,7 +116,7 @@ def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
     Returns:
         The list of editor objects, engravings first.
     """
-    from laser_studio.plugin_api import vector_objects   # Qt : chargé à la première pièce
+    from laser_studio.plugin_api import vector_objects   # Qt: loaded at the first part
 
     engraved, cut = [], []
     rasters = rasters or {}
@@ -132,7 +132,7 @@ def garland_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0,
             picture = vector_objects.RasterObject(width_mm=w_mm, height_mm=h_mm, x_mm=x_mm + offset_x_mm,
                                                   y_mm=y_mm + offset_y_mm, layer_id=engrave_layer_id, algo=algo)
             picture.set_image(gray, mask)
-            # La découpe en premier : le groupe prend son calque et son contour (l'image n'y compte pas).
+            # The cut first: the group takes its layer and outline (the image does not count there).
             outline = vector_objects.GroupObject([outline, picture])
         if outline is not None:
             cut.append(outline)

@@ -23,8 +23,8 @@ from laser_studio.vector.order import (
 from laser_studio.vector.perforate import perforate
 from laser_studio.vector.tabs import cut_runs, cut_runs_at, effective_count, manual_centres
 
-# Écart (mm) sous lequel un tracé dont le dernier point n'est pas exactement le premier est tout de même
-# considéré comme fermé (arrondis). Au-delà, c'est un vrai tracé ouvert, parcouru une seule fois.
+# Gap (mm) under which a path whose last point is not exactly the first one is still
+# considered closed (rounding). Beyond that, it is a real open path, travelled only once.
 CLOSE_GAP_MM = 0.01
 
 
@@ -108,7 +108,7 @@ def _overscan_runs(segments, overscan):
     return runs
 
 
-DEFAULT_MANUAL_TAB_MM = 0.5      # largeur d'un pont posé à la souris si le calque n'en donne pas
+DEFAULT_MANUAL_TAB_MM = 0.5      # width of a tab placed with the mouse if the layer gives none
 
 
 def _layer_tabs(layer):
@@ -238,7 +238,7 @@ def _tabbed_polygons(polygons, count, width, manual=()):
     result, placed, is_run = [], 0, []
     for poly, depth in zip(polygons, depths):
         centres = manual_centres(poly, manual) if manual else []
-        if centres:                     # ponts posés à la souris : à leur place, trou compris
+        if centres:                     # tabs placed with the mouse: at their place, hole included
             runs = cut_runs_at(poly, centres, width)
             result.extend(runs)
             is_run.extend([True] * len(runs))
@@ -270,8 +270,8 @@ def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
     Returns:
         (contours, kerf note or None, edges note or None).
     """
-    # Compensation du kerf (calque de découpe seulement) : avant l'ordre de coupe et les ponts, qui
-    # travaillent sur les contours décalés.
+    # Kerf compensation (cutting layer only): before the cutting order and the tabs, which
+    # work on the offset contours.
     kerf_note = None
     kerf_width = _layer_kerf(layer) if layer["mode"] == CUT_MODE else 0.0
     if kerf_width > 0:
@@ -386,7 +386,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
     items = list(layers_data.items())
     if safe_cut_order:
         items = order_layers_for_cutting(items)
-    air_on = False                      # air assist (M8) allumé par un calque précédent
+    air_on = False                      # air assist (M8) turned on by a previous layer
     for _layer_id, data in items:
         layer = data["layer"]
         polygons = data["polygons"]
@@ -406,7 +406,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             gcode.append("; Ordre de découpe : intérieur avant extérieur")
         speed = layer["speed"]
         power_val = power_value(layer["power"], s_max)
-        # Commande laser et surbalayage de CE calque (réglages globaux si le calque n'a pas les siens).
+        # Laser command and overscan of THIS layer (global settings if the layer has none of its own).
         cmd = layer_laser_cmd(layer, laser_cmd)
         moves.laser(cmd)
         layer_overscan = overscan_dist if layer_overscan_enabled(layer, True) else 0.0
@@ -416,10 +416,10 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             if not ys:
                 continue
             groups = data.get("polygon_groups") or [polygons]
-            # Sens de balayage du calque : à 0° les lignes sont horizontales (comme toujours). Incliné, on
-            # balaie dans un repère tourné autour du centre du calque (gcode.scan_frame) : polygones tournés
-            # de -angle, lignes horizontales dans ce repère, chaque point écrit ramené à la machine. Le
-            # surbalayage et le décalage des lignes retour suivent donc la direction du balayage.
+            # Scan direction of the layer: at 0° the lines are horizontal (as always). Tilted, we
+            # scan in a frame rotated around the layer center (gcode.scan_frame): polygons rotated
+            # by -angle, horizontal lines in this frame, each written point brought back to the machine. The
+            # overscan and the return line offset thus follow the scan direction.
             scan_angle = layer_scan_angle(layer)
             if scan_angle:
                 xs_all = [p[0] for poly in polygons for p in poly]
@@ -432,9 +432,9 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                     return to_gcode_xy(*_frame.to_machine(x_mm, y_mm))
             else:
                 to_xy = to_gcode_xy
-            # Objet par objet (option du calque) : chaque objet, ou paquet d'objets qui se chevauchent, est balayé
-            # seul, puis la tête passe au plus proche. Sinon les lignes traversent tout le calque : avec des objets
-            # éloignés (les AprilTags aux quatre coins), la tête parcourait le plateau à chaque ligne pour rien.
+            # Object by object (layer option): each object, or pack of overlapping objects, is scanned
+            # alone, then the head goes to the nearest. Otherwise the lines cross the whole layer: with distant
+            # objects (the AprilTags in the four corners), the head travelled the bed at each line for nothing.
             if layer.get("by_object", False):
                 batches = object_batches(groups)
                 gcode.append(f"; Gravure objet par objet : {len(batches)} lots")
@@ -456,28 +456,28 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                             [(b + scan_offset, a + scan_offset) for a, b in segments]))
                         for run in _overscan_runs(ordered, layer_overscan):
                             if layer_overscan > 0:
-                                # Une seule passe pour tout le groupe : surbalayage avant le premier segment et
-                                # après le dernier ; entre deux segments, la tête continue dans le même sens,
-                                # laser à 0 (comme la gravure d'image). Avant, chaque segment avait son propre
-                                # surbalayage : entre deux lettres proches, la tête dépassait la lettre puis
-                                # revenait en arrière pour reprendre l'élan avant la suivante.
+                                # A single pass for the whole group: overscan before the first segment and
+                                # after the last; between two segments, the head continues in the same direction,
+                                # laser at 0 (like image engraving). Before, each segment had its own
+                                # overscan: between two close letters, the head went past the letter then
+                                # came back to get up to speed again before the next one.
                                 first_sx, last_ex = run[0][0], run[-1][1]
                                 direction = 1.0 if run[0][1] >= first_sx else -1.0
                                 pre_x, pre_y = to_xy(first_sx - direction * layer_overscan, y)
                                 post_x, post_y = to_xy(last_ex + direction * layer_overscan, y)
 
-                                # Déplacement avant balayage avec laser éteint.
+                                # Move before scanning with laser off.
                                 moves.travel(pre_x, pre_y)
                                 for sx_mm, ex_mm in run:
                                     real_sx, real_sy = to_xy(sx_mm, y)
                                     real_ex, real_ey = to_xy(ex_mm, y)
-                                    # Approche (surbalayage, ou écart depuis le segment précédent) laser à 0,
-                                    # puis le segment gravé : la tête ne s'arrête pas entre les deux.
+                                    # Approach (overscan, or gap since the previous segment) with laser at 0,
+                                    # then the engraved segment: the head does not stop between the two.
                                     moves.move(real_sx, real_sy, 0, speed)
                                     moves.move(real_ex, real_ey, power_val, speed)
                                     power_samples.append(layer["power"])
 
-                                # Sortie de balayage avec laser éteint.
+                                # Scan exit with laser off.
                                 moves.move(post_x, post_y, 0, speed)
 
                                 run_mm = math.hypot(post_x - pre_x, post_y - pre_y)
@@ -494,23 +494,23 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                     y += step
                     line_idx += 1
         else:
-            # Découpe ou Marquage : contour(s) uniquement
-            # Garde-fou : passes <= 0 (ancien matériau pass_c=0, profil mal
-            # migré…) produisait un calque « vide » alors que la géométrie
-            # était bien présente. On force au moins 1 passe.
+            # Cut or Mark: contour(s) only
+            # Safeguard: passes <= 0 (old material pass_c=0, badly migrated
+            # profile…) produced an "empty" layer although the geometry
+            # was indeed present. We force at least 1 pass.
             n_passes = max(1, int(layer.get("passes") or 1))
-            # Ponts de maintien (calque de découpe seulement) : voir _tabbed_polygons.
+            # Holding tabs (cutting layer only): see _tabbed_polygons.
             cut_polygons, n_tabs, is_tab_run, tab_width = _cut_polygons(layer, polygons, data.get("tab_points", ()))
             if n_tabs:
                 gcode.append(f"; Ponts de maintien : {n_tabs} (largeur {tab_width:g} mm)")
-            # Arcs d'entrée et de sortie (calque de découpe seulement) : sur les contours fermés qui n'ont
-            # pas de ponts (un tronçon de pont démarre sur le pont même, la marque n'y gêne pas).
+            # Lead-in and lead-out arcs (cutting layer only): on closed contours that have no
+            # tabs (a tab section starts on the tab itself, the mark does not bother there).
             lead_radius = _layer_lead(layer) if layer["mode"] == CUT_MODE else 0.0
-            # Départ décalé à chaque passe (découpe en plusieurs passes seulement) : le départ et l'arrivée d'un
-            # contour sont les points qui chauffent le plus (la tête y accélère et y ralentit, et le point de
-            # fermeture est coupé deux fois). Repartir du même point à chaque passe y cumule la brûlure ;
-            # chaque passe repart donc d'un autre point du contour (restart_at), la première restant telle
-            # quelle.
+            # Start shifted at each pass (multi-pass cutting only): the start and end of a
+            # contour are the points that heat up the most (the head accelerates and slows down there, and the
+            # closing point is cut twice). Starting again from the same point at each pass accumulates the burn there;
+            # each pass therefore starts again from another point of the contour (restart_at), the first one staying as
+            # it is.
             stagger = layer["mode"] == CUT_MODE and n_passes > 1
             plain_paths = cut_polygons
             lead_ctx = lead_context(polygons) if lead_radius > 0 else None
@@ -535,7 +535,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                 gcode.append(note)
             if stagger:
                 gcode.append("; Départ décalé à chaque passe (évite de cumuler la brûlure au même point)")
-            # Perforation : le tracé est coupé par traits séparés de vides.
+            # Perforation: the path is cut into dashes separated by gaps.
             if layer["mode"] == PERF_MODE:
                 perf_dash, perf_gap = _layer_perf(layer)
                 passes_paths[0], n_dashes = perforate(passes_paths[0], perf_dash, perf_gap)
@@ -555,9 +555,9 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
                     sx, sy = to_gcode_xy(*poly[0])
                     moves.travel(sx, sy)
                     cx, cy = sx, sy
-                    # Un tracé ouvert (ligne, fente, arête de puzzle) reste ouvert : le refermer faisait
-                    # repasser le laser sur tout le tracé, en sens inverse. On ne ferme que les tracés
-                    # quasi fermés (écart d'arrondi, moins de CLOSE_GAP_MM).
+                    # An open path (line, slot, puzzle edge) stays open: closing it made
+                    # the laser go over the whole path again, in reverse. Only almost closed
+                    # paths (rounding gap, less than CLOSE_GAP_MM) are closed.
                     if poly[0] != poly[-1] and math.hypot(poly[0][0] - poly[-1][0],
                                                           poly[0][1] - poly[-1][1]) <= CLOSE_GAP_MM:
                         pts = poly + [poly[0]]

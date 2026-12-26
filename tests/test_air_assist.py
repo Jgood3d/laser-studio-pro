@@ -28,7 +28,7 @@ class AirAssistTests(unittest.TestCase):
         gcode, _t, _p = build_vector_layers_gcode(
             {"a": _data("A", True), "b": _data("B", True), "c": _data("C", False), "d": _data("D", True)},
             0.0, 0.0, 100.0, "M4", 1000, safe_cut_order=False)
-        self.assertEqual(_air_lines(gcode), ["", "M8", "", "", "M9", "", "M8", "M9"])   # "" : en-tête du calque
+        self.assertEqual(_air_lines(gcode), ["", "M8", "", "", "M9", "", "M8", "M9"])   # "": layer header
 
     def test_no_air_no_m8(self):
         gcode, _t, _p = build_vector_layers_gcode({"a": _data("A", False)}, 0.0, 0.0, 100.0, "M4", 1000)
@@ -42,7 +42,7 @@ class AirAssistTests(unittest.TestCase):
         self.assertLess(start, lines.index("M9"))
 
     def test_layer_keeps_its_air_setting(self):
-        self.assertFalse(LaserLayer().air)                          # ancien projet : sans soufflage
+        self.assertFalse(LaserLayer().air)                          # old project: without air assist
         self.assertTrue(LaserLayer.from_dict(LaserLayer(air=True).to_dict()).air)
 
 

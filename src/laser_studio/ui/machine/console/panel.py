@@ -31,7 +31,7 @@ class DirectConsolePanel(QWidget):
         layout.addWidget(self.command_edit)
         layout.addWidget(send_button)
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def set_connected(self, connected):
         """Unlock the console if the engraver is connected.
@@ -41,7 +41,7 @@ class DirectConsolePanel(QWidget):
         """
         self.setEnabled(connected)
 
-    # -- construction et signaux
+    # -- construction and signals
 
     def _command_edit(self):
         edit = HistoryLineEdit()

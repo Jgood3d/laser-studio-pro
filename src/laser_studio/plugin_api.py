@@ -23,25 +23,25 @@ from laser_studio.i18n import get_current_language, tr
 from laser_studio.i18n.errors import format_numbers, generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
 
-# Modules de l'application prêtés aux plugins, importés à la première demande (Qt, numpy, OpenCV…) :
+# Application modules lent to plugins, imported on first request (Qt, numpy, OpenCV…):
 #     from laser_studio.plugin_api import nesting
-# Dans un plugin, les demander là où ils servent (dans la fonction), pas en tête d'un module chargé au démarrage.
+# In a plugin, request them where they are used (in the function), not at the top of a module loaded at startup.
 LENT_MODULES = {
-    "boolean_ops": "laser_studio.vector.boolean_ops",          # union, intersection de tracés
-    "dithering": "laser_studio.image.dithering",               # tramages (ALGORITHMS, algorithm_label), tons
-    "library_image": "laser_studio.vector.library_image",      # image à graver d'un modèle de la bibliothèque
-    "image_masks": "laser_studio.vector.image_masks",          # masque d'un objet, d'une pièce ; polygones d'un SVG
-    "nesting": "laser_studio.vector.nesting",                  # imbrication des pièces d'une planche
-    "paths": "laser_studio.core.paths",                        # dossiers des ressources (resource_candidates)
-    "plate_3d": "laser_studio.vector.plate_3d",                # aperçu 3D des plaques
-    "plate_shapes": "laser_studio.vector.plate_shapes",        # cercle, étoile
-    "plate_texture": "laser_studio.vector.plate_texture",      # image raster sur le dessus d'une plaque en 3D
-    "sheet_raster": "laser_studio.vector.sheet_raster",        # image raster d'une planche (une image, pièces tournées)
+    "boolean_ops": "laser_studio.vector.boolean_ops",          # union, intersection of paths
+    "dithering": "laser_studio.image.dithering",               # dithering (ALGORITHMS, algorithm_label), tones
+    "library_image": "laser_studio.vector.library_image",      # engraving image of a library model
+    "image_masks": "laser_studio.vector.image_masks",          # mask of an object, of a part; polygons of an SVG
+    "nesting": "laser_studio.vector.nesting",                  # nesting of the parts of a sheet
+    "paths": "laser_studio.core.paths",                        # resource folders (resource_candidates)
+    "plate_3d": "laser_studio.vector.plate_3d",                # 3D preview of plates
+    "plate_shapes": "laser_studio.vector.plate_shapes",        # circle, star
+    "plate_texture": "laser_studio.vector.plate_texture",      # raster image on the top of a plate in 3D
+    "sheet_raster": "laser_studio.vector.sheet_raster",        # raster image of a sheet (one image, rotated parts)
     "svg_import": "laser_studio.vector.svg_import",
-    "svg_tree_import": "laser_studio.vector.svg_tree_import",  # lecture d'un SVG comme le bouton « Importer »
-    "vector_objects": "laser_studio.models.vector_objects",    # objets de l'éditeur (GroupObject, RasterObject…)
-    "vectorize": "laser_studio.image.vectorize",               # conversion PNG -> SVG
-    "view_3d": "laser_studio.vector.view_3d",                  # projection, matières des aperçus 3D
+    "svg_tree_import": "laser_studio.vector.svg_tree_import",  # reading an SVG like the "Importer" (import) button
+    "vector_objects": "laser_studio.models.vector_objects",    # editor objects (GroupObject, RasterObject…)
+    "vectorize": "laser_studio.image.vectorize",               # PNG -> SVG conversion
+    "view_3d": "laser_studio.vector.view_3d",                  # projection, materials of 3D previews
 }
 
 __all__ = [
@@ -74,8 +74,8 @@ def __getattr__(name):
 
 log = get_logger()
 
-# Les outils fabriquent leurs pièces à l'origine ; ToolContext.import_objects les place ensuite (marge de
-# surbalayage, ou à côté des objets présents).
+# Tools build their parts at the origin; ToolContext.import_objects then places them (overscan
+# margin, or next to the objects already there).
 GENERATOR_OFFSET_MM = 0.0
 
 
@@ -295,7 +295,7 @@ class ToolContext:
         return self.editor.layers.layer_for_role(role).id
 
 
-# -- helpers communs aux outils
+# -- helpers shared by the tools
 
 
 def font_choice(dialog):
@@ -361,7 +361,7 @@ def raster_algo(choice):
     Returns:
         The algorithm name.
     """
-    # Import ici : comme les autres aides de ce module, rien n'est chargé avant le premier outil.
+    # Imported here: like the other helpers of this module, nothing is loaded before the first tool.
     from laser_studio.controllers.image_object_actions import remembered_algorithm
     algo = getattr(choice, "raster_algo", None)
     if algo is None and getattr(choice, "params", None) is not None:
@@ -392,7 +392,7 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
     Returns:
         The function `raster_for`, or None if the image is unreadable.
     """
-    # Importés ici : numpy, PIL et les modèles ne sont chargés qu'au premier outil qui grave une image.
+    # Imported here: numpy, PIL and the models are only loaded at the first tool that engraves an image.
     import math
 
     import numpy as np
@@ -437,7 +437,7 @@ def piece_images(ctx, path, crop_px, box, layer_id, algo="", brightness=0, contr
         mask = piece_mask(contours, zone, (px1 - px0, py1 - py0))
         gray[mask == 0] = 255
         if not (gray < 255).any():
-            return None                 # rien à graver sur cette pièce
+            return None                 # nothing to engrave on this part
         raster = RasterObject(width_mm=zone[2], height_mm=zone[3], x_mm=zone[0] + offset_x,
                               y_mm=zone[1] + offset_y, layer_id=layer_id, algo=algo)
         raster.set_image(gray, mask)
@@ -458,8 +458,8 @@ def subject_mask(rgb):
         (mask or None, reason why the AI is missing or "").
     """
     try:
-        from stencil_studio import subject_ai       # charge onnxruntime à la première demande
-    except Exception as e:                           # paquet absent (installation partielle)
+        from stencil_studio import subject_ai       # loads onnxruntime on first request
+    except Exception as e:                           # package missing (partial installation)
         return None, str(e)
     if not subject_ai.has_runtime():
         return None, "onnxruntime"
@@ -472,7 +472,7 @@ def image_file_filter():
     Returns:
         The translated file filter.
     """
-    # Import ici : le contrôleur d'import charge numpy ; rien n'est chargé avant le premier outil
+    # Imported here: the import controller loads numpy; nothing is loaded before the first tool
     from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
     return tr("image.files_filter").format(patterns=" ".join(f"*{ext}" for ext in IMAGE_EXTENSIONS))
 
@@ -492,7 +492,7 @@ def image_file_preview(path, bed_w, bed_h, max_px=1024):
     Returns:
         (grayscale `QImage`, (width, height) in mm).
     """
-    # Importés ici : PIL et QtGui ne sont chargés qu'au premier outil qui montre une image
+    # Imported here: PIL and QtGui are only loaded at the first tool that shows an image
     from PyQt6.QtGui import QImage
 
     from laser_studio.image.size import natural_size_mm, open_grayscale_image
@@ -519,7 +519,7 @@ def path_object(points, closed, tag, layer_id, shift_x=0.0, shift_y=0.0):
     Returns:
         The editor object, or None.
     """
-    from laser_studio.vector.importers import _path_object   # Qt : chargé à la première pièce
+    from laser_studio.vector.importers import _path_object   # Qt: loaded at the first part
     return _path_object(points, closed, tag, layer_id, shift_x, shift_y)
 
 
@@ -533,7 +533,7 @@ def merge_path_objects(objects, tag):
     Returns:
         The merged object, or None.
     """
-    from laser_studio.vector.svg_extract import _merge_path_objects   # Qt : chargé à la première pièce
+    from laser_studio.vector.svg_extract import _merge_path_objects   # Qt: loaded at the first part
     return _merge_path_objects(objects, source_tag=tag)
 
 
@@ -551,7 +551,7 @@ def text_object(text, layer_id, font_family="Arial", size_mm=5.0, bold=False, it
     Returns:
         The `TextObject`.
     """
-    from laser_studio.models.vector_objects import TextObject   # Qt : chargé à la première pièce
+    from laser_studio.models.vector_objects import TextObject   # Qt: loaded at the first part
     return TextObject(text=text, font_family=font_family, size_mm=size_mm, bold=bold, italic=italic,
                       layer_id=layer_id, x_mm=0.0, y_mm=0.0)
 
@@ -569,7 +569,7 @@ def center_group(objects, cx, cy, width_mm=0.0):
     Returns:
         The same objects.
     """
-    from laser_studio.vector.importers import center_group as center   # Qt : chargé à la première pièce
+    from laser_studio.vector.importers import center_group as center   # Qt: loaded at the first part
     return center(objects, cx, cy, width_mm)
 
 
@@ -585,7 +585,7 @@ def svg_file_objects(path, layer_id, bed_h_mm):
     Returns:
         A list with the merged object, or empty.
     """
-    from laser_studio.vector.importers import svg_file_objects as read   # Qt : chargé à la première pièce
+    from laser_studio.vector.importers import svg_file_objects as read   # Qt: loaded at the first part
     return read(path, layer_id, bed_h_mm)
 
 
@@ -601,7 +601,7 @@ def stencil_export_objects(ctx, path):
     Returns:
         (objects, summary message).
     """
-    from laser_studio.controllers.stencil_import import import_summary   # Qt : chargé à la première pose
+    from laser_studio.controllers.stencil_import import import_summary   # Qt: loaded at the first placement
     objects, stats = ctx.editor.importer.stencil_objects(path)
     return objects, import_summary(path, stats)
 
@@ -631,7 +631,7 @@ def compound_path_object(polygons, tag, layer_id, shift_x=0.0, shift_y=0.0, clos
     Returns:
         The editor object, or None.
     """
-    from laser_studio.vector.importers import _compound_path_object   # Qt : chargé à la première pièce
+    from laser_studio.vector.importers import _compound_path_object   # Qt: loaded at the first part
     return _compound_path_object(polygons, tag, layer_id, shift_x, shift_y, closed)
 
 
@@ -645,7 +645,7 @@ def group_piece_image(objects, start, raster, only_plate=False):
         raster: image object of the part.
         only_plate: only the first plate takes the image.
     """
-    from laser_studio.vector.importers import group_piece_image as group   # Qt : chargé à la première pièce
+    from laser_studio.vector.importers import group_piece_image as group   # Qt: loaded at the first part
     group(objects, start, raster, only_plate)
 
 
@@ -661,7 +661,7 @@ def bridge_islands(path, width):
     Returns:
         The connected path.
     """
-    from laser_studio.vector.path_ops import bridge_islands as bridge   # Qt : chargé au premier usage
+    from laser_studio.vector.path_ops import bridge_islands as bridge   # Qt: loaded on first use
     return bridge(path, width)
 
 
@@ -674,7 +674,7 @@ def polygon_path(points):
     Returns:
         The `QPainterPath`.
     """
-    from laser_studio.vector.path_ops import polygon_path as path   # Qt : chargé au premier usage
+    from laser_studio.vector.path_ops import polygon_path as path   # Qt: loaded on first use
     return path(points)
 
 
@@ -694,7 +694,7 @@ def text_path(text, family, cap_height_mm, bold=False, italic=False, letter_spac
     Returns:
         The `QPainterPath`.
     """
-    from laser_studio.vector.text_outline import text_path as path   # Qt : chargé au premier usage
+    from laser_studio.vector.text_outline import text_path as path   # Qt: loaded on first use
     return path(text, family, cap_height_mm, bold, italic, letter_spacing, line_spacing)
 
 
@@ -709,7 +709,7 @@ def cap_height_ratio(family, bold=False, italic=False):
     Returns:
         The ratio.
     """
-    from laser_studio.vector.text_outline import cap_height_ratio as ratio   # Qt : chargé au premier usage
+    from laser_studio.vector.text_outline import cap_height_ratio as ratio   # Qt: loaded on first use
     return ratio(family, bold, italic)
 
 
@@ -722,7 +722,7 @@ def parse_names(text):
     Returns:
         The list of names.
     """
-    from laser_studio.vector.serial_duplicate import parse_names as parse   # chargé au premier usage
+    from laser_studio.vector.serial_duplicate import parse_names as parse   # loaded on first use
     return parse(text)
 
 
@@ -738,7 +738,7 @@ def missing_glyphs(text, family, bold=False, italic=False):
     Returns:
         The missing characters.
     """
-    from laser_studio.vector.text_outline import missing_glyphs as missing   # Qt : chargé au premier usage
+    from laser_studio.vector.text_outline import missing_glyphs as missing   # Qt: loaded on first use
     return missing(text, family, bold, italic)
 
 
@@ -748,5 +748,5 @@ def ui_preferences():
     Returns:
         The preferences object.
     """
-    from laser_studio.core.preferences import ui_preferences as preferences   # Qt : chargé au premier usage
+    from laser_studio.core.preferences import ui_preferences as preferences   # Qt: loaded on first use
     return preferences()

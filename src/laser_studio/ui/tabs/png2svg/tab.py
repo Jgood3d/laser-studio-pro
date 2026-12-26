@@ -17,11 +17,11 @@ class Png2SvgTab(QWidget):
         tab.image_changed.connect(image_actions.update_state)
     """
 
-    # Texte du SVG généré, à ajouter à l'éditeur vectoriel.
+    # Text of the generated SVG, to add to the vector editor.
     send_to_vector_requested = pyqtSignal(str)
-    # Texte du SVG généré, à enregistrer dans un fichier.
+    # Text of the generated SVG, to save to a file.
     export_requested = pyqtSignal(str)
-    # Une image a été chargée ou retirée.
+    # An image was loaded or removed.
     image_changed = pyqtSignal()
 
     def __init__(self, parent=None):

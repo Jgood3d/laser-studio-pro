@@ -7,7 +7,7 @@ import math
 
 from .assembly import DEFAULT_CLEARANCE, clearance
 
-# --- Banc coffre (épaisseur paramétrique, tenons, texte sur dossier) ----------------------------------------
+# --- Storage bench (parametric thickness, tenons, text on the back) -----------------------------------------
 
 BANC_GEOM = json.loads(
     '{"T_base":3.0,"parts":{"arriere":{"pts":[[70.5189,-54.6576],[72.3761,-53.3978],[73.7879,-51.7068],[7'
@@ -33,14 +33,14 @@ BANC_GEOM = json.loads(
 )
 
 BANC_DEFAULTS = {"thickness": 3.0, "clearance": 0.1}
-# Face basse du dessous, dans le repère du côté (sx) : fixe, le dessous grandit vers le haut avec l'épaisseur.
+# Lower face of the bottom, in the side frame (sx): fixed, the bottom grows upwards with the thickness.
 BANC_BOTTOM_FACE_SX = 71.05
-# Trou de pivot : rayon d'origine (3 mm), agrandi pour laisser passer la diagonale de la patte (BANC_TAB_H x T).
+# Pivot hole: original radius (3 mm), enlarged to let the diagonal of the tab (BANC_TAB_H x T) through.
 BANC_PIVOT_R = 2.95
 BANC_PIVOT_PLAY = 0.03
-# Pivot du couvercle : dans les DXF d'origine, trou des côtés et pattes du couvercle sont à y = -4 (pattes au ras du
-# bord arrière du couvercle). Les deux sont décalés ensemble de BANC_PIVOT_SHIFT vers l'avant ; le couvercle garde son
-# bord arrière d'origine et dépasse donc d'autant derrière l'axe du pivot.
+# Lid pivot: in the original DXFs, side holes and lid tabs are at y = -4 (tabs flush with the back
+# edge of the lid). Both are shifted together by BANC_PIVOT_SHIFT towards the front; the lid keeps its
+# original back edge and so sticks out that much behind the pivot axis.
 BANC_PIVOT_SHIFT = 10.0
 
 
@@ -70,10 +70,10 @@ def _banc_bbox(pts):
 
 
 
-# Centres issus de l'assemblage 3D (partagés tenons / mortaises)
-# Mapping côté : Y = -sx+78, Z = sy+39.5
-BANC_TAB_H = 5.0             # hauteur des pattes couvercle
-BANC_HOLE_Y = -4.0 - BANC_PIVOT_SHIFT      # centre du trou de pivot (sy) = des pattes du couvercle (DXF : -4)
+# Centres from the 3D assembly (shared tenons / mortises)
+# Side mapping: Y = -sx+78, Z = sy+39.5
+BANC_TAB_H = 5.0             # height of the lid tabs
+BANC_HOLE_Y = -4.0 - BANC_PIVOT_SHIFT      # centre of the pivot hole (sy) = of the lid tabs (DXF: -4)
 
 
 def _banc_tabbed_edge(x_outer, y_from, y_to, T, centers, tab_len):
@@ -140,8 +140,8 @@ def _banc_arriere_tabs(pts, T, centers, tab_len):
         The contour with its tenons.
     """
     flipped = [(x, -y) for x, y in pts]
-    y_flat = min(y for _, y in flipped)                         # bord plat (bas)
-    y_top = min(y for x, y in flipped if abs(abs(x) - 75.0) < 1e-6 and y > y_flat + 1.0)  # haut des montants
+    y_flat = min(y for _, y in flipped)                         # flat edge (bottom)
+    y_top = min(y for x, y in flipped if abs(abs(x) - 75.0) < 1e-6 and y > y_flat + 1.0)  # top of the uprights
     curve = sorted((p for p in flipped if p[1] > y_top + 1e-6), key=lambda p: -p[0])
     ctr = [y_flat + c for c in centers]
     out = [(-75.0, y_flat), (75.0, y_flat)]
@@ -165,9 +165,9 @@ def _banc_morph_dessus(pts, T):
     """
     front = [p for p in pts[:-1] if p[1] <= -83.0 + 1e-6 and abs(p[0]) <= 75.0 + 1e-6]
     tab_ys = [y for x, y in pts if abs(x) > 75.0 + 1e-6]
-    back = max(tab_ys)                                   # bord arrière du couvercle (-1,5 dans le DXF)
+    back = max(tab_ys)                                   # back edge of the lid (-1.5 in the DXF)
     y_base, y_tip = min(tab_ys) - BANC_PIVOT_SHIFT, back - BANC_PIVOT_SHIFT
-    out = list(front)                                    # (-75, -83) ... (75, -83) en passant par l'avant arrondi
+    out = list(front)                                    # (-75, -83) ... (75, -83) going through the rounded front
     out += [(75.0, y_base), (75.0 + T, y_base), (75.0 + T, y_tip), (75.0, y_tip), (75.0, back),
             (-75.0, back), (-75.0, y_tip), (-75.0 - T, y_tip), (-75.0 - T, y_base), (-75.0, y_base)]
     return out
@@ -175,21 +175,21 @@ def _banc_morph_dessus(pts, T):
 
 def _banc_assembly_centers(T, n=3):
     """Centres of the tenons/mortises derived from the 3D assembly (in world then side coordinates)."""
-    # Bas (dessous) : le long de Z, Y=8.5 → sx=69.5
+    # Bottom: along Z, Y=8.5 → sx=69.5
     z0, z1 = -30.0, 28.0
     pitch_z = (z1 - z0) / (2 * n + 1)
     bottom_z = [z0 + (2 * i + 1.5) * pitch_z for i in range(n)]  # centres
     # sy = Z - 39.5
     bottom_sy = [z - 39.5 for z in bottom_z]
 
-    # Avant : le long de Y, Z=-41 → sy=-80.5
+    # Front: along Y, Z=-41 → sy=-80.5
     y0, y1 = 14.0, 66.0
     pitch_y = (y1 - y0) / (2 * n + 1)
     front_y = [y0 + (2 * i + 1.5) * pitch_y for i in range(n)]
     # sx = 78 - Y
     front_sx = [78.0 - y for y in front_y]
 
-    # Arrière : le long de Y, Z≈42 → sy≈2.5
+    # Back: along Y, Z≈42 → sy≈2.5
     y0b, y1b = 18.0, 88.0
     pitch_yb = (y1b - y0b) / (2 * n + 1)
     back_y = [y0b + (2 * i + 1.5) * pitch_yb for i in range(n)]
@@ -212,8 +212,8 @@ def _banc_side_slots(T, n=3, clear=DEFAULT_CLEARANCE):
     """Closed mortises of the bottom, aligned on the assembly centres, width = T + clearance."""
     slot_w = T + clear
     c = _banc_assembly_centers(T, n)
-    # la face basse du dessous est fixe : la mortaise grandit vers l'intérieur, le pont avec le bord concave du côté
-    # (sx = 72,75 au plus étroit) ne dépend donc pas de l'épaisseur
+    # the lower face of the bottom is fixed: the mortise grows inwards, the bridge with the concave edge of the side
+    # (sx = 72.75 at its narrowest) therefore does not depend on the thickness
     sx_hi = BANC_BOTTOM_FACE_SX
     sx_lo = sx_hi - slot_w
     half = c["tab_len_z"] / 2
@@ -269,7 +269,7 @@ def _banc_side_outline(pts, T, clear=DEFAULT_CLEARANCE):
             for sx_a, sx_b, edge, bottom in back:
                 out += [(sx_b, edge), (sx_b, bottom), (sx_a, bottom), (sx_a, edge)]
     if len(out) > 1 and abs(out[0][0] - out[-1][0]) < 1e-9 and abs(out[0][1] - out[-1][1]) < 1e-9:
-        out.pop()                                        # le tracé d'origine répète son point de départ
+        out.pop()                                        # the original path repeats its starting point
     return out
 
 
@@ -297,9 +297,9 @@ def banc_coffre(values):
     parts_out.append(("cote_1", outline, holes, circles))
     parts_out.append(("cote_2", outline, holes, circles))
 
-    # Le dessous va de la face intérieure de l'avant (sy = -82 + largeur de mortaise) à celle du dossier
-    # (sy = 3 - largeur) : sa profondeur (85 - 2 x (T + jeu), 78,8 mm à 3 mm de bois) suit l'épaisseur. Les centres des
-    # tenons ne bougent pas.
+    # The bottom goes from the inner face of the front (sy = -82 + mortise width) to that of the back
+    # (sy = 3 - width): its depth (85 - 2 x (T + clearance), 78.8 mm with 3 mm wood) follows the thickness. The centres
+    # of the tenons do not move.
     slot_w = T + clear
     parts_out.append((
         "dessous",
@@ -307,7 +307,7 @@ def banc_coffre(values):
         [], [],
     ))
     a = BANC_GEOM["parts"]["avant"]["pts"]
-    # avant DXF y = hauteur monde Y ; centres = front_y
+    # front DXF y = world Y height; centres = front_y
     parts_out.append((
         "avant",
         _banc_tabbed_rect(-75, min(p[1] for p in a), 75, max(p[1] for p in a),
@@ -367,7 +367,7 @@ def banc_coffre(values):
     arr_p = next(p for p in placed if p["name"] == "arriere")
     ax0, ay0, ax1, ay1 = arr_p["raw_bbox"]
     text_x = (ax0 + ax1) / 2
-    text_y = ay0 + (ay1 - ay0) * 0.70   # zone haute (bord courbe en haut)
+    text_y = ay0 + (ay1 - ay0) * 0.70   # upper area (curved edge at the top)
 
     svg = [
         '<?xml version="1.0" encoding="UTF-8"?>',

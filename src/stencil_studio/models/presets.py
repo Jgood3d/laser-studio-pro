@@ -10,7 +10,7 @@ import json
 import os
 import sys
 
-# Dossier du paquet stencil_studio.
+# Folder of the stencil_studio package.
 PACKAGE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -34,7 +34,7 @@ def data_dir():
     return d
 
 
-SETTINGS_FORMAT = "laser-stencil-studio"      # fichier de réglages d'une plaque (« Enregistrer les réglages »)
+SETTINGS_FORMAT = "laser-stencil-studio"      # settings file of a plate ("Enregistrer les réglages", Save settings)
 
 
 class PresetsFileError(ValueError):

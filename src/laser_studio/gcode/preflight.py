@@ -11,9 +11,9 @@ import numpy as np
 
 from laser_common.gcode.framing import burn_extent
 
-BED_TOL_MM = 0.05            # dépassement du plateau toléré (arrondis du G-Code)
-SMALL_INNER_MM = 10.0        # un contour intérieur dont la plus grande dimension est inférieure est « petit »
-_CLOSE_TOL_MM = 0.01         # un tracé qui revient à son départ à moins de cela est fermé
+BED_TOL_MM = 0.05            # tolerated bed overflow (G-Code rounding)
+SMALL_INNER_MM = 10.0        # an inner contour whose largest dimension is below this is "small"
+_CLOSE_TOL_MM = 0.01         # a path that returns to its start within less than this is closed
 
 
 def segments_extent(segments):
@@ -92,8 +92,8 @@ def small_inner_contours(polygons, max_size=SMALL_INNER_MM):
         if max(x1 - x0, y1 - y0) > max_size:
             continue
         px, py = polygons[i][0]
-        # Rectangles plus grands qui contiennent le sien : comparés d'un bloc (le dessin peut avoir des milliers
-        # de contours, et ce contrôle tourne dans le fil de l'interface).
+        # Larger rectangles that contain its own: compared in one block (the drawing may have thousands
+        # of contours, and this check runs in the interface thread).
         around = (left <= x0) & (bottom <= y0) & (right >= x1) & (top >= y1) \
             & ((right - left > x1 - x0) | (top - bottom > y1 - y0))
         if any(_contains_point(polygons[closed[j]], px, py) for j in np.flatnonzero(around)):

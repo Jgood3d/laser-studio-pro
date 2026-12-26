@@ -11,8 +11,8 @@ from PyQt6.QtCore import QTimer
 
 from laser_studio.i18n import tr
 
-# Délai avant l'écriture sur disque après un changement de calque (ms) :
-# regroupe les rafales de changements (saisie d'un nombre...).
+# Delay before writing to disk after a layer change (ms):
+# groups bursts of changes (typing a number...).
 PERSIST_DELAY_MS = 600
 
 
@@ -20,20 +20,20 @@ PERSIST_DELAY_MS = 600
 class ProfileFields:
     """What the machine profiles read and apply again in the window."""
 
-    # Tous les champs d'un profil, tels qu'affichés (pages, matériaux,
-    # calques).
+    # All the fields of a profile, as displayed (pages, materials,
+    # layers).
     capture: Callable[[], dict]
-    # Réapplique les champs d'un profil (sauf les calques).
+    # Reapplies the fields of a profile (except layers).
     apply: Callable[[dict], None]
-    # Réapplique les calques mémorisés : (calques, en_entier).
+    # Reapplies the memorized layers: (layers, in_full).
     apply_layers: Callable[[list, bool], None]
-    # Ce qui est mémorisé en continu dans le profil actif : calques et
-    # réglages mécaniques (décalage, surbalayage).
+    # What is memorized continuously in the active profile: layers and
+    # mechanical settings (offset, overscan).
     memory: Callable[[], dict]
-    # Après un changement de profil : résolution et qualité suivent la
-    # focale.
+    # After a profile change: resolution and quality follow the
+    # focal.
     profile_selected: Callable[[], None]
-    # Les calques liés suivent la focale validée.
+    # Linked layers follow the validated focal.
     link_layers_to_focal: Callable[[], None]
 
 
@@ -54,8 +54,8 @@ class MachineProfilesController:
     """
 
     def __init__(self, parent, combo, fields, save_settings, dialogs=None):
-        # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
-        # qui répond à la place de l'utilisateur dans les tests.
+        # Dialogs (UserDialogs): those of the window, or an object
+        # that answers in place of the user in tests.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(parent)
@@ -64,17 +64,17 @@ class MachineProfilesController:
         self._fields = fields
         self._save_settings = save_settings
         self.profiles = []
-        # Faux tant que le démarrage n'est pas terminé : avant, on
-        # écraserait les calques enregistrés par ceux, par défaut, du
-        # démarrage.
+        # False as long as startup is not finished: before, we would
+        # overwrite the saved layers with the default ones of
+        # startup.
         self.persist_ready = False
         self._applying = False
         self._persist_timer = None
-        # Fonctions appelées quand le profil affiché ou la liste change (add_listener) : macros filtrées
-        # par profil, par exemple.
+        # Functions called when the displayed profile or the list changes (add_listener): macros filtered
+        # by profile, for instance.
         self._listeners = []
 
-    # -- liste
+    # -- list
 
     def load(self, raw_json, last_name, default_profile):
         """Saved list (JSON), profile selected last time, and profile created if the list is empty. Applies the
@@ -92,8 +92,8 @@ class MachineProfilesController:
         if not self.profiles:
             self.profiles = [default_profile]
         self.refresh_combo(select_name=last_name)
-        # refresh_combo sélectionne avec les signaux bloqués : on applique
-        # donc nous-mêmes le profil sélectionné.
+        # refresh_combo selects with signals blocked: we therefore
+        # apply the selected profile ourselves.
         index = self._combo.currentIndex()
         if 0 <= index < len(self.profiles):
             self.apply(self.profiles[index], full=True)
@@ -244,8 +244,8 @@ class MachineProfilesController:
         updated = self._fields.capture()
         updated["name"] = name
         self.profiles[index] = updated
-        # Le pas de remplissage des calques suit la focale validée : plus
-        # besoin de lier chaque calque à la main.
+        # The fill interval of layers follows the validated focal: no more
+        # need to link each layer by hand.
         self._fields.link_layers_to_focal()
         self._dialogs.info(tr("machine.updated_title"), tr("machine.updated_body").format(name=name))
 
@@ -262,7 +262,7 @@ class MachineProfilesController:
             self.profiles.pop(index)
             self.refresh_combo()
 
-    # -- mémoire continue
+    # -- continuous memory
 
     def store_memory(self):
         """Store the displayed layers and mechanical settings into the active profile (in memory; written to disk by

@@ -6,7 +6,7 @@ from PyQt6.QtGui import QTransform
 
 from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 
-# Ancien nom du modèle des calques (models/layers.py).
+# Former name of the layers model (models/layers.py).
 
 
 def _optimize_polygon_order(polygons):
@@ -28,19 +28,19 @@ def _optimize_polygon_order(polygons):
         return polygons
     starts = np.array([poly[0] for poly in polygons], dtype=np.float64)
     ordered = [polygons[0]]
-    starts[0] = np.inf                        # déjà placé
+    starts[0] = np.inf                        # already placed
     for _ in range(len(polygons) - 1):
-        # À distance égale, argmin garde le premier : l'ordre du dessin.
+        # At equal distance, argmin keeps the first: the drawing order.
         best = int(((starts - ordered[-1][-1]) ** 2).sum(axis=1).argmin())
         ordered.append(polygons[best])
         starts[best] = np.inf
     return ordered
 
 
-# Au-delà de ce nombre de tracés dans un même calque, l'optimisation
-# glouton (O(n²)) est sautée pour ce calque — évite de bloquer l'UI
-# plusieurs secondes sur un design très complexe (des milliers d'objets),
-# puisque extract_vector_layer_data s'exécute dans le thread principal Qt.
+# Beyond this number of paths in one layer, the greedy
+# optimization (O(n²)) is skipped for this layer: avoids blocking the UI
+# several seconds on a very complex design (thousands of objects),
+# since extract_vector_layer_data runs in the Qt main thread.
 MAX_POLYGONS_FOR_PATH_OPTIMIZATION = 1500
 
 def _path_polygons(path):
@@ -75,10 +75,10 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
             continue
         layers_data[layer.id] = {"layer": layer.to_dict(), "polygons": [], "polygon_groups": [], "tab_points": []}
 
-    # Un simple groupe donne chacun de ses objets, sur son calque ; un groupe booléen (union, différence…)
-    # donne son tracé résultant (GroupObject.engraving_parts).
-    # Les ponts posés à la souris (VectorObject.world_tab_points) vont aux calques de l'objet : gcode/vector.py les
-    # pose sur le contour qui passe dessus.
+    # A plain group gives each of its objects, on its layer; a boolean group (union, difference…)
+    # gives its resulting path (GroupObject.engraving_parts).
+    # Tabs placed with the mouse (VectorObject.world_tab_points) go to the object's layers: gcode/vector.py
+    # places them on the contour passing over them.
     for obj in objects:
         parts = obj.engraving_parts()
         tabs = obj.world_tab_points() if parts else []
@@ -88,8 +88,8 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
             poly_points = _path_polygons(path)
             if poly_points:
                 layers_data[layer_id]["polygons"].extend(poly_points)
-                # Un groupe par objet : le remplissage applique la règle pair-impair DANS un objet (trous),
-                # puis réunit les objets entre eux (voir _scanline_fill_union).
+                # One group per object: filling applies the even-odd rule INSIDE an object (holes),
+                # then joins the objects together (see _scanline_fill_union).
                 layers_data[layer_id]["polygon_groups"].append(poly_points)
             if tabs and tabs[0] not in layers_data[layer_id]["tab_points"]:
                 layers_data[layer_id]["tab_points"].extend(tabs)
@@ -97,7 +97,7 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
     if optimize_path:
         for _layer_id, data in layers_data.items():
             if data["layer"].get("mode") == ENGRAVE_MODE:
-                continue  # balayage scanline : l'ordre des tracés n'a pas d'effet
+                continue  # scanline sweep: the order of paths has no effect
             polys = data["polygons"]
             if 1 < len(polys) <= MAX_POLYGONS_FOR_PATH_OPTIMIZATION:
                 data["polygons"] = _optimize_polygon_order(polys)
@@ -128,7 +128,7 @@ def extract_raster_items(objects, layer_manager=None):
         for raster, local in obj.raster_parts():
             world = local * obj.world_transform()
             _gray, alpha = raster.cropped_arrays()
-            gray = raster.engraving_gray()              # avec ses réglages photo
+            gray = raster.engraving_gray()              # with its photo settings
             as_is = bool(raster.settings.get("as_is"))
             items.append(RasterItem(
                 gray=gray, alpha=alpha, w_mm=raster.width_mm, h_mm=raster.height_mm,

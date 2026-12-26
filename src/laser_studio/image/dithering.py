@@ -17,14 +17,14 @@ from laser_common.cancel import checkpoint
 from laser_studio.image.filters import (cartoon_detail_px, cartoon_filter, cartoon_radius_px, charcoal_filter,
                                         sharpen_image)
 
-# numba n'est importé qu'au premier tramage par diffusion d'erreur (_numba_diffuse) : l'importer coûtait 0,1 s au
-# démarrage de l'application.
+# numba is only imported at the first error diffusion dithering (_numba_diffuse): importing it cost 0.1 s at the
+# application startup.
 HAS_NUMBA = importlib.util.find_spec("numba") is not None
 _compiled_diffuse = None
 
 GRAYSCALE = "Niveaux de Gris"
 THRESHOLD = "Seuil Simple (Binaire)"
-# Algorithmes de tramage, dans l'ordre de la liste des réglages d'image.
+# Dithering algorithms, in the order of the image settings list.
 ALGORITHMS = (
     "Floyd-Steinberg",
     "Jarvis, Judice & Ninke",
@@ -39,7 +39,7 @@ ALGORITHMS = (
     THRESHOLD,
     GRAYSCALE,
 )
-# Clé du nom affiché des noms descriptifs ; les noms propres (Floyd-Steinberg, Stucki…) s'affichent tels quels.
+# Displayed name key of descriptive names; proper names (Floyd-Steinberg, Stucki…) are displayed as is.
 _LABEL_KEYS = {
     "Sierra Lite (rapide)": "img.algo.sierra_lite",
     "Bayer 2x2 (ordonné)": "img.algo.bayer2",
@@ -65,9 +65,9 @@ def algorithm_label(name):
     return tr(key) if key else name
 
 
-# Comparés côte à côte (comparison_thumbnails) : les tramages, sans le seuil ni les niveaux de gris.
+# Compared side by side (comparison_thumbnails): the ditherings, without threshold nor grayscale.
 COMPARED_ALGORITHMS = ALGORITHMS[:10]
-# Taille maxi (px) des vignettes de la comparaison.
+# Maximum size (px) of the comparison thumbnails.
 THUMBNAIL_SIZE = 220
 
 ERROR_DIFFUSION_KERNELS = {
@@ -130,7 +130,7 @@ def _numba_diffuse():
     global _compiled_diffuse
     if _compiled_diffuse is None:
         try:
-            from numba import njit      # import local : 0,1 s, seulement si l'on trame par diffusion d'erreur
+            from numba import njit      # local import: 0.1 s, only if dithering by error diffusion
         except ImportError:
             _compiled_diffuse = False
         else:
@@ -278,8 +278,8 @@ def apply_tone_array(arr, brightness=0, contrast=0):
     return np.asarray(apply_tone(img, brightness, contrast), dtype=np.uint8)
 
 
-# Réglages photo d'une image du canevas (RasterObject.settings) qui changent ses tons : nom -> valeur neutre.
-# Mêmes noms et unités que models/image_settings.ImageSettings.
+# Photo settings of a canvas image (RasterObject.settings) that change its tones: name -> neutral value.
+# Same names and units as models/image_settings.ImageSettings.
 IMAGE_SETTINGS = {"brightness": 0, "contrast": 0, "gamma": 100, "sharpness": 0, "cartoon_radius": 0,
                   "cartoon_black": 20, "charcoal_radius": 0, "charcoal_black": 60, "charcoal_smudge": 30,
                   "invert": False, "as_is": False}
@@ -327,8 +327,8 @@ def _adjust_tones(img, bright, contrast, gamma):
     return arr
 
 
-# Image « déjà tramée » (Image-R, GIMP…) : part minimale de pixels proches du noir ou du blanc pour la
-# considérer comme binaire, et écart toléré (sur 255) autour de 0 et de 255.
+# "Already dithered" image (Image-R, GIMP…): minimum share of pixels close to black or white to
+# consider it binary, and tolerated gap (out of 255) around 0 and 255.
 BINARY_MIN_SHARE = 0.95
 BINARY_TOLERANCE = 40
 
@@ -383,11 +383,11 @@ def process_image(raw_image, params):
 
     arr = _adjust_tones(img, params['bright'], params['contrast'], params['gamma'] / 100.0)
 
-    # Effet bande dessinée : sur les tons réglés, avant la netteté (qui accentue ses traits).
+    # Cartoon effect: on the adjusted tones, before sharpening (which accentuates its lines).
     arr = _cartoon(arr, params, lmm)
-    arr = _charcoal(arr, params, lmm)                    # l'un ou l'autre : la liste des filtres n'en garde qu'un
+    arr = _charcoal(arr, params, lmm)                    # one or the other: the filter list only keeps one
 
-    # Netteté : après les réglages de tons, juste avant l'inversion et le tramage.
+    # Sharpening: after the tone settings, just before inversion and dithering.
     sharp = float(params.get('sharp', 0) or 0)
     if sharp > 0:
         sharpened = sharpen_image(Image.fromarray(np.clip(arr, 0, 255).astype(np.uint8)), sharp, lmm)
@@ -490,6 +490,6 @@ def comparison_thumbnails(raw_image, brightness, contrast, gamma, sharpness, inv
     for algo in COMPARED_ALGORITHMS:
         try:
             thumbnails.append((algo, apply_error_diffusion(arr.copy(), algo)))
-        except Exception:  # un algorithme en échec ne prive pas des autres vignettes
+        except Exception:  # a failing algorithm does not deprive of the other thumbnails
             continue
     return thumbnails

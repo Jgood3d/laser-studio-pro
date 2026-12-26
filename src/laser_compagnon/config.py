@@ -20,7 +20,7 @@ from laser_common.files import atomic_write_text
 
 DEFAULT_CONFIG_PATH = "/etc/laser-compagnon/config.toml"
 DEFAULTS = {
-    "name": None,          # None : nom de la machine (socket.gethostname)
+    "name": None,          # None: machine name (socket.gethostname)
     "port": 8443,
     "data_dir": "/var/lib/laser-compagnon",
     "tls_dir": "/etc/laser-compagnon/tls",
@@ -112,7 +112,7 @@ def compagnon_id(data_dir):
     except FileNotFoundError:
         pass
     except ValueError as e:
-        # Fichier abîmé : ne pas le remplacer en silence, Laser Studio verrait un autre Compagnon.
+        # Damaged file: do not replace it silently, Laser Studio would see another Compagnon.
         raise ConfigError(f"{path} : identifiant illisible ({e})") from e
     os.makedirs(data_dir, mode=0o700, exist_ok=True)
     value = str(uuid.uuid4())

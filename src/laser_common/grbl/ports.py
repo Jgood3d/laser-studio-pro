@@ -11,8 +11,8 @@ and you connect to it without knowing: the port opens, but nobody replies.
 
 import re
 
-# Vitesses de liaison les plus courantes des graveurs GRBL : 115200 pour la plupart, 250000 pour certaines
-# cartes, 9600 à 57600 pour d'anciennes ; une autre valeur peut être tapée dans la liste.
+# Most common baud rates of GRBL engravers: 115200 for most, 250000 for some
+# boards, 9600 to 57600 for old ones; another value can be typed in the list.
 COMMON_BAUDRATES = (9600, 19200, 38400, 57600, 115200, 230400, 250000, 460800, 921600)
 DEFAULT_BAUDRATE = 115200
 

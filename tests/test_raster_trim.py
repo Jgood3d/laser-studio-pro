@@ -25,7 +25,7 @@ def moves(gcode):
     for raw in gcode[:gcode.rindex("M5")].splitlines():
         line = raw.split(";")[0].strip()
         if line[:1] in ("X", "Y") and motion:
-            line = f"{motion} {line}"             # mouvement modal, comme GRBL
+            line = f"{motion} {line}"             # modal motion, like GRBL
         m = re.match(r"(G0|G1)\b(.*)", line)
         if not m:
             continue
@@ -55,30 +55,30 @@ class RasterTrimTests(unittest.TestCase):
 
     def test_empty_rows_are_not_visited(self):
         arr = np.full((5, 20), 255, np.uint8)
-        arr[[0, 4], 5:15] = 0                       # y = 0 et 4 ; lignes 1 à 3 vides
+        arr[[0, 4], 5:15] = 0                       # y = 0 and 4; rows 1 to 3 empty
         ys = {round(m[4], 3) for m in moves(generate_gcode(arr, 2.0))}
-        self.assertEqual(ys, {4.0, 0.0})            # Y d'une ligne = h - 1 - y
+        self.assertEqual(ys, {4.0, 0.0})            # Y of a row = h - 1 - y
         blank = generate_gcode(np.full((5, 20), 255, np.uint8), 2.0)
-        self.assertEqual(moves(blank), [])          # rien à graver : la tête ne bouge pas
+        self.assertEqual(moves(blank), [])          # nothing to engrave: the head does not move
 
     def test_row_is_swept_only_around_its_burned_pixels(self):
         arr = np.full((1, 40), 255, np.uint8)
         arr[0, 10:20] = 0
         xs = [x for m in moves(generate_gcode(arr, 2.0)) for x in (m[3],)]
-        self.assertAlmostEqual(min(xs), 10.0 - 2.0)  # surbalayage avant le 1er pixel gravé
-        self.assertAlmostEqual(max(xs), 20.0 + 2.0)  # … et après le dernier
+        self.assertAlmostEqual(min(xs), 10.0 - 2.0)  # overscan before the 1st engraved pixel
+        self.assertAlmostEqual(max(xs), 20.0 + 2.0)  # … and after the last one
 
     def test_direction_alternates_over_swept_rows(self):
         arr = np.full((4, 20), 255, np.uint8)
-        arr[[0, 3], 5:15] = 0                       # deux lignes gravées séparées par deux vides
+        arr[[0, 3], 5:15] = 0                       # two engraved rows separated by two empty ones
         starts = [m for m in moves(generate_gcode(arr, 2.0)) if m[0] == "G0"]
-        self.assertEqual([round(m[3], 3) for m in starts], [3.0, 17.0])   # aller puis retour
+        self.assertEqual([round(m[3], 3) for m in starts], [3.0, 17.0])   # forward then return
 
     def test_disc_travel_is_much_shorter(self):
         arr = disc()
         h, w = arr.shape
         swept = sum(abs(m[3] - m[1]) for m in moves(generate_gcode(arr, 2.5)) if m[0] == "G1")
-        full = h * (w + 2 * 2.5)                    # ancien balayage : toute la largeur, chaque ligne
+        full = h * (w + 2 * 2.5)                    # old sweep: full width, every row
         self.assertLess(swept, 0.8 * full)
 
 

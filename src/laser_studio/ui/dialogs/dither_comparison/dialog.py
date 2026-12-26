@@ -14,7 +14,7 @@ from PyQt6.QtWidgets import (
 from laser_studio.i18n import tr
 from laser_studio.image.dithering import algorithm_label
 
-# Vignettes par ligne.
+# Thumbnails per row.
 COLUMNS = 5
 
 
@@ -29,7 +29,7 @@ class DitherComparisonDialog(QDialog):
         dialog.exec()
     """
 
-    # Identifiant de l'algorithme choisi (nom d'origine de ALGORITHMS, pas le nom affiché).
+    # Identifier of the chosen algorithm (original name from ALGORITHMS, not the displayed name).
     algorithm_chosen = pyqtSignal(str)
 
     def __init__(self, parent, thumbnails):
@@ -58,7 +58,7 @@ class DitherComparisonDialog(QDialog):
         thumbnail = QLabel()
         thumbnail.setPixmap(QPixmap.fromImage(image))
         thumbnail.setStyleSheet("border: 1px solid #555;")
-        button = QPushButton(algorithm_label(algorithm).replace("&", "&&"))   # « & » seul : raccourci clavier
+        button = QPushButton(algorithm_label(algorithm).replace("&", "&&"))   # lone "&": keyboard shortcut
         button.clicked.connect(lambda _checked: self._choose(algorithm))
         layout.addWidget(thumbnail)
         layout.addWidget(button)

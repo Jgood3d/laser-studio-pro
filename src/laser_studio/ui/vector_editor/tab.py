@@ -42,18 +42,18 @@ from laser_studio.ui.widgets.side_drawer import SideDrawer
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.vector import boolean_ops, snap_targets
 
-# Largeur de la colonne de droite (liste des objets et propriétés), en px.
+# Width of the right column (object list and properties), in px.
 SIDE_WIDTH = 420
 SIDE_MIN_WIDTH = 330
-# Écran de moins de NARROW_SCREEN_WIDTH px de large (surface disponible) : colonne de droite à NARROW_SIDE_WIDTH, et
-# colonnes d'icônes de la liste des objets serrées pour rendre la place aux noms.
+# Screen less than NARROW_SCREEN_WIDTH px wide (available surface): right column at NARROW_SIDE_WIDTH, and
+# icon columns of the object list tightened to give the room back to the names.
 NARROW_SCREEN_WIDTH = 1600
 NARROW_SIDE_WIDTH = 340
-# Écart entre la poignée du séparateur et la colonne de droite, en px.
+# Gap between the splitter handle and the right column, in px.
 SIDE_LEFT_MARGIN = 6
-# Barre d'édition, en haut du canevas, noms écrits : (commande, clé du libellé, icône) ; None = séparateur. Elle suit
-# l'objet choisi (update_edit_bar) : sans sélection, les générateurs, Annuler, Refaire et Disposer seulement.
-# « Tout supprimer » et les zooms sont au clic droit dans le vide, et dans la recherche (F3).
+# Edit bar, at the top of the canvas, names written: (command, label key, icon); None = separator. It follows
+# the chosen object (update_edit_bar): without selection, the generators, Undo, Redo and Arrange only.
+# "Tout supprimer" (delete all) and zooms are on the right click in the void, and in the search (F3).
 EDIT_ACTIONS = (
     ("generators", "ui.vector_generators", "tools-wizard"),
     None,
@@ -78,29 +78,29 @@ EDIT_ACTIONS = (
     ("nodes", "vector.edit_nodes", "format-node-curve"),
     ("text_follow", "vector.text_follow", "text-follow-path"),
     ("medal", "vector.medal", "games-highscores"),
-    ("to_path", "vector.to_path", "object-to-path"),          # un texte choisi seulement (update_edit_bar)
+    ("to_path", "vector.to_path", "object-to-path"),          # a chosen text only (update_edit_bar)
     ("delete", "ui.vector_delete", "edit-delete"),
 )
-# Boutons des opérations booléennes et de « Diviser » (icônes dessinées) : actifs dès deux objets choisis.
+# Buttons of the boolean operations and of "Diviser" (divide) (drawn icons): active from two chosen objects.
 COMBINE_COMMANDS = (*boolean_ops.BOOLEAN_OPERATIONS, "divide")
-# Outils rangés dans un bouton à menu nommé : groupe -> (clé du libellé, icône, commandes). Le bouton prend la place
-# du premier outil du groupe.
+# Tools stored in a named menu button: group -> (label key, icon, commands). The button takes the place
+# of the first tool of the group.
 EDIT_GROUPS = {
     "arrange": ("vector.group_arrange", "object-columns", ("serial", "circular", "nesting", "jig")),
     "combine": ("objects.boolean_menu", None, COMBINE_COMMANDS),
     "paths": ("vector.group_paths", "format-node-curve",
               ("explode", "offset", "cut_around", "nodes", "text_follow", "medal")),
 }
-# Boutons de la barre d'édition sans nom écrit : leur icône suffit (le nom reste en infobulle).
-# « Convertir en tracé » aussi : écrit, il poussait Supprimer et Plus hors de la barre à 1366 px.
+# Edit bar buttons without a written name: their icon is enough (the name stays in a tooltip).
+# "Convertir en tracé" (convert to path) too: written, it pushed Delete and More out of the bar at 1366 px.
 ICON_ONLY = {"undo", "redo", "to_path", "image_rotate_left", "image_rotate_right", "image_mirror_h", "image_mirror_v",
              "image_reset"}
-# Barre de gauche : ajouter un texte (les formes se dessinent avec les outils de la souris).
+# Left bar: add a text (shapes are drawn with the mouse tools).
 CREATE_ACTIONS = (
     ("text", "ui.vector_add_text", "insert-text"),
     ("sketch_toggle", "ui.vector_sketch_toggle", "draw-line"),
 )
-# Outils de la souris (un seul coché à la fois) : (outil, clé du libellé, icône).
+# Mouse tools (only one ticked at a time): (tool, label key, icon).
 DRAW_TOOLS = (
     (None, "ui.vector_tool_select", "tool-pointer"),
     ("nodes", "ui.vector_tool_nodes", "format-node-curve"),
@@ -111,11 +111,11 @@ DRAW_TOOLS = (
     ("circle", "ui.vector_tool_circle", "draw-circle"),
     ("ellipse", "ui.vector_tool_ellipse", "draw-ellipse"),
     ("measure", "ui.vector_tool_measure", "measure"),
-    ("trim", "ui.vector_tool_modify", None),            # icône dessinée : objects_panel.modify_icon
-    ("scissors", "ui.vector_tool_scissors", None),      # icône dessinée : objects_panel.scissors_icon
+    ("trim", "ui.vector_tool_modify", None),            # drawn icon: objects_panel.modify_icon
+    ("scissors", "ui.vector_tool_scissors", None),      # drawn icon: objects_panel.scissors_icon
 )
-# Barre des nœuds, en haut du canevas pendant l'édition des nœuds (comme dans Inkscape) : type du nœud choisi,
-# puis ses segments. (commande, clé du libellé, icône) ; None = séparateur.
+# Nodes bar, at the top of the canvas during node editing (as in Inkscape): type of the chosen node,
+# then its segments. (command, label key, icon); None = separator.
 NODE_ACTIONS = (
     ("node_cusp", "ui.vector_node_cusp", "node-type-cusp"),
     ("node_smooth", "ui.vector_node_smooth", "node-type-smooth"),
@@ -127,8 +127,8 @@ NODE_ACTIONS = (
     None,
     ("node_start", "ui.vector_node_start", "go-home"),
 )
-# Actions de l'image choisie seule, dans la barre d'édition à la place des autres.
-# (commande, clé du libellé, icône) ; None = séparateur. « Afficher l'originale » est ajouté à la fin.
+# Actions of the image chosen alone, in the edit bar in place of the others.
+# (command, label key, icon); None = separator. "Afficher l'originale" (show original) is added at the end.
 IMAGE_ACTIONS = (
     ("image_crop", "img.crop_tip", None),
     None,
@@ -143,7 +143,7 @@ IMAGE_ACTIONS = (
     None,
     ("image_compare", "img.compare_algos", "view-split-left-right"),
 )
-# Alignement, dans les propriétés quand plusieurs objets sont choisis : (commande, clé du libellé) ; None = séparateur.
+# Alignment, in the properties when several objects are chosen: (command, label key); None = separator.
 ALIGN_ACTIONS = (
     ("align_left", "ui.vector_align_left"),
     ("align_center_h", "ui.vector_align_center_h"),
@@ -156,18 +156,18 @@ ALIGN_ACTIONS = (
     ("distribute_h", "ui.vector_distribute_h"),
     ("distribute_v", "ui.vector_distribute_v"),
 )
-# Menu « ⋯ » de l'alignement : référence (choix exclusif, la première par défaut), puis répartir avec un écart.
+# "⋯" menu of the alignment: reference (exclusive choice, the first by default), then distribute with a gap.
 ALIGN_REFERENCES = (("align_ref_selection", "ui.vector_align_ref_selection"),
                     ("align_ref_first", "ui.vector_align_ref_first"),
                     ("align_ref_bed", "ui.vector_align_ref_bed"))
 ALIGN_MENU = ALIGN_REFERENCES + (None, ("distribute_gap_h", "ui.vector_distribute_gap_h"),
                                  ("distribute_gap_v", "ui.vector_distribute_gap_v"))
-# Zoom et cadrage sur toutes les pièces, toujours visibles à droite de la rangée du haut (aussi au clic droit dans
-# le vide).
+# Zoom and framing on all parts, always visible on the right of the top row (also on right click in
+# the void).
 ZOOM_ACTIONS = (("zoom_out", "ui.vector_zoom_out", "zoom-out"), ("zoom_in", "ui.vector_zoom_in", "zoom-in"),
                 ("zoom_fit", "ui.vector_zoom_fit", "zoom-fit-best"))
 CAMERA_REFRESH_KEY = "F4"
-# Toutes les commandes émises par l'onglet.
+# All the commands emitted by the tab.
 COMMANDS = ("import", *(tool.key for tool in tool_plugins())) + tuple(
     entry[0] for entry in EDIT_ACTIONS + CREATE_ACTIONS + ALIGN_ACTIONS + ALIGN_MENU + NODE_ACTIONS + IMAGE_ACTIONS
     + ZOOM_ACTIONS if entry)
@@ -195,8 +195,8 @@ def _grouped(entries, actions, make_menu):
         if group not in menus:
             menus[group] = make_menu(group)
             result.append(menus[group])
-        if group != "combine":                          # l'infobulle des opérations est une phrase
-            action.setText(action.toolTip())            # dans un menu, le libellé sans pictogramme
+        if group != "combine":                          # the tooltip of the operations is a sentence
+            action.setText(action.toolTip())            # in a menu, the label without pictogram
         menus[group].menu().addAction(action)
     return result
 
@@ -216,23 +216,23 @@ class VectorEditorTab(QWidget):
     """`canvas`: VectorCanvasView, placed in the tab under the row of tools."""
 
     command = pyqtSignal(str)
-    operation_hovered = pyqtSignal(str)       # bouton booléen survolé (aperçu du résultat) ; "" : plus survolé
+    operation_hovered = pyqtSignal(str)       # boolean button hovered (result preview); "": no longer hovered
     draw_tool_requested = pyqtSignal(object)
     camera_background_toggled = pyqtSignal(bool)
     camera_refresh_requested = pyqtSignal()
     camera_settings_requested = pyqtSignal()
-    vectorize_requested = pyqtSignal()        # « Vectoriser une image » : la fenêtre ouvre l'onglet Vectorisation
-    material_chosen = pyqtSignal(str)         # profil matériau choisi par l'utilisateur (nom)
-    # Indice de l'outil actif pour la barre d'état de la fenêtre principale, sur un petit écran, tant que l'onglet y
-    # est affiché ; "" : onglet caché, grand écran ou plein écran (l'indice est alors sous le canevas).
+    vectorize_requested = pyqtSignal()        # "Vectoriser une image": the window opens the Vectorisation tab
+    material_chosen = pyqtSignal(str)         # material profile chosen by the user (name)
+    # Hint of the active tool for the main window status bar, on a small screen, as long as the tab is
+    # shown there; "": hidden tab, big screen or full screen (the hint is then under the canvas).
     hint_shown = pyqtSignal(str)
-    _fitting = False                          # _fit_edit_bar en cours : ses propres changements ne le relancent pas
+    _fitting = False                          # _fit_edit_bar in progress: its own changes do not restart it
 
     def __init__(self, canvas, parent=None):
         super().__init__(parent)
         self.canvas = canvas
         layout = QVBoxLayout(self)
-        # Une seule rangée en haut : marges réduites pour le canevas
+        # A single row at the top: reduced margins for the canvas
         layout.setContentsMargins(4, 4, 4, 4)
         layout.setSpacing(4)
         self._toolbars()
@@ -240,12 +240,12 @@ class VectorEditorTab(QWidget):
         canvas.selection_changed.connect(self.update_edit_bar)
         self.enable_combine()
         layout.addLayout(self._top_row())
-        # Canevas à gauche ; à droite la liste des objets, et sous elle les propriétés de la sélection.
+        # Canvas on the left; on the right the object list, and under it the properties of the selection.
         self.objects_panel = ObjectsPanel()
-        self.objects_panel.tree.installEventFilter(self)     # Suppr, Ctrl+Z… : au canevas (eventFilter)
+        self.objects_panel.tree.installEventFilter(self)     # Del, Ctrl+Z…: to the canvas (eventFilter)
         self.properties_box = self._properties_box()
         side = QWidget()
-        side.setProperty("role", "sidebar")           # panneau latéral (thèmes modernes : plus sombre, à plat)
+        side.setProperty("role", "sidebar")           # side panel (modern themes: darker, flat)
         side_row = QHBoxLayout(side)
         side_row.setContentsMargins(SIDE_LEFT_MARGIN, 0, 0, 0)
         side_row.setSpacing(4)
@@ -258,8 +258,8 @@ class VectorEditorTab(QWidget):
         objects_layout.addWidget(self.objects_panel)
         side_layout.addWidget(objects_box, 1)
         side_layout.addWidget(self.properties_box)
-        # Barre d'outils de gauche, fixe contre le canevas : un rail sur toute la hauteur. D'abord les outils qui
-        # agissent sur ce qui est dessiné (sélection, nœuds, croquis), puis ceux qui ajoutent (texte, formes…).
+        # Left toolbar, fixed against the canvas: a rail over the whole height. First the tools that
+        # act on what is drawn (selection, nodes, sketch), then those that add (text, shapes…).
         select, nodes, *draw = self.draw_buttons.values()
         text = next(a for a, (name, _, _) in zip(self._create_actions, CREATE_ACTIONS) if name == "text")
         self.create_toolbar = _toolbar([select, nodes, self.sketch_button, None, text, *draw])
@@ -271,15 +271,15 @@ class VectorEditorTab(QWidget):
         canvas_row.setContentsMargins(0, 0, 0, 0)
         canvas_row.setSpacing(0)
         canvas_row.addWidget(self.create_toolbar)
-        # Sous le canevas, l'indice de l'outil actif : que faire maintenant, et avec quelles touches. Sur un petit
-        # écran, il passe dans la barre d'état, sur une ligne (hint_shown) : le canevas gagne sa hauteur.
+        # Under the canvas, the hint of the active tool: what to do now, and with which keys. On a small
+        # screen, it moves to the status bar, on one line (hint_shown): the canvas gains its height.
         self.hint_label = QLabel()
         self.hint_label.setObjectName("canvas_hint")
         self.hint_label.setWordWrap(True)
         canvas_column = QVBoxLayout()
         canvas_column.setContentsMargins(0, 0, 0, 0)
         canvas_column.setSpacing(0)
-        # Règles en mm en haut et à gauche (on en tire les guides), le canevas dans l'angle qu'elles forment.
+        # Rulers in mm at the top and left (we pull the guides from them), the canvas in the angle they form.
         self.rulers = (Ruler(canvas, horizontal=True), Ruler(canvas, horizontal=False))
         ruled = QGridLayout()
         ruled.setContentsMargins(0, 0, 0, 0)
@@ -292,14 +292,14 @@ class VectorEditorTab(QWidget):
         canvas_row.addLayout(canvas_column, 1)
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(canvas_area)
-        # Colonne de droite à défilement vertical : quand la hauteur manque (police ou échelle d'écran agrandie), les
-        # réglages d'une image gardent leur taille au lieu de se chevaucher ; la liste des objets reste extensible.
+        # Right column with vertical scrolling: when the height is missing (enlarged font or screen scale), the
+        # settings of an image keep their size instead of overlapping; the object list stays extensible.
         side_scroll = QScrollArea()
         side_scroll.setWidget(side)
         side_scroll.setWidgetResizable(True)
         side_scroll.setFrameShape(QFrame.Shape.NoFrame)
         side_scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        # Repliable en tiroir (Ctrl+B) : le canevas prend alors toute la largeur.
+        # Collapsible as a drawer (Ctrl+B): the canvas then takes the whole width.
         self.side_drawer = SideDrawer(side_scroll, "prepare")
         self.splitter.addWidget(self.side_drawer)
         self.splitter.setStretchFactor(0, 1)
@@ -311,14 +311,14 @@ class VectorEditorTab(QWidget):
         self.splitter.setSizes([100000, NARROW_SIDE_WIDTH if narrow else SIDE_WIDTH])
         if narrow:
             self.objects_panel.tighten_icon_columns()
-        layout.addWidget(self.splitter, 1)  # stretch: occupe l'espace restant
-        # Barre flottante des nœuds, enfant du premier parent du canevas qui n'est pas un séparateur.
+        layout.addWidget(self.splitter, 1)  # stretch: takes the remaining space
+        # Floating node bar, child of the first parent of the canvas that is not a splitter.
         self.nodes_toolbar = FloatingToolBar(self._actions(NODE_ACTIONS, lambda name, key, icon: self._action(
             tr(key), tr(f"{key}_tip"), name, icon)), self.canvas, anchor="top")
-        self.nodes_toolbar.setVisible(False)               # seulement pendant l'édition des nœuds
-        self.empty_hint = EmptyCanvasHint(canvas)          # canevas vide : importer, dessiner, modèle, projets récents
+        self.nodes_toolbar.setVisible(False)               # only during node editing
+        self.empty_hint = EmptyCanvasHint(canvas)          # empty canvas: import, draw, template, recent projects
         self.empty_hint.command.connect(self.command)
-        # Les deux gros boutons d'import s'effacent dès qu'un objet existe : l'accueil du canevas vide les remplace.
+        # The two big import buttons disappear as soon as an object exists: the empty canvas welcome replaces them.
         document = canvas.document
         for signal in (document.object_added, document.object_removed, document.objects_reset):
             signal.connect(self.update_edit_bar)
@@ -340,10 +340,10 @@ class VectorEditorTab(QWidget):
             The new QAction.
         """
         action = QAction(text, self)
-        action.setToolTip(with_shortcut(tooltip, command))           # le raccourci là où on le cherche
+        action.setToolTip(with_shortcut(tooltip, command))           # the shortcut where we look for it
         if icon_name:
             action.setIcon(palette_icon(icon_name, self.palette()))
-        if command in boolean_ops.BOOLEAN_OPERATIONS:              # Maj + clic : groupe modifiable
+        if command in boolean_ops.BOOLEAN_OPERATIONS:              # Shift + click: editable group
             action.triggered.connect(lambda _checked=False, name=command: self.command.emit(
                 name + "_group" if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier else name))
         elif command is not None:
@@ -369,7 +369,7 @@ class VectorEditorTab(QWidget):
             if command == "image_crop":
                 action.setIcon(crop_icon(self.palette()))
             if command in ("image_mirror_h", "image_mirror_v"):
-                action.setCheckable(True)                # coché : l'image est retournée (comme dans l'onglet)
+                action.setCheckable(True)                # ticked: the image is flipped (as in the tab)
             self.image_actions[command] = action
             actions.append(action)
         self.show_original_action = QAction(original_icon(self.palette()), tr("img.show_original"), self)
@@ -390,15 +390,15 @@ class VectorEditorTab(QWidget):
         """
         if event.type() == QEvent.Type.Resize and watched is self.edit_toolbar:
             self._fit_edit_bar()
-        # hasFocus : pendant qu'un nom se tape, les touches qui remontent du champ ne touchent pas au dessin.
+        # hasFocus: while a name is being typed, the keys rising from the field do not touch the drawing.
         if event.type() == QEvent.Type.KeyPress and watched is self.objects_panel.tree and watched.hasFocus() \
                 and list_forwards(event):
             entries = self.objects_panel.selected_entries()
-            if any(group is not None for group, _obj in entries):      # des objets à l'intérieur d'un groupe
+            if any(group is not None for group, _obj in entries):      # objects inside a group
                 if event.key() in PLAIN_COMMANDS:
                     self.objects_panel.delete_rows_requested.emit(entries)
                     return True
-                if key_command(event) == "cut":                 # couperait tout le groupe, choisi sur le canevas
+                if key_command(event) == "cut":                 # would cut the whole group, chosen on the canvas
                     return True
             self.canvas.keyPressEvent(event)
             return True
@@ -526,45 +526,45 @@ class VectorEditorTab(QWidget):
         """
         row = QHBoxLayout()
         row.setSpacing(4)
-        # Même gros bouton que « Charger Image » ; un SVG / DXF déposé dessus est importé (dropEvent de la fenêtre).
+        # Same big button as "Charger Image" (load image); an SVG / DXF dropped on it is imported (window dropEvent).
         button = import_button(tr("ui.vector_import_drop"), palette_icon("document-import", self.palette()))
         button.setToolTip(tr("ui.vector_import_svg"))
         button.clicked.connect(lambda: self.command.emit("import"))
         row.addWidget(button)
-        # À côté : une image bitmap à transformer d'abord en dessin (onglet « Vectorisation d'image »).
+        # Next to it: a bitmap image to turn into a drawing first ("Vectorisation d'image" (image vectorisation) tab).
         vectorize = import_button(tr("ui.vector_vectorize"), palette_icon("path-simplify", self.palette()))
         vectorize.setToolTip(tr("ui.vector_vectorize_tip"))
         vectorize.clicked.connect(lambda: self.vectorize_requested.emit())
         row.addWidget(vectorize)
         self.top_buttons = {"import": button, "vectorize": vectorize}
         row.addWidget(self.edit_toolbar, 1)
-        # Zoom −, + et Cadrer, toujours là : avec l'affichage, à droite, la barre d'édition changeant avec la sélection.
+        # Zoom −, + and Fit, always there: with the display, on the right, the edit bar changing with the selection.
         self.zoom_toolbar = _toolbar(self._actions(ZOOM_ACTIONS, lambda name, key, icon: self._action(
             tr(key), tr(key), name, icon)))
-        self.zoom_toolbar.setObjectName("edit_bar")              # même allure que la barre d'édition
+        self.zoom_toolbar.setObjectName("edit_bar")              # same look as the edit bar
         self.zoom_toolbar.setIconSize(QSize(20, 20))
         self.zoom_toolbar.addSeparator()
-        self.zoom_toolbar.addAction(self.camera_refresh)          # le fond caméra à jour d'un clic, à côté du zoom
+        self.zoom_toolbar.addAction(self.camera_refresh)          # one-click camera refresh, next to zoom
         row.addWidget(self.zoom_toolbar)
-        # Vue laser : ordre et sens de découpe, kerf, ponts et problèmes de géométrie, par-dessus le dessin.
-        # Interrupteur toujours visible, séparé du bouton « Affichage » pour ne pas le toucher.
+        # Laser view: cut order and direction, kerf, tabs and geometry problems, over the drawing.
+        # Switch always visible, separated from the "Affichage" (display) button so as not to hit it.
         self.laser_view_check = QCheckBox(tr("ui.vector_laser_view"))
         self.laser_view_check.setToolTip(tr("ui.vector_laser_view_tip"))
         row.addSpacing(8)
         row.addWidget(self.laser_view_check)
         row.addSpacing(12)
-        # Matériau : le profil matériau de Configurer, choisi ici aussi (même choix, voir show_materials).
+        # Material: the material profile of "Configurer", chosen here too (same choice, see show_materials).
         self.material_combo = QComboBox()
         self.material_combo.setToolTip(tr("vector.material_tip"))
         self.material_combo.setAccessibleName(tr("vector.material"))
-        # Largeur de son texte : la place libre reste à la barre d'outils, qui sinon range des boutons dans « » ».
+        # Width of its text: the free room stays with the toolbar, which otherwise stores buttons in "»".
         self.material_combo.setSizePolicy(QSizePolicy.Policy.Maximum, QSizePolicy.Policy.Fixed)
         self.material_combo.activated.connect(lambda index: self.material_chosen.emit(
             self.material_combo.itemData(index)))
         row.addWidget(QLabel(tr("vector.material")))
         row.addWidget(self.material_combo)
         row.addSpacing(8)
-        # « Affichage » : un bouton à menu, le fond caméra et l'accroche en sous-menu.
+        # "Affichage": a menu button, camera background and snapping in submenus.
         self.view_button = QToolButton()
         self.view_button.setText(tr("vector.view_menu"))
         self.view_button.setToolTip(tr("vector.view_menu_tip"))
@@ -574,7 +574,7 @@ class VectorEditorTab(QWidget):
         view_menu.addAction(self.camera_refresh)
         view_menu.addAction(self.camera_settings)
         view_menu.addSeparator()
-        # Cibles de l'accroche du dessin, à cocher ; Ctrl maintenu les coupe toutes le temps d'un geste.
+        # Snap targets of the drawing, to tick; Ctrl held cuts them all for the duration of a gesture.
         snap_menu = view_menu.addMenu(tr("snap.menu"))
         snap_menu.setToolTip(tr("snap.menu_tip"))
         snap_menu.setToolTipsVisible(True)
@@ -587,7 +587,7 @@ class VectorEditorTab(QWidget):
             action.setChecked(kind in self.canvas.snap.kinds)
             action.toggled.connect(lambda on, kind=kind: self.canvas.snap.set_kind(kind, on))
             self.snap_actions[kind] = action
-        # Rayon d'accroche et forme de la grille magnétique : un choix parmi trois, chacun dans son sous-menu.
+        # Snap radius and shape of the magnetic grid: a choice among three, each in its submenu.
         self.snap_choices = {}
         for title, choices, apply in (
                 ("snap.radius_menu", tuple(RADIUS_PX), lambda key: setattr(self.canvas.snap, "radius_px",
@@ -602,15 +602,15 @@ class VectorEditorTab(QWidget):
                 action.triggered.connect(lambda _checked=False, key=key, apply=apply: apply(key))
                 group.addAction(action)
                 self.snap_choices[key] = action
-        # Accroche à la grille et son pas, dans le même menu que les autres accroches (elles étaient séparées par
-        # « Vue laser ») ; une case dans le menu le laisse ouvert pour régler le pas.
+        # Snap to grid and its step, in the same menu as the other snaps (they were separated by
+        # "Vue laser" (laser view)); a box in the menu leaves it open to set the step.
         self.snap_check = QCheckBox(tr("ui.vector_snap_enable"))
         self.snap_check.toggled.connect(self.canvas.set_snap_enabled)
         self.snap_step_spin = double_spin(0.1, 100.0, 5.0, suffix=" mm")
         self.snap_step_spin.valueChanged.connect(self.canvas.set_snap_step)
         grid_row = QWidget()
         grid_row.setObjectName("snap_grid_row")
-        grid_row.setStyleSheet("#snap_grid_row { background: transparent; }")       # le fond du menu
+        grid_row.setStyleSheet("#snap_grid_row { background: transparent; }")       # the menu background
         grid_layout = QHBoxLayout(grid_row)
         grid_layout.setContentsMargins(8, 2, 8, 2)
         grid_layout.addWidget(self.snap_check)
@@ -639,14 +639,14 @@ class VectorEditorTab(QWidget):
         combo.blockSignals(blocked)
 
     def _toolbars(self):
-        # Édition de la sélection : nom écrit sans raccourci (l'infobulle le donne).
+        # Selection editing: name written without shortcut (the tooltip gives it).
         edit_actions = self._actions(EDIT_ACTIONS, lambda name, key, icon: self._action(
             tr(key).split(" (")[0], tr(key), name, icon))
-        # Liste faite depuis les plugins : un outil ajouté ou retiré y est aussitôt.
+        # List made from the plugins: a tool added or removed is there right away.
         edit_actions[0].setToolTip("\n• ".join([tr("ui.vector_generators_tip"),
                                                *(_without_emoji(tr(tool.title)) for tool in tool_plugins())]))
-        # Nom court dans la barre (« Modifier la sélection » en infobulle) : avec le zoom et la vue laser, la barre
-        # tient à 1366 px pour deux objets choisis.
+        # Short name in the bar ("Modifier la sélection" in a tooltip): with zoom and laser view, the bar
+        # fits at 1366 px for two chosen objects.
         edit_actions[EDIT_ACTIONS.index(("edit", "ui.vector_edit_selection", "document-edit"))].setText(
             tr("vector.edit_short"))
         self.edit_actions = {entry[0]: action for entry, action in zip(EDIT_ACTIONS, edit_actions) if entry}
@@ -654,20 +654,20 @@ class VectorEditorTab(QWidget):
             self.edit_actions[name].setIcon(operation_icon(self.palette(), name))
             self.edit_actions[name].setToolTip(with_shortcut(tr(f"objects.op.{name}_tip") + tr("vector.fuse_tip")
                                                              if name != "divide" else tr("vector.divide_tip"), name))
-        # Créer et dessiner : le texte ajoute un objet ; les outils de la souris (formes comprises) sont cochables,
-        # un seul à la fois (show_draw_tool).
+        # Create and draw: text adds an object; mouse tools (shapes included) are checkable,
+        # only one at a time (show_draw_tool).
         self._create_actions = [self._action(tr(key), tr(key + "_tip") if name == "sketch_toggle"
                                              else tr(key).lstrip("+ "), name, icon)
                                 for name, key, icon in CREATE_ACTIONS]
-        # Croquis : interrupteur, enfoncé tant qu'un croquis est ouvert (show_sketch_mode suit le canevas : double-clic,
-        # Échap, « Rendre paramétrique »…). Après un clic, il reprend l'état réel (croquis refusé : pas de calque).
+        # Sketch: switch, pressed as long as a sketch is open (show_sketch_mode follows the canvas: double-click,
+        # Esc, "Rendre paramétrique"…). After a click, it takes back the real state (sketch refused: no layer).
         self.sketch_button = self._create_actions[[entry[0] for entry in CREATE_ACTIONS].index("sketch_toggle")]
         self.sketch_button.setCheckable(True)
         self._sketch_on = False
         self.sketch_button.triggered.connect(lambda _checked=False: self.show_sketch_mode(self._sketch_on))
-        # Fond caméra : interrupteur (capture et affiche l'image de la caméra sous la grille, pour placer le
-        # travail sur la vraie matière) et bouton pour la recapturer, sans passer par la fenêtre Caméra ; dans le
-        # menu « Affichage ».
+        # Camera background: switch (captures and displays the camera image under the grid, to place the
+        # work on the real material) and button to recapture it, without going through the Camera window; in the
+        # "Affichage" menu.
         self.camera_toggle = QAction(tr("ui.vector_camera_toggle"), self)
         self.camera_toggle.setToolTip(tr("ui.vector_camera_toggle_tip"))
         self.camera_toggle.setIcon(palette_icon("camera-photo", self.palette(),
@@ -677,17 +677,17 @@ class VectorEditorTab(QWidget):
         self.camera_refresh = self._action(tr("ui.vector_camera_refresh"), tr("ui.vector_camera_refresh_tip"),
                                            icon_name="view-refresh")
         self.camera_refresh.triggered.connect(lambda _checked=False: self.camera_refresh_requested.emit())
-        # F4 : recapturer la caméra sans passer par le menu Affichage.
+        # F4: recapture the camera without going through the "Affichage" menu.
         self.camera_refresh.setShortcut(QKeySequence(CAMERA_REFRESH_KEY))
         self.camera_refresh.setShortcutContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         self.camera_refresh.setToolTip(f"{tr('ui.vector_camera_refresh_tip')} ({CAMERA_REFRESH_KEY})")
         self.addAction(self.camera_refresh)
-        # Épaisseur de l'objet et décalage X / Y du fond caméra : un réglage à part (l'actualisation ne demande rien).
+        # Object thickness and X / Y offset of the camera background: a separate setting (the refresh asks nothing).
         self.camera_settings = self._action(tr("ui.vector_camera_settings"), tr("ui.vector_camera_settings_tip"),
                                             icon_name="preferences-system")
         self.camera_settings.triggered.connect(lambda _checked=False: self.camera_settings_requested.emit())
         self.draw_buttons = {}
-        self.draw_modes = {}                # bouton à plusieurs modes : le mode qu'il reprend
+        self.draw_modes = {}                # multi-mode button: the mode it resumes
         for tool, key, icon in DRAW_TOOLS:
             action = self._action(tr(key), f"{with_shortcut(tr(key), tool or 'select')} — {tr(key + '_tip')}",
                                   icon_name=icon)
@@ -696,7 +696,7 @@ class VectorEditorTab(QWidget):
                 self.draw_modes.get(t, t)))
             self.draw_buttons[tool] = action
             if tool in TOOL_VARIANTS:
-                # Modes du bouton (rectangle 3 points, fente…) : clic maintenu, ou sa lettre tapée à nouveau.
+                # Button modes (3 point rectangle, slot…): click held, or its letter typed again.
                 self.draw_modes[tool] = tool
                 menu = QMenu(self)
                 for mode in TOOL_VARIANTS[tool]:
@@ -707,12 +707,12 @@ class VectorEditorTab(QWidget):
         self.draw_buttons["trim"].setIcon(modify_icon(self.palette()))
         self.draw_buttons["scissors"].setIcon(scissors_icon(self.palette()))
         self.draw_buttons[None].setChecked(True)
-        # Alignement / répartition : le bouton ne garde que le pictogramme du libellé (« ⊢ ») ; l'infobulle
-        # dit l'action (« Aligner à gauche »).
+        # Alignment / distribution: the button only keeps the pictogram of the label ("⊢"); the tooltip
+        # says the action ("Aligner à gauche" (align left)).
         align_actions = self._actions(ALIGN_ACTIONS, lambda name, key: self._action(
             tr(key).split(" ", 1)[0], tr(f"{key}_tip"), name))
-        # Édition : barre horizontale en haut du canevas, noms écrits ; « Plus » donne toutes les actions de la
-        # sélection (celles qui ont quitté le clic droit), puis les actions de l'image choisie seule.
+        # Editing: horizontal bar at the top of the canvas, names written; "Plus" (more) gives all the actions of the
+        # selection (those that left the right click), then the actions of the image chosen alone.
         self.group_actions = {}
         self.more_action = self._action(tr("vector.more_actions"), tr("vector.more_actions_tip"))
         more_menu = QMenu(tr("vector.more_actions"), self)
@@ -726,24 +726,24 @@ class VectorEditorTab(QWidget):
         self.edit_toolbar.setObjectName("edit_bar")
         self.edit_toolbar.setIconSize(QSize(20, 20))
         self.edit_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextBesideIcon)
-        self.edit_toolbar.installEventFilter(self)          # sa largeur change : noms écrits ou icônes seules
+        self.edit_toolbar.installEventFilter(self)          # its width changes: names written or icons alone
         for name in ICON_ONLY:
             action = self.edit_actions.get(name) or self.image_actions.get(name)
             self.edit_toolbar.widgetForAction(action).setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         combine = self.group_actions["combine"]
         combine.setIcon(operation_icon(self.palette(), "union"))
         combine.menu().setToolTipsVisible(True)
-        # Survol d'une opération : aperçu du résultat sur le canevas, jusqu'à la fermeture du menu.
+        # Hover on an operation: preview of the result on the canvas, until the menu closes.
         combine.menu().hovered.connect(lambda action: self.operation_hovered.emit(next(
             (name for name in COMBINE_COMMANDS if self.edit_actions[name] is action and action.isEnabled()), "")))
         combine.menu().aboutToHide.connect(lambda: self.operation_hovered.emit(""))
-        for group in [*self.group_actions.values(), self.more_action]:   # un clic ouvre le menu
+        for group in [*self.group_actions.values(), self.more_action]:   # a click opens the menu
             self.edit_toolbar.widgetForAction(group).setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         more = self._align_menu()
         self.align_toolbar = _toolbar(align_actions + [None, more])
         self.align_toolbar.widgetForAction(more).setPopupMode(QToolButton.ToolButtonPopupMode.InstantPopup)
         self.align_toolbar.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonTextOnly)
-        # Pictogrammes plus grands que le texte courant, pour rester lisibles.
+        # Pictograms bigger than the running text, to stay readable.
         self.align_toolbar.setStyleSheet("QToolButton { font-size: 16px; padding: 2px 2px; }")
         self.align_toolbar.setToolTip(tr("ui.vector_align_box"))
 
@@ -770,12 +770,12 @@ class VectorEditorTab(QWidget):
         x, y, rotation = (self._spin(-1000.0, 1000.0, 2, 110), self._spin(-1000.0, 1000.0, 2, 110),
                           self._spin(-360.0, 360.0, 1, 110))
         layer = QComboBox()
-        layer.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)   # « Gravure [Gravure Remplie] » entier
+        layer.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToContents)   # "Gravure [Gravure Remplie]" whole
         for row, (key, widget) in enumerate((("ui.vector_x_mm", x), ("ui.vector_y_mm", y),
                                               ("ui.vector_rotation_deg", rotation), ("ui.vector_layer", layer))):
             grid.addWidget(QLabel(tr(key)), row, 0)
-            # Champs alignés : leur largeur maximale (110 px) ne plafonne plus la colonne, la liste des calques
-            # y prend la largeur de son texte.
+            # Aligned fields: their maximum width (110 px) no longer caps the column, the layer list
+            # takes the width of its text there.
             if widget is layer:
                 grid.addWidget(widget, row, 1)
             else:
@@ -783,7 +783,7 @@ class VectorEditorTab(QWidget):
         grid.setColumnStretch(1, 1)
         form.addLayout(grid)
 
-        # Texte seul : ses réglages, comme dans sa boîte (sauf la disposition : arc, tracé).
+        # Text alone: its settings, as in its dialog (except the layout: arc, path).
         text_row = QWidget()
         text_grid = QGridLayout(text_row)
         text_grid.setContentsMargins(0, 0, 0, 0)
@@ -814,15 +814,15 @@ class VectorEditorTab(QWidget):
         text_row.setVisible(False)
         form.addWidget(text_row)
 
-        # Image seule : ses réglages photo, de tramage et de résolution (sa taille et son calque sont ceux de
-        # l'objet, au-dessus et en dessous).
+        # Image alone: its photo, dithering and resolution settings (its size and layer are those of
+        # the object, above and below).
         image_row = ImageSettingsPanel()
         image_row.layout().setContentsMargins(0, 0, 0, 0)
         image_row.setVisible(False)
         form.addWidget(image_row)
 
-        # Taille de la sélection, avec le bouton « conserver le ratio » à droite des deux champs ; ancrage pour une
-        # forme seule (les autres objets gardent le coin bas-gauche de leur encombrement).
+        # Size of the selection, with the "conserver le ratio" button to the right of the two fields; anchor for a
+        # shape alone (other objects keep the bottom left corner of their bounding box).
         size_row = QWidget()
         size = QGridLayout(size_row)
         size.setContentsMargins(0, 0, 0, 0)
@@ -835,8 +835,8 @@ class VectorEditorTab(QWidget):
         size.addWidget(height, 1, 1)
         ratio_lock = QToolButton()
         ratio_lock.setCheckable(True)
-        # Chaîne fermée : ratio conservé ; chaîne ouverte barrée : libre. L'état se voit quel que soit le thème
-        # (un bouton enfoncé ne se distingue pas toujours d'un bouton relâché).
+        # Closed chain: ratio kept; crossed open chain: free. The state shows whatever the theme
+        # (a pressed button cannot always be told from a released one).
         ratio_icon = QIcon()
         for name, state in (("edit-link", QIcon.State.On), ("remove-link", QIcon.State.Off)):
             ratio_icon.addPixmap(palette_icon(name, self.palette()).pixmap(QSize(22, 22)), QIcon.Mode.Normal, state)
@@ -867,8 +867,8 @@ class VectorEditorTab(QWidget):
         size.setColumnStretch(3, 1)
         size_row.setVisible(False)
         form.addWidget(size_row)
-        # Polygone ou étoile seuls : côtés ou branches, rayon intérieur de l'étoile ; rectangle, polygone, étoile :
-        # rayon des coins.
+        # Polygon or star alone: sides or points, inner radius of the star; rectangle, polygon, star:
+        # corner radius.
         sides_row = QWidget()
         sides_layout = QGridLayout(sides_row)
         sides_layout.setContentsMargins(0, 0, 0, 0)
@@ -913,7 +913,7 @@ class VectorEditorTab(QWidget):
         spin.setMaximumWidth(max_width)
         return spin
 
-    # -- état
+    # -- state
 
     def show_camera_background(self, shown):
         """Tick or untick the "Camera background" switch, without emitting a request.

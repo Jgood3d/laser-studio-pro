@@ -14,7 +14,7 @@ try:
     from laser_studio.ui.vector_editor.image.material_combo import MaterialComboBox
     from laser_studio.ui.vector_editor.image.resolution_box import ResolutionBox
     from laser_studio.ui.widgets import SliderWithButtons
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     ImageSettingsPanel = None
 
 
@@ -60,7 +60,7 @@ class ImageSettingsPanelTests(_QtTest):
         panel.invert_check.toggle()
         panel.algorithm_combo.setCurrentIndex(3)
         self.assertEqual(len(received), 6)
-        # La résolution a son propre signal (ImageController la suit aussi).
+        # The resolution has its own signal (ImageController follows it too).
         resolution = record(panel.resolution_changed)
         panel.lines_per_mm_spin.setValue(12.0)
         self.assertEqual((len(received), resolution), (6, [(12.0,)]))
@@ -75,7 +75,7 @@ class ImageSettingsPanelTests(_QtTest):
         self.addCleanup(setattr, language, "_current_lang", previous)
         panel = self.make(ImageSettingsPanel)
         settings = ImageSettings()
-        settings.update(algorithm="Seuil Simple (Binaire)")      # valeur d'un ancien projet
+        settings.update(algorithm="Seuil Simple (Binaire)")      # value of an old project
         panel.bind_settings(settings)
         combo = panel.algorithm_combo
         self.assertEqual(combo.currentText(), "Simple threshold (binary)")
@@ -90,7 +90,7 @@ class ImageSettingsPanelTests(_QtTest):
         resolution = record(panel.resolution_changed)
         panel.material_combo.setCurrentIndex(panel.material_combo.findData("slate"))
         panel.lines_per_mm_spin.setValue(12.0)
-        panel.dpi_spin.setValue(300.0)                       # 300 DPI = 11,81 lignes/mm
+        panel.dpi_spin.setValue(300.0)                       # 300 DPI = 11.81 lines/mm
         self.assertEqual(material, [("slate",)])
         self.assertEqual(resolution, [(12.0,), (11.81,)])
 
@@ -99,7 +99,7 @@ class ImageSettingsPanelTests(_QtTest):
         self.assertEqual(panel.resolution_mode_combo.currentIndex(), 2)
         self.assertEqual(panel.resolution_stack.currentIndex(), 2)
         received = record(panel.resolution_changed)
-        panel.resolution_mode_combo.setCurrentIndex(1)       # DPI : 254 DPI affichés = 10 lignes/mm
+        panel.resolution_mode_combo.setCurrentIndex(1)       # DPI: 254 DPI displayed = 10 lines/mm
         self.assertEqual(panel.resolution_stack.currentIndex(), 1)
         self.assertEqual(received, [(10.0,)])
 
@@ -111,7 +111,7 @@ class ImageSettingsPanelTests(_QtTest):
             received = record(signal)
             self.button(panel, key).click()
             self.assertEqual(received, [()], key)
-        # Plus de bouton « Enregistrer comme focale machine ».
+        # No more "Save as machine focal" button.
         self.assertFalse(hasattr(panel, "save_as_focal_requested"))
         self.assertNotIn("img.save_as_focal", i18n_keys())
         undo, redo = record(panel.undo_requested), record(panel.redo_requested)
@@ -161,7 +161,7 @@ class ImagePanelPartsTests(_QtTest):
 
     def test_material_combo_emits_the_material(self):
         combo = self.make(MaterialComboBox)
-        self.assertEqual((combo.material(), combo.currentIndex()), ("", -1))     # rien choisi : texte d'invite
+        self.assertEqual((combo.material(), combo.currentIndex()), ("", -1))     # nothing chosen: placeholder text
         self.assertEqual(combo.placeholderText(), tr("img.material_placeholder"))
         received = record(combo.material_changed)
         combo.setCurrentIndex(combo.findData("slate"))
@@ -171,24 +171,24 @@ class ImagePanelPartsTests(_QtTest):
         combo = self.make(MaterialComboBox)
         combo.set_materials(["Mon bois"])
         keys = [combo.itemData(i) for i in range(combo.count())]
-        self.assertNotIn("dark", keys)                # plus d'entrées « Fond noir » / « Fond clair »
+        self.assertNotIn("dark", keys)                # no more "Black background" / "Light background" entries
         self.assertNotIn("light", keys)
         self.assertIn("slate", keys)
         self.assertEqual(keys[-1], "user:Mon bois")
         combo.setCurrentIndex(combo.findData("user:Mon bois"))
         self.assertEqual(combo.material(), "user:Mon bois")
-        combo.set_materials([])                       # matière supprimée : le texte d'invite revient
+        combo.set_materials([])                       # material deleted: the placeholder text comes back
         self.assertEqual((combo.material(), combo.currentIndex()), ("", -1))
 
     def test_resolution_box_signals_and_pages(self):
         box = self.make(ResolutionBox)
-        self.assertEqual(box.stack.currentIndex(), 2)  # focale au départ
+        self.assertEqual(box.stack.currentIndex(), 2)  # focal at start
         received = record(box.resolution_changed)
         box.mode_combo.setCurrentIndex(1)
         box.dpi_spin.setValue(300.0)
         self.assertEqual(box.stack.currentIndex(), 1)
         self.assertEqual(received, [(10.0,), (11.81,)])
-        self.assertFalse(box.quality_label.isVisibleTo(box))  # vide : masqué
+        self.assertFalse(box.quality_label.isVisibleTo(box))  # empty: hidden
 
 
 if __name__ == "__main__":

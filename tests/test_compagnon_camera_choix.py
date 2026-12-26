@@ -11,7 +11,7 @@ try:
     from laser_common.camera.capture import CameraCapture, CameraDevice
     from laser_studio.compagnon.camera import remote_camera_id, split_remote_camera_id
     from laser_studio.controllers.camera import CameraController
-except ImportError:  # PyQt6 ou OpenCV absent
+except ImportError:  # PyQt6 or OpenCV absent
     CameraController = None
 
 
@@ -45,7 +45,7 @@ class CameraChoiceTests(unittest.TestCase):
         self.assertEqual(self.controller.open_capture(), "distante")
         self.assertEqual(self.opened, ["compagnon-camera:abc/0"])
         self.controller.set_active_device("2", "Camera 2")
-        capture = self.controller.open_capture()                       # webcam locale, pas encore ouverte
+        capture = self.controller.open_capture()                       # local webcam, not opened yet
         self.assertIsInstance(capture, CameraCapture)
         self.assertEqual((capture.index, capture.is_open), (2, False))
 

@@ -23,10 +23,10 @@ import time
 SIMULATED_PORT = "SIMULATION"
 WELCOME = "Grbl 1.1h ['$' for help]"
 PLANNER_SIZE = 15
-RAPID_FEED = 6000.0            # mm/min, vitesse des déplacements G0
-DEFAULT_FEED = 1000.0          # mm/min, si aucun F n'a été donné
+RAPID_FEED = 6000.0            # mm/min, speed of G0 moves
+DEFAULT_FEED = 1000.0          # mm/min, if no F was given
 HOMING_SECONDS = 2.0
-HOLD_DECEL_SECONDS = 0.1       # Hold:1 (décélération) puis Hold:0 (arrêt complet)
+HOLD_DECEL_SECONDS = 0.1       # Hold:1 (decelerating) then Hold:0 (fully stopped)
 
 DEFAULT_SETTINGS = {
     "$0": "10", "$1": "25", "$2": "0", "$3": "0", "$4": "0", "$5": "0", "$6": "0",
@@ -55,7 +55,7 @@ def simulation_speed():
     try:
         speed = float(value)
     except ValueError:
-        return 1.0                 # LASER_STUDIO_SIMULATION=oui, true... : temps réel
+        return 1.0                 # LASER_STUDIO_SIMULATION=oui, true...: real time
     return speed if speed > 0 else 1.0
 
 
@@ -76,14 +76,14 @@ class _Block:
         self.duration = duration
         self.feed = feed
         self.laser = laser
-        self.ack_when_done = ack_when_done   # $H : « ok » seulement à la fin du cycle
-        self.jog = jog                       # $J= : état « Jog » pendant le mouvement, comme GRBL 1.1
+        self.ack_when_done = ack_when_done   # $H: "ok" only at the end of the cycle
+        self.jog = jog                       # $J=: "Jog" state during the move, like GRBL 1.1
         self.start_pos = None
 
 
 class SimulatedGrblSerial:
     """Fake serial port that behaves like a GRBL 1.1 board (see the module docstring)."""
-    axes = 3                       # axes du rapport d'état ; 2 : graveur sans Z (Longer Ray5)
+    axes = 3                       # axes of the status report; 2: engraver without Z (Longer Ray5)
 
     def __init__(self, port=SIMULATED_PORT, baudrate=115200, timeout=1, speed=1.0):
         self.port = port
@@ -95,14 +95,14 @@ class SimulatedGrblSerial:
         self._lock = threading.RLock()
         self._out = bytearray()
         self._rx = ""
-        self._pending = []             # lignes reçues, pas encore acceptées (planificateur plein)
+        self._pending = []             # lines received, not yet accepted (planner full)
         self._planner = []
-        self._block_start = None       # instant (simulé) du début du mouvement en tête
-        self._event_time = None        # instant simulé où le planificateur s'est libéré (_advance)
-        self._clock = 0.0              # temps simulé
+        self._block_start = None       # (simulated) time when the head move started
+        self._event_time = None        # simulated time when the planner freed up (_advance)
+        self._clock = 0.0              # simulated time
         self._last_real = time.monotonic()
         self._pos = [0.0, 0.0, 0.0]
-        self._work_offset = [0.0, 0.0, 0.0]   # G92 : position machine - position de travail
+        self._work_offset = [0.0, 0.0, 0.0]   # G92: machine position - work position
         self._absolute = True
         self._inches = False
         self._motion = 0
@@ -114,7 +114,7 @@ class SimulatedGrblSerial:
         self._hold_since = None
         self._emit(WELCOME)
 
-    # --- interface pyserial -------------------------------------------------------------
+    # --- pyserial interface -------------------------------------------------------------
     @property
     def in_waiting(self):
         """Reply bytes ready to be read."""
@@ -152,7 +152,7 @@ class SimulatedGrblSerial:
                 elif byte == 0x85:
                     self._jog_cancel()
                 elif byte >= 0x80:
-                    pass                   # autres commandes temps réel (surcharges) : ignorées
+                    pass                   # other real-time commands (overrides): ignored
                 elif char == "\n":
                     self._pending.append(self._rx.strip())
                     self._rx = ""
@@ -208,7 +208,7 @@ class SimulatedGrblSerial:
         """Close the simulated port."""
         self.is_open = False
 
-    # --- état et rapports ---------------------------------------------------------------
+    # --- state and reports --------------------------------------------------------------
     def _emit(self, line):
         self._out += (line + "\r\n").encode("utf-8")
 
@@ -232,7 +232,7 @@ class SimulatedGrblSerial:
         spindle = self._planner[0].laser if moving else 0
         return f"<{self._state()}|MPos:{position}|FS:{feed:.0f},{spindle:.0f}|WCO:{offset}>"
 
-    # --- temps simulé ---------------------------------------------------------------------
+    # --- simulated time -----------------------------------------------------------------
     def _advance(self):
         """Advance the simulated time up to now: finished moves, deferred "ok", pending lines accepted at the exact
         simulated moment when the planner frees up.
@@ -258,7 +258,7 @@ class SimulatedGrblSerial:
             self._planner.pop(0)
             if block.ack_when_done:
                 self._emit("ok")
-            # Le mouvement suivant (déjà planifié ou accepté juste après) part de cet instant-là.
+            # The next move (already planned or accepted right after) starts from that instant.
             self._block_start += block.duration
             self._event_time = self._block_start
         self._event_time = None
@@ -267,7 +267,7 @@ class SimulatedGrblSerial:
         while self._pending:
             line = self._pending[0]
             if line.startswith("$") and not line.upper().startswith("$J="):
-                # Commandes système : exécutées machine à l'arrêt, comme sur GRBL.
+                # System commands: executed with the machine stopped, as on GRBL.
                 if self._planner:
                     return
                 self._pending.pop(0)
@@ -278,7 +278,7 @@ class SimulatedGrblSerial:
             self._pending.pop(0)
             self._emit(self._gcode_line(line))
 
-    # --- commandes ------------------------------------------------------------------------
+    # --- commands -------------------------------------------------------------------------
     def _system_command(self, line):
         command = line.upper().replace(" ", "")
         if command == "$$":
@@ -317,9 +317,9 @@ class SimulatedGrblSerial:
         if not text:
             return "ok"
         if not _LINE_RE.fullmatch(text):
-            return "error:1"                         # « Expected command letter »
+            return "error:1"                         # "Expected command letter"
         if self._alarm:
-            return "error:9"                         # G-Code verrouillé en état d'alarme
+            return "error:9"                         # G-Code locked in alarm state
         words = _WORD_RE.findall(text)
         absolute, inches = self._absolute, self._inches
         motion = self._motion
@@ -328,7 +328,7 @@ class SimulatedGrblSerial:
             number = float(value)
             if letter == "G":
                 if number == 92:
-                    set_offset = True                # G92 : origine de travail, sans mouvement
+                    set_offset = True                # G92: work origin, without moving
                 elif number in (0, 1, 2, 3):
                     motion = int(number)
                 elif number == 90:
@@ -355,7 +355,7 @@ class SimulatedGrblSerial:
             self._absolute, self._inches, self._motion = absolute, inches, motion
         axes = {letter: float(v) * (25.4 if inches else 1.0) for letter, v in words if letter in "XYZ"}
         if set_offset:
-            # La position actuelle prend les valeurs données (coordonnées de travail) ; la tête ne bouge pas.
+            # The current position takes the given values (work coordinates); the head does not move.
             current = self._pos_after_planner()
             for i, axis in enumerate("XYZ"):
                 if axis in axes:
@@ -383,7 +383,7 @@ class SimulatedGrblSerial:
     def _pos_after_planner(self):
         return list(self._planner[-1].target) if self._planner else list(self._pos)
 
-    # --- temps réel -----------------------------------------------------------------------
+    # --- real time ------------------------------------------------------------------------
     def _feed_hold(self):
         if self._planner and not self._hold and not self._planner[0].ack_when_done:
             self._split_current_block()
@@ -396,7 +396,7 @@ class SimulatedGrblSerial:
             self._hold_since = None
             self._block_start = self._clock
             if self._planner:
-                self._planner[0].start_pos = list(self._pos)   # repart d'où il s'est arrêté
+                self._planner[0].start_pos = list(self._pos)   # starts again from where it stopped
 
     def _split_current_block(self):
         """The running move restarts from the current position with the time it has left."""

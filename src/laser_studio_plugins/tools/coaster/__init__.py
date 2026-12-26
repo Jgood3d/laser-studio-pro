@@ -6,14 +6,14 @@ from .texts import TEXTS
 
 
 def _dialog(parent, layers, saved, job_offset=None, sheet=None):
-    from .dialog import CoasterGeneratorDialog   # Qt : à la première ouverture
+    from .dialog import CoasterGeneratorDialog   # Qt: on first opening
     return CoasterGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, job_offset=job_offset,
                                   sheet=sheet)
 
 
 def _choice(dialog):
     choice = sheet_choice(dialog)
-    choice.sheet = dialog.sheet_size()            # feuille de la série, gardée pour les autres outils à la pose
+    choice.sheet = dialog.sheet_size()            # sheet of the series, kept for the other tools when placing
     return choice
 
 

@@ -24,11 +24,11 @@ from laser_studio.i18n import tr
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.widgets.screen_fit import fit_to_screen
 
-# Distance (pixels écran) à laquelle un clic attrape un coin ou un bord du cadre.
+# Distance (screen pixels) at which a click catches a corner or an edge of the frame.
 GRAB_PX = 10
-# Plus petit cadre accepté (pixels de l'image).
+# Smallest accepted frame (image pixels).
 MIN_SIZE_PX = 4
-# Formats de la liste : (clé, (largeur, hauteur) en paysage) ; « free », « image » et « custom » : pas de rapport fixe.
+# Formats of the list: (key, (width, height) in landscape); "free", "image" and "custom": no fixed ratio.
 FORMATS = (("free", None), ("image", None), ("1:1", (1, 1)), ("5:4", (5, 4)), ("4:3", (4, 3)), ("3:2", (3, 2)),
            ("16:9", (16, 9)), ("custom", None))
 FORMAT_TEXTS = {"free": "img.crop_format_free", "image": "img.crop_format_image", "1:1": "img.crop_format_square",
@@ -66,8 +66,8 @@ class CropView(QGraphicsView):
         self.setBackgroundBrush(theme_color("canvas", "#303030"))
         self.setMouseTracking(True)
         self.rect = QRectF(self.bounds)
-        self.ratio = None              # largeur / hauteur verrouillé du cadre, ou None : cadre libre
-        self._drag = None              # ("new" | "move" | "resize", point de départ, cadre de départ, bords)
+        self.ratio = None              # locked width / height of the frame, or None: free frame
+        self._drag = None              # ("new" | "move" | "resize", starting point, starting frame, edges)
 
     def showEvent(self, event):
         """Fit the image in the view when shown.
@@ -152,7 +152,7 @@ class CropView(QGraphicsView):
             left, top = min(left, int(b.width()) - w), min(top, int(b.height()) - h)
         return left, top, left + w, top + h
 
-    # -- dessin : extérieur assombri, cadre et poignées
+    # -- drawing: darkened outside, frame and handles
 
     def drawForeground(self, painter, _exposed):
         """Darken the image around the frame and draw the frame.
@@ -161,7 +161,7 @@ class CropView(QGraphicsView):
             painter: Qt painter of the view.
             _exposed: exposed rectangle, not used.
         """
-        # Quatre bandes autour du cadre, assombries : on voit tout de suite ce qui sera retiré.
+        # Four bands around the frame, darkened: you see right away what will be removed.
         shade = QBrush(QColor(0, 0, 0, 150))
         b, r = self.bounds, self.rect
         for band in (QRectF(b.left(), b.top(), b.width(), r.top() - b.top()),
@@ -181,7 +181,7 @@ class CropView(QGraphicsView):
         for corner in (self.rect.topLeft(), self.rect.topRight(), self.rect.bottomLeft(), self.rect.bottomRight()):
             painter.drawRect(QRectF(corner.x() - size / 2, corner.y() - size / 2, size, size))
 
-    # -- souris
+    # -- mouse
 
     def _edges_at(self, scene_pos):
         """Edges of the frame under the mouse: set among "l", "r", "t", "b"."""
@@ -308,7 +308,7 @@ class CropView(QGraphicsView):
             ax, ay, sx0, sy0 = anchor.x(), anchor.y(), 1, 1
         sx = sx0 if pos.x() == ax else (1 if pos.x() > ax else -1)
         sy = sy0 if pos.y() == ay else (1 if pos.y() > ay else -1)
-        room_x = (b.right() - ax) if sx > 0 else (ax - b.left())          # place jusqu'au bord, dans le sens tiré
+        room_x = (b.right() - ax) if sx > 0 else (ax - b.left())          # room up to the edge, in the pulled direction
         room_y = (b.bottom() - ay) if sy > 0 else (ay - b.top())
         if horizontal and vertical:
             w = max(abs(pos.x() - ax), abs(pos.y() - ay) * ratio)
@@ -341,7 +341,7 @@ class CropDialog(QDialog):
         self.setModal(False)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._mm_per_px = mm_per_px
-        self._portrait = False         # « Pivoter le format » : les formats de la liste sont en paysage au départ
+        self._portrait = False         # "Pivoter le format" (rotate format): the list formats are landscape at first
         self.view = CropView(pil_to_qimage(image))
         if box is not None:
             self.view.set_rect(QRectF(QPointF(box[0], box[1]), QPointF(box[2], box[3])))
@@ -389,7 +389,7 @@ class CropDialog(QDialog):
         self.view.rect_changed.connect(self._show_size)
         self._show_size(self.view.rect)
         self._update_controls()
-        fit_to_screen(self, 900, 680)          # boutons dans l'écran sur un portable à 150 %
+        fit_to_screen(self, 900, 680)          # buttons on screen on a laptop at 150 %
 
     # -- format
 
@@ -407,7 +407,7 @@ class CropDialog(QDialog):
         if key == "free":
             return None
         if key == "custom":
-            return float(self.custom_w.value()), float(self.custom_h.value())     # saisi tel quel : pas de pivot ici
+            return float(self.custom_w.value()), float(self.custom_h.value())     # typed as is: no rotation here
         pair = (self.view.bounds.width(), self.view.bounds.height()) if key == "image" else dict(FORMATS)[key]
         return (pair[1], pair[0]) if self._portrait else (float(pair[0]), float(pair[1]))
 
@@ -443,7 +443,7 @@ class CropDialog(QDialog):
 
     def _whole_image(self):
         """"Toute l'image" (whole image): back to the free frame, on the whole image."""
-        self.format_combo.setCurrentIndex(0)           # Libre (applique le format : rien à placer)
+        self.format_combo.setCurrentIndex(0)           # Free (applies the format: nothing to place)
         self.view.set_rect(self.view.bounds)
 
     def _show_size(self, _rect=None):

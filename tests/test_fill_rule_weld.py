@@ -57,10 +57,10 @@ class WeldPathTests(unittest.TestCase):
     def test_self_crossing_star_is_filled_in_its_centre_once_welded(self):
         obj = SvgPathObject(local_path_data=star(), x_mm=0, y_mm=100)
         centre = obj.world_path().boundingRect().center()
-        self.assertFalse(filled_at(obj, centre.x(), centre.y()))           # le trou du diagnostic
+        self.assertFalse(filled_at(obj, centre.x(), centre.y()))           # the hole of the diagnosis
         changed, editor = weld([obj])
         self.assertEqual(changed, [obj])
-        editor.canvas.push_undo_snapshot.assert_called_once()              # une étape d'annulation
+        editor.canvas.push_undo_snapshot.assert_called_once()              # one undo step
         self.assertTrue(filled_at(obj, centre.x(), centre.y()))
 
     def test_joined_overlapping_pieces_are_filled_once_welded(self):
@@ -73,20 +73,20 @@ class WeldPathTests(unittest.TestCase):
     def test_a_ring_keeps_its_hole_and_nothing_is_welded(self):
         ring = QPainterPath()
         ring.addEllipse(QPointF(0, 0), 10, 10)
-        ring.addPath(QPainterPath(polygon([(-3, -3), (-3, 3), (3, 3), (3, -3)])))   # trou en sens inverse
+        ring.addPath(QPainterPath(polygon([(-3, -3), (-3, 3), (3, 3), (3, -3)])))   # hole in the opposite direction
         obj = SvgPathObject(local_path_data=ring, x_mm=50, y_mm=50)
         self.assertFalse(filled_at(obj, 50, 50))
         changed, editor = weld([obj])
         self.assertEqual(changed, [])
-        editor.canvas.push_undo_snapshot.assert_not_called()               # rien à annuler
+        editor.canvas.push_undo_snapshot.assert_not_called()               # nothing to undo
         self.assertFalse(filled_at(obj, 50, 50))
 
 
 class WeldedTextTests(unittest.TestCase):
     def test_tight_letters_are_welded(self):
         tight = TextObject(text="WAVE", size_mm=20, letter_spacing_mm=-4)
-        self.assertTrue(fill_rule.rules_differ(tight._glyph_path()))       # lettres qui se recouvrent
-        self.assertFalse(fill_rule.rules_differ(tight.local_path()))       # soudées : pas de trou
+        self.assertTrue(fill_rule.rules_differ(tight._glyph_path()))       # overlapping letters
+        self.assertFalse(fill_rule.rules_differ(tight.local_path()))       # welded: no hole
 
     def test_letter_holes_stay_empty(self):
         text = TextObject(text="O", size_mm=20, x_mm=0, y_mm=0)

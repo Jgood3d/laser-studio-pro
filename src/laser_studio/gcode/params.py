@@ -16,42 +16,42 @@ from laser_studio.gcode.common import OVERSCAN_FIXED, overscan_distance
 @dataclass(frozen=True)
 class JobParams:
     """Everything needed to generate the G-Code of a job: placement, image, options and overscan."""
-    # Taille et position du job sur le plateau (mm).
+    # Size and position of the job on the bed (mm).
     width_mm: float
     height_mm: float
-    origin_pos: str                 # ORIGIN_BOTTOM_LEFT ou ORIGIN_CENTER (le décalage désigne alors le centre)
+    origin_pos: str                 # ORIGIN_BOTTOM_LEFT or ORIGIN_CENTER (the offset then designates the center)
     offset_x: float
     offset_y: float
-    # Gravure de l'image : celle de son calque de gravure.
+    # Image engraving: that of its engraving layer.
     speed_engrave: float            # mm/min
     power_engrave: float            # %
-    laser_cmd: str                  # commande de Configuration GRBL : "M4" (dynamique) ou "M3"
-    s_max: int                      # S-Max de GRBL ($30)
-    image_laser_cmd: str | None = None     # commande du calque de gravure ; None : laser_cmd
-    image_overscan: bool | None = None     # surbalayage du calque de gravure ; None : enable_overscan
-    image_air: bool = False                   # air assist (M8) du calque de gravure pendant l'image
-    image_scan_angle: float = 0.0             # sens de balayage de l'image (degrés, 0 = lignes horizontales)
-    algo: str = ""                  # algorithme de tramage (raster.GRAYSCALE_ALGO : puissance selon le gris)
-    # En-tête et fin du job.
+    laser_cmd: str                  # GRBL Configuration command: "M4" (dynamic) or "M3"
+    s_max: int                      # GRBL S-Max ($30)
+    image_laser_cmd: str | None = None     # command of the engraving layer; None: laser_cmd
+    image_overscan: bool | None = None     # overscan of the engraving layer; None: enable_overscan
+    image_air: bool = False                   # air assist (M8) of the engraving layer during the image
+    image_scan_angle: float = 0.0             # scan direction of the image (degrees, 0 = horizontal lines)
+    algo: str = ""                  # dithering algorithm (raster.GRAYSCALE_ALGO: power according to gray)
+    # Job header and end.
     homing: bool = False
     start_gcode: str = ""
     end_gcode: str = ""
-    # Graver avant de découper ; intérieurs avant extérieurs (vector/order.py).
+    # Engrave before cutting; inner parts before outer ones (vector/order.py).
     safe_cut_order: bool = True
-    # Calques vectoriels pièce par pièce : chaque pièce gravée puis découpée avant la suivante (vector/order.py).
+    # Vector layers part by part: each part engraved then cut before the next one (vector/order.py).
     piece_by_piece: bool = False
-    # Une arête commune à deux contours de découpe n'est coupée qu'une fois (vector/merge_edges.py). Sans effet pièce
-    # par pièce : chaque pièce y est coupée entière.
+    # An edge shared by two cutting contours is only cut once (vector/merge_edges.py). No effect part
+    # by part: each part is cut whole there.
     merge_edges: bool = False
-    # Limites de la machine (gcode.timing.MachineLimits en dictionnaire) pour la durée ; None : estimation simple.
+    # Machine limits (gcode.timing.MachineLimits as a dictionary) for the duration; None: simple estimate.
     machine_limits: dict | None = None
-    # Surbalayage et décalage des lignes retour (Configuration GRBL).
+    # Overscan and return line offset (GRBL Configuration).
     enable_overscan: bool = False
     overscan_mode: str = OVERSCAN_FIXED
-    overscan_dist: float = 2.5      # mm, mode distance fixe
-    overscan_pct: float = 5.0       # % de la largeur gravée, mode pourcentage
+    overscan_dist: float = 2.5      # mm, fixed distance mode
+    overscan_pct: float = 5.0       # % of the engraved width, percentage mode
     scan_offset_mm: float = 0.0
-    # Résolution de gravure (lignes/mm) : celle des images liées à leurs pièces (gcode.raster_objects).
+    # Engraving resolution (lines/mm): that of images linked to their parts (gcode.raster_objects).
     lines_mm: float = 10.0
 
     @property

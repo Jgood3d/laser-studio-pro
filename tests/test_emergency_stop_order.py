@@ -21,7 +21,7 @@ from laser_compagnon.machines import MachineError, MachineRegistry
 try:
     from laser_studio.controllers import remote_machine
     from laser_studio.controllers.workers import CommandThread
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     remote_machine = None
 
 WAIT = 10.0
@@ -84,7 +84,7 @@ class StreamerTests(unittest.TestCase):
         ready, held = threading.Event(), threading.Event()
         next_to_send = streamer.stream.next_to_send
 
-        def paused():                                   # la ligne est choisie, le port est pris entre-temps
+        def paused():                                   # the line is chosen, the port is taken in the meantime
             if not held.is_set():
                 ready.set()
                 held.wait(WAIT)
@@ -97,7 +97,7 @@ class StreamerTests(unittest.TestCase):
         with lock:
             lock.waiting.clear()
             held.set()
-            self.assertTrue(lock.waiting.wait(WAIT))    # l'envoi est bloqué, sa ligne en main
+            self.assertTrue(lock.waiting.wait(WAIT))    # the send is blocked, its line in hand
             streamer.stop()
             port.write(SOFT_RESET)
         thread.join(WAIT)
@@ -122,7 +122,7 @@ class CommandsTests(unittest.TestCase):
         usb.ser = port = Port()
         before, threads = usb.last_reset, []
 
-        def readline():                                 # première réponse attendue : arrêt depuis un autre thread
+        def readline():                                 # first reply awaited: stop from another thread
             if not threads:
                 threads.append(threading.Thread(target=usb.send_raw_byte, args=(SOFT_RESET,), daemon=True))
                 threads[0].start()
@@ -143,7 +143,7 @@ class CommandsTests(unittest.TestCase):
         usb.send_raw_byte(SOFT_RESET)
         self.assertNotEqual(usb.send_command("M3 S5", since=since), "ok")
         self.assertEqual(port.written, [SOFT_RESET])
-        self.assertEqual(usb.send_command("$X"), "ok")                      # une commande demandée après passe
+        self.assertEqual(usb.send_command("$X"), "ok")                     # a command requested afterwards goes through
 
     @unittest.skipIf(remote_machine is None, "PyQt6 manquant")
     def test_reset_before_the_command_thread_starts(self):

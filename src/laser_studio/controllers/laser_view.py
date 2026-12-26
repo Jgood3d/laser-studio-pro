@@ -16,7 +16,7 @@ from laser_studio.i18n import tr
 from laser_studio.vector import geometry_check, path_ops
 from laser_studio.vector.layer_data import extract_vector_layer_data
 
-REFRESH_DELAY_MS = 200       # après une rafale de changements (glisser, frappe), un seul calcul
+REFRESH_DELAY_MS = 200       # after a burst of changes (drag, typing), a single computation
 
 
 class LaserViewController(QObject):
@@ -27,7 +27,7 @@ class LaserViewController(QObject):
         self.editor = editor
         self.grbl = grbl
         self.enabled = False
-        self.issues = []             # [(objet, code)] du dernier calcul
+        self.issues = []             # [(object, code)] of the last computation
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(REFRESH_DELAY_MS)
@@ -67,7 +67,7 @@ class LaserViewController(QObject):
             layer = layers.get(obj.layer_id)
             try:
                 polylines = [[(p.x(), p.y()) for p in line] for line in path_ops.path_to_polylines(obj.world_path())]
-            except Exception:   # objet sans tracé (image sans cadre) : rien à contrôler
+            except Exception:   # object without path (image without frame): nothing to check
                 polylines = []
             points = [p for line in polylines for p in line]
             box = (min(x for x, _y in points), min(y for _x, y in points),
@@ -80,8 +80,8 @@ class LaserViewController(QObject):
         if not self.enabled:
             return
         editor = self.editor
-        # Un objet masqué est gravé quand même (le masquage ne joue que sur l'affichage) ; un objet ignoré ou de
-        # construction ne l'est pas.
+        # A hidden object is engraved anyway (hiding only affects the display); an ignored or construction object
+        # is not.
         objects = [obj for obj in editor.document.closed_objects() if not (obj.is_ignored() or obj.is_construction())]
         layers_data = extract_vector_layer_data(objects, editor.layers)
         preview = contour_preview(layers_data, safe_cut_order=getattr(self.grbl, "safe_cut_order", True),

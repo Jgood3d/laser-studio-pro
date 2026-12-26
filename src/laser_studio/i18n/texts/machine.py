@@ -10,7 +10,7 @@ TEXTS = {
         "es": "Conexión",
     },
 
-    # --- Onglet Paramètres Machine ---
+    # --- Machine Settings tab ---
     "mach.profiles_box": {
         "fr": "Profils de machine", "en": "Machine profiles",
         "de": "Maschinenprofile", "es": "Perfiles de máquina",
@@ -111,7 +111,7 @@ TEXTS = {
         "fr": "Sauvegarde de la file d'attente impossible : {error}", "en": "Could not save the job queue: {error}",
         "de": "Die Warteschlange konnte nicht gespeichert werden: {error}", "es": "No se pudo guardar la cola de trabajos: {error}",
     },
-    # --- Nouvelles options : décalage aller/retour et test du gain de point ---
+    # --- New options: back-and-forth offset and dot gain test ---
     "ui.scan_offset_label": {
         "fr": "Décalage lignes retour :",
         "en": "Return-line offset:",
@@ -136,7 +136,7 @@ TEXTS = {
         "de": "Das Muster ist fertig (2D-Vorschau und Konsole).\n\nGravieren Sie es mit Ihrer üblichen Geschwindigkeit und Leistung. Suchen Sie dann die Nummer der Spalte, deren senkrechte Kante am geradesten ist, ohne Sägezahn: Spalte 9 entspricht 0,00 mm, jede Spalte verschiebt um 0,05 mm (Spalte 1 = -0,40 mm, Spalte 17 = +0,40 mm).\n\nTragen Sie diesen Wert bei „Versatz der Rücklauf-Zeilen“ ein.",
         "es": "El patrón está listo (vista previa 2D y consola).\n\nGrábelo con su velocidad y potencia habituales. Después busque el número de la columna cuyo borde vertical sea el más recto, sin efecto de sierra: la columna 9 equivale a 0,00 mm y cada columna desplaza 0,05 mm (columna 1 = -0,40 mm, columna 17 = +0,40 mm).\n\nIntroduzca ese valor en «Desplazamiento de líneas de retorno».",
     },
-    # --- Ordre de découpe sûr ---
+    # --- Safe cutting order ---
     "ui.safe_cut_order": {
         "fr": "Ordre de découpe sûr (graver avant, intérieur avant extérieur)",
         "en": "Safe cutting order (engrave first, inside before outside)",
@@ -255,7 +255,7 @@ TEXTS = {
         "es": "Optimizar el orden del trazado para reducir los desplazamientos G0. "
               "Se aplica a la próxima generación del G-Code.",
     },
-    # --- Contrôle laser / USB / GRBL ---
+    # --- Laser / USB / GRBL control ---
     "laser.connect": {
         "fr": "Connecter GRBL",
         "en": "Connect GRBL",
@@ -788,7 +788,7 @@ TEXTS = {
         "de": ">>> Reset ohne vollständigen Stillstand: Maschinenposition wahrscheinlich verloren, vor dem nächsten Job wird ein neues Homing angeboten.",
         "es": ">>> Reset sin parada completa: posición de la máquina probablemente perdida, se propondrá un nuevo homing antes del próximo trabajo.",
     },
-    # --- Profils machine et matériaux ---
+    # --- Machine and material profiles ---
     "machine.new_title": {
         "fr": "Nouvelle machine",
         "en": "New machine",
@@ -841,7 +841,7 @@ TEXTS = {
         "de": "Profil „{name}“ löschen?",
         "es": "¿Eliminar el perfil «{name}»?",
     },
-    # --- File d'attente ---
+    # --- Queue ---
     "queue.no_gcode": {
         "fr": "Aucun G-Code à ajouter (générez d'abord un job).",
         "en": "No G-Code to add (generate a job first).",
@@ -960,7 +960,7 @@ TEXTS = {
               "de conexión o parada manual). La cola se ha detenido — consulte la "
               "consola antes de reiniciar.",
     },
-    # --- Génération et export G-Code ---
+    # --- G-Code generation and export ---
     "gcode.empty_title": {
         "fr": "G-Code vide",
         "en": "Empty G-Code",
@@ -1211,7 +1211,7 @@ TEXTS = {
         "de": "Warteschlange leer.",
         "es": "Cola vacía.",
     },
-    # Libellés de l'origine : aussi relus dans les anciens projets et profils (normalize_origin) ; ne pas les changer.
+    # Origin labels: also read back in old projects and profiles (normalize_origin); do not change them.
     "ui.origin_bottom_left": {
         "fr": "Bas-Gauche (0,0)",
         "en": "Bottom-Left (0,0)",
@@ -1817,7 +1817,7 @@ TEXTS = {
         "de": "Port nicht gefunden? Installieren Sie den USB-Treiber Ihres Controllers (am häufigsten: CH340): <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. Unter Linux ist kein Treiber nötig, aber Ihr Benutzer muss in der Gruppe „dialout“ sein.",
         "es": "¿No aparece el puerto? Instale el driver USB de su controlador (el más común: CH340): <a href='https://www.wch-ic.com/downloads/CH341SER_EXE.html'>CH340</a> · <a href='https://www.silabs.com/developer-tools/usb-to-uart-bridge-vcp-drivers'>CP210x</a> · <a href='https://ftdichip.com/drivers/vcp-drivers/'>FTDI</a>. En Linux no hace falta driver, pero su usuario debe estar en el grupo «dialout».",
     },
-    # --- Catalogue des machines ---
+    # --- Machine catalog ---
     "mach.from_catalog": {
         "fr": "Depuis le catalogue…",
         "en": "From the catalog…",
@@ -1902,7 +1902,7 @@ TEXTS = {
         "de": "Geprüft am {date}",
         "es": "Verificado el {date}",
     },
-    # --- Historique des gravures ---
+    # --- Engraving history ---
     "menu.tools.history": {
         "fr": "Historique des gravures…",
         "en": "Engraving history…",
@@ -2039,7 +2039,7 @@ TEXTS = {
         "de": "CSV-Datei (*.csv)",
         "es": "Archivo CSV (*.csv)",
     },
-    # États GRBL affichés (pastille de la barre d'état, panneau du graveur) ; le nom GRBL reste la clé.
+    # Displayed GRBL states (status bar badge, engraver panel); the GRBL name remains the key.
     "grbl_state.Idle": {"fr": "Prêt", "en": "Idle", "de": "Bereit", "es": "Listo"},
     "grbl_state.Run": {"fr": "En marche", "en": "Running", "de": "Läuft", "es": "En marcha"},
     "grbl_state.Hold": {"fr": "En pause", "en": "Paused", "de": "Pausiert", "es": "En pausa"},
@@ -2137,7 +2137,7 @@ TEXTS = {
         "de": "Eine Kante, die zwei Schnittkonturen gemeinsam haben (Kante an Kante angeordnete Teile, Puzzle…), wird nur einmal geschnitten: weniger Zeit, weniger Verbrennung. Wird nach der Schnittfugenkompensation angewendet; betroffene Konturen werden zu offenen Pfaden, also ohne Haltestege und Einlaufbögen. Ohne Wirkung Teil für Teil. Wird im Projekt gespeichert.",
         "es": "Una arista que dos contornos de corte tienen en común (piezas colocadas borde con borde, puzle…) se corta una sola vez: menos tiempo, menos quemado. Se aplica tras la compensación del kerf; los contornos afectados pasan a ser trazados abiertos, sin puentes ni arcos de entrada. Sin efecto pieza por pieza. Se guarda en el proyecto.",
     },
-    # Bloc de lancement de « Graver » (ui/tabs/preview_2d/launch_box.py, models/launch_step.py)
+    # Launch block of "Graver" (engrave) (ui/tabs/preview_2d/launch_box.py, models/launch_step.py)
     "badge.connected": {"fr": "Connecté", "en": "Connected", "de": "Verbunden", "es": "Conectado"},
     "badge.engraving": {"fr": "En gravure", "en": "Engraving", "de": "Graviert", "es": "Grabando"},
     "badge.engraving_percent": {"fr": "En gravure {percent} %", "en": "Engraving {percent}%",
@@ -2269,7 +2269,7 @@ TEXTS = {
         "de": "Die Zeichnung ist leer: Fügen Sie in „Vorbereiten“ eine Zeichnung hinzu oder importieren Sie eine.",
         "es": "El dibujo está vacío: añada o importe un dibujo en «Preparar».",
     },
-    # Calcul automatique (models/auto_state.py)
+    # Automatic computation (models/auto_state.py)
     "launch.auto.computing": {
         "fr": "Calcul du G-Code en cours…",
         "en": "Calculating the G-code…",

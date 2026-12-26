@@ -26,7 +26,7 @@ from PyQt6.QtWidgets import QApplication, QWidget
 
 from ...models import frame as frame_model
 
-HANDLES = ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0))   # coins et côtés du cadre
+HANDLES = ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0))   # corners and sides of the frame
 
 
 def shape_path(shape, w, h):
@@ -66,11 +66,11 @@ class SourceView(QWidget):
 
     frame_changed = pyqtSignal(bool)
     rotation_changed = pyqtSignal(float)
-    subject_box_drawn = pyqtSignal(object)        # {"x", "y", "w", "h"} (fractions de la photo), ou None
-    hints_painted = pyqtSignal(bytes)             # repères peints, PNG
-    custom_size_changed = pyqtSignal()            # custom_w, custom_h et size_mm changés dans `state`
-    message = pyqtSignal(str)                     # texte (anglais, à traduire) pour la barre d'état
-    point_picked = pyqtSignal(float, float)       # pipette : point cliqué (pixels de la photo)
+    subject_box_drawn = pyqtSignal(object)        # {"x", "y", "w", "h"} (fractions of the photo), or None
+    hints_painted = pyqtSignal(bytes)             # painted marks, PNG
+    custom_size_changed = pyqtSignal()            # custom_w, custom_h and size_mm changed in `state`
+    message = pyqtSignal(str)                     # text (English, to be translated) for the status bar
+    point_picked = pyqtSignal(float, float)       # eyedropper: clicked point (photo pixels)
 
     def __init__(self, state, placeholder="", parent=None):
         super().__init__(parent)
@@ -83,15 +83,15 @@ class SourceView(QWidget):
         self._rotating = False
         self._resize = None
         self._box_start = None
-        self._painting = None             # dernier point peint (pixels de la photo)
+        self._painting = None             # last painted point (photo pixels)
         self.tool = "move"
-        self.picking = False              # pipette du relief en couches : un clic donne un point (point_picked)
-        self.subject_box = None           # rectangle du sujet (B de la page)
-        self.hints = None                 # repères peints (QImage à la taille de la photo affichée)
+        self.picking = False              # eyedropper of the layered relief: a click gives a point (point_picked)
+        self.subject_box = None           # subject rectangle (B on the page)
+        self.hints = None                 # painted marks (QImage at the size of the displayed photo)
         self.setMinimumSize(200, 200)
         self.setMouseTracking(True)
 
-    # -- image et cadre
+    # -- image and frame
 
     def set_image(self, qimage):
         """Show a new photo with the starting frame, centred (`loadDisplay` of the page).
@@ -127,10 +127,10 @@ class SourceView(QWidget):
     def refresh_frame(self):
         """Re-adjust the frame after a change of shape, format, size, rotation or free placement."""
         if frame_model.is_full(self.state):
-            self._frame = {"cx": 0.5, "cy": 0.5, "w": 1.0}        # image complète : toute la photo
+            self._frame = {"cx": 0.5, "cy": 0.5, "w": 1.0}        # full image: the whole photo
         self.set_frame(self._frame)
 
-    # -- géométrie de l'affichage (computeView)
+    # -- display geometry (computeView)
 
     def _view(self):
         """(scale, x offset, y offset) of the photo in the widget."""
@@ -138,7 +138,7 @@ class SourceView(QWidget):
         if not frame_model.free_on(self.state):
             s = min(W / self.iw, H / self.ih)
             return s, (W - self.iw * s) / 2, (H - self.ih * s) / 2
-        # placement libre : la vue montre la photo ET le cadre, avec une marge
+        # free placement: the view shows the photo AND the frame, with a margin
         fw, fh = frame_model.dims(self.state, self.iw, self.ih, self._frame)
         ra = math.radians(frame_model.rotation(self.state))
         ex = abs(math.cos(ra)) * fw / 2 + abs(math.sin(ra)) * fh / 2
@@ -154,7 +154,7 @@ class SourceView(QWidget):
         s, ox, oy = self._view()
         return (pos.x() - ox) / s, (pos.y() - oy) / s
 
-    # -- dessin
+    # -- drawing
 
     def paintEvent(self, event):
         """Draw the photo, marks, frame, handles and subject rectangle.
@@ -172,7 +172,7 @@ class SourceView(QWidget):
         painter.translate(ox, oy)
         painter.scale(s, s)
         painter.drawPixmap(0, 0, self.pixmap)
-        if frame_model.free_on(self.state):               # placement libre : bords de la photo en pointillés
+        if frame_model.free_on(self.state):               # free placement: photo edges dotted
             painter.setPen(QPen(QColor(255, 255, 255, 140), 1 / s, Qt.PenStyle.DashLine))
             painter.drawRect(QRectF(0, 0, self.iw, self.ih))
         painter.setOpacity(0.6)
@@ -182,24 +182,24 @@ class SourceView(QWidget):
         frame_path = self._outline().map(shape_path(self.state.get("shape"), fw, fh))
         shade = QPainterPath()
         shade.addRect(QRectF(-1e5, -1e5, 2e5, 2e5))
-        painter.fillPath(shade.subtracted(frame_path), QColor(0, 0, 0, 158))   # hors du cadre : assombri
+        painter.fillPath(shade.subtracted(frame_path), QColor(0, 0, 0, 158))   # outside the frame: darkened
         accent = QApplication.palette().color(QPalette.ColorRole.Highlight)
         painter.setPen(QPen(accent, 2 / s))
         painter.drawPath(frame_path)
-        if self._resizable():                          # poignées de redimensionnement : coins et côtés
+        if self._resizable():                          # resize handles: corners and sides
             painter.setBrush(accent)
             painter.setPen(QPen(Qt.GlobalColor.white, 1.5 / s))
             t = self._outline()
             for hx, hy in HANDLES:
                 c = t.map(QPointF(hx * fw / 2, hy * fh / 2))
                 painter.drawRect(QRectF(c.x() - 5 / s, c.y() - 5 / s, 10 / s, 10 / s))
-        if not frame_model.is_full(self.state):         # poignée de rotation au-dessus du cadre
+        if not frame_model.is_full(self.state):         # rotation handle above the frame
             top, handle = self._rotation_handle(s)
             painter.drawLine(top, handle)
             painter.setBrush(accent)
             painter.setPen(QPen(Qt.GlobalColor.white, 1.5 / s))
             painter.drawEllipse(handle, 6 / s, 6 / s)
-        if self.subject_box:                            # rectangle du sujet, en pointillés
+        if self.subject_box:                            # subject rectangle, dotted
             b = self.subject_box
             painter.setBrush(Qt.BrushStyle.NoBrush)
             painter.setPen(QPen(QColor("#35d0ff"), 2 / s, Qt.PenStyle.DashLine))
@@ -233,7 +233,7 @@ class SourceView(QWidget):
         t = self._outline()
         return t.map(QPointF(0, -fh / 2)), t.map(QPointF(0, -fh / 2 - 22 / scale))
 
-    # -- souris (glisser : déplacer ; molette : taille ; Alt + molette : rotation)
+    # -- mouse (drag: move; wheel: size; Alt + wheel: rotation)
 
     def mousePressEvent(self, event):
         """Start the action of the current tool, or pick a point.
@@ -283,7 +283,7 @@ class SourceView(QWidget):
             self._resize_to(x, y, bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier))
         elif self._rotating:
             cx, cy = self._frame["cx"] * self.iw, self._frame["cy"] * self.ih
-            angle = math.degrees(math.atan2(x - cx, -(y - cy)))         # 0 : poignée en haut, sens horaire
+            angle = math.degrees(math.atan2(x - cx, -(y - cy)))         # 0: handle at the top, clockwise
             step = 15 if event.modifiers() & Qt.KeyboardModifier.ShiftModifier else 1
             self.rotation_changed.emit(max(-180.0, min(180.0, float(round(angle / step) * step))))
         elif self._drag is not None:
@@ -320,7 +320,7 @@ class SourceView(QWidget):
         elif self._box_start is not None:
             self._box_start = None
             b = self.subject_box
-            if b and (b["w"] < 0.03 or b["h"] < 0.03):    # trop petit : pas de rectangle (comme la page)
+            if b and (b["w"] < 0.03 or b["h"] < 0.03):    # too small: no rectangle (like the page)
                 self.subject_box = None
             self.update()
             self.subject_box_drawn.emit(self.subject_box)
@@ -377,7 +377,7 @@ class SourceView(QWidget):
         self.custom_size_changed.emit()
         self.frame_changed.emit(False)
 
-    # -- repères peints
+    # -- painted marks
 
     def _paint(self, x0, y0, x1, y1):
         """Brush stroke on the marks: green, red or eraser, `brush` screen px wide (`paintLine` of the page)."""
@@ -412,9 +412,9 @@ class SourceView(QWidget):
         """
         if self.pixmap is None:
             return
-        delta = -event.angleDelta().y() * 100 / 120           # même sens et même pas que la page (deltaY)
+        delta = -event.angleDelta().y() * 100 / 120           # same direction and same step as the page (deltaY)
         if event.modifiers() & Qt.KeyboardModifier.AltModifier and not frame_model.is_full(self.state):
-            delta = -event.angleDelta().x() * 100 / 120 or delta   # Alt : certaines souris passent en horizontal
+            delta = -event.angleDelta().x() * 100 / 120 or delta   # Alt: some mice switch to horizontal
             angle = max(-180.0, min(180.0, float(self.state.get("rot") or 0) + (1 if delta > 0 else -1)))
             self.rotation_changed.emit(angle)
             return

@@ -1,8 +1,8 @@
 """Opening of an image to engrave and its original size (without Qt), from the resolution (DPI) recorded in the file."""
 from PIL import Image
 
-DEFAULT_DPI = 96.0       # sans indication dans le fichier : résolution d'écran courante (celle de Inkscape, Paint...)
-MIN_VALID_DPI = 10.0     # en dessous (ex. 1 dpi écrit par certains outils), la valeur n'est pas une vraie résolution
+DEFAULT_DPI = 96.0       # no indication in the file: common screen resolution (that of Inkscape, Paint...)
+MIN_VALID_DPI = 10.0     # below this (e.g. 1 dpi written by some tools), the value is not a real resolution
 MAX_VALID_DPI = 20000.0
 MM_PER_INCH = 25.4
 
@@ -23,7 +23,7 @@ def read_dpi(info):
     else:
         unit, density = info.get("jfif_unit"), info.get("jfif_density")
         if density and unit in (1, 2):
-            value = density[0] * (2.54 if unit == 2 else 1.0)     # unité 2 : points par centimètre
+            value = density[0] * (2.54 if unit == 2 else 1.0)     # unit 2: dots per centimeter
     try:
         value = float(value)
     except (TypeError, ValueError):
@@ -73,7 +73,7 @@ def open_grayscale_image(path):
         (grayscale image, DPI or None).
     """
     img = Image.open(path)
-    file_dpi = read_dpi(img.info)          # lu avant les conversions, qui perdent les métadonnées
+    file_dpi = read_dpi(img.info)          # read before the conversions, which lose the metadata
     if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
         img = img.convert("RGBA")
         background = Image.new("RGBA", img.size, (255, 255, 255, 255))

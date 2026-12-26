@@ -10,8 +10,8 @@ from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QBrush, QColor, QPainterPath, QPalette, QPen, QPolygonF
 from PyQt6.QtWidgets import QGraphicsView
 
-WINDOW_COLOR = "#3d8bfd"      # cadre de gauche à droite : objets contenus
-CROSSING_COLOR = "#2fbf71"    # de droite à gauche : objets touchés
+WINDOW_COLOR = "#3d8bfd"      # box from left to right: contained objects
+CROSSING_COLOR = "#2fbf71"    # from right to left: touched objects
 
 
 class SelectionGestures:
@@ -19,15 +19,15 @@ class SelectionGestures:
 
     def __init__(self, canvas):
         self.canvas = canvas
-        self.lasso = None             # QGraphicsPathItem du lasso en cours
-        self.points = []              # ses points, en coordonnées de la scène
+        self.lasso = None             # QGraphicsPathItem of the lasso in progress
+        self.points = []              # its points, in scene coordinates
         canvas.rubberBandChanged.connect(self._band_changed)
 
-    # -- cadre
+    # -- box
 
     def _band_changed(self, rect, start, end):
         if rect.isNull():
-            return                    # cadre fini
+            return                    # box finished
         crossing = end.x() < start.x()
         mode = (Qt.ItemSelectionMode.IntersectsItemShape if crossing
                 else Qt.ItemSelectionMode.ContainsItemShape)

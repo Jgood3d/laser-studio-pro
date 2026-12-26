@@ -32,8 +32,8 @@ class Png2SvgController:
     def __init__(
         self, parent, layer_manager, bed_height, add_to_vector_editor, dialogs=None
     ):
-        # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
-        # qui répond à la place de l'utilisateur dans les tests.
+        # Dialogs (UserDialogs): those of the window, or an object
+        # that answers in place of the user in tests.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(parent)

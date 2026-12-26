@@ -7,7 +7,7 @@ from contextlib import suppress
 
 from laser_studio.plugin_api import stencil_export_objects, tr, ui_preferences
 
-# Réglages de l'ancienne entrée « Stencil Studio (nouvelle version, essai) », repris à la première ouverture.
+# Settings of the old "Stencil Studio (nouvelle version, essai)" (new version, trial) entry, reused on first opening.
 OLD_SETTINGS_KEY = "stencil_qt/settings"
 
 
@@ -26,7 +26,7 @@ def request(ctx, saved):
     if saved is None:
         try:
             saved = json.loads(ui_preferences().get(OLD_SETTINGS_KEY) or "null")
-        except (TypeError, ValueError):            # illisibles : la page repart de ses valeurs de départ
+        except (TypeError, ValueError):            # unreadable: the page starts again from its initial values
             saved = None
     picture = ctx.image_picture if ctx is not None and ctx.image_frame() is not None else None
     return (saved if isinstance(saved, dict) else None, picture)
@@ -46,7 +46,7 @@ def build(ctx, choice):
         return
     try:
         objects, summary = stencil_export_objects(ctx, path)
-    except Exception as error:  # SVG illisible ou vide : message, rien n'est posé
+    except Exception as error:  # unreadable or empty SVG: message, nothing is placed
         ctx.dialogs.warning(tr("stencil.title"), tr("stencil.import_failed").format(error=error))
         return
     finally:

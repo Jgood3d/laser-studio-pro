@@ -11,7 +11,7 @@ try:
     from laser_studio_plugins.tools.garland import generator as gg
     from laser_studio_plugins.tools.garland import layout as gl
     from laser_studio_plugins.tools.garland.build import garland_to_objects
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     gg = None
 
 
@@ -28,15 +28,15 @@ def size(contour):
 class GarlandTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])     # QFont a besoin d'une QApplication
+        cls.app = QApplication.instance() or QApplication([])     # QFont needs a QApplication
         load_bundled_fonts()
         if gg._glyph("E", gg._font(TEXT_FONT, True, False)).isEmpty():
-            # Polices chargées après un autre test qui a déjà affiché des widgets : le Rubik du système passe
-            # devant (paquet google-rubik-fonts de Fedora, illisible par FreeType). L'application les charge avant.
+            # Fonts loaded after another test that already showed widgets: the system Rubik takes precedence
+            # (Fedora's google-rubik-fonts package, unreadable by FreeType). The application loads them first.
             raise unittest.SkipTest("environnement : police Rubik du système illisible, chargée avant la nôtre")
 
     def build(self, **changes):
-        # Police embarquée, celle de la fenêtre : même résultat sur tous les systèmes (« Sans Serif » varie).
+        # Embedded font, that of the window: same result on all systems ("Sans Serif" varies).
         return gg.build_garland(gl.GarlandParams(**changes), TEXT_FONT)
 
     def holes_of(self, piece, diameter):
@@ -57,7 +57,7 @@ class GarlandTests(unittest.TestCase):
         result = self.build(text="EM", text_height_mm=40, holes=2, hole_d_mm=4.0)
         for piece in result.pieces:
             self.assertEqual(len(self.holes_of(piece, 4.0)), 2, msg=piece.label)
-        # La lettre étroite reçoit un seul trou si deux oreilles ne tiennent pas.
+        # The narrow letter gets a single hole if two ears do not fit.
         narrow = self.build(text="I", text_height_mm=20, holes=2, hole_d_mm=4.0, hole_wall_mm=4.0)
         self.assertEqual(len(self.holes_of(narrow.pieces[0], 4.0)), 1)
 
@@ -102,12 +102,12 @@ class GarlandTests(unittest.TestCase):
         with self.assertRaises(gg.GarlandError):
             self.build(text="   ")
 
-    # -- trous dans les lettres
+    # -- holes in the letters
 
     def test_inside_holes_are_drilled_in_the_material_and_add_no_ear(self):
         plain = self.build(text="EOU", text_height_mm=50, holes=0)
         inside = self.build(text="EOU", text_height_mm=50, holes=2, hole_style="inside", hole_d_mm=4.0)
-        self.assertAlmostEqual(inside.height, plain.height, delta=0.5)         # rien ne dépasse de la lettre
+        self.assertAlmostEqual(inside.height, plain.height, delta=0.5)         # nothing sticks out of the letter
         for piece in inside.pieces:
             holes = self.holes_of(piece, 4.0)
             self.assertEqual(len(holes), 2, msg=piece.label)
@@ -130,12 +130,12 @@ class GarlandTests(unittest.TestCase):
             cx = sum(x for x, _y in hole) / len(hole)
             cy = sum(y for _x, y in hole) / len(hole)
             for other in others:
-                if max(size(other)) < 8.0:                    # un petit point percé, pas le contour ni le vide du O
+                if max(size(other)) < 8.0:              # a small pierced point, not the outline nor the hollow of the O
                     ox = sum(x for x, _y in other) / len(other)
                     oy = sum(y for _x, y in other) / len(other)
                     self.assertGreater(((ox - cx) ** 2 + (oy - cy) ** 2) ** 0.5, 2.0 + 3.0)
 
-    # -- prénom à poser
+    # -- first name to stand
 
     def test_cross_stand_has_a_notch_per_foot_and_feet_that_fit(self):
         result = self.build(mode="stand", text="EMMA", text_height_mm=50, joined=True, socle="cross",
@@ -149,14 +149,14 @@ class GarlandTests(unittest.TestCase):
             w, h = size(foot.cut[0])
             self.assertAlmostEqual(w, 40.0, places=3)
             self.assertAlmostEqual(h, 14.0, places=3)
-        # L'embase est encochée sur la profondeur voulue, à partir de son bord bas (le dessous du prénom).
+        # The base is notched to the wanted depth, from its bottom edge (the underside of the first name).
         _x0, y0, _x1, _y1 = box(words[0].cut)
         notch_tops = {round(p[1], 3) for c in words[0].cut for p in c if y0 + 1e-6 < p[1] < y0 + 5.5}
         self.assertIn(round(y0 + 5.0, 3), notch_tops)
 
     def test_word_and_plinth_are_one_single_piece(self):
-        # Régression : en soudant lettres et embase avec addPath, la partie commune s'annulait et les lettres
-        # restaient détachées (des contours qui se croisent au lieu d'un seul contour extérieur).
+        # Regression: when welding letters and base with addPath, the common part cancelled out and the letters
+        # stayed detached (crossing outlines instead of a single outer outline).
         result = self.build(mode="stand", text="Joyeux", text_height_mm=60, joined=True, socle="cross")
         word = [p for p in result.pieces if p.kind == "word"][0]
         outers, _inners = gl.classify_contours(word.cut)
@@ -168,7 +168,7 @@ class GarlandTests(unittest.TestCase):
         word = [p for p in result.pieces if p.kind == "word"][0]
         _x0, y0, _x1, _y1 = box(word.cut)
         flat = [p for c in word.cut for p in c if abs(p[1] - y0) < 1e-6]
-        self.assertGreaterEqual(len(flat), 4)                       # un bas droit (les encoches le coupent)
+        self.assertGreaterEqual(len(flat), 4)                       # a straight bottom (the notches cut it)
 
     def test_separate_letters_each_have_a_plinth_and_their_own_feet(self):
         result = self.build(mode="stand", text="EMA", text_height_mm=50, joined=False, socle="cross",
@@ -195,7 +195,7 @@ class GarlandTests(unittest.TestCase):
         result = self.build(mode="stand", text="EMA", text_height_mm=50, joined=False, socle="none")
         self.assertEqual([p.kind for p in result.pieces], ["letter"] * 3)
 
-    # -- dessin dans les lettres
+    # -- drawing in the letters
 
     def test_engraved_drawing_stays_inside_the_letter(self):
         plain = self.build(text="O", text_height_mm=80, holes=0)
@@ -203,7 +203,7 @@ class GarlandTests(unittest.TestCase):
                                decor_layout="pattern", decor_gap_mm=3.0)
         self.assertEqual(plain.pieces[0].engrave, [])
         self.assertTrue(decorated.pieces[0].engrave)
-        self.assertEqual(len(decorated.pieces[0].cut), len(plain.pieces[0].cut))     # la découpe ne change pas
+        self.assertEqual(len(decorated.pieces[0].cut), len(plain.pieces[0].cut))     # the cut does not change
         outer = gl.largest(gl.classify_contours(decorated.pieces[0].cut)[0])
         for star in decorated.pieces[0].engrave:
             self.assertTrue(all(gl.point_in_polygon(x, y, outer) for x, y in star))
@@ -226,7 +226,7 @@ class GarlandTests(unittest.TestCase):
         image = Image.new("RGB", (200, 200), "white")
         draw = ImageDraw.Draw(image)
         draw.ellipse((40, 40, 160, 160), fill="black")
-        draw.ellipse((80, 80, 120, 120), fill="white")              # un trou : il doit rester un trou
+        draw.ellipse((80, 80, 120, 120), fill="white")              # a hole: it must stay a hole
         with tempfile.TemporaryDirectory() as folder:
             path = os.path.join(folder, "dessin.png")
             image.save(path)
@@ -235,7 +235,7 @@ class GarlandTests(unittest.TestCase):
             inverted = self.build(text="O", text_height_mm=80, holes=0, decor="image", decor_image=path,
                                   decor_invert=True, decor_layout="single", decor_size_mm=20.0)
         art = result.pieces[0].engrave
-        self.assertEqual(len(art), 2)                                # le disque et son trou
+        self.assertEqual(len(art), 2)                                # the disc and its hole
         self.assertTrue(inverted.pieces[0].engrave)
         outer = gl.largest(gl.classify_contours(result.pieces[0].cut)[0])
         self.assertTrue(all(gl.point_in_polygon(x, y, outer) for c in art for x, y in c))
@@ -250,7 +250,7 @@ class GarlandTests(unittest.TestCase):
             self.build(text="O", decor="svg", decor_svg="/nonexistent/file.svg")
         self.assertIn(caught.exception.code, ("svg_unreadable", "svg_empty"))
 
-    # -- import dans l'éditeur
+    # -- import into the editor
 
     def test_objects_one_cut_object_per_piece_and_art_before_it(self):
         result = self.build(text="OE", text_height_mm=80, holes=2, decor="dots", decor_layout="single")
@@ -258,7 +258,7 @@ class GarlandTests(unittest.TestCase):
         tags = [o.source_tag for o in objects]
         self.assertEqual(tags.count("garland:letter"), 2)
         self.assertEqual(tags.count("garland:letter:art"), 2)
-        self.assertEqual(tags[:2], ["garland:letter:art"] * 2)          # la gravure avant la découpe
+        self.assertEqual(tags[:2], ["garland:letter:art"] * 2)          # the engraving before the cut
         self.assertEqual({o.layer_id for o in objects if o.source_tag.endswith(":art")}, {"engrave"})
 
 
@@ -311,17 +311,17 @@ class NotchSocleTests(unittest.TestCase):
         self.assertGreaterEqual(len(feet), 3)
         for piece in letters:
             x0, y0, x1, y1 = gl.bounds_of(piece.cut)
-            self.assertGreater(y1 - y0, 45.0)                 # pas de barre ajoutée sous la lettre
+            self.assertGreater(y1 - y0, 45.0)                 # no bar added under the letter
 
     def test_notch_is_cut_into_the_letter_bottom(self):
         result = self.build(text="E", text_height_mm=50, feet_per_piece=1, notch_depth_mm=8.0)
         letter = next(p for p in result.pieces if p.kind == "letter")
         bottom = gl.bounds_of(letter.cut)[1]
         self.assertEqual(len([p for p in result.pieces if p.kind == "foot"]), 1)
-        # L'encoche a son fond (deux sommets) à 8 mm du bas plat de la lettre.
+        # The notch has its bottom (two vertices) 8 mm from the flat bottom of the letter.
         top = [x for c in letter.cut for x, y in c if abs(y - (bottom + 8.0)) < 0.05]
         self.assertGreaterEqual(len(top), 2)
-        self.assertAlmostEqual(max(top) - min(top), 3.1, delta=0.3)       # largeur = épaisseur + jeu
+        self.assertAlmostEqual(max(top) - min(top), 3.1, delta=0.3)       # width = thickness + play
 
     def test_feet_fit_within_the_text_width(self):
         result = self.build(text="EMMA VOA", text_height_mm=40)
@@ -352,7 +352,7 @@ class BaseWithoutBarTests(unittest.TestCase):
             self.assertLess(gl.bounds_of(b.cut)[3] - gl.bounds_of(b.cut)[1],
                             gl.bounds_of(a.cut)[3] - gl.bounds_of(a.cut)[1] + 20.0)
         plate = next(p for p in without.pieces if p.kind == "plate")
-        self.assertEqual(len(plate.cut) - 1, 3)                   # une fente par lettre
+        self.assertEqual(len(plate.cut) - 1, 3)                   # one slot per letter
 
     def test_a_leg_letter_still_gets_a_tenon(self):
         result = self.build(text="AH", plinth_bar=False)

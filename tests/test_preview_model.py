@@ -14,22 +14,22 @@ from laser_studio.gcode.preview import (
 
 JOB = "\n".join([
     "; --- G-CODE HYBRIDE GRBL PRO ---",
-    "M4 S0",                                   # ligne 0
+    "M4 S0",                                   # line 0
     "; --- PHASE 1 : GRAVURE IMAGE (SURBALAYAGE ACTIF) ---",
     "F1000",                                   # 1
-    "G0 X7.5 Y10 ; OVERSCAN_START",            # 2 : surbalayage
+    "G0 X7.5 Y10 ; OVERSCAN_START",            # 2: overscan
     "S0",                                      # 3
-    "G1 X10 F1000 S0",                         # 4 : G1 à vide
-    "G1 X12 F1000 S350",                       # 5 : gravé
-    "G1 X14.5 F1000 S0 ; OVERSCAN_END",        # 6 : surbalayage
+    "G1 X10 F1000 S0",                         # 4: G1 without burning
+    "G1 X12 F1000 S350",                       # 5: engraved
+    "G1 X14.5 F1000 S0 ; OVERSCAN_END",        # 6: overscan
     "; --- CALQUE 'Découpe' [cut] ---",
-    "G0 X0 Y0",                                # 7 : rapide
+    "G0 X0 Y0",                                # 7: rapid
     "M4 S900",                                 # 8
-    "G1 X5 Y0",                                # 9 : gravé (S modal)
+    "G1 X5 Y0",                                # 9: engraved (modal S)
     "G1 X5 Y5",                                # 10
     "M5",                                      # 11
-    "G1 X9 Y9",                                # 12 : après M5, à vide
-    "; --- CALQUE 'Gravure' [Gravure Remplie] ---",   # ancien libellé
+    "G1 X9 Y9",                                # 12: after M5, not burning
+    "; --- CALQUE 'Gravure' [Gravure Remplie] ---",   # old label
     "G1 X1 Y1 S100",                           # 13
 ])
 
@@ -42,15 +42,15 @@ class ParseTests(unittest.TestCase):
         self.assertEqual([(g.kind, g.name, g.color, g.mode) for g in self.p.groups], [
             (KIND_RASTER, None, "#ffaa00", "engrave_fill"),
             (KIND_LAYER, "Découpe", "#ff3b30", "cut"),
-            (KIND_LAYER, "Gravure", "#00ff88", "engrave_fill"),     # couleur inconnue : par défaut
+            (KIND_LAYER, "Gravure", "#00ff88", "engrave_fill"),     # unknown colour: default
         ])
         self.assertEqual(self.p.groups[1].strokes.tolist(), [[0.0, 0.0, 5.0, 0.0, 900.0], [5.0, 0.0, 5.0, 5.0, 900.0]])
 
     def test_moves(self):
         self.assertEqual(len(self.p.overscan[0]) // 3, 2)
-        # G0, puis « S0 » et « M4 S900 » : sans coordonnées, ils suivent le G modal (G0), longueur nulle.
+        # G0, then "S0" and "M4 S900": without coordinates, they follow the modal G (G0), zero length.
         self.assertEqual(len(self.p.rapid[0]) // 3, 3)
-        # G1 S0, « M5 » (suit le G1 modal, puissance nulle, longueur nulle) et le G1 après M5.
+        # G1 S0, "M5" (follows the modal G1, zero power, zero length) and the G1 after M5.
         self.assertEqual(len(self.p.travel[0]) // 3, 3)
 
     def test_burned_strokes_are_numbered_like_the_stream(self):
@@ -58,26 +58,26 @@ class ParseTests(unittest.TestCase):
         self.assertEqual(self.p.burn_segments[0].tolist(), [10.0, 10.0, 12.0, 10.0])
 
     def test_the_drawing_gets_ready_arrays(self):
-        # Une photo donne des millions de traits : les convertir pendant le dessin figeait l'interface.
+        # A photo gives millions of lines: converting them while drawing froze the interface.
         for values in (*self.p.rapid, *self.p.travel, self.p.burn_line_idx, self.p.burn_segments,
                        *(group.strokes for group in self.p.groups)):
             self.assertIs(np.asarray(values), values)
 
     def test_lines_the_stream_skips_are_not_numbered(self):
-        # Commentaire indenté, texte qui n'est pas du G-Code : écartés par l'envoi (grbl.streaming.gcode_lines),
-        # donc sans numéro, sinon le tracé « déjà gravé » prendrait de l'avance sur le laser.
+        # Indented comment, text that is not G-Code: discarded by the sender (grbl.streaming.gcode_lines),
+        # so without a number, otherwise the "already engraved" path would run ahead of the laser.
         from laser_common.grbl.streaming import gcode_lines
         text = "G21\n  ; commentaire\nConnecté à /dev/ttyUSB0\nM4 S0\nG1 X10 Y0 S500\nG1 X10 Y10\n"
         self.assertEqual(parse_preview(text).burn_line_idx.tolist(), [2, 3])
         self.assertEqual(gcode_lines(text)[2:], ["G1 X10 Y0 S500", "G1 X10 Y10"])
 
     def test_cached_parse_is_reused_for_the_same_gcode_and_colours(self):
-        # Une option d'affichage changée redessine sans relire tout le G-Code (0,6 s sur 500 000 lignes).
+        # A changed display option redraws without rereading the whole G-Code (0.6 s on 500,000 lines).
         from laser_studio.gcode.preview import parse_preview_cached
         first = parse_preview_cached(JOB, {"Découpe": "#ff3b30"})
         self.assertIs(parse_preview_cached("".join(JOB), {"Découpe": "#ff3b30"}), first)
-        self.assertIsNot(parse_preview_cached(JOB, {"Découpe": "#000000"}), first)     # couleur changée
-        self.assertIsNot(parse_preview_cached(JOB + "\nG1 X2 Y2 S10"), first)          # autre G-Code
+        self.assertIsNot(parse_preview_cached(JOB, {"Découpe": "#000000"}), first)     # changed colour
+        self.assertIsNot(parse_preview_cached(JOB + "\nG1 X2 Y2 S10"), first)          # other G-Code
 
     def test_malformed_lines_are_ignored(self):
         p = parse_preview("GXX\nG1 X\nG0 X5 Y5\nG1 X10 Y10 S100\n")
@@ -101,9 +101,9 @@ class RasterDecisionTests(unittest.TestCase):
         self.assertTrue(is_raster_group(group_of(KIND_LAYER, "engrave_fill"), False))
 
     def test_imported_gcode_looks_like_a_scan(self):
-        scan = [(x, y * 0.2, x + 1, y * 0.2, 500) for y in range(10) for x in range(5)]   # 50 traits, 10 lignes
+        scan = [(x, y * 0.2, x + 1, y * 0.2, 500) for y in range(10) for x in range(5)]   # 50 lines, 10 rows
         self.assertTrue(is_raster_group(group_of(KIND_UNKNOWN, None, scan), False))
-        self.assertFalse(is_raster_group(group_of(KIND_UNKNOWN, None, scan[:30]), False))   # trop peu de traits
+        self.assertFalse(is_raster_group(group_of(KIND_UNKNOWN, None, scan[:30]), False))   # too few lines
 
     def test_cut_groups(self):
         self.assertTrue(is_cut_group(group_of(KIND_SVG_CUT, "cut")))
@@ -114,28 +114,28 @@ class RasterDecisionTests(unittest.TestCase):
 class MaterialAndImageTests(unittest.TestCase):
     def test_background_covers_the_job_with_a_margin(self):
         rect = material_background_rect([[(0, 0, 10, 0, 100)]], [([20, 30, float("nan")], [5, 5, float("nan")])])
-        self.assertEqual(rect, (0.0, 0.0, 33.0, 8.0))            # pas de matière sous l'origine
+        self.assertEqual(rect, (0.0, 0.0, 33.0, 8.0))            # no material below the origin
         rect = material_background_rect([[(10, 10, 20, 10, 100)]], [])
         self.assertEqual(rect, (7.0, 7.0, 16.0, 6.0))
-        rect = material_background_rect([[(-5, 0, 5, 0, 100)]], [])  # job déjà en négatif : marge entière
+        rect = material_background_rect([[(-5, 0, 5, 0, 100)]], [])  # job already in negative: whole margin
         self.assertEqual(rect, (-8.0, 0.0, 16.0, 3.0))
         self.assertIsNone(material_background_rect([], []))
 
     def test_raster_image(self):
-        # 3 lignes espacées de 1 mm. L'image a 2 lignes : la hauteur suit l'écart entre lignes
-        # (2 mm / 1 mm), la dernière ligne gravée est fusionnée avec la précédente (comportement
-        # d'origine, conservé).
+        # 3 rows spaced 1 mm apart. The image has 2 rows: the height follows the gap between rows
+        # (2 mm / 1 mm), the last engraved row is merged with the previous one (original
+        # behaviour, kept).
         strokes = [(0, 0, 10, 0, 1000), (0, 1, 5, 1, 500), (0, 2, 1, 2, 1000)]
         pixels, rect = raster_image(strokes, (200, 200, 200), (0, 0, 0))
         self.assertEqual(rect, (0, 0, 10, 2))
-        self.assertEqual(pixels.shape, (1200, 2, 3))                  # pyqtgraph : colonnes, lignes, RVB
-        self.assertEqual(tuple(pixels[0, 0]), (0, 0, 0))              # pleine puissance : brûlé
-        self.assertEqual(tuple(pixels[300, 1]), (100, 100, 100))      # moitié de la puissance maxi
-        self.assertEqual(tuple(pixels[1100, 1]), (200, 200, 200))     # non gravé : matière
+        self.assertEqual(pixels.shape, (1200, 2, 3))                  # pyqtgraph: columns, rows, RGB
+        self.assertEqual(tuple(pixels[0, 0]), (0, 0, 0))              # full power: burnt
+        self.assertEqual(tuple(pixels[300, 1]), (100, 100, 100))      # half of the maximum power
+        self.assertEqual(tuple(pixels[1100, 1]), (200, 200, 200))     # not engraved: material
         negative, _ = raster_image(strokes, (200, 200, 200), (0, 0, 0), negative=True)
         self.assertEqual(tuple(negative[0, 0]), (200, 200, 200))
         transparent, _ = raster_image(strokes, (200, 200, 200), (0, 0, 0), transparent_unburned=True)
-        self.assertEqual(tuple(transparent[1100, 1]), (0, 0, 0, 0))   # non gravé : transparent
+        self.assertEqual(tuple(transparent[1100, 1]), (0, 0, 0, 0))   # not engraved: transparent
         flipped, _ = raster_image(strokes, (200, 200, 200), (0, 0, 0), flip=True)
         self.assertTrue(np.array_equal(flipped, pixels[:, ::-1]))
 
@@ -152,7 +152,7 @@ class MaterialAndImageTests(unittest.TestCase):
 
 
 class BurnTrackerTests(unittest.TestCase):
-    # Trois traits sur Y=0, lignes d'envoi 4, 5, 6.
+    # Three lines on Y=0, send lines 4, 5, 6.
     def tracker(self):
         return BurnTracker([4, 5, 6], [(0, 0, 10, 0), (10, 0, 20, 0), (20, 0, 30, 0)])
 

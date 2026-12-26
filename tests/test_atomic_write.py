@@ -51,7 +51,7 @@ class AtomicWriteTests(unittest.TestCase):
         self.assertEqual(self._read(), {"a": 1})
         atomic_write_json(self.path, {"a": 2, "texte": "é à ç"})
         self.assertEqual(self._read(), {"a": 2, "texte": "é à ç"})
-        self.assertEqual(os.listdir(self.dir.name), ["data.json"])  # pas de .tmp qui traîne
+        self.assertEqual(os.listdir(self.dir.name), ["data.json"])  # no .tmp left lying around
 
     def test_unserializable_data_keeps_old_file(self):
         atomic_write_json(self.path, {"ok": True})

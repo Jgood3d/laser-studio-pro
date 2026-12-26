@@ -12,9 +12,9 @@ from laser_studio.vector.text_on_path import (
     default_center_fraction, is_closed, orient_path, path_length, relative_points, side_center_fraction,
 )
 
-# Finesse de l'aplatissement des courbes du contour : 1/20 mm.
+# Fineness of the flattening of contour curves: 1/20 mm.
 FLATTEN = 20.0
-# Longueur minimale d'un contour pour y poser un texte (mm).
+# Minimum length of a contour to place a text on it (mm).
 MIN_LENGTH_MM = 1.0
 CLOSED_SHAPES = ("Rectangle", "Ellipse", "Polygone Régulier")
 
@@ -88,8 +88,8 @@ def apply_follow(text, guide_obj, pts, keep_settings=False):
         keep_settings: keep position, side and distance.
     """
     origin = (min(x for x, _y in pts), min(y for _x, y in pts))
-    # Le texte est calculé directement dans le repère du tracé : ni rotation ni miroir, origine = coin
-    # bas-gauche du tracé.
+    # The text is computed directly in the path frame: no rotation nor mirror, origin = bottom-left
+    # corner of the path.
     text.rotation_deg = 0.0
     text.mirror_h = False
     text.mirror_v = False
@@ -147,12 +147,12 @@ def medal_texts(guide_obj, pts, top_text, bottom_text, font_family, size_mm, mar
         apply_follow(obj, guide_obj, pts)
         obj.follow_center = side_center_fraction(pts, "bottom" if bottom else "top")
         if bottom:
-            # Lu de gauche à droite en bas : sens inversé, le haut des lettres vise le centre.
+            # Read from left to right at the bottom: reversed direction, the top of the letters points to the center.
             obj.follow_reverse = True
             obj.text_anchor = "above"
             obj.follow_gap_mm = margin_mm
         else:
-            # En haut, à l'endroit : lettres accrochées sous le trait, vers le centre.
+            # At the top, upright: letters hanging under the line, towards the center.
             obj.follow_reverse = False
             obj.text_anchor = "below"
             obj.follow_gap_mm = -margin_mm
@@ -160,7 +160,7 @@ def medal_texts(guide_obj, pts, top_text, bottom_text, font_family, size_mm, mar
     return created
 
 
-# -- règles de la sélection (menu du clic droit et contrôleur de l'éditeur)
+# -- selection rules (right-click menu and editor controller)
 
 def text_follow_pair(objects):
     """(text, guide) if `objects` are exactly one text and one other object, otherwise None.

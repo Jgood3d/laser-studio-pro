@@ -11,7 +11,7 @@ try:
     from laser_studio.controllers.engraver import EngraverController
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.machine.console import DirectConsolePanel
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     DirectConsolePanel = None
 
 

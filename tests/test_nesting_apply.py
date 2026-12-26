@@ -132,11 +132,11 @@ class RigidGroupTests(unittest.TestCase):
     def test_rotation_is_added_to_the_objects_own_rotation(self):
         obj = FakeObj([rect(50, 5)], 100, 100, rotation=30.0)
         pieces, members = na.build_pieces([obj])
-        result = ng.nest(pieces, 40, 80, spacing=1, angles=ng.ANGLE_SETS["quarters"])    # ne tient qu'à 120° ou 300°
+        result = ng.nest(pieces, 40, 80, spacing=1, angles=ng.ANGLE_SETS["quarters"])    # only fits at 120° or 300°
         self.assertEqual(result.unplaced, [])
         na.apply_result(members, result)
         rot = obj.rotation_deg
-        self.assertIn(result.placements[0].angle, (90.0, 270.0))          # relatif : 30 + 90 = 120
+        self.assertIn(result.placements[0].angle, (90.0, 270.0))          # relative: 30 + 90 = 120
         self.assertIn(rot, (120.0, 300.0))
 
     def test_image_wider_than_its_plate_stays_with_the_plate(self):
@@ -144,19 +144,19 @@ class RigidGroupTests(unittest.TestCase):
         plate = FakeObj([rect(80, 150)], 0, 0, name="decoupe")
         slot = FakeObj([[(10, 20), (30, 20), (30, 23), (10, 23), (10, 20)]], 0, 0, name="fente")
         text = FakeObj([rect(30, 10)], 25, 5, name="prenom")
-        image = FakeImage([rect(92, 66)], -6, 70, name="photo")             # 6 mm de chaque côté hors du dossier
+        image = FakeImage([rect(92, 66)], -6, 70, name="photo")             # 6 mm on each side outside the folder
         is_cut = lambda o: o in (plate, slot)  # noqa: E731
         pieces, members, _flags = na.build_pieces_with_flags([image, plate, slot, text], is_cut)
         self.assertEqual(len(pieces), 1)
         self.assertEqual(sorted(o.name for o in members[0]), ["decoupe", "fente", "photo", "prenom"])
         xs = [x for poly in pieces[0] for x, _ in poly]
-        self.assertEqual((min(xs), max(xs)), (0, 80))                      # l'image ne change pas l'emprise
+        self.assertEqual((min(xs), max(xs)), (0, 80))                      # the image does not change the footprint
 
     def test_image_is_moved_and_turned_with_its_plate(self):
         plate = FakeObj([rect(80, 150)], 300, 10, name="decoupe")
         image = FakeImage([rect(92, 66)], 294, 80, name="photo")
         pieces, members, _flags = na.build_pieces_with_flags([plate, image], lambda o: o is plate)
-        result = ng.nest(pieces, 160, 100, spacing=1, angles=ng.ANGLE_SETS["quarters"])     # ne tient qu'à 90° / 270°
+        result = ng.nest(pieces, 160, 100, spacing=1, angles=ng.ANGLE_SETS["quarters"])     # only fits at 90° / 270°
         self.assertEqual(result.unplaced, [])
         before = image.world_polygons()
         na.apply_result(members, result)
@@ -192,10 +192,10 @@ from fake_qt_widgets import fake_widgets_module  # noqa: E402
 
 
 def load_dialog():
-    importlib.import_module("laser_studio.ui.widgets")    # son __init__ veut le vrai Qt (QSplitter…) : chargé avant
+    importlib.import_module("laser_studio.ui.widgets")    # its __init__ wants the real Qt (QSplitter…): loaded first
     with mock.patch.dict(sys.modules, {"PyQt6.QtWidgets": fake_widgets_module()}):
-        # patch.dict remet sys.modules en l'état à la sortie : le module
-        # « factice » (et son paquet) ne reste pas en cache.
+        # patch.dict restores sys.modules on exit: the "fake"
+        # module (and its package) does not stay cached.
         for name in ("laser_studio.ui.dialogs.nesting", "laser_studio.ui.dialogs.nesting.dialog",
                      "laser_studio.ui.widgets.spin_boxes"):
             sys.modules.pop(name, None)
@@ -245,7 +245,7 @@ class WiringTests(unittest.TestCase):
         body = src[src.index("def open_nesting"):src.index("def open_serial_duplicate")]
         self.assertLess(body.index("canvas.push_undo_snapshot()"), body.index("apply_result(members, result)"))
         self.assertIn("layer.enabled", body)
-        self.assertIn("with self._busy():", body)              # curseur d'attente pendant le calcul
+        self.assertIn("with self._busy():", body)              # wait cursor during the computation
 
 
 if __name__ == "__main__":

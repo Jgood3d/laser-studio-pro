@@ -31,7 +31,7 @@ class LayoutController:
         self.forms = forms
         self._busy = busy
         self.grbl = grbl
-        # Derniers réglages de chaque fenêtre, repris à sa prochaine ouverture.
+        # Last settings of each window, restored at its next opening.
         self.nesting_settings = None
         self.serial_settings = None
         self.circular_settings = None
@@ -56,7 +56,7 @@ class LayoutController:
                  if layer.enabled and layer.mode == MODE_CUT and layer.kerf]
         return max(kerfs, default=0.0)
 
-    # -- réseau circulaire
+    # -- circular array
 
     def open_circular_array(self):
         """"Réseau circulaire…" (circular array): copy the selection on a circle (vector/circular_array.py). A
@@ -82,12 +82,12 @@ class LayoutController:
         for copy in copies:
             self.canvas.add_object(copy)
         self.canvas.scene_obj.clearSelection()
-        for item in (self.canvas.item_for(obj) for obj in (*objects, *copies)):   # l'original reste choisi
+        for item in (self.canvas.item_for(obj) for obj in (*objects, *copies)):   # the original stays selected
             if item is not None:
                 item.setSelected(True)
         return copies
 
-    # -- taille de feuille
+    # -- sheet size
 
     def sheet_default(self):
         """Sheet size offered: the last entered (baubles or nesting), otherwise the bed of the machine.
@@ -108,7 +108,7 @@ class LayoutController:
         """
         self.nesting_settings = {**(self.nesting_settings or {}), "sheet_w": width, "sheet_h": height}
 
-    # -- imbrication
+    # -- nesting
 
     def open_nesting(self):
         """Automatic placement: arrange the selected parts (or all) on the sheet so as to waste as little material
@@ -125,7 +125,7 @@ class LayoutController:
         init = {**(self.nesting_settings or {}), "sheet_w": sheet_w, "sheet_h": sheet_h,
                 "kerf_gap": self._kerf_gap()}
         if self.grbl is not None:
-            init["merge_edges"] = self.grbl.merge_edges                    # réglage du projet, pas de la fenêtre
+            init["merge_edges"] = self.grbl.merge_edges                    # project setting, not a window one
         choice = self.forms.nesting(self.machine.bed_w, self.machine.bed_h, len(selected), len(candidates), init)
         if choice is None:
             return
@@ -158,7 +158,7 @@ class LayoutController:
             message += "\n\n" + tr("nest.unplaced").format(count=len(result.unplaced))
         self.dialogs.info(tr("nest.title"), message)
 
-    # -- duplication en série
+    # -- serial duplicate
 
     def open_serial_duplicate(self):
         """Serial duplication: make N copies of the selection (cut + engraving + text), with one text (first name)
@@ -175,7 +175,7 @@ class LayoutController:
         box = serial_dup.union_bounds([object_bounds(o) for o in objects]) or (0.0, 0.0, 0.0, 0.0)
         saved = dict(self.serial_settings or {})
         if self.grbl is not None:
-            saved["piece_by_piece"] = self.grbl.piece_by_piece          # réglages du projet, pas de la fenêtre
+            saved["piece_by_piece"] = self.grbl.piece_by_piece          # project settings, not window ones
             saved["merge_edges"] = self.grbl.merge_edges
         saved["kerf_gap"] = self._kerf_gap()
         choice = self.forms.serial(texts, len(objects), box[2] - box[0], box[3] - box[1],
@@ -224,7 +224,7 @@ class LayoutController:
             for copy in result.copies[1:]:
                 for obj in copy:
                     canvas.add_object(obj)
-            self._show_positions(result.copies[0])                       # texte et position modifiés en place
+            self._show_positions(result.copies[0])                       # text and position modified in place
         except Exception:
             canvas.document.undo()
             raise

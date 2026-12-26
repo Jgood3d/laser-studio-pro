@@ -41,7 +41,7 @@ class JobHistoryDialog(QDialog):
     def __init__(self, history, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("history.title"))
-        self.setModal(False)                      # consultée à côté de la fenêtre principale
+        self.setModal(False)                      # consulted next to the main window
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.resize(980, 520)
         self.history = history

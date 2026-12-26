@@ -13,7 +13,7 @@ try:
     from laser_studio.vector.svg_import import find_variant_groups
     from laser_studio.vector.svg_tree_import import import_library_svg
     from laser_studio_plugins.tools.library.catalog import load_catalog
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     import_library_svg = None
 
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
@@ -52,7 +52,7 @@ class LibraryGeometryTests(unittest.TestCase):
         items = [item for category in load_catalog([LIBRARY]) for item in category.items]
         self.assertGreater(len(items), 20)
         for item in items:
-            step = 1 if support.EXHAUSTIVE else 5              # échantillon : une variante sur cinq, défauts compris
+            step = 1 if support.EXHAUSTIVE else 5              # sample: one variant in five, defaults included
             for variants in list(_option_sets(item.svg_path))[::step]:
                 objects = import_library_svg(item.svg_path, lambda role: role, 0.0, variants)
                 for obj in _leaves(objects):

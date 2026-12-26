@@ -9,7 +9,7 @@ import support  # noqa: F401
 try:
     from PyQt6.QtWidgets import QApplication, QMessageBox, QPushButton
     from laser_studio.i18n import tr
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
@@ -17,14 +17,14 @@ except ImportError:  # PyQt6 manquant
 class TestMatrixWindowTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        tmp = tempfile.mkdtemp()                       # préférences isolées : rien chez l'utilisateur
+        tmp = tempfile.mkdtemp()                       # isolated preferences: nothing at the user's place
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp, "XDG_DATA_HOME": tmp}):
             from laser_studio.ui.app import main_window
             from laser_studio.controllers import job
             cls.gen = job
             cls.app = support.qapp()
             from job_fakes import start_memory_preferences
-            start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
+            start_memory_preferences(cls)           # nothing written to the user's settings
             cls.win = main_window.FullLaserStudio()
             cls.win.show()
 
@@ -59,7 +59,7 @@ class TestMatrixWindowTests(unittest.TestCase):
         window = self.open_matrix_window()
         self.win.raw_image = None
         self.win.tab_matrix.source_image = None
-        self.win.tab_matrix.set_image_test_checked(True)    # test à partir d'une image, sans image
+        self.win.tab_matrix.set_image_test_checked(True)    # test from an image, without an image
         worker, warning = self.click_generate()
         worker.start.assert_not_called()
         warning.assert_called_once()

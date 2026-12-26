@@ -87,7 +87,7 @@ def save_sheets_pdf(
 
 def _render(parent, title: str, printer: QPrinter, build_pages) -> bool:
     """Draw the pages on `printer` (printer or PDF file)."""
-    # Zone imprimable de l'imprimante choisie (papier et marges ont pu changer).
+    # Printable area of the chosen printer (paper and margins may have changed).
     area = printer.pageRect(QPrinter.Unit.Millimeter)
     try:
         pages = build_pages(area.width(), area.height())

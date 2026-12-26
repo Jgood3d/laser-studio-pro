@@ -26,29 +26,29 @@ QUEUE_FILENAME = "laser_studio_pro_queue.json"
 class Engraver:
     """What the queue asks of the engraver (see EngraverController)."""
 
-    # Le port est-il ouvert ?
+    # Is the port open?
     is_connected: Callable[[], bool]
-    # Dernier état GRBL connu (pour le journal).
+    # Last known GRBL state (for the log).
     last_state: Callable[[], str]
-    # Pas de homing depuis la connexion : avertit ; False si annulé.
+    # No homing since connection: warns; False if cancelled.
     confirm_homed: Callable[[], bool]
-    # Lance l'envoi d'un G-Code ; la fonction reçoit fin_propre à la fin. None : refusé (graveur occupé).
+    # Starts sending a G-Code; the function receives clean_end at the end. None: refused (engraver busy).
     start_stream: Callable[[str, Callable[[bool], None]], None]
-    # Fin d'un envoi : repère dans le suivi, position, aperçu 2D.
+    # End of a send: marker in the follow-up, position, 2D preview.
     stream_ended: Callable[[bool], None]
-    # Interrogation d'état du graveur, suspendue pendant les envois.
+    # Engraver state polling, suspended during sends.
     pause_status_poll: Callable[[], None]
     resume_status_poll: Callable[[], None]
-    # Plus aucun job en cours (notification, état des boutons...).
+    # No more job running (notification, button states...).
     jobs_finished: Callable[[], None]
-    # Un job peut-il partir (connecté, ni job, ni homing, ni alarme) ? Sinon, le dit à l'utilisateur.
+    # Can a job start (connected, no job, no homing, no alarm)? Otherwise, tells the user.
     may_send: Callable[[], bool] = lambda: True
-    # G-Code qui réécrit la configuration de GRBL ou dépasse le S-Max : confirmé ? (voir confirm_safe_gcode)
+    # G-Code that rewrites the GRBL configuration or exceeds S-Max: confirmed? (see confirm_safe_gcode)
     confirm_gcode: Callable[[str], bool] = lambda _gcode: True
-    # Compte à rebours avant le premier job (lunettes de protection) ; False si annulé.
+    # Countdown before the first job (safety glasses); False if cancelled.
     countdown: Callable[[], bool] = lambda: True
-    # Toute la file dans UN onglet de gravure (EngraverController.send_queue) : le suivi, False (refusée) ou
-    # None (pas d'onglets : la file envoie elle-même ses jobs).
+    # The whole queue in ONE engraving tab (EngraverController.send_queue): the follow, False (refused) or
+    # None (no tabs: the queue sends its jobs itself).
     run_in_tab: Callable[[list], object] = lambda _jobs: None
 
 
@@ -72,8 +72,8 @@ class JobQueueController:
     def __init__(self, tab, parent, engraver, current_gcode, log_to_console, sent_log, dialogs=None):
         self._tab = tab
         self._sent_log = sent_log
-        # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
-        # qui répond à la place de l'utilisateur dans les tests.
+        # Dialogs (UserDialogs): those of the window, or an object
+        # that answers in place of the user in tests.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(parent)
@@ -81,11 +81,11 @@ class JobQueueController:
         self._engraver = engraver
         self._current_gcode = current_gcode
         self._log_to_console = log_to_console
-        # [{"name": ..., "gcode": ...}], dans l'ordre d'envoi.
+        # [{"name": ..., "gcode": ...}], in send order.
         self.jobs = []
         self._running_index = 0
 
-    # -- liste
+    # -- list
 
     def add_current_gcode(self):
         """Add the G-Code of the console to the queue, under a time stamped name."""
@@ -157,7 +157,7 @@ class JobQueueController:
         else:
             self._tab.set_status(tr("queue.status_count").format(count=n))
 
-    # -- sauvegarde
+    # -- saving
 
     def save(self):
         """Silent save: an error here must never interrupt the user (like the automatic save)."""
@@ -169,8 +169,8 @@ class JobQueueController:
                 self._log_to_console(
                     tr("queue.save_failed").format(error=error)
                 )
-            # Copie légère (les textes G-Code sont partagés) : la
-            # sérialisation et l'écriture se font dans le thread d'écriture.
+            # Shallow copy (the G-Code texts are shared):
+            # serialization and writing happen in the writer thread.
             snapshot = [dict(job) for job in self.jobs]
             writer.submit(path, lambda: json.dumps(snapshot))
         except Exception:
@@ -189,7 +189,7 @@ class JobQueueController:
             self.jobs = []
             for job in loaded:
                 if isinstance(job, dict) and "name" in job and "gcode" in job:
-                    # Files sauvegardées avant correction : noms dédoublonnés.
+                    # Queues saved before the fix: names deduplicated.
                     job["name"] = self._unique_name(job["name"])
                     self.jobs.append(job)
         except Exception:
@@ -199,7 +199,7 @@ class JobQueueController:
         self._tab.set_jobs([job["name"] for job in self.jobs])
         self._update_status()
 
-    # -- envoi
+    # -- sending
 
     def run(self):
         """Send the jobs one after the other: as soon as a job ends cleanly, the next one starts. An error or an
@@ -235,7 +235,7 @@ class JobQueueController:
         follow = engraver.run_in_tab([dict(job) for job in self.jobs])
         if follow is False:
             return
-        if follow is not None:                      # l'onglet de gravure enchaîne les jobs
+        if follow is not None:                      # the engraving tab chains the jobs
             self._tab.set_run_enabled(False)
             follow.state_changed.connect(self._on_tab_state)
             return
@@ -280,7 +280,7 @@ class JobQueueController:
             ]
         )
         if self._engraver.start_stream(job["gcode"], self._on_job_finished) is None:
-            self._on_job_finished(False)            # graveur occupé : la file s'arrête
+            self._on_job_finished(False)            # engraver busy: the queue stops
 
     def _on_tab_state(self, state):
         """State of the follow of the queue (engraving tab): at the end, as for sending by the queue itself."""

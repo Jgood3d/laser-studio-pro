@@ -13,10 +13,10 @@ bridge there, a fill does not take it for a shape.
 """
 import math
 
-DUPLICATE_TOL_MM = 0.02       # écart maximal entre deux points pour les dire confondus
-CLOSE_TOL_MM = 0.01           # un tracé qui revient à son départ à moins de cela est fermé (comme merge_edges)
-MAX_GAP_MM = 0.5              # écart maximal entre les deux bouts d'un tracé « presque fermé »
-MAX_POLYGONS = 20000          # au-delà, aucun contrôle (le calcul serait trop long)
+DUPLICATE_TOL_MM = 0.02       # maximum gap between two points to call them merged
+CLOSE_TOL_MM = 0.01           # a path returning to its start within less than this is closed (like merge_edges)
+MAX_GAP_MM = 0.5              # maximum gap between the two ends of an "almost closed" path
+MAX_POLYGONS = 20000          # beyond this, no check (the computation would be too long)
 
 
 def _dist(a, b):
@@ -98,7 +98,7 @@ def find_duplicates(polygons, tol=DUPLICATE_TOL_MM):
             continue
         for j in order[pos + 1:]:
             if boxes[j][0] - boxes[i][0] > tol:
-                break                                   # triés par xmin : les suivants sont plus loin
+                break                                   # sorted by xmin: the next ones are farther
             if j in seen_duplicates:
                 continue
             if all(abs(boxes[i][k] - boxes[j][k]) <= tol for k in range(4)) \

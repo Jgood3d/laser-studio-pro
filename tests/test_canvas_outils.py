@@ -50,7 +50,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.set_work_area(400, 300)
         self.editor = VectorEditorController(self.document, self.canvas, self.layers, MachineConfig(), dialogs=None)
         commands = self.editor.commands()
-        self.canvas.command_requested.connect(lambda name: commands[name]())                  # comme builder.py
+        self.canvas.command_requested.connect(lambda name: commands[name]())                  # like builder.py
         self.canvas.tool_requested.connect(self.editor.choose_draw_tool)
         self.canvas.nodes_mode_changed.connect(self.editor.on_nodes_mode_changed)
         self.canvas.selection_changed.connect(self.editor.on_selection_for_nodes)
@@ -61,20 +61,20 @@ class CanvasToolsTests(unittest.TestCase):
     def key(self, key, modifiers=Qt.KeyboardModifier.NoModifier):
         QTest.keyClick(self.canvas, key, modifiers)
 
-    # -- contour décalé d'un texte
+    # -- offset outline of a text
 
     def test_text_outline_is_smooth_closed_and_encloses_every_letter(self):
         text_path = self.text.world_path()
         letters = _polygons(text_path)
-        # Cause du défaut : courbes aplaties à 1 mm près, un « o » devenait un hexagone.
+        # Cause of the defect: curves flattened to within 1 mm, an "o" became a hexagon.
         self.assertGreater(min(len(poly) for poly in letters if _area(poly) > 5), 20)
         outline = path_ops.offset_path(text_path, 2.0, outer=True)
         polys = _polygons(outline)
         self.assertTrue(polys)
-        self.assertEqual(set(nesting_depths(polys)), {0})                  # pas de trou
-        self.assertGreater(min(_area(poly) for poly in polys), 20.0)       # aucun éclat parasite
+        self.assertEqual(set(nesting_depths(polys)), {0})                  # no hole
+        self.assertGreater(min(_area(poly) for poly in polys), 20.0)       # no stray sliver
         for poly in polys:
-            self.assertAlmostEqual(poly[0][0], poly[-1][0], places=6)      # fermé
+            self.assertAlmostEqual(poly[0][0], poly[-1][0], places=6)      # closed
             self.assertAlmostEqual(poly[0][1], poly[-1][1], places=6)
         for poly in letters:
             for x, y in poly:
@@ -88,10 +88,10 @@ class CanvasToolsTests(unittest.TestCase):
         plate = path_ops.polygon_path([(0, 0), (40, 0), (40, 40), (0, 40)])
         plate.addPath(path_ops.polygon_path([(10, 10), (20, 10), (20, 20), (10, 20)]))
         polys = sorted(_polygons(path_ops.offset_path(plate, 2.0)), key=_area)
-        # Coins arrondis ; écart permis : 0,015 mm sur le tour (le calcul passe par une image à 0,02 mm le pixel).
+        # Rounded corners; allowed deviation: 0.015 mm over the outline (computed through a 0.02 mm per pixel image).
         self.assertAlmostEqual(_area(polys[1]), 44 * 44 - (4 - 3.14159) * 4, delta=176 * 0.015)
-        self.assertAlmostEqual(_area(polys[0]), 36.0, delta=24 * 0.015)                    # le trou rétrécit
-        self.assertTrue(path_ops.offset_path(plate, -25.0).isEmpty())                     # plus rien
+        self.assertAlmostEqual(_area(polys[0]), 36.0, delta=24 * 0.015)                    # the hole shrinks
+        self.assertTrue(path_ops.offset_path(plate, -25.0).isEmpty())                     # nothing left
 
     def test_offset_dialog_gives_a_text_a_single_base(self):
         class Dialogs:
@@ -104,7 +104,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(len(created), 1)
         self.assertEqual(set(nesting_depths(_polygons(created[0].world_path()))), {0})
 
-    # -- Découper autour…
+    # -- Cut around…
 
     class _Dialogs:
         """Réponses toutes prêtes : marge, forme choisie pour une image."""
@@ -145,10 +145,10 @@ class CanvasToolsTests(unittest.TestCase):
         created = self.cut_around(self.text, margin=3.0)
         self.assertEqual(len(created), 1)
         self.assertEqual(created[0].layer_id, self.layers.layer_for_role("cut").id)
-        self.assertNotEqual(created[0].layer_id, self.text.layer_id)               # l'objet reste sur son calque
+        self.assertNotEqual(created[0].layer_id, self.text.layer_id)               # the object stays on its layer
         self.assertIn(self.text, self.document.objects)
         self.assertAlmostEqual(created[0].world_path().boundingRect().width(), box.width() + 6, delta=0.2)
-        self.assertEqual(set(nesting_depths(_polygons(created[0].world_path()))), {0})  # trous bouchés
+        self.assertEqual(set(nesting_depths(_polygons(created[0].world_path()))), {0})  # holes filled
         self.assertEqual(self.editor.selected_objects(), created)
 
     def test_cut_around_an_image_rectangle_has_square_corners_and_the_margin(self):
@@ -159,7 +159,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertAlmostEqual(box.width(), frame.width() + 6, delta=0.01)
         self.assertAlmostEqual(box.height(), frame.height() + 6, delta=0.01)
         self.assertAlmostEqual(box.center().x(), frame.center().x(), delta=0.01)
-        self.assertEqual(len(_polygons(created[0].world_path())[0]), 5)             # 4 coins, fermé : pas arrondi
+        self.assertEqual(len(_polygons(created[0].world_path())[0]), 5)             # 4 corners, closed: not rounded
 
     def test_cut_around_an_image_rectangle_follows_its_rotation(self):
         image = self.raster()
@@ -169,13 +169,13 @@ class CanvasToolsTests(unittest.TestCase):
         box = created[0].world_path().boundingRect()
         self.assertAlmostEqual(box.width(), frame.width(), delta=0.01)
         self.assertAlmostEqual(box.height(), frame.height(), delta=0.01)
-        self.assertGreater(box.height(), box.width())                               # 20 x 40 : pivoté
+        self.assertGreater(box.height(), box.width())                               # 20 x 40: rotated
 
     def test_cut_around_a_cut_out_image_follows_its_piece(self):
         image = self.raster(alpha_disc=True)
         created = self.cut_around(image, margin=1.0, shape="silhouette")
         box, frame = created[0].world_path().boundingRect(), image.world_path().boundingRect()
-        self.assertAlmostEqual(box.width(), 12 + 2, delta=0.5)  # disque de 12 mm + 1 mm autour
+        self.assertAlmostEqual(box.width(), 12 + 2, delta=0.5)  # 12 mm disc + 1 mm around
         self.assertAlmostEqual(box.height(), 12 + 2, delta=0.5)
         self.assertAlmostEqual(box.center().x(), frame.center().x(), delta=0.3)
         self.assertAlmostEqual(box.center().y(), frame.center().y(), delta=0.3)
@@ -184,7 +184,7 @@ class CanvasToolsTests(unittest.TestCase):
         image = self.raster(alpha_disc=False)
         created = self.cut_around(image, margin=0.5, shape="silhouette")
         box = created[0].world_path().boundingRect()
-        self.assertLess(box.width(), 20)                                            # le sujet, pas le cadre de 40 mm
+        self.assertLess(box.width(), 20)                                            # the subject, not the 40 mm frame
         self.assertGreater(box.width(), 12)
 
     def test_cut_around_a_plain_image_falls_back_on_the_rectangle(self):
@@ -205,7 +205,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(self.editor.paths.cut_around_selection(), [])
         self.assertEqual(len(self.editor.dialogs.infos), 1)
 
-    # -- Ctrl+) et Ctrl+(
+    # -- Ctrl+) and Ctrl+(
 
     def test_ctrl_parentheses_grow_and_shrink_the_same_outline(self):
         box = self.text.world_path().boundingRect()
@@ -217,15 +217,15 @@ class CanvasToolsTests(unittest.TestCase):
         contour = contours[0]
         self.assertEqual((contour.outline_of, contour.outline_mm, contour.layer_id), (self.text.id, 2.0, self.layer))
         self.assertIn(self.text, self.document.objects)
-        self.assertLess(self.document.objects.index(contour), self.document.objects.index(self.text))   # dessous
+        self.assertLess(self.document.objects.index(contour), self.document.objects.index(self.text))   # below
         self.assertEqual(self.editor.selected_objects(), [contour])
         self.assertAlmostEqual(contour.world_path().boundingRect().width(), box.width() + 4, delta=0.1)
-        # Recalculé depuis le texte, pas depuis le contour précédent : même forme qu'un décalage direct de 1 mm.
+        # Recomputed from the text, not from the previous outline: same shape as a direct 1 mm offset.
         self.key(Qt.Key.Key_ParenLeft, Qt.KeyboardModifier.ControlModifier)
         self.assertEqual(contour.outline_mm, 1.0)
         direct = path_ops.offset_path(self.text.world_path(), 1.0, outer=True).boundingRect()
         self.assertAlmostEqual(contour.world_path().boundingRect().width(), direct.width(), places=3)
-        self.key(Qt.Key.Key_ParenLeft, Qt.KeyboardModifier.ControlModifier)                # 0 : il disparaît
+        self.key(Qt.Key.Key_ParenLeft, Qt.KeyboardModifier.ControlModifier)                # 0: it disappears
         self.assertNotIn(contour, self.document.objects)
         self.assertEqual(self.editor.selected_objects(), [self.text])
 
@@ -234,7 +234,7 @@ class CanvasToolsTests(unittest.TestCase):
         self.canvas.select_objects([self.text])
         self.editor.paths.outline_step(OUTLINE_STEP_MM)
         self.editor.paths.outline_step(OUTLINE_STEP_MM)
-        self.editor.paths._last_outline_time = -1e9                       # appui plus tard
+        self.editor.paths._last_outline_time = -1e9                       # later press
         self.editor.paths.outline_step(OUTLINE_STEP_MM)
         self.document.undo()
         self.assertEqual([getattr(o, "outline_mm", None) for o in self.document.objects], [2.0, None])
@@ -247,20 +247,20 @@ class CanvasToolsTests(unittest.TestCase):
         def command(key, modifiers=Qt.KeyboardModifier.NoModifier):
             return shortcuts.key_command(QKeyEvent(QEvent.Type.KeyPress, key, modifiers))
 
-        for modifiers in (ctrl, ctrl | shift):                  # AZERTY sans Maj, QWERTY avec
+        for modifiers in (ctrl, ctrl | shift):                  # AZERTY without Shift, QWERTY with
             self.assertEqual(command(Qt.Key.Key_ParenRight, modifiers), "outline_grow")
             self.assertEqual(command(Qt.Key.Key_ParenLeft, modifiers), "outline_shrink")
         self.assertIsNone(command(Qt.Key.Key_ParenRight, ctrl | Qt.KeyboardModifier.AltModifier))
-        self.assertEqual(command(Qt.Key.Key_0, ctrl | shift), "zoom_plate")                    # inchangé
+        self.assertEqual(command(Qt.Key.Key_0, ctrl | shift), "zoom_plate")                    # unchanged
         self.assertEqual(command(Qt.Key.Key_4), "zoom_fit")
-        self.assertEqual(command(Qt.Key.Key_4, shift), "zoom_fit")                             # 4 du haut en AZERTY
-        self.assertEqual(command(Qt.Key.Key_Apostrophe), "zoom_fit")                           # … sans Maj
+        self.assertEqual(command(Qt.Key.Key_4, shift), "zoom_fit")                             # top-row 4 on AZERTY
+        self.assertEqual(command(Qt.Key.Key_Apostrophe), "zoom_fit")                           # … without Shift
         self.assertEqual(command(Qt.Key.Key_4, Qt.KeyboardModifier.KeypadModifier), "zoom_fit")
         self.assertNotEqual(command(Qt.Key.Key_4, ctrl), "zoom_fit")
         self.assertEqual(shortcuts.command_shortcut("outline_grow"), "Ctrl+)")
         self.assertEqual(shortcuts.command_shortcut("zoom_fit"), "4")
 
-    # -- Convertir en tracé
+    # -- Convert to path
 
     def test_convert_text_to_path_keeps_place_and_holes(self):
         self.text.rotation_deg, self.text.name = 15.0, "Titre"
@@ -277,19 +277,19 @@ class CanvasToolsTests(unittest.TestCase):
         polys = _polygons(before)
         hole = next(poly for poly, depth in zip(polys, nesting_depths(polys)) if depth == 1)
         middle = QPointF(sum(x for x, _y in hole) / len(hole), sum(y for _x, y in hole) / len(hole))
-        self.assertFalse(after.contains(middle))                           # le trou d'une lettre reste un trou
+        self.assertFalse(after.contains(middle))                           # the hole of a letter stays a hole
         self.assertTrue(self.canvas.nodes.enter(self.canvas.item_for(path)))
         self.canvas.nodes.exit()
         self.document.undo()
         self.assertEqual(self.document.objects[0].kind, "text")
 
-    # -- Cadrer
+    # -- Fit
 
     def test_fit_shows_every_piece_or_the_whole_bed(self):
         self.canvas.show()
         self.addCleanup(self.canvas.hide)
         far = self.document.add(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=350, y_mm=250))
-        self.canvas.select_objects([far])                     # même avec une sélection : toutes les pièces
+        self.canvas.select_objects([far])                     # even with a selection: all the pieces
         for _ in range(8):
             self.canvas.navigation.zoom_in()
         self.key(Qt.Key.Key_4)
@@ -301,7 +301,7 @@ class CanvasToolsTests(unittest.TestCase):
         seen = self.canvas.mapToScene(self.canvas.viewport().rect()).boundingRect()
         self.assertTrue(seen.contains(self.canvas.grid.bounds()))
 
-    # -- nœuds : un autre objet choisi fait sortir
+    # -- nodes: choosing another object exits
 
     def _two_shapes(self):
         self.document.remove(self.text)
@@ -321,17 +321,17 @@ class CanvasToolsTests(unittest.TestCase):
         QTest.mouseClick(self.canvas.viewport(), Qt.MouseButton.LeftButton, pos=point)
         self.assertFalse(self.canvas.nodes.active)
         self.assertEqual(self.editor.selected_objects(), [other])
-        self.assertEqual(self.document.serialize(), before)              # ouvert sans changement : intact
+        self.assertEqual(self.document.serialize(), before)              # opened without change: intact
         self.assertFalse(self.document.can_undo())
 
     def test_choice_in_the_list_keeps_the_changes_and_the_undo(self):
         _first, other = self._two_shapes()
         self.canvas.nodes.select_all()
         self.canvas.nodes.nudge(1, 0)
-        self.canvas.select_objects([other])                              # comme la liste « Objets »
+        self.canvas.select_objects([other])                              # like the "Objects" list
         self.assertFalse(self.canvas.nodes.active)
         self.assertEqual(self.editor.selected_objects(), [other])
-        self.assertEqual(self.document.objects[0].kind, "svg_path")      # modifié : gardé
+        self.assertEqual(self.document.objects[0].kind, "svg_path")      # modified: kept
         self.document.undo()
         self.assertEqual(self.document.objects[0].kind, "shape")
 
@@ -350,7 +350,7 @@ class CanvasToolsTests(unittest.TestCase):
         item = self.canvas.nodes.target_item
         inside = self.canvas.mapFromScene(item.sceneBoundingRect().center())
         QTest.mouseClick(self.canvas.viewport(), Qt.MouseButton.LeftButton, pos=inside)
-        self.assertTrue(self.canvas.nodes.active)                        # dans le tracé édité : on y reste
+        self.assertTrue(self.canvas.nodes.active)                        # inside the edited path: we stay there
         self.editor.selection.cycle(1)                                   # Tab
         self.assertFalse(self.canvas.nodes.active)
         self.assertEqual(self.editor.selected_objects(), [other])

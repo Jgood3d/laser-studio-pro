@@ -6,31 +6,31 @@ Generator of the library (see builders.py), without Qt.
 from .assembly import DEFAULT_CLEARANCE, clearance
 from .bloc_note import _TEXT_STYLE
 
-# --- Cadre photo 10x15 éclairé (boîte rétroéclairée, tenons, LED) -----------------------------------------------
+# --- Lit 10x15 photo frame (backlit box, tenons, LED) -------------------------------------------------------
 
 PHOTO_W = 100.0
 PHOTO_H = 150.0
 BORDER = 22.5
 OUTER_W = PHOTO_W + 2 * BORDER   # 145
 OUTER_H = PHOTO_H + 2 * BORDER   # 195
-# La fenêtre de l'Avant est PLUS PETITE que la photo : le rebord retient la photo (94 x 145 mm).
+# The window of the Front is SMALLER than the photo: the rim holds the photo (94 x 145 mm).
 WINDOW_W = PHOTO_W - 6.0
 WINDOW_H = PHOTO_H - 5.0
 
-# profondeur = hauteur totale d'un côté, tenons compris (25,8 mm par défaut).
+# depth = total height of a side, tenons included (25.8 mm by default).
 CADRE_DEFAULTS = {"thickness": 3.0, "clearance": 0.1, "depth": 25.8}
 
 _CADRE_STROKE = "fill:none;stroke:#ff0000;stroke-width:0.15"
-# Pont de matière minimal (mm) entre une mortaise et le bord du corps : fixe la profondeur minimale
-# (2 x épaisseur + 7 mm).
+# Minimum material bridge (mm) between a mortise and the body edge: sets the minimum depth
+# (2 x thickness + 7 mm).
 CADRE_MIN_BRIDGE_MM = 1.0
 
-_TAB_W = 5.0            # largeur d'un tenon / d'une mortaise
-_SIDE_PITCH = 28.0      # pas des tenons sur les grands côtés : centres à ±14, ±42, ±70
-_EDGE_PITCH = 30.0      # pas des tenons haut / bas : centres à ±15, ±45
-_PASSAGE_OPEN = 52.1    # demi-largeur de l'ouverture « vitre / litho » (= échancrure du Dessus)
-_SUPPORT_TAB_C = (-5.0, 30.36, 65.36)   # centres des 3 tenons du support = des 3 fentes du fond
-_SUPPORT_COL_X = 27.9                   # les 2 colonnes de fentes du fond : x = ±27,9 mm
+_TAB_W = 5.0            # width of a tenon / mortise
+_SIDE_PITCH = 28.0      # tenon pitch on the long sides: centres at ±14, ±42, ±70
+_EDGE_PITCH = 30.0      # top / bottom tenon pitch: centres at ±15, ±45
+_PASSAGE_OPEN = 52.1    # half-width of the "glass / lithophane" opening (= notch of the Top)
+_SUPPORT_TAB_C = (-5.0, 30.36, 65.36)   # centres of the 3 support tenons = of the 3 back slots
+_SUPPORT_COL_X = 27.9                   # the 2 columns of back slots: x = ±27.9 mm
 
 
 def _cadre_poly(pts, closed=True):
@@ -71,21 +71,21 @@ def _plate(t, notch_top, notch_bottom, clear=DEFAULT_CLEARANCE):
     top = [-1.5 * _EDGE_PITCH, -0.5 * _EDGE_PITCH, 0.5 * _EDGE_PITCH, 1.5 * _EDGE_PITCH]
     side = [-70.0, -42.0, -14.0, 14.0, 42.0, 70.0]
     pts = []
-    # haut, gauche -> droite
+    # top, left -> right
     pts.append((-hw, hh))
     if notch_top:
         for c in top:
             pts += [(c - h, hh), (c - h, hh - e), (c + h, hh - e), (c + h, hh)]
-    # droite, haut -> bas
+    # right, top -> bottom
     pts.append((hw, hh))
     for c in reversed(side):
         pts += [(hw, c + h), (hw - e, c + h), (hw - e, c - h), (hw, c - h)]
-    # bas, droite -> gauche
+    # bottom, right -> left
     pts.append((hw, -hh))
     if notch_bottom:
         for c in reversed(top):
             pts += [(c + h, -hh), (c + h, -hh + e), (c - h, -hh + e), (c - h, -hh)]
-    # gauche, bas -> haut
+    # left, bottom -> top
     pts.append((-hw, -hh))
     for c in side:
         pts += [(-hw, c - h), (-hw + e, c - h), (-hw + e, c + h), (-hw, c + h)]
@@ -96,14 +96,14 @@ def _side_piece(depth, t, clear=DEFAULT_CLEARANCE):
     """Side (to be cut twice): length OUTER_H, 6 tenons on each long edge, mortise at each end."""
     hl, h, e = OUTER_H / 2, _TAB_W / 2, t + clear
     body = depth - 2 * t
-    y_lo, y_hi = t, t + body            # bords de corps ; les pointes des tenons sont en 0 et depth
+    y_lo, y_hi = t, t + body            # body edges; the tenon tips are at 0 and depth
     mid = depth / 2
     cs = (-70.0, -42.0, -14.0, 14.0, 42.0, 70.0)
     pts = []
-    for c in cs:                        # bord bas, gauche -> droite
+    for c in cs:                        # bottom edge, left -> right
         pts += [(c - h, y_lo), (c - h, 0.0), (c + h, 0.0), (c + h, y_lo)]
     pts += [(hl, y_lo), (hl, mid - h), (hl - e, mid - h), (hl - e, mid + h), (hl, mid + h), (hl, y_hi)]
-    for c in reversed(cs):              # bord haut, droite -> gauche
+    for c in reversed(cs):              # top edge, right -> left
         pts += [(c + h, y_hi), (c + h, depth), (c - h, depth), (c - h, y_hi)]
     pts += [(-hl, y_hi), (-hl, mid + h), (-hl + e, mid + h), (-hl + e, mid - h), (-hl, mid - h), (-hl, y_lo)]
     return pts
@@ -112,19 +112,19 @@ def _side_piece(depth, t, clear=DEFAULT_CLEARANCE):
 def _top_bottom(depth, t, with_recess, clear=DEFAULT_CLEARANCE):
     """Bottom (tenons on both edges) or Top (passage slot towards the Front + tenons on the back side)."""
     hw, h, e = OUTER_W / 2, _TAB_W / 2, t + clear
-    bw = hw - e                         # demi-largeur du corps
+    bw = hw - e                         # half-width of the body
     y_lo, y_hi = t, depth - t
     mid = depth / 2
     cs = (-1.5 * _EDGE_PITCH, -0.5 * _EDGE_PITCH, 0.5 * _EDGE_PITCH, 1.5 * _EDGE_PITCH)
     pts = []
     if with_recess:
-        # côté Avant : fente de passage de la vitre (derrière l'Avant), pas de tenons
+        # Front side: slot for the glass (behind the Front), no tenons
         pts += [(-_PASSAGE_OPEN, y_lo), (-_PASSAGE_OPEN, y_lo + t), (_PASSAGE_OPEN, y_lo + t), (_PASSAGE_OPEN, y_lo)]
     else:
         for c in cs:
             pts += [(c - h, y_lo), (c - h, 0.0), (c + h, 0.0), (c + h, y_lo)]
     pts += [(bw, y_lo), (bw, mid - h), (hw, mid - h), (hw, mid + h), (bw, mid + h), (bw, y_hi)]
-    for c in reversed(cs):              # côté fond : tenons
+    for c in reversed(cs):              # back side: tenons
         pts += [(c + h, y_hi), (c + h, depth), (c - h, depth), (c - h, y_hi)]
     pts += [(-bw, y_hi), (-bw, mid + h), (-hw, mid + h), (-hw, mid - h), (-bw, mid - h), (-bw, y_lo)]
     return pts
@@ -179,11 +179,11 @@ def cadre_photo_10x15_eclaire_svg(values):
     """
     t = float(values["thickness"])
     clear = clearance(values)
-    # Le corps d'un côté (profondeur - 2 épaisseurs) doit laisser un pont de matière de chaque côté de la mortaise.
+    # The body of a side (depth - 2 thicknesses) must leave a material bridge on each side of the mortise.
     depth = max(float(values["depth"]), 2 * t + _TAB_W + 2 * CADRE_MIN_BRIDGE_MM)
     GAP, M = 8.0, 6.0
 
-    pieces = {}  # nom -> (liste d'éléments, w, h)
+    pieces = {}  # name -> (list of elements, w, h)
 
     def add(name, outline, holes=(), circles=()):
         s, hs, w, h, mx, my = _norm(outline, holes)
@@ -196,12 +196,12 @@ def cadre_photo_10x15_eclaire_svg(values):
             items.append(("circle", cid, cx - mx, -cy - my, r))
         pieces[name] = (items, w, h)
 
-    # Avant : mortaises bas + côtés (le haut est plein, la vitre entre par la fente du Dessus), fenêtre 94 x 145
+    # Front: bottom + side mortises (the top is solid, the glass goes in through the slot of the Top), 94 x 145 window
     win = [(-WINDOW_W / 2, -WINDOW_H / 2), (-WINDOW_W / 2, WINDOW_H / 2),
            (WINDOW_W / 2, WINDOW_H / 2), (WINDOW_W / 2, -WINDOW_H / 2)]
     add("Avant", _plate(t, False, True, clear), holes=[win])
 
-    # Fonds : mortaises sur les 4 bords, trou LED (rayon 6, décalé) ; avec support = 6 fentes
+    # Backs: mortises on the 4 edges, LED hole (radius 6, offset); with support = 6 slots
     cable = [(-42.5, 67.5, 6.0)]
     slots = []
     h2 = _TAB_W / 2
@@ -212,7 +212,7 @@ def cadre_photo_10x15_eclaire_svg(values):
     add("Fond_avec_support", _plate(t, True, True, clear), holes=slots, circles=cable)
     add("Fond_sans_support", _plate(t, True, True, clear), circles=cable)
 
-    # Côtés (x2), Dessous, Dessus
+    # Sides (x2), Bottom, Top
     side_pts = _side_piece(depth, t, clear)
     add("Cote_1", side_pts)
     add("Cote_2", side_pts)
@@ -224,7 +224,7 @@ def cadre_photo_10x15_eclaire_svg(values):
     add("Support_arriere_1", sup, holes=[hole])
     add("Support_arriere_2", sup, holes=[hole])
 
-    # Cadres de passage
+    # Passage frames
     add("Passage_vitre_litho", _passage(t, _PASSAGE_OPEN, 16.6))
     add("Passage_arriere", _passage(t, 48.2, 20.47))
 
@@ -284,7 +284,7 @@ def cadre_photo_10x15_eclaire_svg(values):
     return "\n".join(svg)
 
 
-# Alias attendu par BUILDERS
+# Alias expected by BUILDERS
 def cadre_photo_10x15_eclaire(values):
     """Builder of the lit 10 × 15 photo frame.
 

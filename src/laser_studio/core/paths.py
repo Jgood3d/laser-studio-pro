@@ -2,7 +2,7 @@
 import sys
 import os
 
-# Racine du projet (sans PyInstaller) : le dossier parent de core/.
+# Project root (without PyInstaller): the parent folder of core/.
 _PROJECT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
 
@@ -40,7 +40,7 @@ def get_autosave_dir():
     Returns:
         The path of the folder.
     """
-    # Import ici : core/paths.py reste sans Qt pour qui n'a pas besoin des données de l'utilisateur.
+    # Imported here: core/paths.py stays Qt-free for those who do not need the user data.
     from laser_studio.core.preferences import config_dir
     folder = config_dir()
     if sys.platform == "win32":
@@ -57,8 +57,8 @@ def get_autosave_dir():
     return path
 
 
-# Dossier des ressources (images, icône), à la racine du projet et dans
-# le bundle PyInstaller (--add-data "resources;resources").
+# Resource folder (images, icon), at the project root and in
+# the PyInstaller bundle (--add-data "resources;resources").
 RESOURCES_DIRNAME = "resources"
 
 

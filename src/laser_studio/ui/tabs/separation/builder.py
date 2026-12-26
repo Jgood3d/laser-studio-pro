@@ -40,7 +40,7 @@ def build_separation_tab(image, job, dialogs, image_actions, parent, current_gco
         current_gcode=current_gcode,
         parent=parent,
     )
-    separation.keep_settings(ui_preferences())          # avant la liaison : les champs prennent les réglages gardés
+    separation.keep_settings(ui_preferences())          # before the binding: the fields take the kept settings
     tab.bind_settings(settings)
     tab.load_requested.connect(separation.open_image)
     tab.image_dropped.connect(separation.load_path)
@@ -55,12 +55,12 @@ def build_separation_tab(image, job, dialogs, image_actions, parent, current_gco
     separation.busy_changed.connect(tab.set_busy)
     image_actions.add(
         tab, has_image=separation.has_image,
-        rotate=lambda clockwise: separation.rotate_image(-90 if clockwise else 90),   # PIL : positif = antihoraire
+        rotate=lambda clockwise: separation.rotate_image(-90 if clockwise else 90),   # PIL: positive = counterclockwise
         clear=separation.clear)
     separation.preview_ready.connect(tab.show_preview)
     separation.engrave_dpi_changed.connect(tab.set_engrave_dpi)
     separation.tone_ready.connect(image.show)
-    # L'image du canevas a changé : calque noir et aperçus à refaire ; sa résolution : tonalité renvoyée.
+    # The canvas image changed: black layer and previews to redo; its resolution: tone sent back.
     image.resolution_changed.connect(separation.resolution_changed)
     image.engraved_changed.connect(separation.engraved_changed)
     tab.set_engrave_dpi(separation.engrave_dpi())

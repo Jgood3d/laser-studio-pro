@@ -14,14 +14,14 @@ try:
     from laser_studio.ui.help import doc_url
     from laser_studio.i18n import tr
     from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry, PageState
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     GeneratorsDialog = None
 
 
 def fake_generator(parent):
     """Page sans contrat (ni page_state, ni reset_settings) : la fenêtre lui donne un état neutre."""
     dialog = QDialog(parent)
-    dialog.field = QLineEdit()                                  # un réglage
+    dialog.field = QLineEdit()                                  # a setting
     QVBoxLayout(dialog).addWidget(dialog.field)
     return dialog
 
@@ -55,9 +55,9 @@ class GeneratorsWindowTests(unittest.TestCase):
         self.assertEqual(self.window.current_key(), "puzzle")
 
     def test_import_follows_the_state_of_the_shown_generator(self):
-        self.window.page("puzzle").page_state.update(ready=False)          # réglages invalides
+        self.window.page("puzzle").page_state.update(ready=False)          # invalid settings
         self.assertFalse(self.window.import_button.isEnabled())
-        self.window.list.setCurrentRow(0)                       # la boîte, valide
+        self.window.list.setCurrentRow(0)                       # the box, valid
         self.assertTrue(self.window.import_button.isEnabled())
         self.window.list.setCurrentRow(1)
         self.assertFalse(self.window.import_button.isEnabled())
@@ -80,7 +80,7 @@ class GeneratorsWindowTests(unittest.TestCase):
     def test_tab_goes_from_the_list_to_the_settings_then_to_the_buttons(self):
         self.window.show()
         self.addCleanup(self.window.hide)
-        for row in (0, 1):                                      # aussi pour une page construite après l'ouverture
+        for row in (0, 1):                                      # also for a page built after opening
             self.window.list.setCurrentRow(row)
             chain, widget = [], self.window.list
             for _ in range(5):
@@ -91,8 +91,8 @@ class GeneratorsWindowTests(unittest.TestCase):
                 chain.append(widget)
             page = self.window.page(self.window.current_key())
             self.assertIs(chain[0], page.field)
-            # « Réinitialiser » et l'aide sont grisés ici (pas de remise à zéro, pas de page d'aide) : Tab les
-            # saute ; les icônes de l'en-tête viennent après les boutons du pied.
+            # "Reset" and help are greyed out here (no reset, no help page): Tab skips them; the header icons
+            # come after the footer buttons.
             self.assertEqual(chain[1:4], [self.window.cancel_button, self.window.import_button,
                                           self.window.fullscreen_button])
             self.assertIs(chain[4], self.window.list)
@@ -100,7 +100,7 @@ class GeneratorsWindowTests(unittest.TestCase):
     def test_page_settings_of_every_built_page(self):
         """Relevés à la fermeture : les pages construites qui ont des réglages ; une page en erreur est passée."""
         self.window.page("puzzle").settings = lambda: {"cols": 7}
-        self.assertEqual(self.window.page_settings(), {"puzzle": {"cols": 7}})     # la boîte : pas construite
+        self.assertEqual(self.window.page_settings(), {"puzzle": {"cols": 7}})     # the box: not built
         self.window.page("box").settings = lambda: 1 / 0
         with self.assertLogs(level="ERROR"):
             self.assertEqual(self.window.page_settings(), {"puzzle": {"cols": 7}})
@@ -154,7 +154,7 @@ class GeneratorsShellTests(unittest.TestCase):
         items = [self.window.list.item(row) for row in range(self.window.list.count())]
         titles = [item for item in items if not item.flags() & Qt.ItemFlag.ItemIsSelectable]
         self.assertEqual([item.text() for item in titles], ["MODÈLES", "CRÉER"])
-        self.window.list.setCurrentRow(0)                       # un titre ne change pas l'outil affiché
+        self.window.list.setCurrentRow(0)                       # a title does not change the shown tool
         self.assertEqual(self.window.current_key(), "keychain")
 
     def test_header_shows_the_name_and_description_of_the_tool(self):
@@ -163,17 +163,17 @@ class GeneratorsShellTests(unittest.TestCase):
                          ("Boîte", "Boîte à encoches"))
 
     def test_ctrl_page_down_and_up_go_to_the_next_and_previous_tool(self):
-        # Raccourcis déclenchés sans activer la fenêtre : une fenêtre active gênerait les tests suivants.
+        # Shortcuts triggered without activating the window: an active window would disturb the following tests.
         shortcuts = {s.key().toString(): s for s in self.window.findChildren(QShortcut)}
-        shortcuts["Ctrl+PgDown"].activated.emit()                          # après le dernier : le premier
+        shortcuts["Ctrl+PgDown"].activated.emit()                          # after the last one: the first
         self.assertEqual(self.window.current_key(), "library")
-        shortcuts["Ctrl+PgDown"].activated.emit()                          # le titre « Créer » est sauté
+        shortcuts["Ctrl+PgDown"].activated.emit()                          # the "Create" title is skipped
         self.assertEqual(self.window.current_key(), "box")
         shortcuts["Ctrl+PgUp"].activated.emit()
         self.assertEqual(self.window.current_key(), "library")
 
     def test_narrow_window_shows_only_the_icons_with_tooltips(self):
-        self.window.show()                                      # Qt ne redimensionne qu'une fenêtre affichée
+        self.window.show()                                      # Qt only resizes a shown window
         self.addCleanup(self.window.hide)
         self.window.resize(1300, 700)
         self.assertTrue(self.window.is_rail())
@@ -194,7 +194,7 @@ class GeneratorsShellTests(unittest.TestCase):
         state.update(ready=False, status="Pièces trop petites", level="error")
         self.assertFalse(self.window.import_button.isEnabled())
         self.assertIn("Pièces trop petites", self.window.status_label.text())
-        self.window.import_button.click()                       # grisé : rien ne se passe, même appelé
+        self.window.import_button.click()                       # greyed out: nothing happens, even when called
         self.window._import()
         self.assertIsNone(self.window.chosen)
         state.update(ready=True, import_text="Poser 10 porte-clés", status="Aperçu à jour", level="")
@@ -202,7 +202,7 @@ class GeneratorsShellTests(unittest.TestCase):
         self.assertEqual(self.window.status_label.text(), "Aperçu à jour")
         self.window.reset_button.click()
         self.assertEqual(page.field.text(), "")
-        self.show("box")                                        # page sans contrat : état neutre, pas de remise à zéro
+        self.show("box")                                        # page without contract: neutral state, no reset
         self.assertEqual((self.window.import_button.text(), self.window.status_label.text()),
                          (tr("library.import"), ""))
         self.assertFalse(self.window.reset_button.isEnabled())
@@ -213,7 +213,7 @@ class GeneratorsShellTests(unittest.TestCase):
 
     def test_help_opens_the_page_of_the_shown_tool(self):
         self.window.help_button.click()
-        self.show("box")                                        # sans page d'aide : bouton grisé, F1 sans effet
+        self.show("box")                                      # without a help page: button greyed out, F1 has no effect
         self.assertFalse(self.window.help_button.isEnabled())
         self.window._show_help()
         self.show("library")
@@ -247,7 +247,7 @@ class GeneratorsShellTests(unittest.TestCase):
         state = PageState()
         seen = []
         state.changed.connect(lambda: seen.append(1))
-        state.update(ready=True, status="")                     # rien ne change
+        state.update(ready=True, status="")                     # nothing changes
         state.update(ready=False)
         self.assertEqual(seen, [1])
         with self.assertRaises(ValueError):
@@ -272,10 +272,10 @@ class GeneratorsFormTests(unittest.TestCase):
         from laser_studio.ui.vector_editor import forms
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from job_fakes import memory_preferences
-        memory_preferences(self)                               # les pages lisent le calque retenu
+        memory_preferences(self)                               # the pages read the retained layer
         layers = [LaserLayer("Découpe", mode=MODE_CUT)]
         closed = []
-        # Réglages d'une ancienne version qui font échouer la page de la guirlande.
+        # Settings of an old version that make the garland page fail.
         requests = {"garland": (layers, {"text_height_mm": "trente"})}
         with mock.patch.object(forms, "_accepted", return_value=False), self.assertLogs(level="ERROR"):
             picked = forms.EditorForms(None).generators(
@@ -284,7 +284,7 @@ class GeneratorsFormTests(unittest.TestCase):
         self.assertIsNone(picked)
         current, settings, geometry = closed[0]
         self.assertEqual(current, "garland")
-        self.assertIn("garland", settings)                     # page refaite avec ses valeurs par défaut
+        self.assertIn("garland", settings)                     # page rebuilt with its default values
         self.assertTrue(geometry)
 
     def test_tools_are_listed_in_two_groups_with_their_description_and_help(self):
@@ -297,7 +297,7 @@ class GeneratorsFormTests(unittest.TestCase):
         from job_fakes import memory_preferences
         memory_preferences(self)
         layers = [LaserLayer("Découpe", mode=MODE_CUT)]
-        # La bibliothèque n'est pas affichée : sa page n'est jamais construite, ses arguments ne servent pas.
+        # The library is not shown: its page is never built, its arguments are unused.
         requests = {"garland": (layers, None), "box": (layers, 400.0, 400.0, None), "library": (None, None, None)}
         windows = []
         with mock.patch.object(forms, "_accepted", side_effect=lambda dialog: windows.append(dialog) and False):
@@ -306,10 +306,10 @@ class GeneratorsFormTests(unittest.TestCase):
         self.addCleanup(window.deleteLater)
         lst = window.list
         texts = [lst.item(row).text() for row in range(lst.count())]
-        self.assertEqual(texts[0], tr("generators.group_models").upper())       # la bibliothèque, d'abord
+        self.assertEqual(texts[0], tr("generators.group_models").upper())       # the library, first
         self.assertEqual(texts[2], tr("generators.group_create").upper())
         self.assertEqual(window._keys, ["library", "box", "garland"])
-        self.assertEqual(window.header_title.text(), tr("box.short_title"))       # nom court
+        self.assertEqual(window.header_title.text(), tr("box.short_title"))       # short name
         self.assertEqual(window.header_description.text(), tr("box.description"))
         self.assertEqual(window._entries["garland"].help_page, tool_plugin("garland").help_page)
 

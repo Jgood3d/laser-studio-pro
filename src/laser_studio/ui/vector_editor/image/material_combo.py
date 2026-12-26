@@ -20,16 +20,16 @@ class MaterialComboBox(QComboBox):
         combo.set_materials(["Mon bois"])
     """
 
-    # Matière choisie : sa clé.
+    # Chosen material: its key.
     material_changed = pyqtSignal(str)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        # Les libellés sont longs (exemples de matières : 62 caractères en
-        # français, 85 en allemand). Par défaut, une liste déroulante prend
-        # la largeur de son élément le PLUS LONG comme largeur minimale. On
-        # fixe donc une largeur minimale courte ; la liste ouverte, elle,
-        # reste assez large pour tout lire.
+        # The labels are long (material examples: 62 characters in
+        # French, 85 in German). By default, a drop-down list takes
+        # the width of its LONGEST item as minimum width. So we
+        # set a short minimum width; the open list, however,
+        # stays wide enough to read everything.
         self.setSizeAdjustPolicy(
             QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon
         )
@@ -61,7 +61,7 @@ class MaterialComboBox(QComboBox):
             if self.itemData(i) is not None:
                 self.setItemData(i, self.itemText(i), Qt.ItemDataRole.ToolTipRole)
         index = self.findData(current) if current is not None else -1
-        self.setCurrentIndex(index)                  # -1 : texte d'invite
+        self.setCurrentIndex(index)                  # -1: prompt text
         self.view().setMinimumWidth(self.view().sizeHintForColumn(0) + 24)
         self.blockSignals(blocked)
 

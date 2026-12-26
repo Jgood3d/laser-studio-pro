@@ -70,7 +70,7 @@ def tone_mask(gray, p, subject=None):
     """
     ref = max(gray.shape) / REF_SIZE
     g = gray
-    for _ in range(int(round(p.texture))):  # lisse les textures, garde les contours
+    for _ in range(int(round(p.texture))):  # smooths textures, keeps outlines
         g = cv2.bilateralFilter(g, 0, 40, max(2.0, 6.0 * ref))
     if p.contrast:
         g = cv2.createCLAHE(clipLimit=2.0, tileGridSize=(8, 8)).apply(g)
@@ -87,9 +87,9 @@ def tone_mask(gray, p, subject=None):
         local = cv2.adaptiveThreshold(g, 255, cv2.ADAPTIVE_THRESH_GAUSSIAN_C,
                                       cv2.THRESH_BINARY_INV, block, float(p.local_contrast)) > 0
         t_dark = thr - p.dark_offset
-        if t_dark < 26:   # image globalement sombre : « seuil moins décalage » serait négatif et ne remplirait rien
+        if t_dark < 26:   # globally dark image: "threshold minus offset" would be negative and fill nothing
             ref = g[subject > 0] if subject is not None and subject.any() else g
-            t_dark = min(max(t_dark, float(np.percentile(ref, 22))), thr - 10)   # les 22 % les plus sombres deviennent pleins
+            t_dark = min(max(t_dark, float(np.percentile(ref, 22))), thr - 10)   # the darkest 22 % become solid
         mat = local | (g < t_dark)
         if p.invert:
             mat = ~mat
@@ -150,8 +150,8 @@ def clean_mask(mat, px_per_mm, min_feature_mm, keep_thin=True):
     closed = cv2.morphologyEx(mat, cv2.MORPH_CLOSE, k)
     opened = cv2.morphologyEx(closed, cv2.MORPH_OPEN, k)
     if keep_thin:
-        thin = closed & (1 - opened)                  # matière plus étroite que d
-        thin = _keep_strokes(thin, opened, d)         # on garde les traits (même fins et longs), pas les petits bords
+        thin = closed & (1 - opened)                  # material narrower than d
+        thin = _keep_strokes(thin, opened, d)         # lines are kept (even thin and long), not small edges
         r = max(1, d // 3)
         thick = cv2.dilate(thin, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
         mat = opened | thick

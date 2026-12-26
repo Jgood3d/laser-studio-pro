@@ -31,7 +31,7 @@ from laser_studio.vector.serial_apply import object_bounds
 
 
 log = get_logger()
-_preloaded = False                   # préchargement déjà lancé (une fois par lancement)
+_preloaded = False                   # preloading already started (once per launch)
 SETTINGS_KEY = "generators/settings/{key}"
 LAST_KEY = "generators/last"
 GEOMETRY_KEY = "generators/geometry"
@@ -67,13 +67,13 @@ class GeneratorsController:
         self.layout = layout
         self.forms = forms
         self._image_frame = image_frame
-        self._job_offset = job_offset        # () -> (X, Y) de « Position du job », en mm
-        self._set_job_offset = set_job_offset  # (X, Y) -> change « Position du job »
+        self._job_offset = job_offset        # () -> (X, Y) of "Position du job" (job position), in mm
+        self._set_job_offset = set_job_offset  # (X, Y) -> changes "Position du job" (job position)
         self._busy = busy
-        self.settings = {}                   # derniers réglages de chaque outil, par clé (lus à la première demande)
+        self.settings = {}                   # last settings of each tool, by key (read on first request)
         self.jig_settings = None
         last = ui_preferences().get(LAST_KEY)
-        self.last_generator = last if isinstance(last, str) and last else None   # outil affiché à la fermeture
+        self.last_generator = last if isinstance(last, str) and last else None   # tool displayed at closing
 
     def commands(self):
         """Commands of the tab (VectorEditorTab.command) handled by this controller.
@@ -104,11 +104,11 @@ class GeneratorsController:
                     continue
                 try:
                     tool.preload()
-                except Exception:  # préchargement facultatif : jamais d'arrêt pour lui
+                except Exception:  # optional preloading: never a stop because of it
                     log.exception("Préchargement de l'outil %s", tool.key)
-        # Pas de fil « daemon » : Python le tuerait à la sortie en plein calcul Qt (police, tracé), ce qui fait
-        # avorter le programme. On l'attend avant que QApplication disparaisse (fermeture dans les premières
-        # secondes), et Python l'attend aussi à la fin de l'interpréteur (tests).
+        # No "daemon" thread: Python would kill it at exit in the middle of a Qt computation (font, path), which
+        # aborts the program. We wait for it before QApplication disappears (closing in the first
+        # seconds), and Python also waits for it at the end of the interpreter (tests).
         thread = threading.Thread(target=run, name="preload-tools")
         thread.start()
         app = QCoreApplication.instance()
@@ -144,13 +144,13 @@ class GeneratorsController:
             if tool is not None and tool.unavailable:
                 self.dialogs.info(tr(tool.title), tr(tool.unavailable))
             return
-        # Première ouverture : le premier générateur, pas une page « pour commencer » (bibliothèque).
+        # First opening: the first generator, not a "getting started" page (library).
         last = self.last_generator if self.last_generator in requests else None
         start = kind or last or next((key for key in requests if not tool_plugin(key).start),
                                      next(iter(requests), None))
 
         def fresh(key):
-            self.settings[key] = None            # réglages refusés par l'outil : remplacés à la fermeture
+            self.settings[key] = None            # settings refused by the tool: replaced at closing
             return tool_plugin(key).request(ctx, None)
 
         picked = self.forms.generators(start, requests, geometry=ui_preferences().get(GEOMETRY_KEY),

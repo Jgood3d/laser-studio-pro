@@ -19,12 +19,12 @@ from laser_studio.image.resolution import focal_to_lmm
 from laser_studio.models.image_settings import processing_params
 from laser_studio.models.vector_objects import RasterObject
 
-# Réglages du verre : le laser éclaircit ce qu'il brûle (fond noir, négatif), et l'on grave le dos du verre
-# (miroir horizontal).
+# Glass settings: the laser lightens what it burns (black background, negative), and the back of the glass is engraved
+# (horizontal mirror).
 GLASS_SETTINGS = {"material_bg": "dark", "invert": True, "mirror_h": True}
-# Marque interne de l'image (attribut enregistré avec l'objet) : son nom, traduit, peut changer.
+# Internal mark of the image (attribute saved with the object): its name, translated, may change.
 SEPARATION_MARK = "separation"
-# Nom des images d'avant la marque (en français dans toutes les langues) : celles des anciens projets.
+# Name of the images from before the mark (in French in all languages): those of old projects.
 LEGACY_SEPARATION_NAME = "Séparation"
 
 
@@ -83,7 +83,7 @@ class SeparationImage(QObject):
             self._obj = found[-1] if found else None
         return self._obj
 
-    # Lus par la Séparation (simulation, export) : ceux de l'image, sinon ceux du verre.
+    # Read by the Separation (simulation, export): those of the image, otherwise those of glass.
     @property
     def mirror_h(self):
         """Horizontal mirror of the image; without image, that of the glass settings."""
@@ -125,7 +125,7 @@ class SeparationImage(QObject):
         Returns:
             The image object.
         """
-        import numpy as np   # import ici : seulement quand la Séparation envoie une image
+        import numpy as np   # import here: only when the Separation sends an image
 
         gray = np.asarray(image.convert("L"), dtype=np.uint8)
         obj = self.current()
@@ -136,17 +136,17 @@ class SeparationImage(QObject):
             obj = legacy_image_object(gray, frame, values, focal_to_lmm(editor.machine.focal),
                                       editor.layers.layer_for_role("engrave").id, encoded=encoded)
             if encoded:
-                obj.set_image(gray, encoded=encoded)     # tableaux gardés : le canevas ne relit pas le PNG
+                obj.set_image(gray, encoded=encoded)     # arrays kept: the canvas does not re-read the PNG
             obj.name = tr("sep.image_name")
             obj.tool_mark = SEPARATION_MARK
-            self._obj = obj                          # avant l'ajout : object_added la reconnaît
+            self._obj = obj                          # before adding: object_added recognizes it
             editor.canvas.push_undo_snapshot()
             editor.canvas.add_object(obj)
             return obj
-        # Nouvelle tonalité (plaque, cadrage, gain) : même place sur le canevas, mêmes réglages. Des envois
-        # rapprochés (un curseur glissé dans la Séparation) ne font qu'une étape d'annulation.
+        # New tone (plate, framing, gain): same place on the canvas, same settings. Close sends
+        # (a slider dragged in the Separation) make a single undo step.
         editor.undo_step(obj, {"separation_tone"})
-        obj.tool_mark = SEPARATION_MARK                  # image d'un ancien projet : marquée à son premier envoi
+        obj.tool_mark = SEPARATION_MARK                  # image of an old project: marked at its first send
         before = obj.world_path().boundingRect()
         obj.set_image(gray, encoded=encoded)
         obj.settings = {k: v for k, v in obj.settings.items() if k != "crop"}
@@ -174,7 +174,7 @@ class SeparationImage(QObject):
         Returns:
             The function, or None.
         """
-        from PIL import Image   # import ici : comme show
+        from PIL import Image   # import here: like show
 
         obj = self.current()
         if obj is None:
@@ -189,15 +189,15 @@ class SeparationImage(QObject):
         algorithm = obj.algo or remembered_algorithm()
 
         def compute():
-            # Réglages photo déjà appliqués par engraving_gray : réglages neutres, process_image ne fait plus que
-            # la taille, les miroirs et le tramage.
+            # Photo settings already applied by engraving_gray: neutral settings, process_image only does
+            # the size, the mirrors and the dithering.
             params = {**processing_params({**DEFAULTS, "mirror_h": bool(copy.mirror_h),
                                            "mirror_v": bool(copy.mirror_v), "algorithm": algorithm}),
                       "w_mm": copy.width_mm, "h_mm": copy.height_mm, "lmm": lines_mm,
                       "as_is": bool(copy.settings.get("as_is"))}
             result = process_image(Image.fromarray(copy.engraving_gray()), params)
             engraved = None if result is None else result[0]
-            # Écrit depuis le fil : une seule affectation, et la clé est vérifiée à chaque lecture.
+            # Written from the thread: a single assignment, and the key is checked at each read.
             self._cache = (key, engraved)
             return engraved
         return compute

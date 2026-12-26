@@ -22,13 +22,13 @@ from .arbre_de_vie_data import SLOTS, VOIDS
 ARBRE_DEFAULTS = {"count": 5.0, "mode": 0.0, "shape": 0.0}
 MAX_NAMES = min(len(SLOTS[0]), len(SLOTS[1]))
 
-TREE_SIZE_MM = 190.0                    # le disque de l'arbre : diamètre, et largeur de la planche
+TREE_SIZE_MM = 190.0                    # the tree disc: diameter, and width of the sheet
 CENTER_MM = 95.0
-ELLIPSE_MM = (38.0, 15.0)               # largeur, hauteur du cartouche
+ELLIPSE_MM = (38.0, 15.0)               # width, height of the cartouche
 HEART_MM = (30.0, 27.0)
-NAME_SIZE_MM = {0: 7.5, 1: 6.0}         # taille du prénom (ellipse, coeur)
-LOOSE_GAP_MM = 3.0                      # écart entre cartouches à coller
-LOOSE_TOP_MM = 12.0                     # écart entre l'arbre et la première rangée de cartouches
+NAME_SIZE_MM = {0: 7.5, 1: 6.0}         # size of the name (ellipse, heart)
+LOOSE_GAP_MM = 3.0                      # gap between cartouches to glue
+LOOSE_TOP_MM = 12.0                     # gap between the tree and the first row of cartouches
 
 _STROKE = "fill:none;stroke:#ff0000;stroke-width:0.2"
 _TEXT_STYLE = ("font-weight:bold;font-size:{size:.1f}px;line-height:1.25;font-family:'Dancing Script';"

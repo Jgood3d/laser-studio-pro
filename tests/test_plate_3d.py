@@ -38,13 +38,13 @@ def volume(faces):
     for f in faces:
         z = f.points[0][2]
         n = f.normal
-        if abs(n[2]) > 0.5:                                   # dessus / dessous : plan z = const
+        if abs(n[2]) > 0.5:                                   # top / bottom: z = const plane
             parts = [(f.points, 1.0)] + [(h, -1.0) for h in f.holes]
             for loop, sign in parts:
                 xy = [(q[0], q[1]) for q in loop]
                 area, (cx, cy) = area_centroid(xy)
                 total += sign * area * (cx * n[0] + cy * n[1] + z * n[2]) / 3.0
-        else:                                                 # paroi : quadrilatère vertical
+        else:                                                 # wall: vertical quadrilateral
             a, b, c, d = f.points
             area = math.dist(a[:2], b[:2]) * abs(c[2] - b[2])
             mid = [(a[i] + b[i] + c[i] + d[i]) / 4.0 for i in range(3)]
@@ -61,7 +61,7 @@ class NestingTests(unittest.TestCase):
         self.assertEqual(len(holes), 1)
 
     def test_island_in_a_hole_is_material_again(self):
-        # disque, trou dedans, île dans le trou (l'intérieur d'un « o » découpé), trou dans l'île
+        # disc, hole in it, island in the hole (the inside of a cut-out "o"), hole in the island
         loops = [circle(0, 0, 20), circle(0, 0, 14), circle(0, 0, 8), circle(0, 0, 3)]
         regions = plate_3d.nest_contours(loops)
         self.assertEqual(len(regions), 2)
@@ -93,7 +93,7 @@ class SimplifyTests(unittest.TestCase):
         self.assertLess(len(out), 400)
         self.assertGreaterEqual(len(out), 40)
         for q in out:
-            self.assertAlmostEqual(math.hypot(*q), 40.0, delta=1e-6)       # les sommets restent sur le cercle
+            self.assertAlmostEqual(math.hypot(*q), 40.0, delta=1e-6)       # the vertices stay on the circle
         self.assertAlmostEqual(abs(plate_3d.signed_area(out)), math.pi * 1600, delta=math.pi * 1600 * 0.01)
 
     def test_small_and_closing_point(self):
@@ -113,13 +113,13 @@ class ExtrusionTests(unittest.TestCase):
             if abs(f.normal[2]) > 0.5:
                 continue
             mid = [sum(q[i] for q in f.points) / 4 for i in range(2)]
-            radial = (mid[0] * f.normal[0] + mid[1] * f.normal[1])          # > 0 : la normale s'éloigne du centre
+            radial = (mid[0] * f.normal[0] + mid[1] * f.normal[1])          # > 0: the normal moves away from the centre
             self.assertGreater(radial, 0) if math.hypot(*mid) > 10 else self.assertLess(radial, 0)
 
     def test_volume_with_holes_and_islands_matches_the_area_times_thickness(self):
         loops = [circle(0, 0, 20, 128), circle(0, 0, 14, 128), circle(0, 0, 8, 128), circle(0, 0, 3, 128),
                  rect(30, 0, 40, 10)]
-        for orient in (False, True):                                           # le sens des contours est sans effet
+        for orient in (False, True):                                       # the direction of the outlines has no effect
             cut = [c[::-1] if orient else c for c in loops]
             faces = plate_3d.plate_faces(cut, thickness=2.0)
             expected = 2.0 * (circle_area(20) - circle_area(14) + circle_area(8) - circle_area(3) + 100.0)
@@ -147,7 +147,7 @@ class BuildersTests(unittest.TestCase):
         engraved = [f for f in faces if f.kind == "engrave"]
         self.assertEqual(len(engraved), 2)
         for f in engraved:
-            self.assertGreater(f.points[0][2], 3.0)                         # posée sur le dessus
+            self.assertGreater(f.points[0][2], 3.0)                         # placed on top
             self.assertLess(f.points[0][2], 3.1)
         body = [f for f in faces if f.kind == "body"]
         self.assertAlmostEqual(max(q[2] for f in body for q in f.points), 3.0)
@@ -162,32 +162,32 @@ class BuildersTests(unittest.TestCase):
         self.assertEqual({f.name for f in top}, {"top"})
         self.assertAlmostEqual(min(q[2] for f in top for q in f.points), 3.0)
         self.assertAlmostEqual(max(q[2] for f in top for q in f.points), 6.0)
-        # fond plein (sauf l'anneau) ; dessus = même plaque moins les deux lettres
+        # solid background (except the ring); top = same plate minus the two letters
         self.assertAlmostEqual(volume(base), (60 * 20 - circle_area(2)) * 3.0, delta=3.0)
         self.assertAlmostEqual(volume(top), (60 * 20 - circle_area(2) - 2 * 100) * 3.0, delta=3.0)
         caps = [f for f in top if f.normal == (0.0, 0.0, 1.0)]
         self.assertEqual(len(caps), 1)
-        self.assertEqual(len(caps[0].holes), 3)                              # anneau + 2 lettres
+        self.assertEqual(len(caps[0].holes), 3)                              # ring + 2 letters
 
     def test_glue_letters_keychain_puts_the_cut_letters_on_the_plate(self):
         res = self.keychain(False)
         res.glue_letters = True
         faces = plate_3d.keychain_faces(res, 3.0)
-        # la gravure de placement est cachée dessous
+        # the placement engraving is hidden underneath
         self.assertFalse([f for f in faces if f.kind == "engrave"])
         base = [f for f in faces if f.tier == 0]
         letters = [f for f in faces if f.tier == 1]
         self.assertEqual({f.name for f in letters}, {"letters"})
         self.assertAlmostEqual(min(q[2] for f in letters for q in f.points), 3.0)
         self.assertAlmostEqual(max(q[2] for f in letters for q in f.points), 6.0)
-        self.assertAlmostEqual(volume(base), (60 * 20 - circle_area(2)) * 3.0, delta=3.0)   # plaque pleine
+        self.assertAlmostEqual(volume(base), (60 * 20 - circle_area(2)) * 3.0, delta=3.0)   # solid plate
         self.assertAlmostEqual(volume(letters), 2 * 100 * 3.0, places=6)
 
     def test_ornament_engraves_name_and_frame(self):
         parts = types.SimpleNamespace(cut=[circle(0, 0, 40), circle(0, 0, 36, ccw=False)],
                                       name=[rect(-10, -3, 10, 3)], frame=[rect(-15, -8, 15, 8), rect(-14, -7, 14, 7)])
         faces = plate_3d.ornament_faces(parts, 3.0)
-        self.assertEqual(len([f for f in faces if f.kind == "engrave"]), 2)       # le prénom, le filet (anneau)
+        self.assertEqual(len([f for f in faces if f.kind == "engrave"]), 2)       # the first name, the border (ring)
         ring = [f for f in faces if f.kind == "engrave" and f.holes]
         self.assertEqual(len(ring), 1)
 
@@ -211,7 +211,7 @@ class DrawingOrderTests(unittest.TestCase):
         first_cap = kinds.index(("cap", "body"))
         self.assertTrue(all(k == ("wall", "body") for k in kinds[:first_cap]))
         self.assertEqual(kinds[-1], ("cap", "engrave"))
-        self.assertEqual(kinds.count(("cap", "body")), 1)                     # le dessous est de dos
+        self.assertEqual(kinds.count(("cap", "body")), 1)                     # the underside is seen from the back
 
     def test_stacked_layers_are_drawn_bottom_up_from_above_and_reversed_from_below(self):
         base = plate_3d.extrude(plate_3d.regions_of([rect(0, 0, 40, 20)]), 0, 3, "base", 0)
@@ -268,9 +268,9 @@ class MaterialTests(unittest.TestCase):
         self.assertGreater(len(lines), 10)
         for a, b, alpha in lines:
             self.assertEqual(a[2], 3.0)
-            self.assertAlmostEqual(a[1], b[1])                                  # lignes parallèles à X
+            self.assertAlmostEqual(a[1], b[1])                                  # lines parallel to X
             self.assertTrue(0 <= alpha <= 255)
-        self.assertEqual(plate_3d.grain_lines(cap, 0.0), [])                    # acrylique : uni
+        self.assertEqual(plate_3d.grain_lines(cap, 0.0), [])                    # acrylic: plain
         self.assertEqual(plate_3d.grain_lines(wall, 1.0), [])
         small = plate_3d.plate_faces([rect(0, 0, 5, 5)], thickness=3.0)
         self.assertEqual(plate_3d.grain_lines(next(f for f in small if f.normal == (0.0, 0.0, 1.0)), 1.0), [])

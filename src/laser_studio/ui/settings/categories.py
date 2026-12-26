@@ -12,8 +12,8 @@ from laser_studio.core.constants import HELP_HOME
 from laser_studio.ui.help import open_documentation
 
 LIST_WIDTH = 200
-# Taille minimale de la fenêtre « Paramètres » : l'éditeur des macros (liste et détail côte à côte) y tient,
-# les pages Caméra et Compagnon s'y affichent sans ascenseur.
+# Minimum size of the "Paramètres" window: the macro editor (list and detail side by side) fits in it,
+# the Camera and Compagnon pages show in it without a scroll bar.
 MIN_WIDTH, MIN_HEIGHT = 1180, 720
 
 
@@ -22,7 +22,7 @@ class SettingsCategories(QWidget):
     widgets keeps working.
     """
 
-    scrolls_itself = True       # SettingsWindow ne l'enveloppe pas dans une seconde zone défilante
+    scrolls_itself = True       # SettingsWindow does not wrap it in a second scroll area
 
     def __init__(self, pages, parent=None):
         super().__init__(parent)
@@ -31,7 +31,7 @@ class SettingsCategories(QWidget):
         self.list = QListWidget()
         self.list.setFixedWidth(LIST_WIDTH)
         self.list.setStyleSheet("QListWidget::item { padding: 6px 10px; }")
-        self.list.setProperty("role", "sidebar")          # liste des catégories : panneau latéral
+        self.list.setProperty("role", "sidebar")          # list of categories: side panel
         self.stack = QStackedWidget()
         for _key, title, page in pages:
             self.list.addItem(title)
@@ -51,7 +51,7 @@ class SettingsCategories(QWidget):
         QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=self._show_help)
 
     def _show_help(self):
-        # La page d'aide de la catégorie choisie, sinon l'accueil de l'aide.
+        # The help page of the chosen category, otherwise the help home page.
         open_documentation(getattr(self._pages[self.list.currentRow()], "HELP_PAGE", HELP_HOME), self)
 
     def show_page(self, key):

@@ -13,7 +13,7 @@ from PyQt6.QtWidgets import QComboBox
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.models.layers import ENGRAVE_MODE, MODE_CUT, layer_label
 
-# Rôle -> mode du calque proposé d'abord.
+# Role -> mode of the layer offered first.
 ROLE_MODES = {"cut": MODE_CUT, "engrave": ENGRAVE_MODE}
 PREF_KEY = "generators/layer/{role}"
 
@@ -36,7 +36,7 @@ class LayerPicker(QComboBox):
             index = next((i for i, layer in enumerate(layers) if layer.mode == ROLE_MODES.get(role)), 0)
         if self.count():
             self.setCurrentIndex(index)
-        self.activated.connect(self._remember)          # choix à la main seulement
+        self.activated.connect(self._remember)          # manual choice only
 
     def layer_id(self):
         """Identifier of the chosen layer (None without layer).

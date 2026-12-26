@@ -5,10 +5,10 @@ from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
 
-# Pas un état GRBL : affiché à sa place quand le graveur ne répond plus (MachineConnection.unresponsive_changed).
+# Not a GRBL state: shown in its place when the engraver stops answering (MachineConnection.unresponsive_changed).
 UNRESPONSIVE_STATE = "Unresponsive"
 
-# Couleur du libellé d'état selon l'état GRBL, gris pour un état inconnu.
+# Colour of the state label according to the GRBL state, grey for an unknown state.
 STATE_COLORS = {
     UNRESPONSIVE_STATE: "#f39c12",
     "Idle": "#2ecc71",
@@ -70,9 +70,9 @@ class MachineStateView(QWidget):
         )
         color = STATE_COLORS.get(state, UNKNOWN_STATE_COLOR)
         self.state_label.setStyleSheet(f"color: {color}; font-weight: bold;")
-        # Le bouton apparaît de lui-même dès que l'état Alarm est détecté
-        # (ex. fin de course déclenchée) et disparaît dès que l'état change :
-        # jamais de déverrouillage automatique sans action volontaire.
+        # The button appears by itself as soon as the Alarm state is detected
+        # (e.g. limit switch triggered) and disappears as soon as the state changes:
+        # never an automatic unlock without a deliberate action.
         self.unlock_button.setVisible(state == "Alarm")
 
     def _unlock_button(self):

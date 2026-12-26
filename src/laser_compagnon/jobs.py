@@ -47,9 +47,9 @@ log = exchange_logger("laser_compagnon.jobs")
 JOBS_FILE = "jobs.json"
 RUNNING_DIR = os.path.join("jobs", "running")
 LOGS_DIR = os.path.join("jobs", "logs")
-RESUME_SAVE_INTERVAL = 2.0          # secondes entre deux écritures du point de reprise
+RESUME_SAVE_INTERVAL = 2.0          # seconds between two writes of the resume point
 SIZE_TOLERANCE_MM = 0.01
-# Journaux écrits par l'envoi (laser_common) et par le Compagnon pendant une gravure.
+# Logs written by the sending (laser_common) and by the Compagnon during an engraving.
 JOB_LOGGERS = ("laser_studio.gravure", "laser_compagnon")
 
 
@@ -129,8 +129,8 @@ class JobHistory:
             The list of records, most recent first.
         """
         records = [r for r in self._load() if machine_id is None or r["machine_id"] == machine_id]
-        # Heure à la seconde : à égalité, la dernière ajoutée d'abord (tri stable ; les clients reprennent la
-        # plus récente).
+        # Time to the second: on a tie, the last added first (stable sort; clients take the
+        # most recent one).
         records.reverse()
         return sorted(records, key=lambda r: r["started"], reverse=True)
 
@@ -184,7 +184,7 @@ class JobHistory:
             except (OSError, ValueError, KeyError):
                 log.warning("Point de reprise illisible ignoré : %s", path, exc_info=True)
             os.remove(path)
-        # Gravure notée « running » sans point de reprise (arrêt avant la première écriture).
+        # Engraving noted "running" without a resume point (stopped before the first write).
         with self._lock:
             records = self._load()
             stale = [r for r in records if r["status"] == "running"]
@@ -217,7 +217,7 @@ class ActiveJob:
         self.emergency = False
         self.connection_lost = False
         self.resumed_from = resumed_from
-        self.start_line = start_line                  # ligne du fichier où commence l'envoi (reprise)
+        self.start_line = start_line                  # line of the file where sending starts (resume)
         self.started = _now_iso()
         self.started_at = time.monotonic()
         self.streamer = None
@@ -256,17 +256,17 @@ class JobManager:
         self.logs_dir = os.path.join(data_dir, LOGS_DIR)
         os.makedirs(self.logs_dir, mode=0o700, exist_ok=True)
         self._lock = threading.Lock()
-        self._resume_lock = threading.Lock()      # resume_from : vérifier puis marquer, sans course entre clients
-        # Gravures finies, dans l'ordre : le flux d'événements publie leur job.finished (même finies entre deux
-        # relevés, sans jamais avoir été vues en cours).
+        self._resume_lock = threading.Lock()      # resume_from: check then mark, without a race between clients
+        # Finished engravings, in order: the event stream publishes their job.finished (even finished between two
+        # readings, without ever having been seen in progress).
         self.ended = collections.deque(maxlen=100)
         files.in_use = self.file_in_use
         for name in JOB_LOGGERS:
             logger = logging.getLogger(name)
             if logger.level == logging.NOTSET or logger.level > logging.INFO:
-                logger.setLevel(logging.INFO)     # le journal de chaque gravure garde les messages INFO
+                logger.setLevel(logging.INFO)     # the log of each engraving keeps INFO messages
 
-    # --- état
+    # --- state
 
     def file_in_use(self, file_id):
         """True if a running engraving uses the file.
@@ -318,7 +318,7 @@ class JobManager:
         Returns:
             The number of deleted engravings.
         """
-        with self._resume_lock:                       # pas pendant qu'une reprise lit puis marque sa gravure
+        with self._resume_lock:                       # not while a resume reads then marks its engraving
             removed = self.history.clear()
         for job_id in removed:
             try:
@@ -329,7 +329,7 @@ class JobManager:
                 log.warning("Journal de la gravure %s non supprimé", job_id, exc_info=True)
         return len(removed)
 
-    # --- lancement
+    # --- launch
 
     def start(self, machine_id, file_id):
         """Engrave a saved file.
@@ -370,7 +370,7 @@ class JobManager:
             if previous.get("resumed_by"):
                 raise MachineError("already_resumed", "cette gravure a déjà été reprise")
             machine = self.registry.get(machine_id)
-            # Dans le doute, l'origine : seule une machine dont on a lu qu'elle n'en a pas ($22=0 ou absent) s'en passe.
+            # When in doubt, homing: only a machine that was read to have none ($22=0 or absent) does without it.
             support = homing_support(machine.read_missing_settings())
             no_homing = support is not None and support[0] is False
             if previous.get("position_lost") and not machine.to_dict()["homed"] and not no_homing:
@@ -394,14 +394,14 @@ class JobManager:
             raise MachineError("machine_busy", "une gravure ou une prise d'origine est en cours sur cette machine")
         if status["unresponsive"]:
             raise MachineError("machine_unresponsive", "la machine ne répond plus")
-        state = machine.query_state()                   # demandé à GRBL maintenant (Machine.query_state)
+        state = machine.query_state()                   # asked to GRBL now (Machine.query_state)
         if state is None:
             raise MachineError("machine_unresponsive", "la machine ne répond plus")
         if state == "Alarm":
             raise MachineError("machine_alarm", "machine en alarme : faire une prise d'origine ou la déverrouiller")
         if state != "Idle":
             raise MachineError("machine_not_idle", f"machine pas au repos (état : {state})")
-        machine.read_missing_settings()                 # en pause à la connexion : $$ n'avait pas été lu
+        machine.read_missing_settings()                 # paused at connection: $$ had not been read
         limits, bounds = machine.travel_limits(), record.get("bounds")
         if limits and bounds:
             width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]
@@ -412,7 +412,7 @@ class JobManager:
     def _launch(self, machine_id, record, text, resumed_from=None, start_line=1):
         with self._lock:
             machine = self.registry.get(machine_id)
-            # Relevé avant les vérifications : un arrêt d'urgence pendant le lancement annule la gravure.
+            # Read before the checks: an emergency stop during launch cancels the engraving.
             since = getattr(machine.usb, "last_reset", None)
             self._check(machine, record)
             streamer = GcodeStreamer(machine.usb, text, since=since,
@@ -447,7 +447,7 @@ class JobManager:
             job._last_save = now
             self.history.save_running(job.machine_id, {"job_id": job.id, "acked": acked, "head": job.head})
 
-    # --- déroulement, dans le thread de la gravure
+    # --- progress, in the engraving thread
 
     def _run(self, machine, job):
         handler = logging.FileHandler(os.path.join(self.logs_dir, f"{job.id}.log"), encoding="utf-8")
@@ -455,7 +455,7 @@ class JobManager:
         handler.addFilter(lambda record: record.threadName == job.thread.name)
         for name in JOB_LOGGERS:
             logging.getLogger(name).addHandler(handler)
-        # Pas de mise en veille (ni de capot fermé qui l'endort) pendant la gravure : elle la couperait net.
+        # No sleep (nor closed lid putting it to sleep) during the engraving: it would cut it short.
         inhibitor = inhibit_sleep(f"Gravure {job.name}", keep_display=True, who="Laser Studio Compagnon")
         try:
             clean = job.streamer.run()
@@ -490,7 +490,7 @@ class JobManager:
         if not clean and not job.connection_lost and usb is not None and usb.is_connected():
             stopped = self._stopped_head(usb)
             if stopped:
-                machine.update_status(*stopped)            # état réel après l'arrêt (souvent Alarm)
+                machine.update_status(*stopped)            # actual state after the stop (often Alarm)
                 job.head = _head(stopped)
         self._record_end(machine, job, status, error=error, position_lost=position_lost)
 
@@ -506,7 +506,7 @@ class JobManager:
 
     def _record_end(self, machine, job, status, error=None, position_lost=False):
         if position_lost:
-            machine.set_status(homed=False)       # erreur GRBL en mouvement aussi : origine à refaire
+            machine.set_status(homed=False)       # GRBL error while moving too: homing to redo
         duration = round(time.monotonic() - job.started_at, 1)
         self.history.update(job.id, status=status, ended=_now_iso(), duration_s=duration, acked=job.acked,
                             head=job.head, error=error, position_lost=position_lost)
@@ -522,7 +522,7 @@ class JobManager:
         log.info("Gravure %s : %s (%s), %d/%d lignes en %.1f s", job.id, status, error or "ok", job.acked,
                  job.total, duration)
 
-    # --- commandes pendant la gravure
+    # --- commands during engraving
 
     def pause(self, machine_id):
         """Pause the engraving.
@@ -604,8 +604,8 @@ class JobManager:
         if usb is None or not usb.is_connected():
             return False
         if machine.activity == "homing":
-            # La prise d'origine garde le verrou du port jusqu'à 90 s : écrire sans l'attendre (pyserial accepte
-            # une écriture pendant qu'un autre thread lit).
+            # Homing holds the port lock up to 90 s: write without waiting for it (pyserial accepts
+            # a write while another thread reads).
             usb.send_raw_byte(SOFT_RESET, wait=False)
         else:
             usb.send_raw_byte(SOFT_RESET)

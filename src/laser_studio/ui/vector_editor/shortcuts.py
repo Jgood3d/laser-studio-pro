@@ -14,52 +14,52 @@ from PyQt6.QtGui import QKeySequence
 
 from laser_studio.i18n import tr
 
-# Raccourcis standard de la plateforme (Ctrl+Z, Ctrl+Y ou Ctrl+Maj+Z…) et leur commande.
+# Standard shortcuts of the platform (Ctrl+Z, Ctrl+Y or Ctrl+Shift+Z…) and their command.
 STANDARD_COMMANDS = (
     (QKeySequence.StandardKey.Undo, "undo"),
     (QKeySequence.StandardKey.Redo, "redo"),
     (QKeySequence.StandardKey.Copy, "copy"),
     (QKeySequence.StandardKey.Paste, "paste"),
 )
-# Ctrl + touche, et touche seule.
-# Ctrl+L : simplifier le tracé, comme dans Inkscape.
-# Couper n'est pas dans STANDARD_COMMANDS : la plateforme y ajoute Maj+Suppr, qui supprime déjà sans rien copier.
-# Ctrl+0 (tout le plateau) : en AZERTY, la touche 0 sans Maj est « à ».
+# Ctrl + key, and key alone.
+# Ctrl+L: simplify the path, as in Inkscape.
+# Cut is not in STANDARD_COMMANDS: the platform adds Shift+Del to it, which already deletes without copying.
+# Ctrl+0 (whole bed): on AZERTY, the 0 key without Shift is "à".
 CONTROL_COMMANDS = {Qt.Key.Key_G: "group", Qt.Key.Key_D: "duplicate", Qt.Key.Key_I: "select_invert",
                     Qt.Key.Key_L: "simplify", Qt.Key.Key_X: "cut", Qt.Key.Key_0: "zoom_plate",
                     Qt.Key.Key_Agrave: "zoom_plate"}
-# Ctrl+Maj : coller sur place ; Ctrl+Maj+M : Inkscape ; Ctrl+Maj+0 : le 0 du haut en AZERTY.
+# Ctrl+Shift: paste in place; Ctrl+Shift+M: Inkscape; Ctrl+Shift+0: the top row 0 on AZERTY.
 CONTROL_SHIFT_COMMANDS = {Qt.Key.Key_V: "paste_in_place", Qt.Key.Key_M: "transform", Qt.Key.Key_G: "ungroup",
                           Qt.Key.Key_0: "zoom_plate"}
-# Ctrl+Alt + flèche : aligner sur un bord ; Ctrl+Alt+C : centrer (Alt + flèche seul reste le petit pas).
+# Ctrl+Alt + arrow: align on an edge; Ctrl+Alt+C: centre (Alt + arrow alone stays the small step).
 CONTROL_ALT_COMMANDS = {Qt.Key.Key_Left: "align_left", Qt.Key.Key_Right: "align_right", Qt.Key.Key_Up: "align_top",
                         Qt.Key.Key_Down: "align_bottom", Qt.Key.Key_C: "align_center"}
 PLAIN_COMMANDS = {Qt.Key.Key_Delete: "delete", Qt.Key.Key_Backspace: "delete"}
-# Ordre d'empilement, comme Inkscape : Origine tout dessus, Fin tout dessous, Page préc. / suiv. d'un cran.
+# Stacking order, as Inkscape: Home to the very top, End to the very bottom, Page Up / Down one step.
 ORDER_COMMANDS = {Qt.Key.Key_Home: "raise_top", Qt.Key.Key_End: "lower_bottom", Qt.Key.Key_PageUp: "raise",
                   Qt.Key.Key_PageDown: "lower"}
-# Maj + lettre (les lettres seules choisissent les outils) : miroirs, quart de tour.
+# Shift + letter (letters alone choose the tools): mirrors, quarter turn.
 SHIFT_COMMANDS = {Qt.Key.Key_H: "mirror_h", Qt.Key.Key_V: "mirror_v", Qt.Key.Key_R: "rotate"}
-# Lettre seule, hors outils : X bascule la sélection en ligne de construction (comme Fusion).
+# Letter alone, outside tools: X switches the selection to construction line (as Fusion).
 LETTER_COMMANDS = {Qt.Key.Key_X: "construction"}
-# Alt + signe : opérations booléennes (comme LightBurn ; Ctrl++ et Ctrl+- restent le zoom). « ^ » est une touche
-# morte en AZERTY : la touche morte compte aussi.
+# Alt + sign: boolean operations (as LightBurn; Ctrl++ and Ctrl+- stay the zoom). "^" is a dead
+# key on AZERTY: the dead key counts too.
 ALT_COMMANDS = {Qt.Key.Key_Plus: "union", Qt.Key.Key_Minus: "difference", Qt.Key.Key_Asterisk: "intersection",
                 Qt.Key.Key_AsciiCircum: "exclusion", Qt.Key.Key_Dead_Circumflex: "exclusion",
                 Qt.Key.Key_Slash: "divide"}
-# Ctrl+) et Ctrl+( : agrandir et rétrécir le contour (comme Inkscape). Maj permise : « ( » et « ) » la demandent en
-# QWERTY (Maj+9, Maj+0), pas en AZERTY (touches 5 et °) ; Qt donne la parenthèse dans les deux cas.
+# Ctrl+) and Ctrl+(: grow and shrink the outline (as Inkscape). Shift allowed: "(" and ")" require it on
+# QWERTY (Shift+9, Shift+0), not on AZERTY (keys 5 and °); Qt gives the parenthesis in both cases.
 PAREN_COMMANDS = {Qt.Key.Key_ParenRight: "outline_grow", Qt.Key.Key_ParenLeft: "outline_shrink"}
-# 4 : cadrer toutes les pièces (« Zoom dessin » d'Inkscape). En AZERTY, la touche 4 du haut donne « ' » sans Maj et
-# « 4 » avec : les deux comptent, comme le 4 du pavé numérique.
+# 4: frame all the parts (Inkscape's "Zoom drawing"). On AZERTY, the top row 4 key gives "'" without Shift and
+# "4" with it: both count, like the 4 of the numeric keypad.
 FIT_KEYS = (Qt.Key.Key_4, Qt.Key.Key_Apostrophe)
-# Caractère tapé, quelle que soit la disposition du clavier (« [ » demande AltGr en AZERTY) : rotation par pas.
+# Typed character, whatever the keyboard layout ("[" requires AltGr on AZERTY): rotation by steps.
 TEXT_COMMANDS = {"[": "rotate_step_ccw", "]": "rotate_step_cw"}
-# Flèches : direction du déplacement fin (repère machine, Y vers le haut).
+# Arrows: direction of the fine move (machine frame, Y up).
 ARROWS = {Qt.Key.Key_Left: (-1, 0), Qt.Key.Key_Right: (1, 0), Qt.Key.Key_Up: (0, 1), Qt.Key.Key_Down: (0, -1)}
-ZOOM_IN_KEYS = (Qt.Key.Key_Plus, Qt.Key.Key_Equal)   # Ctrl+= : « + » est sur la touche « = » en QWERTY
+ZOOM_IN_KEYS = (Qt.Key.Key_Plus, Qt.Key.Key_Equal)   # Ctrl+=: "+" is on the "=" key on QWERTY
 ZOOM_OUT_KEYS = (Qt.Key.Key_Minus,)
-# Une lettre par outil, sans modificateur (comme Inkscape et Fusion) ; « select » : la flèche.
+# One letter per tool, without modifier (as Inkscape and Fusion); "select": the arrow.
 TOOL_KEYS = {Qt.Key.Key_V: "select", Qt.Key.Key_N: "nodes", Qt.Key.Key_R: "rect", Qt.Key.Key_P: "polygon",
              Qt.Key.Key_C: "circle", Qt.Key.Key_E: "ellipse", Qt.Key.Key_L: "polyline", Qt.Key.Key_B: "bezier",
              Qt.Key.Key_M: "measure", Qt.Key.Key_K: "trim", Qt.Key.Key_S: "scissors"}
@@ -114,10 +114,10 @@ def key_command(event):
     for sequence, command in STANDARD_COMMANDS:
         if event.matches(sequence):
             return command
-    if _only(event, control) and event.key() in CONTROL_COMMANDS:     # exactement : Ctrl+Maj+G n'est pas Ctrl+G
+    if _only(event, control) and event.key() in CONTROL_COMMANDS:     # exactly: Ctrl+Shift+G is not Ctrl+G
         return CONTROL_COMMANDS[event.key()]
     alt = event.modifiers() & Qt.KeyboardModifier.AltModifier
-    if alt and not _control(event) and event.key() in ALT_COMMANDS:     # Maj permise : « + » en AZERTY
+    if alt and not _control(event) and event.key() in ALT_COMMANDS:     # Shift allowed: "+" on AZERTY
         return ALT_COMMANDS[event.key()]
     if event.text() in TEXT_COMMANDS:
         return TEXT_COMMANDS[event.text()]
@@ -175,7 +175,7 @@ def command_shortcut(command):
     sequences += [QKeySequence(key.value) for key, name in LETTER_COMMANDS.items() if name == command]
     sequences += [QKeySequence(key.value) for key, name in (*TOOL_KEYS.items(), (TEXT_KEY, "text")) if name == command]
     if command in PLAIN_COMMANDS.values():
-        return tr("keys.delete")                                  # Qt écrirait « Del » dans toutes les langues
+        return tr("keys.delete")                                  # Qt would write "Del" in all languages
     sequences += {"zoom_in": [QKeySequence(QKeySequence.StandardKey.ZoomIn)],
                   "zoom_out": [QKeySequence(QKeySequence.StandardKey.ZoomOut)]}.get(command, [])
     return sequences[0].toString(QKeySequence.SequenceFormat.NativeText) if sequences else ""

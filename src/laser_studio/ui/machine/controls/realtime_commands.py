@@ -63,7 +63,7 @@ class RealtimeCommands(QWidget):
             button.clicked.connect(signal)
             grid.addWidget(button, 0, col)
             self.realtime_buttons.append(button)
-        # Envoi du job : ligne à part, sous les commandes temps réel.
+        # Job sending: its own row, under the real time commands.
         self.send_button = tool_button(
             themed_icon(
                 self,
@@ -75,7 +75,7 @@ class RealtimeCommands(QWidget):
         )
         self.send_button.clicked.connect(self.send_job_requested)
         grid.addWidget(self.send_button, 1, 0)
-        # Boutons en haut, place libre en dessous.
+        # Buttons at the top, free room below.
         grid.setRowStretch(2, 1)
 
     def set_allowed(self, can):

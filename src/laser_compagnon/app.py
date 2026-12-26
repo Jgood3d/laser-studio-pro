@@ -179,7 +179,7 @@ def revoke_token(client_id):
     return ""
 
 
-# Codes par défaut qui disent mieux la cause que le libellé HTTP.
+# Default codes that state the cause better than the HTTP label.
 DEFAULT_CODES = {413: "file_too_large"}
 
 
@@ -228,7 +228,7 @@ def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
     app.extensions["compagnon_events"] = EventBus(app.extensions["compagnon_machines"],
                                                   app.extensions["compagnon_files"],
                                                   app.extensions["compagnon_jobs"], config["data_dir"])
-    # Requête plus grosse qu'un fichier permis (plus la miniature et les champs) : refusée avant lecture.
+    # Request larger than an allowed file (plus the thumbnail and fields): refused before reading.
     app.config["MAX_CONTENT_LENGTH"] = (config["max_file_mb"] + 2) * 2**20
 
     @app.error_processor

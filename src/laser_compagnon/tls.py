@@ -55,7 +55,7 @@ def ensure_certificate(cert_path, key_path):
     cert_pem, key_pem = generate_certificate(socket.gethostname())
     for path in (cert_path, key_path):
         os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
-    _write(key_path, key_pem, 0o600)          # clé privée lisible par le service seul
+    _write(key_path, key_pem, 0o600)          # private key readable by the service only
     _write(cert_path, cert_pem, 0o644)
     return True
 
@@ -75,7 +75,7 @@ def generate_certificate(hostname):
     Returns:
         The pair (certificate, key) as PEM bytes.
     """
-    from cryptography import x509                        # import local : seul ce cas en a besoin
+    from cryptography import x509                        # local import: only this case needs it
     from cryptography.hazmat.primitives import hashes, serialization
     from cryptography.hazmat.primitives.asymmetric import ec
     from cryptography.x509.oid import NameOID

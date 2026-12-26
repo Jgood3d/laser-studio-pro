@@ -12,7 +12,7 @@ from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets import SliderWithButtons
 
-# Rayon proposé à l'ouverture quand l'effet n'est pas encore actif (dixièmes de mm : 1 mm).
+# Radius offered on opening when the effect is not yet active (tenths of mm: 1 mm).
 DEFAULT_RADIUS = 10
 RADIUS_MAX = 50          # 5 mm
 FIELDS = ("charcoal_radius", "charcoal_black", "charcoal_smudge")
@@ -26,8 +26,8 @@ class CharcoalFilterDialog(QDialog):
     def __init__(self, settings, parent=None, clears=("cartoon_radius",)):
         super().__init__(parent)
         self.setWindowTitle(tr("img.charcoal_title"))
-        # Fenêtre indépendante : ni modale (GNOME l'accrocherait à la fenêtre principale), ni gardée après
-        # fermeture.
+        # Independent window: neither modal (GNOME would attach it to the main window), nor kept after
+        # closing.
         self.setModal(False)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._settings = settings
@@ -55,7 +55,7 @@ class CharcoalFilterDialog(QDialog):
         for slider in (self.radius, self.black, self.smudge):
             slider.value_changed.connect(self._apply)
         self.setMinimumWidth(420)
-        self._apply()                        # aperçu avec l'effet dès l'ouverture
+        self._apply()                        # preview with the effect from opening
 
     def _apply(self, *_args):
         self._settings.update(charcoal_radius=self.radius.slider.value(), charcoal_black=self.black.slider.value(),

@@ -30,7 +30,7 @@ from project_files import display_name, python_files  # noqa: E402
 try:
     from laser_studio import i18n
     from laser_studio.plugin_loader import tool_plugins
-    tool_plugins()                     # les traductions des plugins rejoignent TRANSLATIONS à leur découverte
+    tool_plugins()                     # the plugin translations join TRANSLATIONS when they are discovered
 except ImportError:  # PyQt6 absent
     i18n = None
 
@@ -156,7 +156,7 @@ class TranslationTests(unittest.TestCase):
         import check_translations as ct
         for lang in ct.INFORMAL:
             self.assertEqual(ct.informal_keys(lang), [], f"textes qui tutoient en {lang}")
-        # Le contrôle voit le tutoiement sans prendre une description de bouton pour un ordre.
+        # The check spots the informal "tu" without taking a button description for an order.
         tutoie = {"fr": ["Vérifie que le laser est éteint.", "Appaire-le une fois.", "Veux-tu toi ?"],
                   "de": ["Du kannst es ändern.", "Prüfe deine Maschine."],
                   "es": ["Puedes moverlo.", "Comprueba que funciona."]}

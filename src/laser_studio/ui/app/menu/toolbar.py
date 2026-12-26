@@ -25,7 +25,7 @@ from laser_studio.ui.app.menu.toolbar_config import (
 )
 from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeButton
 
-# Icônes montrées dans la barre ; les suivantes vont dans son menu « … ».
+# Icons shown in the bar; the following ones go into its "…" menu.
 VISIBLE_ACTIONS = 5
 
 
@@ -37,25 +37,25 @@ class AppToolBar(QToolBar):
     (ConnectionPanel).
     """
 
-    # Demande d'ouverture de la page de personnalisation (Paramètres).
+    # Request to open the customisation page ("Paramètres").
     customize_requested = pyqtSignal()
 
     def __init__(self, actions, parent=None):
         super().__init__(tr("toolbar.main"), parent)
         self.setObjectName("main_toolbar")
         self.setMovable(False)
-        # Icônes seules, libellé en infobulle (une entrée sans icône hors
-        # Linux affiche son libellé).
+        # Icons only, label in a tooltip (an entry without an icon outside
+        # Linux shows its label).
         self.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
         self._actions = actions
-        # Identifiant de chaque action ajoutée à la barre (pour le menu contextuel).
+        # Identifier of each action added to the bar (for the context menu).
         self._action_ids = {}  # QAction -> id
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self._on_context_menu)
 
         self.rebuild()
 
-    # -- construction / reconstruction
+    # -- build / rebuild
 
     def rebuild(self, action_ids=None):
         """Empty the bar and rebuild it from `action_ids` (or the preferences).
@@ -68,7 +68,7 @@ class AppToolBar(QToolBar):
         self.clear()
         self._action_ids.clear()
 
-        # La barre partage la rangée de l'en-tête : au-delà de VISIBLE_ACTIONS icônes, la suite va dans « … ».
+        # The bar shares the header row: beyond VISIBLE_ACTIONS icons, the rest goes into "…".
         more = None
         shown = 0
         for action_id in action_ids:
@@ -87,8 +87,8 @@ class AppToolBar(QToolBar):
             self._action_ids[action] = action_id
             shown += 1
 
-        # Plein écran + soutien du projet, alignés à droite.
-        # Si fullscreen est déjà dans la liste personnalisée, on ne le double pas.
+        # Full screen + project support, right aligned.
+        # If fullscreen is already in the customised list, we do not duplicate it.
         has_fullscreen = "fullscreen" in action_ids
         self.addWidget(self._spacer())
         if not has_fullscreen:
@@ -109,7 +109,7 @@ class AppToolBar(QToolBar):
         self.rebuild(cleaned)
         return cleaned
 
-    # -- widgets fixes
+    # -- fixed widgets
 
     def _more_menu(self):
         """"…" button at the end of the bar and its menu, for the icons which do not fit in the row."""
@@ -126,24 +126,24 @@ class AppToolBar(QToolBar):
     def _spacer():
         """Expanding spacer: pushes the following widgets to the right."""
         spacer = QWidget()
-        spacer.setObjectName("toolbar_spacer")         # fond de la barre, pas celui des fenêtres (theme.py)
+        spacer.setObjectName("toolbar_spacer")         # background of the bar, not of the windows (theme.py)
         spacer.setSizePolicy(
             QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred
         )
         return spacer
 
-    # -- menu contextuel
+    # -- context menu
 
     def _on_context_menu(self, pos):
         menu = QMenu(self)
         customize = menu.addAction(tr("toolbar.customize"))
         customize.triggered.connect(self.customize_requested.emit)
 
-        # Clic sur un bouton d'action → proposer de le retirer.
+        # Click on an action button → offer to remove it.
         child = self.childAt(pos)
         action = None
         if child is not None:
-            # QToolButton sous-jacent porte l'action via defaultAction().
+            # The underlying QToolButton carries the action through defaultAction().
             default = getattr(child, "defaultAction", lambda: None)()
             if isinstance(default, QAction) and default in self._action_ids:
                 action = default
@@ -156,7 +156,7 @@ class AppToolBar(QToolBar):
 
     def _remove_action(self, action_id):
         ids = [i for i in load_toolbar_actions() if i != action_id]
-        # Évite une barre vide de boutons personnalisables.
+        # Avoids a bar empty of customisable buttons.
         if not any(i != SEPARATOR for i in ids):
             return
         self.apply_and_save(ids)

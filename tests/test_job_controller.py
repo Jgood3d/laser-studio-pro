@@ -12,14 +12,14 @@ from PIL import Image
 import support  # noqa: F401
 
 try:
-    # QApplication : la fenêtre est créée dans le même processus
+    # QApplication: the window is created in the same process
     from PyQt6.QtWidgets import QApplication as QCoreApplication
     from laser_studio.controllers import job as job_module
     from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE
     from laser_studio.gcode import preview as preview_module
     from laser_studio.gcode.test_matrix import matrix_cell_at
     from job_fakes import FakeDialogs, make_drawn_job, make_job
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     job_module = None
 
 
@@ -83,7 +83,7 @@ class GenerateTests(unittest.TestCase):
         started, events = self.run_generate(job)
         self.assertEqual((started, events, dialogs.kinds()), (False, [], []))
         self.assertEqual(problems[-1][1], "prepare")
-        self.assertIn(job.problem[0], logs)                               # trace quand le bloc n'est pas affiché
+        self.assertIn(job.problem[0], logs)                               # logged when the block is not shown
 
     def test_objects_on_a_disabled_layer_name_it_and_lead_to_the_layers(self):
         job, dialogs = make_drawn_job()
@@ -99,12 +99,12 @@ class GenerateTests(unittest.TestCase):
         layer = job.layers.layers[0]
         job.layers.update(layer.id, enabled=False)
         job.generate()
-        job.layers.update(layer.id, enabled=True)                         # la cause disparaît
+        job.layers.update(layer.id, enabled=True)                         # the cause disappears
         self.assertEqual(job.problem, ("", ""))
         job.layers.update(layer.id, enabled=False)
         job.generate()
         job.layers.update(layer.id, enabled=True)
-        job.generate()                                                    # calcul suivant
+        job.generate()                                                    # next computation
         self.assertEqual(job.problem, ("", ""))
 
     def test_fill_too_close_to_the_left_edge_for_the_overscan_leads_to_grbl_settings(self):
@@ -128,7 +128,7 @@ class GenerateTests(unittest.TestCase):
                 self.assertEqual(relayed, [values])
                 job.generate()
                 job.cancel()
-                getattr(self.worker, signal).connect.call_args[0][0](*values)         # calcul arrêté : ignoré
+                getattr(self.worker, signal).connect.call_args[0][0](*values)         # computation stopped: ignored
                 self.assertEqual(relayed, [values])
 
     def test_unexpected_error_is_reported(self):
@@ -165,12 +165,12 @@ class ParamsTests(unittest.TestCase):
         other.load_project(dict(data, layers=[]))
         self.assertEqual((other.cut_speed, other.cut_power, other.cut_passes), (250, 95, 3))
         old, _ = make_job()
-        old.load_project({"speed_engrave": 1800, "power_engrave": 42})            # sans calques ni découpe
+        old.load_project({"speed_engrave": 1800, "power_engrave": 42})            # without layers or cutting
         self.assertEqual((old.engrave_speed, old.engrave_power), (1800, 42))
         self.assertEqual((old.cut_speed, old.cut_power, old.cut_passes), (300, 90, 2))
         job.machine.update(bed_w=400.0, bed_h=250.0)
         self.assertEqual(job.machine.to_project(), {"machine_bed_w_mm": 400.0, "machine_bed_h_mm": 250.0})
-        old.machine.load_project({})                                                # plateau absent : gardé
+        old.machine.load_project({})                                                # plate missing: kept
         self.assertEqual(old.machine.bed_w, 300.0)
 
     def test_machine_limits_come_from_the_grbl_settings_then_the_machine_page(self):
@@ -178,7 +178,7 @@ class ParamsTests(unittest.TestCase):
         job.machine.update(max_speed=4000.0, accel=800.0)
         limits = job.build_params().machine_limits
         self.assertEqual((limits['max_rate_x'], limits['accel_y']), (4000.0, 800.0))
-        job.grbl.update(grbl_settings="$110=9000\n$121=300\n")                   # lu avec « Lire la config »
+        job.grbl.update(grbl_settings="$110=9000\n$121=300\n")                   # read with "Read the config"
         limits = job.machine_limits()
         self.assertEqual((limits['max_rate_x'], limits['max_rate_y'], limits['accel_y']), (9000.0, 4000.0, 300.0))
 
@@ -187,7 +187,7 @@ class ParamsTests(unittest.TestCase):
 class FileTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QCoreApplication.instance() or QCoreApplication([])         # signaux des threads (import)
+        cls.app = QCoreApplication.instance() or QCoreApplication([])         # thread signals (import)
 
     def test_export_adds_the_extension_and_writes_the_file(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -219,12 +219,12 @@ class FileTests(unittest.TestCase):
             job.imported.connect(lambda text, p: got.append((text, p)))
             job.imported.connect(lambda *_args: events.append("montré"))
             job.import_gcode()
-            self.assertEqual(got, [])                              # aperçu lu dans un thread, puis montré
-            self.assertEqual(events, [True])                       # « Lecture du G-Code… » dans la barre d'état
+            self.assertEqual(got, [])                              # preview read in a thread, then shown
+            self.assertEqual(events, [True])                       # "Reading the G-Code…" in the status bar
             wait_for(lambda: got)
             self.assertEqual(got, [("G1 X1\n", path)])
-            self.assertEqual(events, [True, False, "montré"])      # effacé quand le fichier est montré
-            # Lu dans le thread : l'aperçu de la fenêtre le reprend sans relire le texte.
+            self.assertEqual(events, [True, False, "montré"])      # cleared when the file is shown
+            # Read in the thread: the window preview takes it without rereading the text.
             self.assertIs(preview_module.parse_preview_cached("G1 X1\n", job.layers.colors_by_name()),
                           preview_module._last_parse[2])
 
@@ -238,20 +238,20 @@ class FileTests(unittest.TestCase):
             job.reading.connect(reading.append)
             job.imported.connect(lambda text, p: got.append(text))
             job.import_gcode()
-            job.clear()                                             # « Nouveau »
-            self.assertEqual(reading, [True, False])                # lecture abandonnée : message effacé
+            job.clear()                                             # "New"
+            self.assertEqual(reading, [True, False])                # reading abandoned: message cleared
             wait_for(lambda: all(w.isFinished() for w in job._ending))
             QCoreApplication.processEvents()
             self.assertEqual(got, [])
             self.assertEqual(reading, [True, False])
             reading.clear()
             job.import_gcode()
-            job.import_gcode()                                      # deux fois : montré une seule fois
+            job.import_gcode()                                      # twice: shown only once
             wait_for(lambda: len(got) >= 1)
             wait_for(lambda: all(w.isFinished() for w in job._ending))
             QCoreApplication.processEvents()
             self.assertEqual(got, ["G1 X2\n"])
-            self.assertEqual(reading, [True, False, True, False])   # le second import remplace le premier
+            self.assertEqual(reading, [True, False, True, False])   # the second import replaces the first
 
     def test_unreadable_import_shows_an_error(self):
         job, dialogs = make_job(dialogs=FakeDialogs(path="/chemin/introuvable.nc"))
@@ -280,14 +280,14 @@ class TestPatternTests(unittest.TestCase):
             self.assertTrue(job.generate_gain_test(mirror=True))
         arr, params, vectors = cls.call_args[0]
         self.assertEqual((vectors, params.algo), (None, "Floyd-Steinberg"))
-        self.assertEqual(arr.shape[1], round(params.width_mm * 10.0))      # 10 lignes/mm (make_job)
+        self.assertEqual(arr.shape[1], round(params.width_mm * 10.0))      # 10 lines/mm (make_job)
         worker.start.assert_called_once()
         got = []
         job.generated.connect(lambda *a: got.append(a))
         job._on_gain_test_ready("G1 X1\n", 1, 50.0, 60.0)
         self.assertTrue(got[0][0].startswith("; --- TEST DE L'ENGRAISSEMENT DU POINT ---\n"))
         self.assertTrue(got[0][0].endswith("G1 X1\n"))
-        self.assertEqual(got[0][1], 5)                                      # 4 lignes d'en-tête + 1
+        self.assertEqual(got[0][1], 5)                                      # 4 header lines + 1
         self.assertEqual(dialogs.kinds(), ["info"])
 
     def test_gain_test_larger_than_the_bed_is_refused(self):
@@ -320,14 +320,14 @@ class TestPatternTests(unittest.TestCase):
     def test_click_on_an_engrave_cell_applies_it(self):
         job, _ = make_job()
         job.last_test_matrix_params = dict(matrix_page(), mode=MATRIX_ENGRAVE)
-        # 2e colonne (40 %), 3e ligne (1500 mm/min) : x = 22 + 12 + 5, y = 14 + 24 + 5
+        # 2nd column (40 %), 3rd row (1500 mm/min): x = 22 + 12 + 5, y = 14 + 24 + 5
         job.apply_matrix_cell(39.0, 43.0)
         self.assertEqual((job.engrave_speed, job.engrave_power), (1500, 40))
 
     def test_click_on_a_cut_cell_applies_it(self):
         job, _ = make_job()
         job.last_test_matrix_params = dict(matrix_page(), mode=MATRIX_CUT)
-        job.apply_matrix_cell(51.0, 19.0)                               # 3e colonne (3 passes), 1re ligne
+        job.apply_matrix_cell(51.0, 19.0)                               # 3rd column (3 passes), 1st row
         self.assertEqual((job.cut_speed, job.cut_power, job.cut_passes), (500, 85, 3))
 
     def test_click_without_matrix_changes_nothing(self):
@@ -341,11 +341,11 @@ class TestPatternTests(unittest.TestCase):
 class MatrixCellTests(unittest.TestCase):
     def test_cells(self):
         p = dict(matrix_page(), mode=MATRIX_ENGRAVE)
-        self.assertEqual(matrix_cell_at(p, 23.0, 15.0), (500, 20))           # première case
-        self.assertEqual(matrix_cell_at(p, 22 + 3 * 12 + 9.9, 14 + 2 * 12 + 9.9), (1500, 80))   # dernière
-        self.assertIsNone(matrix_cell_at(p, 33.0, 15.0))                     # entre deux cases
-        self.assertIsNone(matrix_cell_at(p, 10.0, 15.0))                     # étiquettes
-        self.assertIsNone(matrix_cell_at(p, 23.0, 60.0))                     # au-delà
+        self.assertEqual(matrix_cell_at(p, 23.0, 15.0), (500, 20))           # first cell
+        self.assertEqual(matrix_cell_at(p, 22 + 3 * 12 + 9.9, 14 + 2 * 12 + 9.9), (1500, 80))   # last
+        self.assertIsNone(matrix_cell_at(p, 33.0, 15.0))                     # between two cells
+        self.assertIsNone(matrix_cell_at(p, 10.0, 15.0))                     # labels
+        self.assertIsNone(matrix_cell_at(p, 23.0, 60.0))                     # beyond
 
     def test_image_cells_use_their_own_size(self):
         p = dict(matrix_page(), mode=MATRIX_ENGRAVE, cell_w=20.0, cell_h=5.0)
@@ -370,12 +370,12 @@ class WindowTests(unittest.TestCase):
         from laser_studio.ui.app import main_window
         cls.app = support.qapp()
         from job_fakes import start_memory_preferences
-        start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
+        start_memory_preferences(cls)           # nothing written to the user's settings
         cls.win = main_window.FullLaserStudio()
 
     @classmethod
     def tearDownClass(cls):
-        # La fenêtre n'est pas fermée : closeEvent demande s'il faut enregistrer le projet.
+        # The window is not closed: closeEvent asks whether to save the project.
         cls.env.stop()
         cls.tmp.cleanup()
 
@@ -385,7 +385,7 @@ class WindowTests(unittest.TestCase):
         Image.new("L", (8, 6), 0).save(path)
         win.vector_document.load([])
         self.addCleanup(win.vector_document.load, [])
-        self.assertIsNotNone(win.vector_editor.importer.import_image(path))       # image du canevas
+        self.assertIsNotNone(win.vector_editor.importer.import_image(path))       # canvas image
         with mock.patch.object(QMessageBox, "question", return_value=QMessageBox.StandardButton.Yes), \
                 mock.patch.object(QMessageBox, "warning", return_value=QMessageBox.StandardButton.Yes):
             self.assertTrue(win.job.generate())

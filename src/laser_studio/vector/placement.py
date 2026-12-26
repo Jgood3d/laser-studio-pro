@@ -3,14 +3,14 @@ vectorization): left margin for overscan, and choice of the user when the editor
 Computation on rectangles (xmin, ymin, xmax, ymax) in mm, Y upwards; no dependency on Qt.
 """
 
-# Choix proposés quand l'éditeur n'est pas vide.
-ADD = "add"          # ajouter sans toucher aux objets présents (à l'emplacement habituel)
-REPLACE = "replace"  # supprimer les objets présents, puis ajouter
-RIGHT = "right"      # ajouter à droite des objets présents
-ABOVE = "above"      # ajouter au-dessus des objets présents
+# Choices offered when the editor is not empty.
+ADD = "add"          # add without touching the existing objects (at the usual place)
+REPLACE = "replace"  # delete the existing objects, then add
+RIGHT = "right"      # add to the right of the existing objects
+ABOVE = "above"      # add above the existing objects
 MODES = (ADD, REPLACE, RIGHT, ABOVE)
 
-# Écart entre les objets présents et le dessin ajouté à droite ou au-dessus (mm).
+# Gap between the existing objects and the drawing added to the right or above (mm).
 GAP_MM = 5.0
 
 

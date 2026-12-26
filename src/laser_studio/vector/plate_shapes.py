@@ -6,7 +6,7 @@ import math
 Point = tuple[float, float]
 Polygon = list[Point]
 
-# Rapport rayon intérieur / rayon extérieur selon le nombre de branches : branches fines mais jamais filiformes.
+# Inner / outer radius ratio according to the number of points: thin points but never threadlike.
 _STAR_INNER = {4: 0.32, 5: 0.42, 8: 0.50}
 
 

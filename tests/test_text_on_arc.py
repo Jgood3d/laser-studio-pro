@@ -23,9 +23,9 @@ class PlacementTests(unittest.TestCase):
         left, middle, right = toa.arc_placements([4.0, 4.0, 4.0], 30.0)
         self.assertLess(left[0], middle[0])
         self.assertLess(middle[0], right[0])
-        self.assertGreater(left[2], 0)       # la lettre de gauche penche vers la gauche
+        self.assertGreater(left[2], 0)       # the left letter leans to the left
         self.assertAlmostEqual(middle[2], 0.0, places=9)
-        self.assertLess(right[2], 0)         # celle de droite penche vers la droite
+        self.assertLess(right[2], 0)         # the right one leans to the right
 
     def test_inside_text_reads_left_to_right_at_the_bottom(self):
         left, middle, right = toa.arc_placements([4.0, 4.0, 4.0], 30.0, inside=True)
@@ -34,12 +34,12 @@ class PlacementTests(unittest.TestCase):
         self.assertGreater(right[2], 0)
 
     def test_text_is_centered_on_the_requested_angle(self):
-        # Deux lettres identiques : leurs angles sont symétriques autour de l'angle demandé.
+        # Two identical letters: their angles are symmetric around the requested angle.
         first, second = toa.arc_placements([4.0, 4.0], 25.0, center_deg=180.0)
         angle_first = math.degrees(math.atan2(first[1], first[0])) % 360
         angle_second = math.degrees(math.atan2(second[1], second[0])) % 360
         self.assertAlmostEqual((angle_first + angle_second) / 2.0, 180.0, places=9)
-        self.assertGreater(angle_first, angle_second)   # sens horaire : l'angle diminue
+        self.assertGreater(angle_first, angle_second)   # clockwise: the angle decreases
 
     def test_every_letter_stays_on_the_circle(self):
         for inside in (False, True):
@@ -51,7 +51,7 @@ class PlacementTests(unittest.TestCase):
         a, b = toa.arc_placements([6.0, 10.0], radius, spacing_mm=2.0)
         angle_a = math.atan2(a[1], a[0])
         angle_b = math.atan2(b[1], b[0])
-        arc_between = (angle_a - angle_b) * radius       # de gauche à droite, on tourne dans le sens horaire
+        arc_between = (angle_a - angle_b) * radius       # from left to right, we turn clockwise
         self.assertAlmostEqual(arc_between, 6.0 / 2 + 2.0 + 10.0 / 2, places=9)
 
     def test_span_and_length(self):

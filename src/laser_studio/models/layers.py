@@ -18,8 +18,8 @@ from laser_studio.models.change_log import ChangeLog
 
 log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
-# Modes des calques : codes indépendants de la langue (voir layer_modes.py).
-# ENGRAVE_MODE / CUT_MODE / MARK_MODE : noms historiques des codes.
+# Layer modes: language-independent codes (see layer_modes.py).
+# ENGRAVE_MODE / CUT_MODE / MARK_MODE: historical names of the codes.
 from laser_studio.models.layer_modes import (  # noqa: E402
     LAYER_LASER_CMDS, LAYER_MODE_TR_KEYS, LAYER_MODES, MODE_CUT,
     MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode, normalize_scan_angle,
@@ -32,10 +32,10 @@ DEFAULT_LAYER_COLORS = [
     "#bf5af2", "#64d2ff", "#ffd60a", "#ff375f",
 ]
 
-# Calques de base, toujours présents (voir LayersModel.ensure_base_layers) :
-# rôle -> (clé du nom, couleur, mode, puissance, vitesse, passes, pas de
-# remplissage). Leur nom est fixe (traduit) et ils ne peuvent pas être
-# supprimés ; chaque profil matériau a une entrée pour chacun.
+# Base layers, always present (see LayersModel.ensure_base_layers):
+# role -> (name key, color, mode, power, speed, passes, fill
+# interval). Their name is fixed (translated) and they cannot be
+# deleted; each material profile has an entry for each.
 BASE_LAYER_ROLES = ("engrave", "cut", "mark")
 BASE_LAYER_DEFAULTS = {
     "engrave": ("layers.default_name_engrave", DEFAULT_LAYER_COLORS[2], MODE_FILL, 35.0, 2000, 1, 0.10),
@@ -44,8 +44,8 @@ BASE_LAYER_DEFAULTS = {
 }
 
 
-# Réglages modifiables d'un calque, avec leur type. L'identifiant et le rôle
-# ne se modifient pas (les objets du canevas sont rattachés par identifiant).
+# Editable settings of a layer, with their type. The identifier and the role
+# cannot be edited (canvas objects are attached by identifier).
 LAYER_FIELD_CASTS = {
     "name": str,
     "color": str,
@@ -74,23 +74,23 @@ LAYER_FIELD_CASTS = {
     "by_object": bool,
 }
 
-# Ponts de maintien d'un calque de découpe (voir vector/tabs.py) : bornes des réglages.
+# Holding tabs of a cutting layer (see vector/tabs.py): bounds of the settings.
 TAB_COUNT_MAX = 20
 TAB_WIDTH_MIN_MM, TAB_WIDTH_MAX_MM = 0.1, 10.0
-# Compensation du kerf d'un calque de découpe (voir vector/kerf.py) : largeur de la saignée, en mm.
+# Kerf compensation of a cutting layer (see vector/kerf.py): width of the kerf, in mm.
 KERF_WIDTH_MIN_MM, KERF_WIDTH_MAX_MM = 0.01, 2.0
 DEFAULT_KERF_WIDTH_MM = 0.15
 
-# Arcs d'entrée et de sortie d'un calque de découpe (voir vector/lead.py) : rayon, en mm.
+# Lead-in and lead-out arcs of a cutting layer (see vector/lead.py): radius, in mm.
 LEAD_RADIUS_MIN_MM, LEAD_RADIUS_MAX_MM = 0.2, 10.0
 DEFAULT_LEAD_RADIUS_MM = 1.0
 
-# Perforation (mode Perforation, voir vector/perforate.py) : longueur d'un trait et d'un vide, en mm.
+# Perforation (Perforation mode, see vector/perforate.py): length of a dash and of a gap, in mm.
 PERF_LENGTH_MIN_MM, PERF_LENGTH_MAX_MM = 0.1, 50.0
 DEFAULT_PERF_DASH_MM = 2.0
 DEFAULT_PERF_GAP_MM = 1.0
 
-# Rampe de puissance d'un calque de contour (voir gcode/vector._pass_power) : puissance finale, en %.
+# Power ramp of an outline layer (see gcode/vector._pass_power): final power, in %.
 RAMP_POWER_MIN_PCT, RAMP_POWER_MAX_PCT = 1.0, 100.0
 DEFAULT_RAMP_POWER_PCT = 100.0
 
@@ -155,7 +155,7 @@ def validated_settings(source, defaults=None):
         try:
             value = cast(source[key])
             if key == "mode":
-                value = normalize_mode(value)       # ancien libellé français -> code
+                value = normalize_mode(value)       # old French label -> code
                 if value not in LAYER_MODES:
                     raise ValueError(value)
             elif key == "laser_cmd":
@@ -190,11 +190,11 @@ def validated_settings(source, defaults=None):
                     raise ValueError(value)
                 value = min(max(value, RAMP_POWER_MIN_PCT), RAMP_POWER_MAX_PCT)
             elif key == "scan_angle":
-                value = normalize_scan_angle(value)     # [0, 180[ ; NaN / infini : refusé
+                value = normalize_scan_angle(value)     # [0, 180[; NaN / infinity: refused
             elif key == "passes":
-                # 0 passe = aucune découpe/marquage généré. On refuse 0 et les
-                # négatifs (souvent issus d'un ancien matériau pass_c=0 ou d'un
-                # profil mal migré). Le spin UI est déjà borné à [1, 50].
+                # 0 passes = no cut/marking generated. We refuse 0 and
+                # negatives (often from an old material pass_c=0 or a
+                # badly migrated profile). The UI spin box is already bounded to [1, 50].
                 value = max(1, int(value))
         except (TypeError, ValueError):
             if defaults is not None:
@@ -229,50 +229,50 @@ class LaserLayer:
         self.mode = normalize_mode(mode)    # cf. LAYER_MODES (codes)
         self.power = float(power)           # %
         self.speed = int(speed)             # mm/min
-        self.passes = max(1, int(passes))   # 0 passe = aucune découpe générée
-        self.line_interval = float(line_interval)  # mm (pas du remplissage)
-        # Si True, line_interval suit automatiquement la taille du spot
-        # (MachineConfig.focal) à chaque changement — voir LayersTab.link_all_to_focal.
+        self.passes = max(1, int(passes))   # 0 passes = no cut generated
+        self.line_interval = float(line_interval)  # mm (fill interval)
+        # If True, line_interval automatically follows the spot size
+        # (MachineConfig.focal) at each change (see LayersTab.link_all_to_focal).
         self.line_interval_linked = bool(line_interval_linked)
         self.enabled = bool(enabled)
-        # Surbalayage : appliqué à ce calque seulement si l'option est aussi activée dans Configuration
-        # GRBL (réglage global : elle en donne le mode et la distance). Sans effet hors gravure remplie.
+        # Overscan: applied to this layer only if the option is also enabled in GRBL
+        # Configuration (global setting: it gives its mode and distance). No effect outside filled engraving.
         self.overscan = bool(overscan)
-        # Commande laser propre au calque ("" : celle de Configuration GRBL, voir LAYER_LASER_CMDS).
+        # Laser command specific to the layer ("": that of GRBL Configuration, see LAYER_LASER_CMDS).
         self.laser_cmd = laser_cmd if laser_cmd in LAYER_LASER_CMDS else ""
-        # Ponts de maintien (calque de découpe) : `tabs` les active (le nombre et la largeur sont conservés
-        # quand on le désactive) ; nombre par contour extérieur fermé et largeur en mm le long du tracé.
-        # Sans effet hors découpe.
+        # Holding tabs (cutting layer): `tabs` enables them (number and width are kept
+        # when it is disabled); number per closed outer contour and width in mm along the path.
+        # No effect outside cutting.
         self.tabs = bool(tabs)
         self.tab_count = min(max(0, int(tab_count)), TAB_COUNT_MAX)
         self.tab_width = min(max(float(tab_width), TAB_WIDTH_MIN_MM), TAB_WIDTH_MAX_MM)
-        # Compensation du kerf (calque de découpe) : `kerf` l'active, `kerf_width` (mm) est la largeur de la
-        # saignée du laser ; les contours sont décalés de la moitié. Sans effet hors découpe.
+        # Kerf compensation (cutting layer): `kerf` enables it, `kerf_width` (mm) is the width of the
+        # laser's kerf; contours are offset by half of it. No effect outside cutting.
         self.kerf = bool(kerf)
         self.kerf_width = min(max(float(kerf_width), KERF_WIDTH_MIN_MM), KERF_WIDTH_MAX_MM)
-        # Arcs d'entrée et de sortie (calque de découpe) : `lead` les active, `lead_radius` (mm) est le rayon
-        # du quart de cercle tangent au contour, posé sur la chute. Sans effet hors découpe.
+        # Lead-in and lead-out arcs (cutting layer): `lead` enables them, `lead_radius` (mm) is the radius
+        # of the quarter circle tangent to the contour, placed on the offcut. No effect outside cutting.
         self.lead = bool(lead)
         self.lead_radius = min(max(float(lead_radius), LEAD_RADIUS_MIN_MM), LEAD_RADIUS_MAX_MM)
-        # Perforation (mode Perforation) : longueur d'un trait coupé et d'un vide, en mm. Sans effet
-        # dans les autres modes.
+        # Perforation (Perforation mode): length of a cut dash and of a gap, in mm. No effect
+        # in the other modes.
         self.perf_dash = min(max(float(perf_dash), PERF_LENGTH_MIN_MM), PERF_LENGTH_MAX_MM)
         self.perf_gap = min(max(float(perf_gap), PERF_LENGTH_MIN_MM), PERF_LENGTH_MAX_MM)
-        # Rampe de puissance (découpe, perforation, marquage) : `ramp` l'active, `ramp_power` (%) est la
-        # puissance de la dernière passe ; celle du calque est la première. Sans effet à une seule passe.
+        # Power ramp (cut, perforation, marking): `ramp` enables it, `ramp_power` (%) is the
+        # power of the last pass; that of the layer is the first. No effect with a single pass.
         self.ramp = bool(ramp)
         self.ramp_power = min(max(float(ramp_power), RAMP_POWER_MIN_PCT), RAMP_POWER_MAX_PCT)
-        # Air assist : soufflage allumé (M8) pendant ce calque, éteint (M9) après. Tous les modes.
+        # Air assist: blower on (M8) during this layer, off (M9) after. All modes.
         self.air = bool(air)
-        # Gravure remplie objet par objet : chaque objet (ou paquet d'objets qui se chevauchent) est balayé seul au
-        # lieu d'un balayage de tout le calque ; évite de parcourir le plateau entre des objets éloignés.
+        # Filled engraving object by object: each object (or pack of overlapping objects) is scanned alone instead
+        # of a scan of the whole layer; avoids travelling the bed between distant objects.
         self.by_object = bool(by_object)
-        # Calque éphémère (plaques d'un relief en couches importé de Stencil Studio) : gardé dans le projet et
-        # l'historique, jamais mémorisé dans le profil machine ni dans un matériau : il disparaît au démarrage suivant.
+        # Ephemeral layer (plates of a layered relief imported from Stencil Studio): kept in the project and
+        # the history, never memorized in the machine profile nor in a material: it disappears at the next startup.
         self.ephemeral = bool(ephemeral)
-        # Sens de balayage de la gravure remplie : angle (degrés, sens trigonométrique depuis l'axe X, ramené dans
-        # [0, 180[) des lignes. 0 = horizontales (historique), 90 = verticales, 45 = diagonale montante, ou tout
-        # angle libre. Sans effet hors gravure remplie (voir models.layer_modes.SCAN_ANGLE_PRESETS).
+        # Scan direction of the filled engraving: angle (degrees, counterclockwise from the X axis, brought back into
+        # [0, 180[) of the lines. 0 = horizontal (historical), 90 = vertical, 45 = rising diagonal, or any
+        # free angle. No effect outside filled engraving (see models.layer_modes.SCAN_ANGLE_PRESETS).
         try:
             self.scan_angle = normalize_scan_angle(scan_angle)
         except (TypeError, ValueError):
@@ -298,9 +298,9 @@ class LaserLayer:
         """
         layer = LaserLayer()
         layer.__dict__.update(d)
-        # Anciens projets / profils pouvaient avoir passes=0 (matériau sans
-        # découpe). On force au minimum 1 pour que la génération produise
-        # bien les contours si le calque est actif.
+        # Old projects / profiles could have passes=0 (material without
+        # cutting). We force at least 1 so that generation does produce
+        # the contours if the layer is active.
         try:
             layer.passes = max(1, int(layer.passes))
         except (TypeError, ValueError):
@@ -336,23 +336,23 @@ class LayersModel(QObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        # Calque de la gravure des images choisi par l'utilisateur (None :
-        # le premier calque de gravure, voir engrave_layer).
+        # Image engraving layer chosen by the user (None:
+        # the first engraving layer, see engrave_layer).
         self._engrave_layer_id = None
-        # Les trois calques de base : la gravure (mode remplissage) en première
-        # position, calque proposé par défaut pour la gravure des images
-        # (tramage / séparation couleur), puis la découpe et le marquage.
+        # The three base layers: engraving (fill mode) in first
+        # position, layer offered by default for image engraving
+        # (dithering / color separation), then cutting and marking.
         self.layers = [self.new_base_layer(role) for role in BASE_LAYER_ROLES]
         self._log = ChangeLog(self)
 
-    # Réglages saisis au clavier : une ligne de journal à la fin de la saisie.
+    # Settings typed on the keyboard: one log line at the end of typing.
     TYPED_FIELDS = ("name",)
 
     def flush_log(self):
         """Write the typing in progress to the log right away."""
         self._log.flush()
 
-    # -- lecture -----------------------------------------------------------
+    # -- reading -----------------------------------------------------------
 
     @staticmethod
     def new_base_layer(role):

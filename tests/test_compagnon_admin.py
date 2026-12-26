@@ -18,7 +18,7 @@ try:
     from laser_compagnon.cameras import CameraManager
     from laser_compagnon.config import load_config
     from laser_compagnon.machines import MachineRegistry
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 SIM_PORTS = [{"id": "simulation", "device": "SIMULATION", "description": "Graveur simulé", "usb": False}]
@@ -72,14 +72,14 @@ class AdminTests(unittest.TestCase):
         self.assertEqual(response.get_json(), {"response": "ok"})
         self.assertEqual(self.post("/machines/simulation/command", "operator", json={"line": "G4 P0"}).status_code, 403)
         self.assertEqual(self.post("/machines/simulation/command", json={"line": "G4 P0\nM3 S1000"}).get_json()["code"],
-                         "invalid_command")                              # une seule ligne
+                         "invalid_command")                              # a single line
         homing = self.post("/machines/simulation/command", json={"line": "$H"})
         self.assertEqual(homing.get_json(), {"response": "ok"})
-        self.assertTrue(wait_for(lambda: self.machine.to_dict()["homed"]))   # passée par la prise d'origine
+        self.assertTrue(wait_for(lambda: self.machine.to_dict()["homed"]))   # homed
 
     def test_console_setting_write_is_read_back(self):
         self.post("/machines/simulation/command", json={"line": "$110=2345"})
-        self.assertEqual(self.machine.grbl_settings["$110"], "2345")              # relu par $$ après l'écriture
+        self.assertEqual(self.machine.grbl_settings["$110"], "2345")              # reread by $$ after writing
 
     def test_write_settings(self):
         body = self.client.put("/api/1/machines/simulation/settings", headers=self.auth["admin"],
@@ -113,7 +113,7 @@ class AdminTests(unittest.TestCase):
         self.post("/machines/simulation/jobs", json={"file_id": file_id})
         self.assertEqual(self.post("/machines/simulation/command", json={"line": "G4 P0"}).get_json()["code"],
                          "machine_busy")
-        with mock.patch("laser_compagnon.admin_api.subprocess.run") as run:          # arrêt refusé aussi
+        with mock.patch("laser_compagnon.admin_api.subprocess.run") as run:          # stop refused too
             self.assertEqual(self.post("/system/power", json={"action": "poweroff"}).get_json()["code"],
                              "job_running")
         run.assert_not_called()
@@ -124,7 +124,7 @@ class AdminTests(unittest.TestCase):
         system = self.client.get("/api/1/system", headers=self.auth["operator"]).get_json()
         self.assertEqual((system["machines"], system["connected"], system["engraving"]), (1, 1, 0))
         self.assertGreater(system["disk_total_mb"], 0)
-        self.assertIn("power", system)                    # null hors Raspberry Pi
+        self.assertIn("power", system)                    # null outside a Raspberry Pi
         os.makedirs(os.path.join(self.tmp.name, "logs"), exist_ok=True)
         with open(os.path.join(self.tmp.name, "logs", "compagnon.log"), "w", encoding="utf-8") as f:
             f.write("journal du service\n")
@@ -143,7 +143,7 @@ class AdminTests(unittest.TestCase):
             response = self.post("/system/power", json={"action": "reboot"})
             self.assertEqual((response.status_code, response.get_json()), (202, {"action": "reboot"}))
             self.assertEqual(run.call_args.args[0], ["systemctl", "reboot"])
-            run.return_value = subprocess.CompletedProcess([], 1, "", "Access denied")      # pas de règle polkit
+            run.return_value = subprocess.CompletedProcess([], 1, "", "Access denied")      # no polkit rule
             refused = self.post("/system/power", json={"action": "poweroff"}).get_json()
             self.assertEqual((refused["code"], refused["message"]), ("power_refused", "Access denied"))
         with mock.patch("laser_compagnon.admin_api.sys.platform", "darwin"):

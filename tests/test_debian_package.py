@@ -7,10 +7,10 @@ import unittest
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DEBIAN = os.path.join(REPO, "packaging", "debian")
 
-# Dépendance PyPI -> paquet Debian.
+# PyPI dependency -> Debian package.
 DEBIAN_NAMES = {
     "numpy": "python3-numpy", "opencv-contrib-python-headless": "python3-opencv", "pillow": "python3-pil",
-    # Construction du paquet Fedora : le spec renomme opencv-contrib-python-headless en opencv dans pyproject.toml.
+    # Fedora package build: the spec renames opencv-contrib-python-headless to opencv in pyproject.toml.
     "opencv": "python3-opencv",
     "PyQt6": "python3-pyqt6", "PyQt6-WebEngine": "python3-pyqt6.qtwebengine", "pyqtgraph": "python3-pyqtgraph",
     "pyserial": "python3-serial", "pyyaml": "python3-yaml", "scipy": "python3-scipy", "svg.path": "python3-svg.path",
@@ -34,7 +34,7 @@ class DebianPackageTests(unittest.TestCase):
             self.assertRegex(depends, rf"\b{re.escape(DEBIAN_NAMES[dep])}\b", dep)
 
     def test_qt_is_recent_enough(self):
-        # QIcon.ThemeIcon (Qt 6.7) : sans cette borne, le paquet s'installait sur Ubuntu 24.04 et plantait.
+        # QIcon.ThemeIcon (Qt 6.7): without this bound, the package installed on Ubuntu 24.04 and crashed.
         self.assertIn("python3-pyqt6 (>= 6.7)", read(DEBIAN, "debian", "control"))
 
     def test_desktop_entry_icon_and_metainfo_are_installed(self):

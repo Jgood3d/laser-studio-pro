@@ -47,7 +47,7 @@ class OpenGroupTests(unittest.TestCase):
         self.addCleanup(self.canvas.deleteLater)
         self.canvas.resize(600, 600)
         self.editor = VectorEditorController(self.document, self.canvas, layers, MachineConfig(), dialogs=None)
-        self.canvas.nodes_mode_changed.connect(self.editor.on_nodes_mode_changed)       # comme builder.py
+        self.canvas.nodes_mode_changed.connect(self.editor.on_nodes_mode_changed)       # like builder.py
         self.canvas.selection_changed.connect(self.editor.on_selection_for_nodes)
         self.canvas.group_nodes_requested.connect(self.editor.grouping.edit_nodes_at)
         self.document.objects_reset.connect(self.editor.grouping.finish_direct_edit)
@@ -75,13 +75,13 @@ class OpenGroupTests(unittest.TestCase):
         self.nodes._last_nudge_time = 0.0
         self.assertTrue(self.nodes.nudge(1, 0))
 
-    # -- groupe ouvert
+    # -- open group
 
     def test_converted_shape_and_drawn_object_stay_in_the_group(self):
         below, group, above = self.add(rect(0), GroupObject([path(50), rect(100)], name="Pièce"), rect(150))
         _traced, shape = self.grouping.enter_group(group)
         self.canvas.select_objects([shape])
-        self.assertTrue(self.nodes.enter())                           # rectangle changé en tracé
+        self.assertTrue(self.nodes.enter())                           # rectangle turned into a path
         self.move_all_nodes()
         self.nodes.exit()
         self.canvas.add_drawn(rect(120))
@@ -99,9 +99,9 @@ class OpenGroupTests(unittest.TestCase):
         self.document.undo()
         self.assertEqual(len(self.document.open_groups), 1)
         self.assertIsNotNone(self.grouping.close_group())
-        self.document.undo()                                          # la fermeture s'annule : rouvert
+        self.document.undo()                                          # the closing is undone: reopened
         self.assertEqual(len(self.document.open_groups), 1)
-        self.document.undo()                                          # puis l'ouverture
+        self.document.undo()                                          # then the opening
         self.assertEqual(self.document.open_groups, [])
         self.assertEqual(kinds(self.document.objects), [("group", ["svg_path", "shape"])])
 
@@ -131,9 +131,9 @@ class OpenGroupTests(unittest.TestCase):
         self.grouping.enter_group(group)
         saved, = self.document.serialize()
         self.assertEqual((saved["kind"], saved["operation"], len(saved["children"])), ("group", "union", 2))
-        (_layer, engraved), = self.document.closed_objects()[0].engraving_parts()      # un contour, pas deux
+        (_layer, engraved), = self.document.closed_objects()[0].engraving_parts()      # one outline, not two
         self.assertEqual(engraved.boundingRect(), area)
-        self.assertEqual(len(self.document.objects), 2)               # toujours ouvert
+        self.assertEqual(len(self.document.objects), 2)               # still open
 
     def test_the_rest_of_the_drawing_is_dimmed_and_out_of_reach(self):
         other, group = self.add(rect(0), GroupObject([path(50), rect(100)]))
@@ -141,11 +141,11 @@ class OpenGroupTests(unittest.TestCase):
         children = self.grouping.enter_group(group)
         self.assertLess(item.opacity(), 1.0)
         self.assertEqual(self.canvas.item_for(children[0]).opacity(), 1.0)
-        self.assertTrue(item.shape().isEmpty())                       # la souris le traverse
+        self.assertTrue(item.shape().isEmpty())                       # the mouse goes through it
         self.canvas.scene_obj.clearSelection()
         self.canvas.items.select_all_active()
         self.assertEqual({id(obj) for obj in self.editor.selected_objects()}, {id(obj) for obj in children})
-        self.assertIsNone(self.canvas.modify._nearest((0, 80)))       # ciseaux, ajuster…
+        self.assertIsNone(self.canvas.modify._nearest((0, 80)))       # scissors, trim…
         self.grouping.close_group()
         self.assertEqual(item.opacity(), 1.0)
         self.assertFalse(item.shape().isEmpty())
@@ -164,19 +164,19 @@ class OpenGroupTests(unittest.TestCase):
     def test_retouched_outside_object_stays_outside(self):
         other, group = self.add(rect(0), GroupObject([path(50), rect(100)]))
         self.grouping.enter_group(group)
-        self.canvas.select_objects([other])                           # depuis la liste des objets
+        self.canvas.select_objects([other])                           # from the object list
         self.assertTrue(self.nodes.enter())
         self.move_all_nodes()
         self.nodes.exit()
         self.grouping.close_group()
         self.assertEqual(kinds(self.document.objects), ["svg_path", ("group", ["svg_path", "shape"])])
 
-    # -- édition directe
+    # -- direct editing
 
     def test_click_edits_the_object_in_place_and_updates_the_union(self):
         group = self.add(GroupObject([path(50), path(60)], operation=boolean_ops.UNION))
         left = group.world_path().boundingRect().left()
-        self.click_nodes(group, 50, 45)                               # bord gauche du premier
+        self.click_nodes(group, 50, 45)                               # left edge of the first
         self.assertTrue(self.nodes.active)
         self.assertAlmostEqual(self.nodes.target_item.obj.x_mm, 50)
         self.move_all_nodes()
@@ -199,7 +199,7 @@ class OpenGroupTests(unittest.TestCase):
         self.assertIn(self.nodes.target_item.obj, self.document.objects)
         self.nodes.exit()
         self.assertEqual(kinds(self.document.objects), [("group", ["svg_path", "shape"])])
-        self.document.undo()                                          # reste une étape
+        self.document.undo()                                          # remains one step
         self.assertEqual(kinds(self.document.objects), [("group", ["svg_path", "shape"])])
         self.assertFalse(self.document.can_undo())
         self.document.redo()
@@ -211,11 +211,11 @@ class OpenGroupTests(unittest.TestCase):
         group.rotation_deg = 10.0
         self.document.notify_changed([group])
         before = self.document.serialize()
-        corner = group.placement().map(QPointF(100, 85))              # bord du rectangle du sous-groupe
+        corner = group.placement().map(QPointF(100, 85))              # edge of the sub-group's rectangle
         self.click_nodes(group, corner.x(), corner.y())
         self.assertEqual(self.nodes.target_item.obj.kind, "svg_path")
         self.nodes.exit()
-        self.assertEqual(self.document.serialize(), before)           # le rectangle est resté un rectangle
+        self.assertEqual(self.document.serialize(), before)           # the rectangle stayed a rectangle
         self.assertFalse(self.document.can_undo())
 
     def test_text_of_a_group_is_not_converted(self):

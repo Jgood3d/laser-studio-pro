@@ -42,9 +42,9 @@ def frame_box(W, H, fr):
         The integer box (left, top, right, bottom). With `free` or a rotation it may extend beyond the photo
         (empty margins); otherwise it is kept inside.
     """
-    if fr.get("full"):  # image complète : ratio exact de l'original, cadre = toute l'image
+    if fr.get("full"):  # full image: exact ratio of the original, frame = whole image
         return 0, 0, W, H
-    if fr.get("free") or float(fr.get("rot", 0) or 0) % 360 != 0:  # placement libre (ou cadre tourné) : le cadre peut déborder de la photo (marges vides)
+    if fr.get("free") or float(fr.get("rot", 0) or 0) % 360 != 0:  # free placement (or rotated frame): the frame may overflow the photo (empty margins)
         aspect = max(0.1, min(10.0, float(fr.get("aspect", 1.0))))
         fw = max(8.0, min(10.0, float(fr.get("w", 1.0))) * W)
         fh = fw / aspect
@@ -113,7 +113,7 @@ def crop_resize_rot(img, box, work, rot):
     if x1 <= x0 or y1 <= y0:
         return np.full((oh, ow, 3), 255, np.uint8)
     part = img.convert("RGB").crop((x0, y0, x1, y1))
-    k = min(1.0, s)                                   # réduction préalable (évite le crénelage) puis échantillonnage
+    k = min(1.0, s)                                   # prior reduction (avoids aliasing) then sampling
     if k < 1.0:
         part = part.resize((max(1, round(part.width * k)), max(1, round(part.height * k))), Image.LANCZOS)
     src = np.array(part)
@@ -141,7 +141,7 @@ def crop_resize(img, box, work, rot=0.0):
     l, t, r, b = box
     W, H = img.size
     il, it, ir, ib = max(l, 0), max(t, 0), min(r, W), min(b, H)
-    if (il, it, ir, ib) != (l, t, r, b):  # le cadre déborde : marges blanches (calculées à la taille finale)
+    if (il, it, ir, ib) != (l, t, r, b):  # the frame overflows: white margins (computed at the final size)
         s = work / max(r - l, b - t)
         out = Image.new("RGB", (max(8, round((r - l) * s)), max(8, round((b - t) * s))), (255, 255, 255))
         if ir > il and ib > it:

@@ -53,7 +53,7 @@ class PowerInhibitController(QObject):
         engraver.stream_ended.connect(self._on_stream_ended)
         connection.connection_changed.connect(self._on_connection_changed)
 
-        # Appliquer l'état initial (ex. reconnexion au démarrage).
+        # Apply the initial state (e.g. reconnection at startup).
         self._sync()
 
     def mode(self) -> str:
@@ -137,8 +137,8 @@ class PowerInhibitController(QObject):
             self._inhibitor = None
             return
         if isinstance(inhibitor, NullInhibitor) or type(inhibitor).__name__ == "NullInhibitor":
-            # NullInhibitor : moyen indisponible. On le mémorise pour ne pas
-            # spammer la console à chaque synchro, et on prévient une fois.
+            # NullInhibitor: means unavailable. It is memorized so as not to
+            # spam the console at each sync, and we warn once.
             self._inhibitor = inhibitor
             self._log(tr("power.inhibit_unavailable"))
             return

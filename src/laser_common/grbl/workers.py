@@ -9,7 +9,7 @@ import time
 from laser_common.grbl.journal import exchange_logger
 from laser_common.grbl.streaming import EMPTY, ERROR, OK, STATUS, CharacterCountingStream, classify, gcode_lines
 
-# Même nom que laser_studio.core.debug_log.LOGGER_NAME : le journal de gravure de Laser Studio le capte.
+# Same name as laser_studio.core.debug_log.LOGGER_NAME: the Laser Studio engraving log picks it up.
 log = exchange_logger("laser_studio.gravure")
 
 
@@ -57,7 +57,7 @@ def hold_then_reset(usb, ser, on_status=None, hold_timeout=3.0, poll_interval=0.
                         if resp.startswith(('<Hold:0', '<Idle')):
                             stopped = True
                     if resp.startswith(('ALARM', '<Alarm')):
-                        deadline = 0      # GRBL s'est déjà arrêté seul, position non garantie
+                        deadline = 0      # GRBL already stopped on its own, position not guaranteed
             time.sleep(0.02)
         with usb._lock:
             ser.write(b'\x18')
@@ -106,18 +106,18 @@ class GcodeStreamer:
         self.lines = self.stream.lines
         self.is_running = True
         self._stopped_by_user = False
-        # Secondes entre deux requêtes '?' pendant le job : 5 par seconde (limite conseillée par GRBL),
-        # pour que le point rouge de l'aperçu 2D suive la tête sans à-coups.
+        # Seconds between two '?' requests during the job: 5 per second (limit advised by GRBL),
+        # so that the red dot of the 2D preview follows the head smoothly.
         self._status_poll_interval = 0.2
-        # Fin de job : GRBL répond « ok » dès qu'il a ACCEPTÉ une ligne, pas
-        # quand le mouvement est terminé. Après le dernier « ok », on attend
-        # donc que la machine repasse à l'état Idle avant d'annoncer la fin.
-        self._idle_poll_interval = 0.2    # secondes entre deux requêtes '?' pendant l'attente
-        self._idle_reply_timeout = 8.0    # aucun rapport de statut pendant ce délai : liaison considérée perdue
-        # Arrêt de la machine sur erreur GRBL (voir _stop_machine_after_error).
-        self._hold_timeout = 3.0          # délai maxi pour que le feed hold soit complet (Hold:0)
-        self.stopped_on_error = False     # True si la machine a été arrêtée suite à une erreur GRBL
-        self.position_lost = False        # True si ce reset a eu lieu machine encore en mouvement
+        # End of job: GRBL answers "ok" as soon as it has ACCEPTED a line, not
+        # when the movement is finished. After the last "ok", we therefore
+        # wait for the machine to return to the Idle state before announcing the end.
+        self._idle_poll_interval = 0.2    # seconds between two '?' requests during the wait
+        self._idle_reply_timeout = 8.0    # no status report during this delay: link considered lost
+        # Stopping the machine on a GRBL error (see _stop_machine_after_error).
+        self._hold_timeout = 3.0          # maximum delay for the feed hold to complete (Hold:0)
+        self.stopped_on_error = False     # True if the machine was stopped following a GRBL error
+        self.position_lost = False        # True if this reset happened with the machine still moving
         self._sent_batch = []
         self._last_sent_emit = 0.0
         self._acked_emitted = 0
@@ -148,7 +148,7 @@ class GcodeStreamer:
         if self.acked != self._acked_emitted:
             self.on_lines_acked(self.acked)
             self._acked_emitted = self.acked
-        # Avancement au même rythme : à chaque tour de boucle (~1000 par seconde), il encombrait l'interface.
+        # Progress at the same pace: at every loop turn (~1000 per second), it cluttered the interface.
         self.on_progress(self.stream.next_index, self.stream.total)
         self._last_sent_emit = now
 
@@ -201,7 +201,7 @@ class GcodeStreamer:
                 if now - last_poll >= self._idle_poll_interval:
                     try:
                         ser.write(b'?')
-                    except Exception:   # plusieurs fois par seconde : la coupure est vue au tour suivant
+                    except Exception:   # several times per second: the drop is seen at the next turn
                         pass
                     last_poll = now
                 while ser.in_waiting > 0:
@@ -260,7 +260,7 @@ class GcodeStreamer:
 
         stream = self.stream
         last_status_poll = time.time()
-        # Diagnostic : compteurs et détection d'un envoi bloqué (plus aucune réponse de GRBL).
+        # Diagnostics: counters and detection of a stuck send (no more replies from GRBL).
         ok_count = 0
         last_rx = time.time()
         last_stall_log = 0.0
@@ -268,7 +268,7 @@ class GcodeStreamer:
         grbl_error = False
         try:
             while not stream.all_sent and self.is_running:
-                # Autant de lignes que le tampon de GRBL peut en recevoir (character counting).
+                # As many lines as GRBL's buffer can take (character counting).
                 while self.is_running:
                     data = stream.next_to_send()
                     if data is None:
@@ -280,8 +280,8 @@ class GcodeStreamer:
                             log.warning("Streamer : reset demandé, envoi abandonné")
                             self.stop()
                             self.position_lost = True
-                        # Arrêt demandé pendant l'attente du verrou : le reset est peut-être déjà parti, une ligne
-                        # envoyée après lui serait exécutée.
+                        # Stop requested while waiting for the lock: the reset may already be gone, a line
+                        # sent after it would be executed.
                         if not self.is_running:
                             break
                         ser.write(data)
@@ -294,16 +294,16 @@ class GcodeStreamer:
                     if not (ser and ser.is_open):
                         raise Exception("Connexion perdue")
 
-                    # Requête de statut temps réel ('?', un seul caractère non
-                    # bufferisé par GRBL) à intervalle régulier, pour le DRO
-                    # (position/état machine) pendant le job — sans perturber
-                    # le streaming : GRBL y répond immédiatement, sans jamais
-                    # consommer le buffer RX du G-Code en cours d'envoi.
+                    # Real-time status request ('?', a single character not
+                    # buffered by GRBL) at a regular interval, for the DRO
+                    # (machine position/state) during the job, without disturbing
+                    # the streaming: GRBL answers it immediately, without ever
+                    # consuming the RX buffer of the G-Code being sent.
                     now = time.time()
                     if now - last_status_poll >= self._status_poll_interval:
                         try:
                             ser.write(b'?')
-                        except Exception:   # plusieurs fois par seconde : la coupure est vue au tour suivant
+                        except Exception:   # several times per second: the drop is seen at the next turn
                             pass
                         last_status_poll = now
 
@@ -352,8 +352,8 @@ class GcodeStreamer:
             while stream.pending and self.is_running:
                 with self.usb._lock:
                     if not (ser and ser.is_open):
-                        # Port fermé avant d'avoir reçu tous les « ok » : ce n'est
-                        # pas une fin propre.
+                        # Port closed before all the "ok" were received: this is not
+                        # a clean end.
                         clean_finish = False
                         break
                     if ser.in_waiting > 0:
@@ -385,12 +385,12 @@ class GcodeStreamer:
                         time.sleep(0.01)
                 self._flush_sent_lines()
 
-            # Erreur GRBL : arrêter la machine, qui exécuterait sinon la fin de son buffer.
+            # GRBL error: stop the machine, which would otherwise execute the rest of its buffer.
             if grbl_error:
                 self._stop_machine_after_error(ser)
 
-            # Tous les « ok » sont reçus : la machine peut encore bouger.
-            # On n'annonce la fin qu'une fois GRBL revenu à l'état Idle.
+            # All the "ok" are received: the machine may still be moving.
+            # The end is only announced once GRBL is back to the Idle state.
             if clean_finish and self.is_running and not stream.pending and not self._wait_until_idle(ser):
                 clean_finish = False
 
@@ -398,17 +398,17 @@ class GcodeStreamer:
             log.exception("Streamer : exception pendant l'envoi")
             self.on_log(f"!!! ERREUR STREAMING : {e}")
             clean_finish = False
-            # Signale une coupure probable (USB débranché, driver qui
-            # décroche...) pour que l'UI propose une reconnexion automatique
-            # — voir ReconnectThread plus bas et MachineConnection._on_stream_connection_lost
-            # (controllers/machine_connection.py). Le job lui-même reste arrêté :
-            # jamais de reprise automatique de l'envoi (position potentiellement
-            # plus fiable après une coupure).
+            # Signals a probable drop (USB unplugged, driver
+            # failing...) so the UI can offer an automatic reconnection
+            # (see ReconnectThread below and MachineConnection._on_stream_connection_lost
+            # (controllers/machine_connection.py)). The job itself stays stopped:
+            # never an automatic resume of the send (position potentially no longer
+            # reliable after a drop).
             self.on_connection_lost()
 
-        # Arrêt demandé par l'utilisateur (Reset / Arrêt d'urgence) : ce n'est
-        # pas une fin propre — sinon l'interface annonçait « Terminé » et la
-        # file d'attente enchaînait sur le job suivant.
+        # Stop requested by the user (Reset / Emergency stop): this is not
+        # a clean end, otherwise the interface announced "Terminé" (done) and the
+        # queue moved on to the next job.
         if self._stopped_by_user:
             clean_finish = False
 
@@ -428,11 +428,11 @@ class StatusPoller:
     lost: port error, or port absent from the system list) and on_unresponsive(silent) (the engraver no longer
     replies: True, then again: False) are called from the thread running run().
     """
-    # Demandes sans réponse avant « Ne répond pas » : chacune attend jusqu'à 1 s (délai de lecture du port),
-    # soit environ 3 s. Compter les demandes plutôt que le temps : une attente du port pendant un homing
-    # (CommandThread le garde jusqu'à 90 s) ne passe pas pour un silence.
+    # Unanswered requests before "Ne répond pas" (not responding): each waits up to 1 s (port read timeout),
+    # about 3 s. Counting requests rather than time: a wait for the port during a homing
+    # (CommandThread holds it up to 90 s) does not pass for silence.
     MISSED_REPLIES_LIMIT = 3
-    PORT_CHECK_SEC = 2.0             # liste des ports du système relue plus rarement : elle est lente
+    PORT_CHECK_SEC = 2.0             # system port list re-read less often: it is slow
 
     def __init__(self, usb_controller, interval_sec=0.2, *, on_status=None, on_connection_lost=None,
                  on_unresponsive=None):

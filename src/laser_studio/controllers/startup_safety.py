@@ -15,9 +15,9 @@ environment variable NOWARNING (any value but empty or "0") disables it complete
 
 import os
 
-# Rappel quand la case « Ne plus afficher » est cochée : un démarrage sur 30.
+# Reminder when the "Ne plus afficher" (do not show again) box is checked: one startup in 30.
 REMINDER_EVERY = 30
-# Variable d'environnement qui désactive l'avertissement (tests).
+# Environment variable that disables the warning (tests).
 DISABLE_ENV = "NOWARNING"
 
 HIDDEN_KEY = "startup_safety/hidden"

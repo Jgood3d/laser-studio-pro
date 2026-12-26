@@ -11,7 +11,7 @@ from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeO
 from laser_studio.vector import path_ops
 from laser_studio.vector import sketch as sk
 
-# Contraintes posées sur le choix : (genre de référence attendu, nombre) ; "each" : une par élément choisi.
+# Constraints set on the selection: (expected reference kind, number); "each": one per chosen element.
 SHAPES = {"horizontal": ("l", "each"), "vertical": ("l", "each"), "fix": ("p", "each"),
           "parallel": ("l", 2), "perpendicular": ("l", 2)}
 
@@ -47,7 +47,7 @@ class SketchActions:
                          "sketch_parameters": self.edit_parameters, "sketch_exit": self.tool.exit})
         return commands
 
-    # -- créer, ouvrir
+    # -- create, open
 
     def make_from_selection(self):
         """The chosen objects (straight lines, rectangles, polygons, circles) become a sketch, at the same place:
@@ -131,7 +131,7 @@ class SketchActions:
         sketches = [o for o in self.editor.selected_objects() if isinstance(o, SketchObject)]
         return bool(sketches) and self.tool.enter(sketches[0])
 
-    # -- contraintes
+    # -- constraints
 
     def _apply(self, new_sketch):
         """Replace the edited sketch with `new_sketch` (one undo step); None: contradiction reported."""
@@ -264,7 +264,7 @@ class SketchActions:
             return False
         return self._apply(work)
 
-    # -- paramètres
+    # -- parameters
 
     def edit_parameters(self):
         """"Paramètres…" (parameters): one "name = value" line per parameter; all sketches are recomputed. A sketch

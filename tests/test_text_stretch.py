@@ -39,7 +39,7 @@ class TextStretchTests(unittest.TestCase):
         self.assertEqual((text.size_mm, text.stretch_x), (15.0, 2.0))
         arc = TextObject("ABC", "DejaVu Sans", 10.0, arc_radius_mm=20.0)
         scale_group([arc], 3.0, 1.5, (0.0, 0.0))
-        self.assertEqual(arc.stretch_x, 1.0)                      # sur un cercle : l'espacement suit seul
+        self.assertEqual(arc.stretch_x, 1.0)                      # on a circle: the spacing follows by itself
 
     def test_old_project_without_stretch(self):
         data = TextObject("ABC", "DejaVu Sans", 10.0).to_dict()

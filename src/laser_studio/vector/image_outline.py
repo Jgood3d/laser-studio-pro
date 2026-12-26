@@ -13,11 +13,11 @@ from PyQt6.QtGui import QPainterPath, QPolygonF
 
 from laser_studio.image.relief import subject_mask
 
-# Côté le plus long (px) sur lequel le contour est cherché : au-delà, l'image est réduite.
+# Longest side (px) on which the outline is searched: beyond that, the image is reduced.
 MAX_SIDE_PX = 1200
-# Écart (mm) toléré entre le contour trouvé et sa version simplifiée.
+# Gap (mm) tolerated between the found outline and its simplified version.
 SIMPLIFY_MM = 0.05
-# Un pixel de masque à partir de cette valeur fait partie de la pièce.
+# A mask pixel from this value on is part of the part.
 ALPHA_KEPT = 128
 
 
@@ -48,7 +48,7 @@ def silhouette_local(obj):
                           interpolation=cv2.INTER_NEAREST)
     if not mask.any():
         return None
-    mask = cv2.copyMakeBorder(mask, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=0)      # un sujet au bord se ferme
+    mask = cv2.copyMakeBorder(mask, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=0)      # a subject at the edge closes
     contours, _hierarchy = cv2.findContours(mask, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_NONE)
     if not contours:
         return None

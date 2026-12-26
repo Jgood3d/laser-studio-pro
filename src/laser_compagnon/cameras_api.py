@@ -135,7 +135,7 @@ def get_settings(camera_id):
     Raises:
         HTTPError: unknown camera.
     """
-    _run(manager().stream, camera_id)                    # caméra inconnue : 404
+    _run(manager().stream, camera_id)                    # unknown camera: 404
     return manager().settings(camera_id)
 
 

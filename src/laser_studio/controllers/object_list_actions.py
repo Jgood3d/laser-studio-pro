@@ -32,7 +32,7 @@ class ObjectListActions:
         editor.canvas.push_undo_snapshot()
         changed = document.move(top, step) if top else False
         tops = []
-        # Du plus haut au plus bas en montant (et l'inverse), pour qu'un objet ne bloque pas son voisin.
+        # From the highest to the lowest when moving up (and the reverse), so that no object blocks its neighbor.
         for parent, obj in sorted(inside, key=lambda entry: entry[0].children.index(entry[1]), reverse=step > 0):
             if parent.move_child(obj, step):
                 changed = True
@@ -147,7 +147,7 @@ class ObjectListActions:
                 document.remove(removed)
             elif top not in changed:
                 changed.append(top)
-        changed = [top for top in changed if any(obj is top for obj in document.objects)]    # vidé ensuite
+        changed = [top for top in changed if any(obj is top for obj in document.objects)]    # emptied afterwards
         document.notify_changed(changed)
         editor.properties_changed.emit(changed[0] if changed else None)
-        editor.canvas.nodes.exit()              # après : sortir referme le groupe de l'objet édité
+        editor.canvas.nodes.exit()              # after: leaving closes the group of the edited object

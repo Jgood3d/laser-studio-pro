@@ -4,7 +4,7 @@ from PyQt6.QtWidgets import QGroupBox, QPlainTextEdit, QVBoxLayout
 
 from laser_studio.i18n import tr
 
-# Lignes gardées : les plus anciennes disparaissent au-delà.
+# Lines kept: the oldest ones disappear beyond that.
 MAX_LINES = 20000
 
 

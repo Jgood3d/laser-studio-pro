@@ -29,7 +29,7 @@ from laser_studio.vector import dxf as dxf_import
 from laser_studio.vector.importers import dxf_to_objects
 from laser_studio.vector.svg_tree_import import import_svg_tree, svg_tree_counts
 
-# Images ouvertes comme objet image du canevas (les autres fichiers : SVG ou DXF).
+# Images opened as canvas image object (the other files: SVG or DXF).
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 
 
@@ -69,8 +69,8 @@ class VectorImporter:
             return
         skipped = Counter()
         try:
-            # Calques et groupes du fichier gardés ; calque de chaque objet d'après sa couleur ; ce qui est
-            # masqué dans le fichier arrive sur le calque « Ignoré » (vector/svg_tree_import.py).
+            # Layers and groups of the file kept; layer of each object according to its color; what is
+            # hidden in the file arrives on the "Ignoré" (ignored) layer (vector/svg_tree_import.py).
             objects = import_svg_tree(path, lambda role: layers.layer_for_role(role).id if role
                                       else default_layer.id, editor.machine.bed_h, skipped=skipped)
         except Exception as e:
@@ -90,7 +90,7 @@ class VectorImporter:
             message += "\n" + tr("vector.svg_tree_hidden").format(**counts)
         editor.dialogs.notify(message)
         if warning:
-            # Une partie du dessin manque : une fenêtre, pas seulement la barre d'état.
+            # Part of the drawing is missing: a window, not just the status bar.
             editor.dialogs.warning(tr("vector.svg_empty_title"), warning)
 
     def import_image(self, path):
@@ -114,7 +114,7 @@ class VectorImporter:
         w_mm, h_mm = obj.width_mm, obj.height_mm
         if not editor.import_objects([obj]):
             return None
-        # Barre d'état : nom du fichier, taille d'origine (et si elle a été réduite au plateau).
+        # Status bar: file name, original size (and whether it was reduced to the bed).
         if shrunk:
             full_w, full_h, _, _ = natural_size_mm(*gray.size, dpi)
             size = tr("image.natural_size_fit").format(w=w_mm, h=h_mm, ow=full_w, oh=full_h, dpi=used_dpi)
@@ -210,8 +210,8 @@ class VectorImporter:
             objects = dxf_to_objects(dxf_import.read_dxf(path), default_layer.id)
             route = route_objects
         else:
-            # Même lecture que « Importer » ; les groupes de l'export (CUT, ENGRAVE…) sont gardés. Les plaques
-            # sont lues avec un trait neutre : leur couleur ne sert qu'à leur calque (neutral_plate_strokes).
+            # Same reading as "Importer" (import); the export groups (CUT, ENGRAVE…) are kept. The plates
+            # are read with a neutral stroke: their color only serves their layer (neutral_plate_strokes).
             neutral = neutral_plate_strokes(path)
             try:
                 objects = import_svg_tree(neutral or path, lambda _role: default_layer.id, editor.machine.bed_h)
@@ -242,7 +242,7 @@ class VectorImporter:
             else:
                 self.import_file(path)
             editor.status.emit(import_summary(path, stats))
-        except Exception as e:  # fichier illisible ou vide : l'import standard affiche l'erreur
+        except Exception as e:  # unreadable or empty file: the standard import shows the error
             editor.status.emit(tr("stencil.import_fallback").format(error=e))
             self.import_file(path)
         finally:

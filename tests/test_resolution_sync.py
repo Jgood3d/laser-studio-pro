@@ -46,14 +46,14 @@ class ResolutionBoxTests(unittest.TestCase):
         box = self.make(mode=RESOLUTION_DPI)
         box.dpi_spin.setValue(195)
         self.assertAlmostEqual(box.lines_per_mm(), 195 / 25.4, places=2)
-        self.assertEqual(self.lmm_signals, [])                 # champ lignes/mm modifié sans signal…
-        self.assertEqual(len(self.changes), 1)                 # … mais la résolution est annoncée
+        self.assertEqual(self.lmm_signals, [])                 # lines/mm field changed without a signal…
+        self.assertEqual(len(self.changes), 1)                 # … but the resolution is announced
 
     def test_focal_mode_follows_the_spot(self):
         box = self.make()
         box.apply_focal()
         self.assertAlmostEqual(box.lines_per_mm(), 1 / 0.13, places=2)
-        self.assertEqual(int(box.dpi_spin.value()), round(1 / 0.13 * 25.4))   # 195 DPI pour 0,13 mm
+        self.assertEqual(int(box.dpi_spin.value()), round(1 / 0.13 * 25.4))   # 195 DPI for 0.13 mm
         self.assertIn("0.13", box.focal_info_label.text())
         self.assertEqual(self.changes, [(box.lines_per_mm(),)])
 
@@ -81,16 +81,16 @@ class ResolutionBoxTests(unittest.TestCase):
 
     def test_too_fine_lines_are_reported(self):
         box = self.make(focal=0.2)
-        box.lines_per_mm_spin.setValue(20.0)                   # 0,05 mm entre les lignes pour un spot de 0,2 mm
+        box.lines_per_mm_spin.setValue(20.0)                   # 0.05 mm between the lines for a 0.2 mm spot
         self.assertNotEqual(box.quality_label.text(), "")
-        box.lines_per_mm_spin.setValue(3.0)                    # écart confortable : rien à signaler
+        box.lines_per_mm_spin.setValue(3.0)                    # comfortable gap: nothing to report
         self.assertEqual(box.quality_label.text(), "")
 
     def test_without_focal_nothing_is_reported(self):
         box = self.make(focal=None)
         box.lines_per_mm_spin.setValue(40.0)
         self.assertEqual(box.quality_label.text(), "")
-        box.apply_focal()                                      # focale inconnue : 0,1 mm
+        box.apply_focal()                                      # unknown focal: 0.1 mm
         self.assertAlmostEqual(box.lines_per_mm(), 10.0)
 
 
@@ -106,7 +106,7 @@ class SeparationFollowsTheResolutionTests(unittest.TestCase):
                                  dialogs=FakeDialogs())
         c.source = object() if image_loaded else None
         self.pushes = 0
-        # Tonalité renvoyée : compte les demandes de calcul (délai anti-rafale).
+        # Returned tone: counts the computation requests (anti-burst delay).
         c._tone_worker.schedule = lambda: setattr(self, "pushes", self.pushes + 1)
         self.dpi = record(c.engrave_dpi_changed)
         return c
@@ -137,7 +137,7 @@ class SeparationHooksStillPresentTests(unittest.TestCase):
         self.assertIn("image.resolution_changed.connect(separation.resolution_changed)", builder)
         self.assertIn("image.engraved_changed.connect(separation.engraved_changed)", builder)
         main = self.source("ui", "app", "main_window.py")
-        # Matrice de test : lignes/mm du placement du job (modèle), pas du champ.
+        # Test matrix: lines/mm of the job placement (model), not of the field.
         self.assertIn('self.tab_matrix.set_lines_mm(changes["lines_mm"]) if "lines_mm" in changes', main)
         self.assertIn("self.pages.test_matrix.set_lines_mm(self.placement.lines_mm)",
                       self.source("controllers", "window.py"))

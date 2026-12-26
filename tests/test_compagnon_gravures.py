@@ -20,14 +20,14 @@ from laser_compagnon.machines import MachineError, MachineRegistry
 try:
     from laser_compagnon.app import create_app
     from laser_compagnon.config import load_config
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 SIM_PORTS = [{"id": "simulation", "device": SIMULATED_PORT, "description": "Graveur simulé", "usb": False}]
 SHORT = b"G21\nG90\nM4 S300\nG1 X10 Y0 F3000\nG1 X10 Y10\nG1 X0 Y10\nG1 X0 Y0\nM5\n"
-# Environ 8 s au facteur 50 : le temps d'agir pendant la gravure.
+# About 8 s at factor 50: time to act during the engraving.
 LONG = b"G21\nG90\nM4 S300\n" + b"".join(b"G1 X%d Y%d F600\n" % (100 * (i % 2), i) for i in range(40)) + b"M5\n"
-WIDE = b"G21\nG90\nG0 X0 Y0\nG1 X500 Y10 F3000\n"           # 500 mm : plus large que le simulateur (400)
+WIDE = b"G21\nG90\nG0 X0 Y0\nG1 X500 Y10 F3000\n"           # 500 mm: wider than the simulator (400)
 
 
 def wait_for(predicate, timeout=20.0):
@@ -74,8 +74,8 @@ class JobsTests(unittest.TestCase):
         self.assertEqual((record["status"], record["acked"], record["error"]), ("finished", 8, None))
         self.assertGreater(record["duration_s"], 0)
         with open(self.jobs.log_path(job.id), encoding="utf-8") as f:
-            self.assertIn("Streamer", f.read())                  # journal de la gravure : messages de l'envoi
-        self.assertTrue(wait_for(lambda: self.machine.to_dict()["state"] == "Idle"))   # sondage repris
+            self.assertIn("Streamer", f.read())                  # engraving log: sending messages
+        self.assertTrue(wait_for(lambda: self.machine.to_dict()["state"] == "Idle"))   # polling resumed
 
     def test_sleep_blocked_while_engraving(self):
         """Mise en veille (et capot fermé) bloquée pendant la gravure, puis libérée à la fin."""
@@ -114,7 +114,7 @@ class JobsTests(unittest.TestCase):
         self.jobs.cancel("simulation")
         record = self.wait_end(job)
         self.assertEqual(record["status"], "cancelled")
-        self.assertFalse(record["position_lost"])                # arrêt complet avant le reset
+        self.assertFalse(record["position_lost"])                # full stop before the reset
         self.assertCode("not_resumable", self.jobs.resume_from, "simulation", job.id)
 
     def test_emergency_stop_then_resume_from(self):
@@ -127,15 +127,15 @@ class JobsTests(unittest.TestCase):
                          ("interrupted", "emergency_stop", True))
         self.assertIsNotNone(record["head"])
         self.assertGreater(record["acked"], 10)
-        # Reset en mouvement : GRBL en alarme (état relevé après l'arrêt) et position perdue. La machine gère
-        # l'origine ($22=1 dans le simulateur) : déverrouiller ne suffit pas, il faut refaire l'origine.
+        # Reset while moving: GRBL in alarm (state read after the stop) and position lost. The machine handles
+        # homing ($22=1 in the simulator): unlocking is not enough, homing must be done again.
         self.assertEqual(self.machine.to_dict()["state"], "Alarm")
         self.assertFalse(self.machine.to_dict()["homed"])
         self.assertCode("homing_required", self.jobs.resume_from, "simulation", job.id)
         self.machine.usb.send_command("$X")
         self.assertCode("homing_required", self.jobs.resume_from, "simulation", job.id)
         self.home()
-        self.machine.usb.ser.speed = 1000                      # la fin de la reprise n'a rien à tester : vite
+        self.machine.usb.ser.speed = 1000                      # the end of the resume has nothing to test: quickly
         resumed = self.jobs.resume_from("simulation", job.id)
         self.assertEqual(resumed.resumed_from, job.id)
         self.assertGreater(resumed.start_line, 1)
@@ -159,14 +159,14 @@ class JobsTests(unittest.TestCase):
         return job
 
     def test_resume_without_homing_allowed_when_machine_has_none(self):
-        # $22=0 : pas d'origine possible, reprise permise (Laser Studio avertit, comme en USB).
+        # $22=0: no homing possible, resume allowed (Laser Studio warns, as over USB).
         job = self.interrupted_job()
         self.machine.grbl_settings = {**self.machine.read_missing_settings(), "$22": "0"}
         resumed = self.jobs.resume_from("simulation", job.id)
         self.assertEqual(self.wait_end(resumed)["status"], "finished")
 
     def test_resume_without_readable_settings_requires_homing(self):
-        # Réglages illisibles ou pas lus : dans le doute, l'origine est exigée.
+        # Settings unreadable or not read: when in doubt, homing is required.
         job = self.interrupted_job()
         for settings in ({}, {"$22": "abc"}):
             with self.subTest(settings=settings), \
@@ -196,7 +196,7 @@ class JobsTests(unittest.TestCase):
     def test_emergency_stop_without_job_is_never_refused(self):
         self.assertTrue(self.jobs.emergency_stop("simulation"))
         self.registry.disconnect("simulation")
-        self.assertFalse(self.jobs.emergency_stop("simulation"))   # rien à arrêter, pas d'erreur
+        self.assertFalse(self.jobs.emergency_stop("simulation"))   # nothing to stop, no error
 
     def test_service_shutdown_stops_the_laser(self):
         job = self.jobs.start("simulation", self.add(LONG))
@@ -208,7 +208,7 @@ class JobsTests(unittest.TestCase):
 
 class RecoveryTests(unittest.TestCase):
     def test_same_second_newest_first(self):
-        # Une reprise lancée dans la même seconde que l'arrêt doit passer devant : les clients reprennent jobs[0].
+        # A resume started in the same second as the stop must come first: clients resume jobs[0].
         with tempfile.TemporaryDirectory() as tmp:
             history = JobHistory(tmp)
             for job_id in ("old", "new"):
@@ -224,11 +224,11 @@ class RecoveryTests(unittest.TestCase):
             history.add({"id": "def", "machine_id": "n", "file_id": "f", "name": "y", "status": "running",
                          "started": "2026-12-01T10:00:01+00:00", "acked": 0, "head": None})
             history.save_running("m", {"job_id": "abc", "acked": 120, "head": [12.5, 3.0]})
-            reopened = JobHistory(tmp)                             # redémarrage du service
+            reopened = JobHistory(tmp)                             # service restart
             abc, other = reopened.get("abc"), reopened.get("def")
             self.assertEqual((abc["status"], abc["acked"], abc["head"], abc["error"]),
                              ("interrupted", 120, [12.5, 3.0], "service_stopped"))
-            self.assertEqual(other["status"], "interrupted")      # sans point de reprise : interrompue aussi
+            self.assertEqual(other["status"], "interrupted")      # without a resume point: interrupted too
             self.assertEqual(os.listdir(reopened.running_dir), [])
 
 

@@ -30,7 +30,7 @@ def _layers_diff(old, new):
     return " ; ".join(parts)
 
 
-# Profils fournis : leur nom enregistré (en français) -> la clé de leur nom affiché dans la langue choisie.
+# Supplied profiles: their saved name (in French) -> the key of their name displayed in the chosen language.
 BUILTIN_LABELS = {
     "Personnalisé": "material.builtin.custom",
     "Contreplaqué 3mm": "material.builtin.plywood_3mm",
@@ -81,7 +81,7 @@ class MaterialsModel(QObject):
         if materials:
             self.set_materials(materials)
 
-    # -- lecture
+    # -- reading
 
     def names(self):
         """Names of the materials, in order.

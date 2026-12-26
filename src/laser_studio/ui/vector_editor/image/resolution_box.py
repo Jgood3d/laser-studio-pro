@@ -18,7 +18,7 @@ from laser_studio.image.resolution import (
 from laser_studio.ui.widgets import AutoHideLabel
 from laser_studio.ui.widgets.spin_boxes import double_spin
 
-# Modes de saisie, dans l'ordre de la liste (et des pages de `stack`).
+# Input modes, in list order (and of the `stack` pages).
 RESOLUTION_LMM, RESOLUTION_DPI, RESOLUTION_FOCAL = 0, 1, 2
 
 
@@ -38,13 +38,13 @@ class ResolutionBox(QWidget):
     fitted on the focal.
     """
 
-    # Résolution réellement utilisée (lignes/mm), quel que soit le mode de saisie.
+    # Resolution really used (lines/mm), whatever the input mode.
     resolution_changed = pyqtSignal(float)
     configure_focal_requested = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._focal = None  # taille du spot laser (mm), voir set_focal
+        self._focal = None  # laser spot size (mm), see set_focal
         self.lines_per_mm_spin = double_spin(1.0, 50.0, 10.0)
         self.lines_per_mm_spin.valueChanged.connect(self._on_lines_per_mm_typed)
 
@@ -64,9 +64,9 @@ class ResolutionBox(QWidget):
         configure_button.clicked.connect(self.configure_focal_requested)
 
         self.stack = QStackedWidget()
-        # Hauteur de son contenu, sans s'étirer : sinon la place libre de
-        # l'onglet allait dans la pile et écartait la liste « Résolution »
-        # et le champ DPI.
+        # Height of its content, without stretching: otherwise the free room of
+        # the tab went into the stack and pushed apart the "Résolution" list
+        # and the DPI field.
         self.stack.setSizePolicy(
             QSizePolicy.Policy.Preferred, QSizePolicy.Policy.Maximum
         )
@@ -87,10 +87,10 @@ class ResolutionBox(QWidget):
 
         self.mode_combo.setCurrentIndex(RESOLUTION_FOCAL)
         self.stack.setCurrentIndex(RESOLUTION_FOCAL)
-        # Branché après le choix du mode de départ : refresh() fait le premier calcul.
+        # Connected after choosing the starting mode: refresh() does the first computation.
         self.mode_combo.currentIndexChanged.connect(self.apply_mode)
 
-    # -- résolution
+    # -- resolution
 
     def lines_per_mm(self):
         """Current resolution, in lines/mm.

@@ -18,7 +18,7 @@ from laser_studio.gcode.relief import HATCH_REVERSE, relief_gcode
 from laser_studio.gcode.test_matrix import build_test_matrix_gcode
 from laser_common.grbl.workers import GcodeStreamer, StatusPoller, reconnect, send_commands
 from laser_studio.i18n import tr
-# Calculs sans Qt, réexportés ici pour le code existant (anciens noms).
+# Computations without Qt, re-exported here for existing code (old names).
 from laser_studio.image.dithering import process_image
 
 
@@ -47,10 +47,10 @@ class GCodeStreamerThread(QThread):
     progress = pyqtSignal(int, int)
     log_signal = pyqtSignal(str)
     finished_signal = pyqtSignal(bool)
-    status_updated = pyqtSignal(str, float, float, float)   # DRO pendant le job : état, x, y, z
+    status_updated = pyqtSignal(str, float, float, float)   # DRO during the job: state, x, y, z
     connection_lost = pyqtSignal()
-    lines_sent = pyqtSignal(list)    # lignes envoyées, par paquets (~10 par seconde au plus)
-    lines_acked = pyqtSignal(int)    # « ok » reçus : suivi de la gravure sur l'aperçu 2D (Preview2DTab.update_burn)
+    lines_sent = pyqtSignal(list)    # lines sent, in batches (~10 per second at most)
+    lines_acked = pyqtSignal(int)    # "ok" received: engraving follow-up on the 2D preview (Preview2DTab.update_burn)
 
     def __init__(self, usb_controller, gcode_text):
         super().__init__()
@@ -94,9 +94,9 @@ class StatusPollThread(QThread):
     """Polling of the GRBL state in a Qt thread: the work is done by StatusPoller (laser_common/grbl/workers.py,
     without Qt); this thread turns its calls into signals.
     """
-    status_updated = pyqtSignal(str, float, float, float)  # état, x, y, z
-    connection_lost = pyqtSignal()   # port perdu (erreur du port, ou port absent de la liste du système)
-    unresponsive = pyqtSignal(bool)  # le graveur ne répond plus (True), puis de nouveau (False)
+    status_updated = pyqtSignal(str, float, float, float)  # state, x, y, z
+    connection_lost = pyqtSignal()   # port lost (port error, or port missing from the system list)
+    unresponsive = pyqtSignal(bool)  # the engraver no longer answers (True), then answers again (False)
     MISSED_REPLIES_LIMIT = StatusPoller.MISSED_REPLIES_LIMIT
 
     def __init__(self, usb_controller, interval_sec=0.2):
@@ -134,19 +134,19 @@ class AdvancedGCodeWorker(QThread):
     """Thread of optimized G-Code generation (RLE and overscan). The G-Code is emitted as `object`: see
     JobController.generated.
     """
-    finished = pyqtSignal(object, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
-    progress = pyqtSignal(int)  # 0-100 : avancement de la génération
-    error = pyqtSignal(str)     # émis si la génération échoue (au lieu de mourir silencieusement)
+    finished = pyqtSignal(object, int, float, float)    # G-Code, lines, average power, duration (s)
+    progress = pyqtSignal(int)  # 0-100: generation progress
+    error = pyqtSignal(str)     # emitted if generation fails (instead of dying silently)
 
     def __init__(self, processed_array, params, vector_layers_data=None, layer_colors=None, raster_items=None):
         super().__init__()
         self.raster_items = raster_items or []
         self.processed_array = processed_array
         self.params = params
-        # Couleurs de l'aperçu 2D : l'aperçu du job est lu ici, hors de l'interface (voir parse_preview_cached).
+        # Colors of the 2D preview: the job preview is read here, outside the interface (see parse_preview_cached).
         self.layer_colors = layer_colors
-        # Données géométriques déjà extraites (thread-safe, pas d'objets Qt) pour
-        # les calques de texte/formes créés dans l'éditeur vectoriel.
+        # Geometric data already extracted (thread-safe, no Qt objects) for
+        # the text/shape layers created in the vector editor.
         self.vector_layers_data = vector_layers_data or {}
 
     def run(self):
@@ -185,7 +185,7 @@ class PreviewWorker(QThread):
         try:
             with cancellable(self.isInterruptionRequested):      # JobController.shutdown
                 parse_preview_cached(self.gcode_text, self.layer_colors)
-        except Exception:                                       # Cancelled compris : l'aperçu relira le texte
+        except Exception:                                       # Cancelled included: the preview will re-read the text
             pass
 
 
@@ -193,9 +193,9 @@ class ReliefGCodeWorker(QThread):
     """Thread generating the G-Code of a relief engraving (gcode.relief.relief_gcode): one image engraving per
     layer, hence a computation which may last on a fine relief with many layers.
     """
-    finished = pyqtSignal(object, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
-    progress = pyqtSignal(int)  # 0-100 : avancement de la génération
-    error = pyqtSignal(str)     # émis si la génération échoue (au lieu de mourir silencieusement)
+    finished = pyqtSignal(object, int, float, float)    # G-Code, lines, average power, duration (s)
+    progress = pyqtSignal(int)  # 0-100: generation progress
+    error = pyqtSignal(str)     # emitted if generation fails (instead of dying silently)
 
     def __init__(self, level_map, params, passes_per_level=1, layer_colors=None, cut=None,
                  hatch=HATCH_REVERSE):
@@ -203,9 +203,9 @@ class ReliefGCodeWorker(QThread):
         self.level_map = level_map
         self.params = params
         self.passes_per_level = passes_per_level
-        self.hatch = hatch               # sens des lignes de chaque passe (gcode.relief.HATCH_MODES)
-        self.cut = cut                   # découpe autour du relief (voir gcode.relief.relief_gcode) ou None
-        # Couleurs de l'aperçu 2D : l'aperçu est lu ici, hors de l'interface (voir parse_preview_cached).
+        self.hatch = hatch               # direction of the lines of each pass (gcode.relief.HATCH_MODES)
+        self.cut = cut                   # cut around the relief (see gcode.relief.relief_gcode) or None
+        # Colors of the 2D preview: the preview is read here, outside the interface (see parse_preview_cached).
         self.layer_colors = layer_colors
 
     def run(self):
@@ -233,8 +233,8 @@ class CommandThread(QThread):
         super().__init__()
         self.usb = usb_controller
         self.commands = commands
-        self._since = usb_controller.last_reset      # un reset avant le départ du thread compte aussi
-        self.responses = []           # réponse de GRBL à chaque commande, dans l'ordre
+        self._since = usb_controller.last_reset      # a reset before the thread starts counts too
+        self.responses = []           # GRBL reply to each command, in order
 
     def run(self):
         """Send the commands, keep the replies, then emit finished_signal."""
@@ -244,7 +244,7 @@ class CommandThread(QThread):
 
 class TestMatrixWorker(QThread):
     """Thread generating a test matrix Speed vs Power (Engraving) or Speed vs Passes (Cutting)."""
-    finished = pyqtSignal(object, int, float, float)    # G-Code, lignes, puissance moyenne, durée (s)
+    finished = pyqtSignal(object, int, float, float)    # G-Code, lines, average power, duration (s)
 
     def __init__(self, params):
         super().__init__()

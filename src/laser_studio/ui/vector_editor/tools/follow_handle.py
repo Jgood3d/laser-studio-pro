@@ -9,7 +9,7 @@ from laser_studio.i18n import tr
 from laser_studio.vector.text_follow import follows_a_path
 from laser_studio.vector.text_on_path import point_at_fraction, project_fraction
 
-# Distance (pixels écran) sous laquelle un clic attrape la poignée.
+# Distance (screen pixels) under which a click catches the handle.
 HIT_PX = 14
 
 
@@ -18,8 +18,8 @@ class FollowHandle:
 
     def __init__(self, canvas):
         self.canvas = canvas
-        self.handle = None      # QGraphicsEllipseItem affiché, ou None
-        self.item = None        # élément texte auquel la poignée est attachée
+        self.handle = None      # displayed QGraphicsEllipseItem, or None
+        self.item = None        # text item the handle is attached to
         self.dragging = False
         self._undo_pushed = False
 
@@ -34,7 +34,7 @@ class FollowHandle:
         obj = item.obj
         x, y = point_at_fraction(obj.follow_points, float(getattr(obj, "follow_center", 0.5)))
         s = self.canvas.px_per_mm
-        # Le chemin local du texte est en Y vers le bas : même passage mm -> px que VectorGraphicsItem.
+        # The local path of the text is Y down: same mm -> px conversion as VectorGraphicsItem.
         return item.mapToScene(QPointF(x * s, -y * s))
 
     def _remove(self):
@@ -58,7 +58,7 @@ class FollowHandle:
             handle.setBrush(QBrush(QColor("#00d4ff")))
             handle.setPen(QPen(QColor("#102030"), 1))
             handle.setZValue(2100)
-            # Taille constante à l'écran, quel que soit le zoom.
+            # Constant size on screen, whatever the zoom.
             handle.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
             handle.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, False)
             handle.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsSelectable, False)
@@ -82,7 +82,7 @@ class FollowHandle:
         center = self.canvas.mapFromScene(self.handle.pos())
         return (view_pos - center).manhattanLength() <= HIT_PX
 
-    # -- événements
+    # -- events
 
     def press(self, event):
         """Left click on the handle: start of the drag. Return True if the event is handled.

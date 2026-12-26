@@ -9,7 +9,7 @@ try:
     from PIL import Image
     from laser_studio.image.dithering import apply_settings, comparison_thumbnails, process_image
     from laser_studio.image.filters import charcoal_filter
-except ImportError:  # numpy, scipy ou Pillow manquant
+except ImportError:  # numpy, scipy or Pillow missing
     charcoal_filter = None
 
 
@@ -38,9 +38,9 @@ class CharcoalFilterTests(unittest.TestCase):
 
     def test_flat_areas_turn_white_and_the_outline_is_drawn(self):
         out = charcoal_filter(disc_image(), 6, 60, 0)
-        self.assertGreater(out[60, 60], 240)                    # l'intérieur plat du disque : blanc, sans estompage
-        self.assertGreater(out[5, 100], 240)                    # le fond aussi
-        self.assertLess(float(out[60, 28:34].min()), 120)       # le bord du disque : trait foncé
+        self.assertGreater(out[60, 60], 240)                    # the flat inside of the disc: white, without fading
+        self.assertGreater(out[5, 100], 240)                    # the background too
+        self.assertLess(float(out[60, 28:34].min()), 120)       # the edge of the disc: dark line
 
     def test_blackness_darkens_the_strokes(self):
         photo = np.random.default_rng(3).uniform(0, 255, (120, 120)).astype(np.float32)
@@ -52,7 +52,7 @@ class CharcoalFilterTests(unittest.TestCase):
         arr = disc_image()
         strokes_only = charcoal_filter(arr, 6, 60, 0)
         smudged = charcoal_filter(arr, 6, 60, 100)
-        self.assertLess(float(smudged[60, 60]), float(strokes_only[60, 60]))     # l'ombre du disque se remplit
+        self.assertLess(float(smudged[60, 60]), float(strokes_only[60, 60]))     # the shadow of the disc fills up
         self.assertLessEqual(float(smudged.mean()), float(strokes_only.mean()))
 
 
@@ -73,7 +73,7 @@ class CharcoalInProcessingTests(unittest.TestCase):
 
     def test_canvas_image_settings_and_thumbnails_apply_it_too(self):
         gray = np.clip(disc_image(), 0, 255).astype(np.uint8)
-        self.assertIs(apply_settings(gray, {}, 6.0), gray)                       # sans réglage : l'image elle-même
+        self.assertIs(apply_settings(gray, {}, 6.0), gray)                       # without setting: the image itself
         out = apply_settings(gray, {"charcoal_radius": 10, "charcoal_black": 60, "charcoal_smudge": 0}, 6.0)
         self.assertFalse(np.array_equal(out, gray))
         plain = dict(comparison_thumbnails(self.image(), 0, 0, 100, 0, False))
@@ -94,7 +94,7 @@ class CharcoalSettingsTests(unittest.TestCase):
         values = project_values({"charcoal_r": 12, "charcoal_k": 70, "charcoal_s": 45})
         self.assertEqual((values["charcoal_radius"], values["charcoal_black"], values["charcoal_smudge"]),
                          (12, 70, 45))
-        values = project_values({"bright": 0})                        # ancien projet sans fusain
+        values = project_values({"bright": 0})                        # old project without charcoal
         self.assertEqual((values["charcoal_radius"], values["charcoal_black"], values["charcoal_smudge"]),
                          (0, 60, 30))
 
@@ -125,7 +125,7 @@ class CharcoalDialogTests(unittest.TestCase):
     def test_opening_applies_the_effect_and_sliders_follow_live(self):
         dialog, default = self.dialog()
         self.assertFalse(dialog.isModal())
-        self.assertEqual(self.settings.charcoal_radius, default)           # aperçu dès l'ouverture
+        self.assertEqual(self.settings.charcoal_radius, default)           # preview as soon as it opens
         dialog.radius.slider.setValue(30)
         dialog.black.slider.setValue(75)
         dialog.smudge.slider.setValue(10)
@@ -173,9 +173,9 @@ class CharcoalDialogTests(unittest.TestCase):
         self.assertEqual([panel.filter_combo.itemData(i) for i in range(panel.filter_combo.count())],
                          [FILTER_NONE, FILTER_CARTOON, FILTER_CHARCOAL])
         self.assertEqual(panel.filter_combo.currentData(), FILTER_NONE)
-        self.settings.update(charcoal_radius=10)                           # projet ouvert, Ctrl+Z…
+        self.settings.update(charcoal_radius=10)                           # project opened, Ctrl+Z…
         self.assertEqual(panel.filter_combo.currentData(), FILTER_CHARCOAL)
-        self.assertEqual(asked, [])                                        # pas une demande de l'utilisateur
+        self.assertEqual(asked, [])                                        # not a request from the user
         self.settings.update(charcoal_radius=0, cartoon_radius=10)
         self.assertEqual(panel.filter_combo.currentData(), FILTER_CARTOON)
         panel.filter_combo.activated.emit(panel.filter_combo.findData(FILTER_CHARCOAL))
@@ -193,7 +193,7 @@ class CharcoalDialogTests(unittest.TestCase):
         connect_settings_actions(panel, self.settings, library, mock.Mock(), None)
         panel.filter_requested.emit(FILTER_CHARCOAL)
         self.assertGreater(self.settings.charcoal_radius, 0)
-        panel.filter_requested.emit(FILTER_CARTOON)                        # l'autre filtre : le fusain s'arrête
+        panel.filter_requested.emit(FILTER_CARTOON)                        # the other filter: the charcoal stops
         self.assertEqual(self.settings.charcoal_radius, 0)
         self.assertGreater(self.settings.cartoon_radius, 0)
         panel.filter_requested.emit(FILTER_NONE)

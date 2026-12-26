@@ -36,7 +36,7 @@ def list_cameras(max_index: int = 8) -> list[CameraDevice]:
             continue
         w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
         h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
-        # Tentative de lecture d'un nom (souvent vide hors Windows).
+        # Attempt to read a name (often empty outside Windows).
         name = f"Camera {i}"
         backend = cap.getBackendName() if hasattr(cap, "getBackendName") else ""
         if backend:
@@ -74,7 +74,7 @@ class CameraCapture:
             return False
         w, h = self._requested_size
         if w > 0 or h > 0:
-            # MJPG : la plupart des webcams n'offrent le 720p/1080p que dans ce format.
+            # MJPG: most webcams only offer 720p/1080p in this format.
             self._cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc(*"MJPG"))
         if w > 0:
             self._cap.set(cv2.CAP_PROP_FRAME_WIDTH, w)

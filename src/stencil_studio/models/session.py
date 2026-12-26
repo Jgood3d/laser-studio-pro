@@ -16,10 +16,10 @@ from PIL import Image
 
 from .. import core
 
-# Taille maxi (px) de l'image affichée et des repères peints.
+# Maximum size (px) of the displayed image and painted marks.
 DISPLAY_MAX = 1600
-# Copie de travail (px, grand côté) d'une grande photo, faite une fois à l'ouverture : recadrer une photo de
-# 6 000 px coûtait 0,45 s à chaque aperçu. Un cadre serré, où la copie manquerait de pixels, lit l'original.
+# Working copy (px, long side) of a large photo, made once on opening: recropping a 6,000 px
+# photo cost 0.45 s at each preview. A tight frame, where the copy would lack pixels, reads the original.
 WORK_MAX = 2400
 
 
@@ -27,14 +27,14 @@ class StudioSession:
     """Photo being worked on, its reduced copies and the painted marks."""
 
     def __init__(self):
-        self.img = None              # photo d'origine (PIL, RGB)
-        self.name = "image"          # nom du fichier, pour les exports
-        self.work = None             # copie réduite (PIL) d'une grande photo, sinon None
-        self._disp = None            # version réduite (PIL), recodée en JPEG pour la page à la demande
+        self.img = None              # original photo (PIL, RGB)
+        self.name = "image"          # file name, for exports
+        self.work = None             # reduced copy (PIL) of a large photo, otherwise None
+        self._disp = None            # reduced version (PIL), re-encoded as JPEG for the page on demand
         self._disp_jpeg = None
         self.disp_size = (1, 1)
-        self.disp_rgb = None         # version réduite (numpy) : détourage, visage
-        self.hints = None            # repères peints (codes, à la taille affichée)
+        self.disp_rgb = None         # reduced version (numpy): cutout, face
+        self.hints = None            # painted marks (codes, at display size)
         self.hints_ver = 0
         self.img_id = 0
 

@@ -64,7 +64,7 @@ def bind(widget, model, field, to_widget=None, from_widget=None):
     value = to_widget(model.get(field))
     if read() != value:
         write(value)
-    # Une valeur que le champ ne peut pas afficher (hors bornes, trop de
-    # décimales) : le modèle reprend celle que le champ affiche vraiment.
+    # A value the field cannot display (out of bounds, too many
+    # decimals): the model takes back the one the field really shows.
     if isinstance(widget, QAbstractSpinBox) and from_widget(read()) != model.get(field):
         push_to_model()

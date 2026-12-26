@@ -13,7 +13,7 @@ import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
@@ -22,9 +22,9 @@ def _qt_setup(cls):
     from laser_studio.ui.fonts import load_bundled_fonts
     load_bundled_fonts()
     from laser_studio.plugin_loader import tool_plugins
-    tool_plugins()                                           # textes des outils
+    tool_plugins()                                           # tool texts
     from laser_studio.i18n import language
-    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
+    language._current_lang = "fr"  # the tests read the French texts, whatever the machine's language
 
 
 @unittest.skipIf(QApplication is None, "PyQt6 non importable ici")
@@ -89,7 +89,7 @@ class GarlandPageTests(unittest.TestCase):
         self.assertFalse(dialog._sections["hook"].isVisibleTo(dialog))
         self.assertTrue(dialog._sections["stand"].isVisibleTo(dialog))
         dialog.combo_socle.setCurrentIndex(dialog.combo_socle.findData("notch"))
-        self.assertFalse(dialog.combo_joined.isEnabled())                # encoche : une lettre = une pièce
+        self.assertFalse(dialog.combo_joined.isEnabled())                # notch: one letter = one piece
         self.assertFalse(dialog.combo_joined.currentData())
         dialog.combo_socle.setCurrentIndex(dialog.combo_socle.findData("none"))
         self.assertFalse(dialog.spin_thickness.isVisibleTo(dialog))
@@ -109,13 +109,13 @@ class GarlandPageTests(unittest.TestCase):
         dialog = self.make()
         letters = dialog._sections["letters"]
         self.assertFalse(letters.is_expanded())
-        self.assertIn("4 mm", letters.header.text())                     # résumé : écart entre les lettres
+        self.assertIn("4 mm", letters.header.text())                     # summary: gap between the letters
         letters.set_expanded(True)
         self.assertTrue(dialog.settings()["sections"]["letters"])
         self.assertTrue(self.make({"sections": {"letters": True}})._sections["letters"].is_expanded())
 
     def test_old_settings_still_load_within_the_new_limits(self):
-        # Réglages enregistrés avant : écart 0 en guirlande, semis ajouré à 0,5 mm.
+        # Previously saved settings: gap 0 as a garland, openwork scatter at 0.5 mm.
         dialog = self.make({"letter_gap_mm": 0.0, "decor": "dots", "decor_layout": "pattern", "decor_mode": "cut",
                             "decor_gap_mm": 0.5, "italic": True, "font": "Dancing Script"})
         self.assertEqual(dialog.spin_letter_gap.value(), 1.0)
@@ -129,7 +129,7 @@ class GarlandPageTests(unittest.TestCase):
         dialog = self.make()
         self.assertEqual(dialog.spin_letter_gap.minimum(), 1.0)
         dialog.combo_mode.setCurrentIndex(dialog.combo_mode.findData("stand"))
-        self.assertEqual(dialog.spin_letter_gap.minimum(), 0.0)          # prénom : lettres jointives permises
+        self.assertEqual(dialog.spin_letter_gap.minimum(), 0.0)          # first name: touching letters allowed
 
     def test_decor_gap_minimum_follows_engrave_or_cut(self):
         dialog = self.make({"decor": "dots", "decor_layout": "pattern"})
@@ -142,17 +142,17 @@ class GarlandPageTests(unittest.TestCase):
         dialog = self.make({"italic": True, "font": "Dancing Script", "bold": False})
         self.assertEqual({k: dialog.settings()[k] for k in ("italic", "bold")}, {"italic": True, "bold": False})
         if dialog.font_row.combo.currentFont().family() == "Dancing Script":
-            self.assertFalse(dialog.font_options()[2])                   # pas de faux italique (FontRow)
+            self.assertFalse(dialog.font_options()[2])                   # no fake italic (FontRow)
 
-    # -- lot 4 : plateau
+    # -- lot 4: plate
 
     def test_too_wide_for_the_bed_warns_and_proposes_to_split(self):
         dialog = self.make({"text": "Joyeux Noël"}, bed=(400.0, 400.0))
-        self.assertTrue(dialog.page_state.ready)                         # l'import reste permis
+        self.assertTrue(dialog.page_state.ready)                         # the import remains allowed
         self.assertEqual(dialog.page_state.status, "Plus grand que le plateau")
         self.assertIn("plus grand que le plateau", dialog.pane.size_label.text())
         self.assertTrue(dialog.alert_text.isVisibleTo(dialog))
-        self.assertIsNotNone(dialog.preview.bed)                         # le plateau en pointillé dans l'aperçu
+        self.assertIsNotNone(dialog.preview.bed)                         # the plate dashed in the preview
         self.assertEqual(dialog.alert_text.button.text(), "Couper après « Joyeux »")
         dialog.alert_text.button.click()
         self.assertEqual(dialog.edit_text.toPlainText(), "Joyeux\nNoël")
@@ -172,7 +172,7 @@ class GarlandPageTests(unittest.TestCase):
 
     def test_name_to_stand_shows_its_bridge(self):
         dialog = self.make({"mode": "stand", "text": "Jean-Baptiste"})
-        self.assertFalse(dialog.preview.shapes["bridges"].isEmpty())     # le tiret relié, en vert
+        self.assertFalse(dialog.preview.shapes["bridges"].isEmpty())     # the joined hyphen, in green
         self.assertIn("Pont ajouté", dialog.pane.legend.text())
 
 
@@ -205,10 +205,10 @@ class GarlandBuildTests(unittest.TestCase):
         self.assertEqual(len(selected), 10)
 
     def test_invalid_settings_warn_and_place_nothing(self):
-        notes, selected = self.place("   ", (300.0, 200.0))            # texte vide : code d'erreur empty_text
+        notes, selected = self.place("   ", (300.0, 200.0))            # empty text: empty_text error code
         self.assertEqual(len(notes), 1)
         self.assertEqual(notes[0][0], "warning")
-        self.assertNotIn("(empty_text)", notes[0][2])                    # un vrai texte, pas le code
+        self.assertNotIn("(empty_text)", notes[0][2])                    # a real text, not the code
         self.assertEqual(selected, [])
 
     def test_fitting_set_is_only_notified(self):

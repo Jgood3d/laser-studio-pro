@@ -22,7 +22,7 @@ class MachineCatalogDialog(QDialog):
     def __init__(self, models, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("catalog.title"))
-        self.setModal(False)                       # non modale : GNOME accrocherait une fenêtre modale
+        self.setModal(False)                       # non modal: GNOME would attach a modal window
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self.resize(900, 560)
         self._models = list(models)

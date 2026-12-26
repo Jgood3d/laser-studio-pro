@@ -19,14 +19,14 @@ from dataclasses import dataclass, field
 
 import touches as noms_touches
 
-# Clés de l'en-tête : nom → valeur par défaut (None : facultative ; ... : obligatoire).
+# Header keys: name → default value (None: optional; ...: mandatory).
 EN_TETE = {"titre": ..., "sous-titre": "", "langue": "fr", "simulation": 20.0, "theme": None, "musique": None,
            "reglages": None, "style": "cadre", "voix": None,
            "locuteur": None}
-STYLES = ("cadre", "plein")       # capture réduite, texte dessous (cadre) ; capture plein écran et bandeau (plein)
+STYLES = ("cadre", "plein")       # reduced capture, text underneath (cadre); full-screen capture and banner (plein)
 LANGUES = ("fr", "en", "de", "es")
 
-_LIB = r"[«\"]\s*(?P<{0}>[^»\"]*?)\s*[»\"]"           # libellé entre guillemets « » (ou droits)
+_LIB = r"[«\"]\s*(?P<{0}>[^»\"]*?)\s*[»\"]"           # label between « » quotes (or straight ones)
 _NB = r"-?\d+(?:\.\d+)?"
 _POINT = rf"(?P<{{0}}x>{_NB})\s*,\s*(?P<{{0}}y>{_NB})"
 
@@ -39,7 +39,7 @@ def _point(nom):
     return _POINT.format(nom)
 
 
-# (verbe, motif de la ligne sans le « - »). Le premier motif qui correspond l'emporte : les formes longues d'abord.
+# (verb, pattern of the line without the "- "). The first pattern that matches wins: the long forms first.
 ACTIONS = (
     ("menu", r"cliquer menu (?P<chemin>.+)"),
     ("cliquer_plateau", rf"cliquer au plateau {_point('p')}\s*mm"),
@@ -64,13 +64,13 @@ ACTIONS = (
     ("dezoomer", r"dézoomer"),
     ("encadrer", rf"encadrer {_lib('libelle')}"),
 )
-# Cartes du montage : genre → durée par défaut (s). Leurs actions : CARTE_ACTIONS.
+# Editing cards: kind → default duration (s). Their actions: CARTE_ACTIONS.
 CARTES = {"ouverture": 4.0, "chapitre": 3.0, "avant-apres": 5.0, "fin": 4.0}
-# « ouverture », « chapitre 2 », « avant/après », « fin », seuls ou suivis de « : titre » (« Fin de la gravure »
-# reste une étape filmée).
+# "ouverture", "chapitre 2", "avant/après", "fin", alone or followed by ": title" ("Fin de la gravure"
+# remains a filmed step).
 _CARTE = re.compile(r"(?P<genre>ouverture|chapitre|avant\s*[/-]\s*après|fin)(?:\s+(?P<numero>\d+))?\s*"
                     r"(?::\s*(?P<titre>.*))?$", re.IGNORECASE)
-_VOIX = re.compile(r"voix\s*:\s*(?P<texte>.*)$", re.IGNORECASE)   # « voix: … » : texte dit par la voix off
+_VOIX = re.compile(r"voix\s*:\s*(?P<texte>.*)$", re.IGNORECASE)   # "voix: …": text spoken by the voice-over
 _NUMERO = re.compile(r"(?P<numero>\d+)\s*[.)]\s+(?P<titre>.+)$")
 _CHEMIN = r"(?:[«\"]\s*(?P<{0}>[^»\"]+?)\s*[»\"]|(?P<{0}_nu>\S+))"
 CARTE_ACTIONS = (
@@ -97,7 +97,7 @@ class Action:
     verbe: str
     args: dict
     ligne: int
-    texte: str = ""                  # la ligne du scénario, pour les messages
+    texte: str = ""                  # the line of the scenario, for the messages
 
 
 @dataclass
@@ -107,7 +107,7 @@ class Etape:
     textes: list = field(default_factory=list)
     actions: list = field(default_factory=list)
     voix: list = field(default_factory=list)
-    genre: str = "logiciel"          # « logiciel » (séquence filmée) ou une carte de CARTES
+    genre: str = "logiciel"          # "logiciel" (filmed sequence) or a card of CARTES
     numero: str = ""
 
     @property

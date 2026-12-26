@@ -16,15 +16,15 @@ from laser_studio.models.image_materials import project_material_fields
 from laser_studio.models.image_settings import DEFAULT_ALGORITHM, ImageSettings, processing_params
 from laser_studio.models.vector_objects import GroupObject, RasterObject
 
-# Clé de UIConfig : dernier algorithme de tramage choisi par l'utilisateur.
+# UIConfig key: last dithering algorithm chosen by the user.
 ALGORITHM_SETTING = "image_algorithm"
 
-# Réglages d'une image : ceux de ImageSettings, plus sa résolution propre (0 : celle du job).
+# Settings of an image: those of ImageSettings, plus its own resolution (0: that of the job).
 DEFAULTS = {name: default for name, (_cast, default) in ImageSettings.FIELDS.items()}
 EXTRA_FIELDS = {"lines_mm": 0.0}
-# Nom de l'image reprise d'un ancien projet (onglet « Graver une image »).
+# Name of the image taken from an old project ("Graver une image" (engrave an image) tab).
 LEGACY_IMAGE_NAME = "Image"
-# Gardés par « Réinitialiser » : le cadre et la résolution ne sont pas des réglages photo.
+# Kept by "Réinitialiser" (reset): the frame and the resolution are not photo settings.
 KEPT_BY_RESET = ("crop", "lines_mm")
 
 
@@ -56,7 +56,7 @@ def legacy_image_object(gray, frame, values, lines_mm, layer_id, encoded=None):
     Returns:
         The image object.
     """
-    from laser_studio.gcode.raster_objects import encode_image   # import ici : comme RasterObject.set_image
+    from laser_studio.gcode.raster_objects import encode_image   # import here: like RasterObject.set_image
     x, y, width, height = frame
     settings = {k: v for k, v in values.items()
                 if k in DEFAULTS and k not in ("algorithm", "mirror_h", "mirror_v") and v != DEFAULTS[k]}
@@ -66,7 +66,7 @@ def legacy_image_object(gray, frame, values, lines_mm, layer_id, encoded=None):
                        algo=values.get("algorithm") or DEFAULT_ALGORITHM, name=LEGACY_IMAGE_NAME,
                        settings=settings, layer_id=layer_id, x_mm=x, y_mm=y,
                        mirror_h=bool(values.get("mirror_h")), mirror_v=bool(values.get("mirror_v")))
-    box = obj.world_path().boundingRect()            # un miroir retourne l'objet autour de son origine
+    box = obj.world_path().boundingRect()            # a mirror flips the object around its origin
     obj.x_mm += x - box.x()
     obj.y_mm += y - box.y()
     return obj
@@ -77,7 +77,7 @@ class ImageObjectActions:
 
     def __init__(self, editor):
         self.editor = editor
-        self.material = ""          # préréglage proposé par le matériau du projet (follow_material)
+        self.material = ""          # preset offered by the project material (follow_material)
 
     def selected(self):
         """The image selected alone, or None.
@@ -128,7 +128,7 @@ class ImageObjectActions:
         image = self._image_or_only_one()
         if image is None:
             return None
-        # Importés ici : numpy et QtGui ne servent qu'à cette copie (outil puzzle, aperçu sur l'image)
+        # Imported here: numpy and QtGui only serve this copy (puzzle tool, preview on the image)
         import numpy as np
         from PyQt6.QtCore import Qt
         from PyQt6.QtGui import QImage, QPainter, QTransform
@@ -137,14 +137,14 @@ class ImageObjectActions:
         bgra = np.ascontiguousarray(np.dstack([gray, gray, gray, alpha]).astype(np.uint8))
         source = QImage(bgra.data, cols, rows, 4 * cols, QImage.Format.Format_ARGB32).copy()
         box = image.world_path().boundingRect()
-        # px par mm : au plus max_px sur le grand côté, jamais plus fin que l'image enregistrée
+        # px per mm: at most max_px on the long side, never finer than the saved image
         k = min(max_px / max(box.width(), box.height(), 1e-6), cols / max(image.width_mm, 1e-6))
         out = QImage(max(1, round(box.width() * k)), max(1, round(box.height() * k)),
                      QImage.Format.Format_ARGB32_Premultiplied)
         out.fill(Qt.GlobalColor.transparent)
         to_world = QTransform(image.width_mm / cols, 0, 0, image.height_mm / rows, 0, -image.height_mm) \
             * image.world_transform()
-        to_out = QTransform(k, 0, 0, -k, -box.left() * k, box.bottom() * k)     # Y du canevas vers le haut
+        to_out = QTransform(k, 0, 0, -k, -box.left() * k, box.bottom() * k)     # canvas Y upwards
         painter = QPainter(out)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform)
         painter.setTransform(to_world * to_out)
@@ -211,7 +211,7 @@ class ImageObjectActions:
             elif key in ("mirror_h", "mirror_v"):
                 self._flip(obj, key, bool(value))
             elif value == {**DEFAULTS, **EXTRA_FIELDS}[key]:
-                settings.pop(key, None)                  # valeur neutre : rien d'enregistré
+                settings.pop(key, None)                  # neutral value: nothing saved
             else:
                 settings[key] = value
         obj.settings = settings
@@ -269,7 +269,7 @@ class ImageObjectActions:
             for key in ("mirror_h", "mirror_v"):
                 self._flip(obj, key, False)
 
-    # -- matériau du projet : le profil matériau choisi propose un préréglage d'image (controllers/materials.py)
+    # -- project material: the chosen material profile offers an image preset (controllers/materials.py)
 
     def _rasters(self, objects=None):
         """All the images of the drawing, those of the groups included."""
@@ -328,7 +328,7 @@ class ImageObjectActions:
             self.editor.document.notify_changed(changed)
         return changed
 
-    # -- recadrage
+    # -- cropping
 
     def crop_source(self):
         """(whole image as PIL, current frame or None, mm per pixel) for the crop window, or None.
@@ -381,7 +381,7 @@ class ImageObjectActions:
         if new == old:
             return
         mm_per_px = obj.width_mm / max(old[2] - old[0], 1)
-        # Repère local : X vers la droite, Y vers le bas, le bas de l'image en Y = 0.
+        # Local frame: X to the right, Y downwards, the bottom of the image at Y = 0.
         origin = obj.world_transform().map(QPointF((new[0] - old[0]) * mm_per_px, (new[3] - old[3]) * mm_per_px))
         with self.editor.changing([obj]):
             settings = {k: v for k, v in obj.settings.items() if k != "crop"}
@@ -392,7 +392,7 @@ class ImageObjectActions:
             obj.height_mm = (new[3] - new[1]) * mm_per_px
             obj.x_mm, obj.y_mm = origin.x(), origin.y()
 
-    # -- tramage
+    # -- dithering
 
     def comparison(self):
         """[(algorithm, dithered array)] of the selected image with its settings, or None.
@@ -450,7 +450,7 @@ class ImageObjectActions:
             ui_preferences().set(ALGORITHM_SETTING, algorithm)
         return obj
 
-    # -- matrice de test à partir d'une image
+    # -- test matrix from an image
 
     def matrix_image(self):
         """(cropped image as PIL, width in mm) of the selected image, otherwise of the only image of the drawing; or

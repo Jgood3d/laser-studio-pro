@@ -146,7 +146,7 @@ def upload_and_start(machine_id, form_and_files_data):
     Raises:
         HTTPError: unknown machine, refused file or engraving refused.
     """
-    _run(manager().registry.get, machine_id)                # machine inconnue : rien n'est enregistré
+    _run(manager().registry.get, machine_id)                # unknown machine: nothing is saved
     record = store_upload(form_and_files_data)
     return _run(manager().start, machine_id, record["id"]).summary()
 

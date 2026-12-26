@@ -11,21 +11,21 @@ import support  # noqa: F401
 try:
     from laser_studio.core import preferences
     from laser_studio.core.preferences import MemoryStore, Preferences
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     preferences = None
 
 
 @unittest.skipIf(preferences is None, "PyQt6 non importable ici")
 class PreferencesTests(unittest.TestCase):
     def test_values_read_back_as_qsettings_gives_them(self):
-        # Selon le système, QSettings rend des chaînes : "true", "12", une chaîne seule pour une liste.
+        # Depending on the system, QSettings returns strings: "true", "12", a single string for a list.
         prefs = Preferences(MemoryStore({"flag": "true", "off": "false", "count": "12", "bad": "abc",
                                          "ratio": "0.5", "one": "/projet.lsp", "many": ["a", "b"]}))
         self.assertTrue(prefs.get_bool("flag"))
         self.assertFalse(prefs.get_bool("off", True))
-        self.assertTrue(prefs.get_bool("absent", True))           # absent : la valeur par défaut
+        self.assertTrue(prefs.get_bool("absent", True))           # absent: the default value
         self.assertEqual(prefs.get_int("count"), 12)
-        self.assertEqual(prefs.get_int("bad", 7), 7)              # illisible : la valeur par défaut
+        self.assertEqual(prefs.get_int("bad", 7), 7)              # unreadable: the default value
         self.assertEqual(prefs.get_float("ratio"), 0.5)
         self.assertEqual(prefs.get_list("one"), ["/projet.lsp"])
         self.assertEqual(prefs.get_list("many"), ["a", "b"])
@@ -51,7 +51,7 @@ class PreferencesTests(unittest.TestCase):
             self.assertEqual(stores[preferences.MACHINE_CONFIG].values, {"machine_bed_w_mm": 400.0})
             self.assertEqual(stores[preferences.APP_CONFIG].values, {"preview_material": "slate"})
             self.assertIsInstance(preferences.ui_preferences().store, MemoryStore)
-        self.assertNotIsInstance(preferences.ui_preferences().store, MemoryStore)   # vrais fichiers ensuite
+        self.assertNotIsInstance(preferences.ui_preferences().store, MemoryStore)   # real files afterwards
 
 
 @unittest.skipIf(preferences is None, "PyQt6 non importable ici")
@@ -71,7 +71,7 @@ class ConfigDirTests(unittest.TestCase):
             with mock.patch.dict(os.environ, {}, clear=False):
                 os.environ.pop(preferences.CONFIG_DIR_ENV, None)
                 self.assertEqual(preferences.take_config_dir_option(argv), self.folder)
-                self.assertEqual(argv, ["lsp", "projet.lsp"])          # Qt et l'ouverture de projet ne le voient pas
+                self.assertEqual(argv, ["lsp", "projet.lsp"])          # Qt and project opening do not see it
                 self.assertEqual(preferences.config_dir(), self.folder)
         argv = ["lsp", "projet.lsp"]
         self.assertIsNone(preferences.take_config_dir_option(argv))

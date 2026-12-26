@@ -21,7 +21,7 @@ try:
     from laser_studio.models.image_settings import ImageSettings
     from laser_studio.models.separation import SUPPORT_CUSTOM, SUPPORT_TRACING, SeparationSettings
     from job_fakes import FakeDialogs, memory_preferences
-except ImportError:  # PyQt6, Pillow manquants
+except ImportError:  # PyQt6, Pillow missing
     SeparationController = None
 
 
@@ -45,7 +45,7 @@ class SeparationControllerTests(unittest.TestCase):
         self.addCleanup(self.dir.cleanup)
         self.path = os.path.join(self.dir.name, "vitrail.png")
         image = Image.new("RGBA", (300, 200), (200, 40, 40, 255))
-        image.paste((40, 40, 200, 0), (150, 0, 300, 200))      # moitié transparente
+        image.paste((40, 40, 200, 0), (150, 0, 300, 200))      # transparent half
         image.save(self.path)
         self.image_settings = ImageSettings()
         self.settings = SeparationSettings()
@@ -66,7 +66,7 @@ class SeparationControllerTests(unittest.TestCase):
         bad = os.path.join(self.dir.name, "pas_une_image.png")
         with open(bad, "w") as f:
             f.write("texte")
-        with self.assertRaises(OSError):                      # Pillow : UnidentifiedImageError
+        with self.assertRaises(OSError):                      # Pillow: UnidentifiedImageError
             self.c.load(bad)
         self.assertFalse(self.c.has_image())
         self.assertFalse(self.image_settings.invert)
@@ -84,15 +84,15 @@ class SeparationControllerTests(unittest.TestCase):
         tones = []
         self.c.tone_ready.connect(
             lambda image, w, h, encoded: tones.append((image.mode, w, h, image.size, bool(encoded))))
-        self.c.push_tone()                        # pas d'image : rien
+        self.c.push_tone()                        # no image: nothing
         self.c.load(self.path)
         self.settings.update(keep_ratio=False, plate_w=120.0, plate_h=80.0)
         self.c.push_tone()
-        self.assertEqual(tones, [])               # pas encore : le calcul tourne dans un fil
+        self.assertEqual(tones, [])               # not yet: the computation runs in a thread
         self.assertTrue(self.c.busy())
         wait(self.app, self.c)
         mode, w, h, size, encoded = tones[-1]
-        self.assertEqual((mode, w, h, encoded), ("L", 120.0, 80.0, True))   # PNG du canevas fait dans le fil
+        self.assertEqual((mode, w, h, encoded), ("L", 120.0, 80.0, True))   # canvas PNG made in the thread
         self.assertAlmostEqual(size[0] / size[1], 1.5, places=2)
 
     def test_previews_and_export(self):
@@ -109,10 +109,10 @@ class SeparationControllerTests(unittest.TestCase):
         for path in files:
             self.assertTrue(os.path.getsize(path) > 0)
 
-    # -- réglages liés
+    # -- linked settings
 
     def test_plate_follows_the_image_proportions_and_rotation(self):
-        self.c.load(self.path)                    # 1,5
+        self.c.load(self.path)                    # 1.5
         self.settings.update(plate_w=150.0)
         self.c._fit_plate()
         self.assertEqual(self.settings.plate_h, 100.0)
@@ -123,7 +123,7 @@ class SeparationControllerTests(unittest.TestCase):
         self.c.rotate_image(90)
         self.assertEqual((self.settings.plate_w, self.settings.plate_h), (80.0, 120.0))
         self.settings.update(keep_ratio=False, plate_w=200.0)
-        self.assertEqual(self.settings.plate_h, 120.0)                 # proportions libres
+        self.assertEqual(self.settings.plate_h, 120.0)                 # free proportions
         wait(self.app, self.c)
 
     def test_support_presets_and_custom_when_a_slider_moves(self):
@@ -131,7 +131,7 @@ class SeparationControllerTests(unittest.TestCase):
         self.assertEqual((self.settings.saturation, self.settings.lightness, self.settings.diffusion), (170, 90, 60))
         self.settings.update(saturation=180)
         self.assertEqual(self.settings.support, SUPPORT_CUSTOM)
-        self.settings.update(saturation=170)                           # mêmes valeurs qu'un préréglage : reste
+        self.settings.update(saturation=170)                           # same values as a preset: stays
         self.assertEqual(self.settings.support, SUPPORT_CUSTOM)
 
     def test_frame_args_come_from_the_model(self):
@@ -244,16 +244,16 @@ class SeparationActionsTests(unittest.TestCase):
     def test_open_image_loads_in_a_thread_then_fits_the_plate_then_sends_the_tone(self):
         self.dialogs.path = self.path
         self.c.open_image()
-        self.assertFalse(self.c.has_image())                         # lue dans un fil
+        self.assertFalse(self.c.has_image())                         # read in a thread
         wait(self.app, self.c)
         self.assertTrue(self.c.has_image())
-        self.assertEqual(self.c.settings.plate_h, 100.0)             # 150 / 1,5 : plaque ajustée avant l'envoi
+        self.assertEqual(self.c.settings.plate_h, 100.0)             # 150 / 1.5: plate adjusted before sending
         self.assertEqual(self.events, ["tone"])
         self.assertEqual(self.dialogs.kinds(), ["open_file"])
 
     def test_cancelled_or_unreadable_image(self):
         self.dialogs.path = ""
-        self.c.open_image()                                          # annulé
+        self.c.open_image()                                          # cancelled
         self.c.load_path(os.path.join(self.dir.name, "absent.png"))
         wait(self.app, self.c)
         self.assertFalse(self.c.has_image())
@@ -261,7 +261,7 @@ class SeparationActionsTests(unittest.TestCase):
         self.assertEqual(self.dialogs.kinds(), ["open_file", "error"])
 
     def test_rotate_image_swaps_the_plate_then_sends_the_tone(self):
-        self.c.rotate_image(90)                                      # sans image : rien
+        self.c.rotate_image(90)                                      # without image: nothing
         self.load()
         self.events.clear()
         self.c.rotate_image(90)
@@ -280,26 +280,26 @@ class SeparationActionsTests(unittest.TestCase):
         self.events.clear()
         self.c.engraved_changed()
         wait(self.app, self.c)
-        self.assertEqual(self.events, [("dpi", 254)])               # onglet masqué : rien de calculé
+        self.assertEqual(self.events, [("dpi", 254)])               # hidden tab: nothing computed
         self.visible = True
         self.c.refresh_if_dirty()
         wait(self.app, self.c)
         self.assertEqual(self.events[-1], ("preview", PREVIEW_ENGRAVE, (80, 50)))
-        self.assertEqual(self.task_threads, [False])                 # calque noir lu hors du fil de l'interface
-        self.c.refresh_if_dirty()                                    # déjà à jour
+        self.assertEqual(self.task_threads, [False])                 # black layer read outside the UI thread
+        self.c.refresh_if_dirty()                                    # already up to date
         self.c.render_current()
         wait(self.app, self.c)
         self.assertEqual(len(self.events), 2)
 
     def test_export_files_in_a_thread(self):
-        self.c.export_files()                                        # pas d'image
+        self.c.export_files()                                        # no image
         self.load()
         self.engraved = np.full((50, 80), 255, np.uint8)
         self.image_busy = True
-        self.c.export_files()                                        # calque noir pas encore à jour
+        self.c.export_files()                                        # black layer not yet up to date
         self.image_busy = False
         self.c.export_files()
-        self.assertEqual(self.dialogs.kinds(), ["info", "info", "open_folder"])     # message à la fin du fil
+        self.assertEqual(self.dialogs.kinds(), ["info", "info", "open_folder"])     # message at the end of the thread
         wait(self.app, self.c)
         self.assertEqual(self.dialogs.kinds()[-1], "info")
         self.assertTrue(os.path.isfile(os.path.join(self.dir.name, "vitrail_gravure.png")))
@@ -317,7 +317,7 @@ class SeparationActionsTests(unittest.TestCase):
         self.assertEqual(self.dialogs.kinds(), ["open_folder", "confirm"])
         self.assertIn("vitrail_gravure.png", self.dialogs.last_text("confirm"))
         with open(old) as f:
-            self.assertEqual(f.read(), "ancien")                     # refusé : rien d'écrasé
+            self.assertEqual(f.read(), "ancien")                     # refused: nothing overwritten
         self.dialogs.answer = True
         self.c.export_files()
         wait(self.app, self.c)
@@ -333,7 +333,7 @@ class SeparationActionsTests(unittest.TestCase):
     def test_gain_test_asks_before_replacing_the_gcode_shown(self):
         started = []
         start = lambda: started.append(1) or True  # noqa: E731
-        self.assertTrue(self.c.request_gain_test(start))             # rien d'affiché : pas de question
+        self.assertTrue(self.c.request_gain_test(start))             # nothing displayed: no question
         self.assertEqual(self.dialogs.kinds(), [])
         self.gcode = "G1 X10\n"
         self.dialogs.answer = False

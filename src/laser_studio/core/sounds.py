@@ -18,7 +18,7 @@ import tempfile
 import wave
 
 RATE = 44100
-# Lecteurs audio essayés dans l'ordre (Linux : PipeWire, PulseAudio, ALSA ; macOS).
+# Audio players tried in order (Linux: PipeWire, PulseAudio, ALSA; macOS).
 PLAYERS = (("pw-play",), ("paplay",), ("aplay", "-q"), ("afplay",))
 
 
@@ -49,8 +49,8 @@ def chime(notes, duration, volume=0.35):
     return buffer.getvalue()
 
 
-TICK = "tick"       # La 5, court : une seconde de moins
-GO = "go"           # Mi 5 + Si 5 (une quinte), plus long : la gravure démarre
+TICK = "tick"       # A 5, short: one second less
+GO = "go"           # E 5 + B 5 (a fifth), longer: the engraving starts
 SOUNDS = {TICK: lambda: chime((880.0,), 0.18), GO: lambda: chime((659.25, 987.77), 0.7)}
 
 
@@ -83,7 +83,7 @@ def play(name):
     try:
         path = sound_file(name)
         if sys.platform == "win32":
-            import winsound      # module standard, Windows seulement
+            import winsound      # standard module, Windows only
             winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
             return True
         for player in PLAYERS:

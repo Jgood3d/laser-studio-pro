@@ -6,9 +6,9 @@ leave a hole in the engraving; welding the object replaces it with the contour o
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QTransform
 
-# Échelle des conversions de règle de remplissage (Qt aplatit les courbes à environ une unité près).
+# Scale of fill rule conversions (Qt flattens curves to about one unit).
 FILL_RULE_SCALE = 100.0
-# Côté (pixels) de l'image qui compare les deux règles de remplissage d'un tracé.
+# Side (pixels) of the image that compares the two fill rules of a path.
 FILL_RULE_PROBE_PX = 1024
 
 
@@ -23,11 +23,11 @@ def even_odd_equivalent(path, fill_rule):
         A new path with the even-odd rule.
     """
     if (fill_rule or "nonzero").strip().lower() == "evenodd" or not rules_differ(path):
-        # Les deux règles remplissent pareil (cas courant : trous tracés en sens inverse) : courbes gardées.
+        # Both rules fill the same way (common case: holes drawn in the opposite direction): curves kept.
         result = type(path)(path)
         result.setFillRule(Qt.FillRule.OddEvenFill)
         return result
-    # simplified() aplatit les courbes en petites droites : seulement quand la surface change vraiment.
+    # simplified() flattens curves into small lines: only when the area really changes.
     up = QTransform.fromScale(FILL_RULE_SCALE, FILL_RULE_SCALE)
     scaled = up.map(path)
     scaled.setFillRule(Qt.FillRule.WindingFill)
@@ -54,8 +54,8 @@ def rules_differ(path):
                                                                               -box.top() * scale)
     pictures = []
     for rule in (Qt.FillRule.WindingFill, Qt.FillRule.OddEvenFill):
-        # Largeur multiple de 4 : pas d'octets de bourrage en fin de ligne (jamais effacés, ils fausseraient
-        # la comparaison).
+        # Width multiple of 4: no padding bytes at the end of a line (never cleared, they would distort
+        # the comparison).
         image = QImage(FILL_RULE_PROBE_PX + 4, FILL_RULE_PROBE_PX + 4, QImage.Format.Format_Grayscale8)
         image.fill(0)
         filled = to_image.map(path)

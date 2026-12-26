@@ -23,7 +23,7 @@ from laser_common.grbl.streaming import gcode_lines
 
 FILES_DIR = "files"
 NAME_MAX = 120
-THUMBNAIL_MAX = 1024 * 1024                # 1 Mo
+THUMBNAIL_MAX = 1024 * 1024                # 1 MB
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 CLIENT_FIELDS = ("name", "estimated_seconds", "material", "mode", "machine")
 
@@ -61,7 +61,7 @@ class FileStore:
         return os.path.join(self.dir, f"{file_id}.{ext}")
 
     def _check_id(self, file_id):
-        # Identifiant venu de l'URL : jamais de chemin (« ../ »).
+        # Identifier from the URL: never a path ("../").
         if not (isinstance(file_id, str) and len(file_id) == 12 and all(c in "0123456789abcdef" for c in file_id)):
             raise FileError("file_not_found", f"fichier inconnu : {file_id}", 404)
 
@@ -242,7 +242,7 @@ class FileStore:
             self.get(file_id)
             if self.in_use(file_id):
                 raise FileError("file_in_use", "fichier en cours de gravure", 409)
-            os.remove(self._path(file_id, "json"))          # d'abord : le fichier disparaît de la liste
+            os.remove(self._path(file_id, "json"))          # first: the file disappears from the list
             for ext in ("gcode", "png"):
                 try:
                     os.remove(self._path(file_id, ext))

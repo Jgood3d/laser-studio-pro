@@ -46,7 +46,7 @@ def atomic_write_json(path, data, **dump_kwargs):
     atomic_write_text(path, json.dumps(data, **dump_kwargs))
 
 
-# Éléments mis en forme d'un coup par json_pieces, et rythme de background_json (s) : travail, puis pause.
+# Items formatted in one go by json_pieces, and pace of background_json (s): work, then pause.
 PIECE_ITEMS = 1000
 WORK_S, PAUSE_S = 0.004, 0.004
 
@@ -128,8 +128,8 @@ class BackgroundFileWriter:
 
     def __init__(self):
         self._cond = threading.Condition()
-        self._pending = collections.OrderedDict()   # chemin -> (produce, génération)
-        self._generation = {}                       # chemin -> compteur d'annulations
+        self._pending = collections.OrderedDict()   # path -> (produce, generation)
+        self._generation = {}                       # path -> cancellation counter
         self._errors = {}
         self._busy = False
         self._running = False
@@ -159,8 +159,8 @@ class BackgroundFileWriter:
             self._generation[path] = self._generation.get(path, 0) + 1
             self._pending.pop(path, None)
             self._errors.pop(path, None)
-            # Sous le verrou : l'écrivain ne remplace le fichier que sous ce même
-            # verrou, donc aucune écriture annulée ne peut le recréer après coup.
+            # Under the lock: the writer only replaces the file under this same
+            # lock, so no cancelled write can recreate it afterwards.
             try:
                 os.remove(path)
             except OSError:
@@ -211,8 +211,8 @@ class BackgroundFileWriter:
                     if self._generation.get(path, 0) == generation:
                         os.replace(tmp_path, path)
                     else:
-                        os.remove(tmp_path)   # annulé pendant l'écriture
-            except BaseException as exc:  # ne jamais tuer le thread : la sauvegarde suivante doit rester possible
+                        os.remove(tmp_path)   # cancelled during the write
+            except BaseException as exc:  # never kill the thread: the next save must remain possible
                 try:
                     os.remove(tmp_path)
                 except OSError:

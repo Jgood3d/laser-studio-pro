@@ -63,7 +63,7 @@ def scale_group(objects, factor_x, factor_y, origin):
         elif isinstance(obj, TextObject):
             obj.size_mm *= factor_y
             obj.letter_spacing_mm *= factor_x
-            if is_straight_text(obj):              # étiré en largeur ; sur un cercle ou un tracé, l'espacement suit
+            if is_straight_text(obj):              # stretched in width; on a circle or a path, the spacing follows
                 obj.stretch_x = getattr(obj, "stretch_x", 1.0) * factor_x / max(factor_y, 1e-6)
             obj.arc_radius_mm = getattr(obj, "arc_radius_mm", 0.0) * factor_y
             if getattr(obj, "follow_points", None):
@@ -75,7 +75,7 @@ def scale_group(objects, factor_x, factor_y, origin):
         elif isinstance(obj, SketchObject):
             obj.sketch = sketch_model.scaled(obj.sketch, factor_x, factor_y)
         elif isinstance(obj, GroupObject):
-            # Les objets du groupe, à leur place au groupement, mis à l'échelle autour de son origine.
+            # The objects of the group, at their place at grouping time, scaled around its origin.
             scale_group(obj.children, factor_x, factor_y, obj.origin)
             obj.invalidate()
 
@@ -166,7 +166,7 @@ def skewed_objects(objects, angle_x_deg, angle_y_deg, pivot):
     Returns:
         New path objects.
     """
-    from laser_studio.vector import path_ops     # path_ops importe les objets : import ici, pas de boucle
+    from laser_studio.vector import path_ops     # path_ops imports the objects: import here, no cycle
     px, py = pivot
     kx, ky = math.tan(math.radians(angle_x_deg)), math.tan(math.radians(angle_y_deg))
     shear = QTransform(1, ky, kx, 1, -kx * py, -ky * px)    # x' = x + kx·(y - py), y' = y + ky·(x - px)

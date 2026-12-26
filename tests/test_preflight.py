@@ -17,7 +17,7 @@ class BedTests(unittest.TestCase):
 
     def test_inside_the_bed(self):
         self.assertEqual(pf.outside_bed((0, 0, 300, 200), 300, 200), {})
-        self.assertEqual(pf.outside_bed((0.0, 0.0, 300.02, 200.0), 300, 200), {})      # arrondis tolérés
+        self.assertEqual(pf.outside_bed((0.0, 0.0, 300.02, 200.0), 300, 200), {})      # rounding tolerated
         self.assertEqual(pf.outside_bed(None, 300, 200), {})
 
     def test_sides_that_overshoot(self):
@@ -35,14 +35,14 @@ class InnerContourTests(unittest.TestCase):
 
     def test_big_hole_small_outer_and_separate_pieces_are_fine(self):
         plate = _square(0, 0, 100)
-        self.assertEqual(pf.small_inner_contours([plate, _square(10, 10, 50)]), [])         # trop grand
-        self.assertEqual(pf.small_inner_contours([_square(0, 0, 5), _square(50, 50, 5)]), [])  # pas à l'intérieur
+        self.assertEqual(pf.small_inner_contours([plate, _square(10, 10, 50)]), [])         # too big
+        self.assertEqual(pf.small_inner_contours([_square(0, 0, 5), _square(50, 50, 5)]), [])  # not inside
         self.assertEqual(pf.small_inner_contours([plate]), [])
-        self.assertEqual(pf.small_inner_contours([plate, [(40, 40), (45, 45), (48, 41)]]), [])  # tracé ouvert
+        self.assertEqual(pf.small_inner_contours([plate, [(40, 40), (45, 45), (48, 41)]]), [])  # open path
 
     def test_hole_in_a_hole_of_a_ring(self):
         ring = _square(0, 0, 100)
-        gap = _square(10, 10, 80)                                                          # intérieur de l'anneau
+        gap = _square(10, 10, 80)                                                          # inside of the ring
         island = _square(48, 48, 4)
         self.assertEqual(pf.small_inner_contours([ring, gap, island]), [2])
 

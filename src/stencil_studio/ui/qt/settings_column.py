@@ -29,9 +29,9 @@ from laser_studio.plugin_ui import Alert, ChoiceButtons, Section, with_slider
 
 from ...spec import decimals
 
-# Rubriques : (clé, titre (catalogue de la page), groupes de réglages de la page, ouverte au départ). « render »
-# porte les boutons du rendu et du style (posés par la page) ; « solidity » porte aussi « thicken_necks » ; « box »
-# garde tous ses réglages, avancés compris (sa rubrique est déjà repliée), et ses boutons d'import posés par la page.
+# Sections: (key, title (page catalogue), page setting groups, open at start). "render"
+# carries the rendering and style buttons (placed by the page); "solidity" also carries "thicken_necks"; "box"
+# keeps all its settings, advanced included (its section is already folded), and its import buttons placed by the page.
 RUBRICS = (
     ("image", "Image", (), True),
     ("render", "Rendering", (), True),
@@ -45,19 +45,19 @@ RUBRICS = (
     ("box", "Lightbox", ("Lightbox",), False),
     ("advanced", "Advanced settings", ("Contours", "Preview and export"), False),
 )
-# Réglages de la page web absents de la colonne : le rendu et le style sont des boutons ; les résolutions sont
-# automatiques ; l'aperçu avant export n'a plus lieu d'être (« Importer » s'annule) ; matière et rétroéclairage sont
-# dans l'en-tête de l'onglet Rendu.
+# Web page settings absent from the column: rendering and style are buttons; resolutions are
+# automatic; the preview before export is no longer needed ("Importer" (Import) can be undone); material and
+# backlight are in the header of the Rendering tab.
 SKIPPED = {"output", "preset", "previewRes", "exportRes", "exp_preview", "material", "backlight", "lightcolor"}
-# Réglages du cadre que la page web montre d'office et qui vont ici dans les avancés (la souris les règle sur la photo).
+# Frame settings that the web page shows by default and that go here into the advanced ones (set on the photo by mouse).
 MORE_ADVANCED = {"free", "rot", "img_mm", "zoom"}
-# Réglages propres à la version Qt (pas dans la page web) : (clé, type, libellé, défaut, rubrique, bulle d'aide).
+# Settings specific to the Qt version (not in the web page): (key, type, label, default, section, tooltip).
 QT_ITEMS = (
     {"k": "thicken_necks", "t": "check", "label": "Widen material links thinner than the smallest detail",
      "def": True, "rubric": "solidity",
      "tip": "Thin links of material break in the wood: they are widened to the smallest cuttable detail."},
 )
-SHORT_CHOICE = 14            # au-delà (caractères), un choix à 2 ou 3 options reste une liste
+SHORT_CHOICE = 14            # above this (characters), a 2 or 3 option choice stays a list
 
 
 def normalize(text):
@@ -85,16 +85,16 @@ class SettingsColumn(QWidget):
         super().__init__(parent)
         self.spec = spec
         self.tr = tr
-        self.widgets = {}                 # clé -> widget du réglage
-        self.items = {}                   # clé -> description du réglage (spec ou QT_ITEMS)
-        self._rows = {}                   # clé -> (formulaire, widget de la ligne)
-        self._group = {}                  # clé -> groupe de la page (None : réglage de la version Qt)
-        self._rubric = {}                 # clé -> rubrique
-        self.resets = {}                  # clé -> bouton ↺, visible quand le réglage est modifié
-        self._search_text = {}            # clé -> libellé, bulle et rubrique, normalisés pour la recherche
+        self.widgets = {}                 # key -> widget of the setting
+        self.items = {}                   # key -> description of the setting (spec or QT_ITEMS)
+        self._rows = {}                   # key -> (form, row widget)
+        self._group = {}                  # key -> page group (None: Qt version setting)
+        self._rubric = {}                 # key -> section
+        self.resets = {}                  # key -> ↺ button, visible when the setting is changed
+        self._search_text = {}            # key -> label, tooltip and section, normalised for search
         self.query = ""
         self._mode, self._state = "stencil", {}
-        self._expanded_before_search = None     # rubriques dépliées avant la recherche, rendues quand elle est vidée
+        self._expanded_before_search = None     # sections expanded before the search, restored when it is cleared
         self._titles = {}
         self.sections = {}
         layout = QVBoxLayout(self)
@@ -106,7 +106,7 @@ class SettingsColumn(QWidget):
             self.sections[key] = section
             self._titles[key] = tr(title)
             layout.addWidget(section)
-        # Alertes en tête de leur rubrique : visibles sans défiler ; celle du rendu est posée par la page.
+        # Alerts at the top of their section: visible without scrolling; the rendering one is placed by the page.
         self.alerts = {key: Alert(self.sections[key].form) for key in ("details", "solidity")}
         rubric_of = {g: key for key, _t, groups, _e in RUBRICS for g in groups}
         for group in spec.groups:
@@ -120,7 +120,7 @@ class SettingsColumn(QWidget):
             self._add(item, item["rubric"], None)
         layout.addStretch(1)
 
-    # -- valeurs
+    # -- values
 
     def value(self, key):
         """Value shown by a setting.
@@ -136,7 +136,7 @@ class SettingsColumn(QWidget):
         if kind in ("range", "number"):
             factor = 100 if item.get("fmt") == "pct" else 1
             value = widget.value() / factor
-            # champ entier d'un pourcentage (marge…) : 3 % vaut 0,03, pas 0
+            # integer field of a percentage (margin…): 3 % is 0.03, not 0
             return int(value) if isinstance(widget, QSpinBox) and factor == 1 else round(value, 6)
         if kind == "select":
             return widget.currentData()
@@ -196,7 +196,7 @@ class SettingsColumn(QWidget):
             group = self._group[key]
             show = (group is None or (group in shown_groups and self.spec.row_shown(key, mode))) and key not in hidden
             if key in ("custom_w", "custom_h"):
-                show = show and custom                     # format personnalisé seulement
+                show = show and custom                     # custom format only
             if key == "thicken_necks":
                 show = mode in ("stencil", "lowpoly")
             show = show and query in self._search_text[key]
@@ -207,7 +207,7 @@ class SettingsColumn(QWidget):
             if key in self.resets:
                 changed = self.is_modified(key, state.get(key, self.items[key].get("def")))
                 self.resets[key].setVisible(changed)
-                self.resets[key].setEnabled(key not in disabled)     # réglage grisé : son ↺ aussi
+                self.resets[key].setEnabled(key not in disabled)     # greyed setting: its ↺ too
                 modified[self._rubric[key]] |= changed and show
         if query and self._expanded_before_search is None:
             self._expanded_before_search = self.expanded()
@@ -219,7 +219,7 @@ class SettingsColumn(QWidget):
             section.set_modified(modified[key])
             if query and visible[key]:
                 section.set_expanded(True)
-        if "zoom" in self.widgets:                         # au-delà de 1 : seulement en placement libre ou tourné
+        if "zoom" in self.widgets:                         # above 1: only in free or rotated placement
             free = bool(state.get("free")) or float(state.get("rot") or 0) != 0
             factor = 100 if self.items["zoom"].get("fmt") == "pct" else 1
             self.widgets["zoom"].setMaximum(round((10 if free else 1) * factor))
@@ -267,7 +267,7 @@ class SettingsColumn(QWidget):
         widget = self._widget(item)
         tip = item.get("tip") or self.spec.tips.get(key)
         field = with_slider(widget, self._scale(item)) if item["t"] == "range" else widget
-        row = QWidget()                          # le champ et son ↺ (réglage modifié : le remettre)
+        row = QWidget()                          # the field and its ↺ (setting changed: restore it)
         line = QHBoxLayout(row)
         line.setContentsMargins(0, 0, 0, 0)
         line.setSpacing(2)
@@ -302,7 +302,7 @@ class SettingsColumn(QWidget):
         button.setToolTip(self.tr("Reset this setting"))
         button.setAccessibleName(button.toolTip())
         policy = button.sizePolicy()
-        policy.setRetainSizeWhenHidden(True)        # la ligne ne bouge pas quand ↺ apparaît
+        policy.setRetainSizeWhenHidden(True)        # the row does not move when ↺ appears
         button.setSizePolicy(policy)
         button.setVisible(False)
         button.clicked.connect(lambda _c=False, k=key: self._reset(k))
@@ -325,7 +325,7 @@ class SettingsColumn(QWidget):
         """
         if self._group[key] is not None:
             return self.spec.is_modified(key, value)
-        return value != self.items[key].get("def")              # réglage propre à la version Qt
+        return value != self.items[key].get("def")              # setting specific to the Qt version
 
     @staticmethod
     def _scale(item):

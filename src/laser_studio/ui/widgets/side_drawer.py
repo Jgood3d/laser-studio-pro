@@ -18,9 +18,9 @@ from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
 
 STRIP_WIDTH = 28
-SHORTCUT = "Ctrl+B"            # comme la barre latérale de VS Code
+SHORTCUT = "Ctrl+B"            # like the VS Code side bar
 _NO_MAXIMUM = 16777215         # QWIDGETSIZE_MAX
-BUTTON_RIGHT_MARGIN = 14       # place de la barre de défilement de la colonne
+BUTTON_RIGHT_MARGIN = 14       # room of the column scroll bar
 
 
 class SideDrawer(QWidget):
@@ -29,7 +29,7 @@ class SideDrawer(QWidget):
     def __init__(self, content, key, parent=None):
         super().__init__(parent)
         self._key = key
-        self._open_width = None            # largeur avant le repli, rendue au dépli
+        self._open_width = None            # width before folding, restored on unfolding
         self.content = content
         row = QHBoxLayout(self)
         row.setContentsMargins(0, 0, 0, 0)
@@ -44,8 +44,8 @@ class SideDrawer(QWidget):
         row.addWidget(self.strip)
         row.addWidget(content, 1)
         self.fold_button = self._button("»", "drawer.fold_tip")
-        self.fold_button.setParent(self)            # par-dessus la colonne, placé par resizeEvent
-        # Raccourci de la fenêtre : seul le tiroir de la page affichée réagit (un widget caché n'en a pas d'actif).
+        self.fold_button.setParent(self)            # over the column, placed by resizeEvent
+        # Window-level shortcut, only the drawer of the displayed page reacts (a hidden widget has no active one).
         QShortcut(QKeySequence(SHORTCUT), self, self.toggle)
         self.set_folded(ui_preferences().get_bool(f"drawer/{key}/folded", False), remember=False)
 
@@ -67,7 +67,7 @@ class SideDrawer(QWidget):
             event: Qt resize event.
         """
         super().resizeEvent(event)
-        # En haut à droite, au-dessus du premier cadre, à gauche de la barre de défilement.
+        # Top right, above the first frame, left of the scroll bar.
         size = self.fold_button.sizeHint()
         self.fold_button.setGeometry(self.width() - size.width() - BUTTON_RIGHT_MARGIN, 0, size.width(),
                                      size.height())
@@ -101,8 +101,8 @@ class SideDrawer(QWidget):
         self.setMaximumWidth(STRIP_WIDTH if folded else _NO_MAXIMUM)
         splitter = self.parentWidget()
         if was_folded != folded and isinstance(splitter, QSplitter) and splitter.indexOf(self) > 0:
-            # La place va au voisin de gauche (canevas, aperçu), ou lui est reprise : la colonne retrouve sa largeur
-            # d'avant. QSplitter ne relit pas la largeur maximale d'un enfant de lui-même.
+            # The room goes to the left neighbour (canvas, preview), or is taken back from it: the column gets back its
+            # previous width. QSplitter does not re-read the maximum width of a child by itself.
             index = splitter.indexOf(self)
             sizes = splitter.sizes()
             width = STRIP_WIDTH if folded else max(self._open_width or 0, self.minimumSizeHint().width())

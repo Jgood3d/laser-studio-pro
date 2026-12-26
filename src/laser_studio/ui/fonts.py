@@ -14,10 +14,10 @@ from laser_studio.core.paths import RESOURCES_DIRNAME, resource_candidates
 
 FONTS_DIRNAME = "fonts"
 FONT_EXTENSIONS = (".ttf", ".otf")
-# Police par défaut des textes manuscrits des modèles (embarquée).
+# Default font of the handwritten texts of the templates (bundled).
 SCRIPT_FONT = "Dancing Script"
-# Police par défaut des générateurs (guirlande, porte-clés, dessous de verre, boule) : embarquée, en normal et en
-# gras, elle donne la même pièce sur tous les systèmes (« Sans Serif » change d'un système à l'autre).
+# Default font of the generators (garland, key ring, coasters, bauble): bundled, in regular and
+# bold, it gives the same part on every system ("Sans Serif" changes from one system to another).
 TEXT_FONT = "Rubik"
 
 _loaded = None

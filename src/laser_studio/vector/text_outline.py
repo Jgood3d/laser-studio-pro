@@ -10,9 +10,9 @@ from functools import lru_cache
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QPainterPath, QTransform
 
-TEXT_REF_PX = 200          # taille de référence de la police : grande, pour des courbes précises
-LINE_SPACING = 1.15        # pas des lignes, en tailles de police
-_LOCK = threading.RLock()  # fil de l'aperçu et fil de l'interface partagent les caches
+TEXT_REF_PX = 200          # font reference size: large, for accurate curves
+LINE_SPACING = 1.15        # line spacing, in font sizes
+_LOCK = threading.RLock()  # preview thread and interface thread share the caches
 
 
 def make_font(family, bold=False, italic=False, letter_spacing=100.0):
@@ -46,7 +46,7 @@ def _glyph_path(text, font):
 @lru_cache(maxsize=64)
 def _cap_height(family, bold, italic):
     height = _glyph_path("H", make_font(family, bold, italic)).boundingRect().height()
-    return height if height > 0 else TEXT_REF_PX * 0.7      # police sans « H » : proportion courante
+    return height if height > 0 else TEXT_REF_PX * 0.7      # font without "H": usual proportion
 
 
 def cap_height_ratio(family, bold=False, italic=False):
@@ -75,7 +75,7 @@ def _text_path(text, family, cap_height_mm, bold, italic, letter_spacing, line_s
     scale = cap_height_mm / _cap_height(family, bold, italic)
     step = TEXT_REF_PX * line_spacing
     for index, line in enumerate(lines):
-        path = QTransform(1, 0, 0, -1, 0, 0).map(_glyph_path(line, font))      # Y vers le haut
+        path = QTransform(1, 0, 0, -1, 0, 0).map(_glyph_path(line, font))      # Y upwards
         rect = path.boundingRect()
         if rect.isEmpty():
             continue

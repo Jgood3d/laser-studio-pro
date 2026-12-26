@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from laser_studio.vector.plate_shapes import rounded_rect
 
 MAX_POCKETS = 400
-MIN_WALL_MM = 2.0          # en dessous, la paroi entre deux poches est fragile (avertissement)
+MIN_WALL_MM = 2.0          # below this, the wall between two pockets is fragile (warning)
 _EPS = 1e-9
 
 
@@ -28,18 +28,18 @@ class JigError(Exception):
 @dataclass
 class JigParams:
     """Settings of the jig: size of the object to hold and layout of the pockets."""
-    obj_w: float                      # dimensions de l'objet à loger
+    obj_w: float                      # dimensions of the object to hold
     obj_h: float
     cols: int = 1
     rows: int = 1
-    clearance: float = 0.3            # jeu de chaque côté de l'objet
-    gap_x: float = 6.0                # distance entre deux objets voisins (comme « Dupliquer en série »)
+    clearance: float = 0.3            # clearance on each side of the object
+    gap_x: float = 6.0                # gap between neighboring objects (as "Dupliquer en série" (serial duplicate))
     gap_y: float = 6.0
-    margin: float = 8.0               # bordure entre une poche et le bord de la plaque
+    margin: float = 8.0               # border between a pocket and the plate edge
     pocket_shape: str = "rect"        # "rect" | "ellipse"
-    pocket_radius: float = 0.0        # coins arrondis des poches (rect)
-    plate_radius: float = 0.0         # coins arrondis de la plaque
-    upward: bool = True               # première poche en bas à gauche (rangées vers le haut) ou en haut à gauche
+    pocket_radius: float = 0.0        # rounded corners of the pockets (rect)
+    plate_radius: float = 0.0         # rounded corners of the plate
+    upward: bool = True               # first pocket at bottom left (rows upwards) or at top left
 
 
 @dataclass
@@ -52,11 +52,11 @@ class Jig:
     pitch_y: float
     plate_w: float
     plate_h: float
-    wall_x: float                     # épaisseur de matière entre deux poches voisines
+    wall_x: float                     # material thickness between two neighboring pockets
     wall_y: float
-    plate: list                       # contour de la plaque (polygone fermé)
-    pockets: list                     # un polygone fermé par poche, dans l'ordre des exemplaires (ligne par ligne)
-    object_origins: list              # coin bas-gauche de l'objet dans chaque poche (même ordre)
+    plate: list                       # plate contour (closed polygon)
+    pockets: list                     # one closed polygon per pocket, in the order of the copies (line by line)
+    object_origins: list              # bottom-left corner of the object in each pocket (same order)
 
     @property
     def count(self):

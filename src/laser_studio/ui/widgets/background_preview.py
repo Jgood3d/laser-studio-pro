@@ -18,8 +18,8 @@ import threading
 from PyQt6 import sip
 from PyQt6.QtCore import QCoreApplication, QObject, QTimer, pyqtSignal
 
-# Fils encore en vie : attendus avant que QApplication disparaisse. Pas de fil « daemon » : Python le tuerait à la
-# sortie en plein calcul Qt (police, tracé), ce qui fait avorter le programme (voir GeneratorsController.preload).
+# Threads still alive: waited for before QApplication disappears. No "daemon" thread: Python would kill it on
+# exit in the middle of a Qt computation (font, path), which aborts the program (see GeneratorsController.preload).
 _threads = set()
 _join_connected = False
 
@@ -36,7 +36,7 @@ class _Relay(QObject):
     thread, the one which destroys, which checks whether the recipient still exists.
     """
 
-    finished = pyqtSignal(object, int, object, object)   # destinataire (BackgroundPreview), ticket, résultat, erreur
+    finished = pyqtSignal(object, int, object, object)   # recipient (BackgroundPreview), ticket, result, error
 
     def __init__(self):
         super().__init__()
@@ -77,7 +77,7 @@ class BackgroundPreview(QObject):
         self._timer.timeout.connect(self.run_now)
         self._ticket = 0
         self._running = False
-        self._next = None                 # (ticket, calcul) demandé pendant le calcul en cours
+        self._next = None                 # (ticket, computation) requested during the current computation
 
     def schedule(self, *_args):
         """A setting has changed: computation after the anti-burst delay (restarted at each call).
@@ -91,7 +91,7 @@ class BackgroundPreview(QObject):
         """Compute at once, without waiting for the delay (opening of the window, "Reset")."""
         self._timer.stop()
         job = self._prepare()
-        self._ticket += 1                 # un calcul en cours ne doit plus rien afficher
+        self._ticket += 1                 # a running computation must no longer display anything
         self._next = None
         if job is None:
             return
@@ -131,9 +131,9 @@ class BackgroundPreview(QObject):
         try:
             try:
                 result, error = job(), None
-            except Exception as e:        # rendue au fil de l'interface, qui l'affiche ou la relance
+            except Exception as e:        # handed to the interface thread, which shows it or restarts it
                 result, error = None, e
-            relay.finished.emit(self, ticket, result, error)     # jamais sur self : voir _Relay
+            relay.finished.emit(self, ticket, result, error)     # never on self: see _Relay
         finally:
             _threads.discard(threading.current_thread())
 

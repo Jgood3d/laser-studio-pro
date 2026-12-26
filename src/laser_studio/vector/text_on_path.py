@@ -118,7 +118,7 @@ def side_center_fraction(points, side):
     best = pick(p[axis] for p in pts[:n])
     spots = [cum[i] for i in range(n) if abs(pts[i][axis] - best) <= _SIDE_TOL_MM]
     if closed:
-        # Série à cheval sur le départ du contour : on ramène les positions de la fin avant 0.
+        # Run straddling the contour start: positions from the end are brought before 0.
         if min(spots) < total / 4 and max(spots) > 3 * total / 4:
             spots = [x - total if x > total / 2 else x for x in spots]
         return ((min(spots) + max(spots)) / 2.0 / total) % 1.0
@@ -201,7 +201,7 @@ def _locate(points, cum, closed, s):
     seg = cum[i + 1] - cum[i]
     if seg <= 1e-12:
         return x1, y1
-    t = (s - cum[i]) / seg      # < 0 ou > 1 hors du tracé ouvert : prolongement
+    t = (s - cum[i]) / seg      # < 0 or > 1 outside the open path: extension
     return x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
 
 
@@ -247,7 +247,7 @@ def path_placements(advances_mm, points, center_fraction=None, spacing_mm=0.0, r
     for adv in advances_mm:
         s = center_fraction * total + cursor + adv / 2.0 - text_len / 2.0
         half = max(adv / 2.0, 1e-3)
-        # Direction : corde sous la largeur de la lettre, plus stable qu'une tangente sur un tracé aplati.
+        # Direction: chord under the letter width, more stable than a tangent on a flattened path.
         xa, ya = _locate(pts, cum, closed, s - half)
         xb, yb = _locate(pts, cum, closed, s + half)
         x, y = _locate(pts, cum, closed, s)
@@ -353,8 +353,8 @@ def spacing_to_span(advances_mm, span_mm, wrap=False):
     return extra / (n - 1) if n > 1 else 0.0
 
 
-# Position du texte par rapport au trait : décalage de la ligne de base, en fraction de la hauteur des
-# capitales, le long du haut des lettres (positif = vers le haut des lettres).
+# Text position relative to the line: baseline offset, as a fraction of the capital
+# height, along the top of the letters (positive = towards the top of the letters).
 ANCHORS = ("above", "center", "below")
 _ANCHOR_FACTOR = {"above": 0.0, "center": -0.5, "below": -1.0}
 

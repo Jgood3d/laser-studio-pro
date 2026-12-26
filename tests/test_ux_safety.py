@@ -16,7 +16,7 @@ try:
     from laser_studio.ui.app.menu import AppActions
     from laser_studio.ui.wheel_guard import install_wheel_guard
     from test_engraver_controller import make_engraver
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     AppActions = None
 
 
@@ -38,9 +38,9 @@ class EmergencyStopTests(unittest.TestCase):
         self.assertEqual(actions.emergency_stop.shortcut().toString(), "F9")
         self.assertIn("F9", button.toolTip())
         self.assertTrue(button.text().strip())
-        self.assertFalse(actions.emergency_stop.isEnabled())             # déconnecté
+        self.assertFalse(actions.emergency_stop.isEnabled())             # disconnected
         self.assertTrue(button.isHidden())
-        actions.set_machine_state(can_realtime=True)                       # connecté, au repos ou en gravure
+        actions.set_machine_state(can_realtime=True)                       # connected, idle or engraving
         self.assertFalse(button.isHidden())
         stops = []
         actions.emergency_stop_requested.connect(lambda: stops.append(True))
@@ -90,7 +90,7 @@ class StaleGcodeTests(unittest.TestCase):
         with mock.patch.object(job_module, "AdvancedGCodeWorker", return_value=worker):
             job, _dialogs = make_drawn_job()
             self.assertTrue(job.generate())
-        worker.finished.connect.call_args[0][0](gcode, 1, 0.0, 0.0)         # le thread a fini
+        worker.finished.connect.call_args[0][0](gcode, 1, 0.0, 0.0)         # the thread has finished
         return job
 
     def test_a_setting_changed_after_generation_makes_it_stale(self):
@@ -98,13 +98,13 @@ class StaleGcodeTests(unittest.TestCase):
         changes = []
         job.gcode_stale_changed.connect(changes.append)
         self.assertFalse(job.is_stale("G1 X1 S100"))
-        job.grbl.update(frame_power_pct=2.0, countdown_s=9)              # sans effet sur le G-Code
+        job.grbl.update(frame_power_pct=2.0, countdown_s=9)              # no effect on the G-Code
         self.assertEqual(changes, [])
         job.layers.update(job.layers.layers[0].id, power=12.0)
         self.assertEqual(changes, [True])
         self.assertTrue(job.is_stale("G1 X1 S100"))
-        self.assertFalse(job.is_stale("G1 X9 S5"))                         # autre G-Code (importé, retouché)
-        job.generated.emit("G1 X2", 1, 0.0, 0.0)                          # nouvelle génération : plus périmé
+        self.assertFalse(job.is_stale("G1 X9 S5"))                         # other G-Code (imported, edited)
+        job.generated.emit("G1 X2", 1, 0.0, 0.0)                          # new generation: no longer stale
         self.assertEqual(changes, [True, False])
 
     def test_imported_gcode_is_never_stale(self):
@@ -130,8 +130,8 @@ class WheelGuardTests(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        # Le filtre est installé sur toute l'application : retiré après ces tests, pour ne pas intercepter les
-        # événements de toute la suite (plantage de Python 3.14 sur Copr, juste après cette classe).
+        # The filter is installed on the whole application: removed after these tests, so as not to intercept the
+        # events of the whole suite (crash of Python 3.14 on Copr, right after this class).
         cls.app.removeEventFilter(cls.guard)
         cls.guard.deleteLater()
 
@@ -150,21 +150,21 @@ class WheelGuardTests(unittest.TestCase):
         spin.setRange(0, 100)
         spin.setValue(50)
         layout.addWidget(spin)
-        layout.addSpacing(2000)                                          # panneau plus haut que la fenêtre
+        layout.addSpacing(2000)                                          # panel higher than the window
         area.setWidget(content)
         area.resize(200, 200)
         area.show()
-        area.setFocus()                                                  # le champ n'a pas été choisi
+        area.setFocus()                                                  # the field was not chosen
         self.app.processEvents()
         self.assertFalse(spin.hasFocus())
         self.wheel(spin)
-        self.assertEqual(spin.value(), 50)                               # valeur intacte
-        self.assertGreater(area.verticalScrollBar().value(), 0)          # le panneau a défilé
+        self.assertEqual(spin.value(), 50)                               # value intact
+        self.assertGreater(area.verticalScrollBar().value(), 0)          # the panel scrolled
         spin.setFocus()
         self.app.processEvents()
-        if spin.hasFocus():                                              # focus réel (plateforme sans écran)
+        if spin.hasFocus():                                              # real focus (platform without a screen)
             self.wheel(spin)
-            self.assertNotEqual(spin.value(), 50)                        # champ choisi : la molette le règle
+            self.assertNotEqual(spin.value(), 50)                        # field chosen: the wheel adjusts it
 
 
 if __name__ == "__main__":

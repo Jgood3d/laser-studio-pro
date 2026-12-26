@@ -73,11 +73,11 @@ def analyse(files):
                                 defined.add(t.id)
                     elif isinstance(stmt, ast.AnnAssign) and isinstance(stmt.target, ast.Name):
                         defined.add(stmt.target.id)
-            # setattr(self, "x", ...) : construction dynamique
+            # setattr(self, "x", ...): dynamic construction
             if (isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "setattr"
                     and len(node.args) >= 2 and isinstance(node.args[1], ast.Constant)):
                 defined.add(node.args[1].value)
-        # usages, avec la fonction qui les contient (pour repérer les hasattr)
+        # uses, with the function that contains them (to spot the hasattr)
         for func in [n for n in ast.walk(tree) if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))]:
             guarded = set()
             for n in ast.walk(func):

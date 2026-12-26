@@ -26,22 +26,22 @@ from laser_studio.vector import arrange, group_transform
 from laser_studio.ui.widgets.font_combo import FontComboBox
 
 
-# Nœuds choisis dont X (ou Y) diffère de plus que l'affichage (2 décimales) : valeur du premier, en rouge.
+# Chosen nodes whose X (or Y) differs by more than the display (2 decimals): value of the first, in red.
 MIXED_TOLERANCE_MM = 0.005
 MIXED_COLOR = "#e74c3c"
-KEEP_RATIO_PREF = "vector_keep_ratio"      # « conserver le ratio » : dernier choix, mémorisé
+KEEP_RATIO_PREF = "vector_keep_ratio"      # "conserver le ratio" (keep ratio): last choice, stored
 
 
 @dataclass
 class PropertiesWidgets:
     """Widgets of the panel, built by the window."""
-    label: QLabel                 # description de la sélection
-    box: QWidget                  # cadre « Position », masqué sans sélection
+    label: QLabel                 # description of the selection
+    box: QWidget                  # "Position" frame, hidden without selection
     x: QDoubleSpinBox
     y: QDoubleSpinBox
     rotation: QDoubleSpinBox
     layer: QComboBox
-    text_row: QWidget             # réglages d'un texte seul
+    text_row: QWidget             # settings of a text alone
     text: QLineEdit
     font: FontComboBox
     bold: QCheckBox
@@ -49,22 +49,22 @@ class PropertiesWidgets:
     font_size: QDoubleSpinBox
     letter_spacing: QDoubleSpinBox
     stretch: QDoubleSpinBox
-    image_row: QWidget            # réglages d'une image seule : ImageSettingsPanel
-    size_row: QWidget             # largeur / hauteur (toute sélection qui peut bouger)
+    image_row: QWidget            # settings of an image alone: ImageSettingsPanel
+    size_row: QWidget             # width / height (any selection that can move)
     width: QDoubleSpinBox
     height: QDoubleSpinBox
-    ratio_lock: QToolButton       # coché : la largeur et la hauteur changent ensemble
-    anchor_row: QWidget           # ancrage (forme seule)
+    ratio_lock: QToolButton       # ticked: width and height change together
+    anchor_row: QWidget           # anchor (shape alone)
     anchor_lock: QCheckBox
     anchor: QComboBox
-    sides_row: QWidget            # forme seule : côtés ou branches, rayon intérieur, rayon des coins
+    sides_row: QWidget            # shape alone: sides or points, inner radius, corner radius
     sides: QSpinBox
     sides_label: QLabel
-    inner_ratio: QSpinBox         # étoile : rayon intérieur (% du rayon extérieur)
+    inner_ratio: QSpinBox         # star: inner radius (% of the outer radius)
     inner_label: QLabel
     corner_radius: QDoubleSpinBox
     corner_label: QLabel
-    align_row: QWidget            # aligner / répartir (plusieurs objets)
+    align_row: QWidget            # align / distribute (several objects)
 
 
 def _has_curved_text(objects):
@@ -96,12 +96,12 @@ class VectorPropertiesPanel(QObject):
         self.editor = editor
         widgets.x.valueChanged.connect(lambda value: self._on_coordinate(0, value))
         widgets.y.valueChanged.connect(lambda value: self._on_coordinate(1, value))
-        self._nodes_shown = False         # X / Y montrent les nœuds choisis (édition des nœuds)
+        self._nodes_shown = False         # X / Y show the chosen nodes (node editing)
         widgets.rotation.valueChanged.connect(self.on_position_changed)
         widgets.layer.currentIndexChanged.connect(self.on_layer_changed)
-        self._ratio = None                # largeur / hauteur gardée par « conserver le ratio »
-        # Choix de l'utilisateur, rendu après une sélection avec du texte ; mémorisé d'une session à l'autre, et
-        # conservé (proportions liées) la toute première fois.
+        self._ratio = None                # width / height kept by "conserver le ratio"
+        # User's choice, given back after a selection with text; stored from one session to the next, and
+        # kept (linked proportions) the very first time.
         self._keep_ratio = ui_preferences().get_bool(KEEP_RATIO_PREF, True)
         widgets.width.valueChanged.connect(self.on_width_changed)
         widgets.height.valueChanged.connect(self.on_height_changed)
@@ -109,8 +109,8 @@ class VectorPropertiesPanel(QObject):
         widgets.sides.valueChanged.connect(editor.set_selected_sides)
         widgets.inner_ratio.valueChanged.connect(lambda v: editor.set_selected_shape_value("inner_ratio", v / 100))
         widgets.corner_radius.valueChanged.connect(lambda v: editor.set_selected_shape_value("corner_radius_mm", v))
-        # Texte : appliqué lettre par lettre ; toute la saisie (jusqu'à Entrée ou la sortie du champ) est une seule
-        # étape d'annulation.
+        # Text: applied letter by letter; the whole entry (until Enter or leaving the field) is a single
+        # undo step.
         self._typing = False
         widgets.text.textEdited.connect(self._on_text_typed)
         widgets.text.editingFinished.connect(self._on_text_finished)
@@ -120,8 +120,8 @@ class VectorPropertiesPanel(QObject):
         widgets.font_size.valueChanged.connect(lambda v: self._set_text(size_mm=v))
         widgets.letter_spacing.valueChanged.connect(lambda v: self._set_text(letter_spacing_mm=v))
         widgets.stretch.valueChanged.connect(lambda v: self._set_text(stretch_x=v / 100.0))
-        # Image : les champs d'ImageSettingsPanel liés à un modèle de réglages qui reflète l'image choisie ;
-        # ce que l'utilisateur y change va à l'image (editor.images).
+        # Image: the fields of ImageSettingsPanel bound to a settings model that reflects the chosen image;
+        # what the user changes there goes to the image (editor.images).
         self.image_settings = ImageSettings(self)
         self._showing_image = False
         widgets.image_row.bind_settings(self.image_settings)
@@ -164,23 +164,23 @@ class VectorPropertiesPanel(QObject):
         w.label.setText(self._describe(objects))
         w.box.setEnabled(True)
         w.box.setVisible(True)
-        # Objet ignoré : plus de tracé actif, donc pas de position fiable ; seul son calque se change (le
-        # remettre sur un calque le fait réapparaître).
+        # Ignored object: no more active path, so no reliable position; only its layer can be changed (putting
+        # it back on a layer makes it reappear).
         movable = not any(obj.is_ignored() for obj in objects)
         for spin in (w.x, w.y, w.rotation):
             spin.setEnabled(movable)
         w.layer.setEnabled(True)
-        w.align_row.setVisible(movable)       # un seul objet : aligner sur le plateau (menu « ⋯ »)
+        w.align_row.setVisible(movable)       # a single object: align on the bed ("⋯" menu)
 
         spins = (w.x, w.y, w.rotation, w.width, w.height)
         for spin in spins:
             spin.blockSignals(True)
-        # X/Y : coin inférieur gauche du groupe
+        # X/Y: bottom left corner of the group
         w.x.setValue(group_left)
         w.y.setValue(group_bottom)
         w.rotation.setValue(objects[0].rotation_deg)
-        # Largeur / hauteur : celles d'une forme seule (son ancrage s'applique), sinon l'encombrement de la
-        # sélection.
+        # Width / height: those of a shape alone (its anchor applies), otherwise the bounding box of the
+        # selection.
         w.size_row.setVisible(movable)
         w.anchor_row.setVisible(len(objects) == 1 and getattr(objects[0], "kind", None) == "shape")
         shape_type = getattr(objects[0], "shape_type", None) if len(objects) == 1 else None
@@ -223,7 +223,7 @@ class VectorPropertiesPanel(QObject):
         w.layer.clear()
         for layer in self.layers.layers:
             w.layer.addItem(layer_label(layer), layer.id)
-        # Calque « Ignoré » : l'objet disparaît (ni gravé ni découpé) ; le bouton X de la liste le rend.
+        # "Ignoré" layer: the object disappears (neither engraved nor cut); the X button of the list gives it back.
         w.layer.addItem(tr("objects.ignored_layer"), IGNORED_LAYER_ID)
         if len(objects) == 1:
             idx = w.layer.findData(objects[0].layer_id)
@@ -240,7 +240,7 @@ class VectorPropertiesPanel(QObject):
         w = self.w
         for widget in self._text_widgets():
             widget.blockSignals(True)
-        if w.text.text() != obj.text:                 # garde le curseur d'une saisie en cours
+        if w.text.text() != obj.text:                 # keeps the cursor of an entry in progress
             w.text.setText(obj.text)
         w.font.setCurrentFont(QFont(obj.font_family))
         w.bold.setChecked(bool(obj.bold))
@@ -261,7 +261,7 @@ class VectorPropertiesPanel(QObject):
             self.image_settings.update(**{k: v for k, v in values.items() if k in ImageSettings.FIELDS})
             if values["lines_mm"] > 0:
                 box.restore_state(RESOLUTION_LMM, None, values["lines_mm"])
-            else:                                        # pas encore choisie : celle de la focale, comme l'onglet
+            else:                                        # not chosen yet: that of the focal, like the tab
                 box.restore_state(RESOLUTION_FOCAL, None, None)
         finally:
             self._showing_image = False
@@ -276,16 +276,16 @@ class VectorPropertiesPanel(QObject):
 
     def _set_text(self, keep_step=False, **values):
         if self.editor.set_text_properties(keep_step=keep_step, **values) is not None:
-            self.refresh()                            # description, largeur et hauteur suivent le texte
+            self.refresh()                            # description, width and height follow the text
 
     def _on_text_typed(self, text):
-        if text:                                      # vide : le canevas garde le dernier texte
+        if text:                                      # empty: the canvas keeps the last text
             self._set_text(keep_step=self._typing, text=text)
             self._typing = True
 
     def _on_text_finished(self):
         self._typing = False
-        if not self.w.text.text():                    # texte vidé : refusé, le champ le rend
+        if not self.w.text.text():                    # emptied text: refused, the field restores it
             self.refresh()
 
     def _show_nodes(self):
@@ -313,7 +313,7 @@ class VectorPropertiesPanel(QObject):
         for axis, spin in ((0, w.x), (1, w.y)):
             values = [position[axis] for position in positions]
             spin.setEnabled(True)
-            if not spin.hasFocus():         # en cours de frappe : la valeur tapée reste telle quelle
+            if not spin.hasFocus():         # while typing: the typed value stays as is
                 self._set_quietly(spin, values[0])
             if max(values) - min(values) > MIXED_TOLERANCE_MM:
                 spin.setStyleSheet(f"color: {MIXED_COLOR};")
@@ -456,15 +456,15 @@ class VectorPropertiesPanel(QObject):
         objects = self.editor.resize_selection(w.width.value(), w.height.value(), anchor_id)
         if not objects:
             return
-        # X / Y (et la taille, arrondie par les bornes des champs) affichés sans reboucler sur les champs.
+        # X / Y (and size, rounded by field bounds) displayed without looping back on the fields.
         left, bottom, right, top = arrange.group_bounds(objects)
         self._set_quietly(w.x, left)
         self._set_quietly(w.y, bottom)
         width, height = self._size_of(objects, left, bottom, right, top)
         self._set_quietly(w.width, width)
         self._set_quietly(w.height, height)
-        w.label.setText(self._describe(objects))      # la taille citée dans la description suit
+        w.label.setText(self._describe(objects))      # the size quoted in the description follows
         if len(objects) == 1 and isinstance(objects[0], TextObject):
-            self._show_text(objects[0])               # la taille de police a suivi la largeur / hauteur
+            self._show_text(objects[0])               # the font size followed the width / height
         if not w.ratio_lock.isChecked():
             self._remember_ratio()

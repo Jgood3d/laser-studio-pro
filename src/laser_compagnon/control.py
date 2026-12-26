@@ -23,8 +23,8 @@ from laser_compagnon.machines import MachineError
 
 log = exchange_logger("laser_compagnon.control")
 
-MAX_SPINDLE_SETTING = "$30"         # S-Max : puissance laser maximale
-MAX_FRAME_POWER_PCT = 5.0           # cadrage : laser à peine visible, jamais une gravure
+MAX_SPINDLE_SETTING = "$30"         # S-Max: maximum laser power
+MAX_FRAME_POWER_PCT = 5.0           # framing: barely visible laser, never an engraving
 MAX_CONSOLE_LINE = 256
 _SETTING_WRITE_RE = re.compile(r"^\$\d+\s*=")
 _SETTING_KEY_RE = re.compile(r"^\$\d{1,3}$")
@@ -38,7 +38,7 @@ class MachineControl:
         self.registry = registry
         self._locks = {}
         self._locks_lock = threading.Lock()
-        self._point_timers = {}            # machine -> threading.Timer qui éteint le laser du pointage
+        self._point_timers = {}            # machine -> threading.Timer that turns off the pointing laser
 
     def _lock(self, machine_id):
         with self._locks_lock:
@@ -134,7 +134,7 @@ class MachineControl:
                 lock.release()
         return machine.grbl_settings
 
-    # --- console, réglages, macros (lot 7)
+    # --- console, settings, macros (batch 7)
 
     def console(self, machine_id, line):
         """Raw G-Code line (administrator), in any GRBL state ($X in alarm…); returns the answer. "$H" goes through
@@ -158,7 +158,7 @@ class MachineControl:
             return "ok"
         machine, (response,) = self._send(machine_id, None, [line])
         if _SETTING_WRITE_RE.match(line):
-            self._refresh_settings(machine)           # réglage écrit : la copie lue à la connexion est périmée
+            self._refresh_settings(machine)           # setting written: the copy read at connection is stale
         return response
 
     def write_settings(self, machine_id, settings):
@@ -175,7 +175,7 @@ class MachineControl:
         Raises:
             MachineError: invalid setting or machine not available.
         """
-        # Contrôle strict avant envoi : « $N » et un nombre, rien d'autre (setting_lines est plus permissif).
+        # Strict check before sending: "$N" and a number, nothing else (setting_lines is more permissive).
         if not settings or not all(_SETTING_KEY_RE.match(str(key)) and _NUMBER_RE.match(str(value))
                                    for key, value in settings.items()):
             raise MachineError("invalid_setting", "réglages numériques seulement : {\"$110\": \"3000\"}", 400)
@@ -202,7 +202,7 @@ class MachineControl:
         """
         return self._command(machine_id, ("Idle",), list(macro.gcode))
 
-    # --- commandes
+    # --- commands
 
     def unlock(self, machine_id):
         """Unlock an alarm ($X).
@@ -281,7 +281,7 @@ class MachineControl:
         """
         if not dx and not dy:
             raise MachineError("invalid_jog", "déplacement nul", 400)
-        # Plusieurs appuis de suite : un JOG peut suivre un autre encore en cours (état Jog).
+        # Several presses in a row: a JOG may follow another one still running (Jog state).
         return self._command(machine_id, ("Idle", "Jog"), [jog_command(dx, dy, speed)])
 
     def jog_cancel(self, machine_id):
@@ -322,7 +322,7 @@ class MachineControl:
         if not 0 <= power_pct <= MAX_FRAME_POWER_PCT:
             raise MachineError("invalid_power", f"puissance du cadrage : 0 à {MAX_FRAME_POWER_PCT:g} %", 400)
         machine = self.registry.get(machine_id)
-        self.ensure_settings(machine_id)                  # courses et S-Max
+        self.ensure_settings(machine_id)                  # travel and S-Max
         limits = machine.travel_limits()
         width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]
         if limits and (width > limits[0] or height > limits[1]):
@@ -335,7 +335,7 @@ class MachineControl:
             return self._command(machine_id, ("Idle",), lines)
         except MachineError:
             if machine.usb is not None:
-                machine.usb.send_command("M5")            # jamais un laser laissé allumé après un refus
+                machine.usb.send_command("M5")            # never a laser left on after a refusal
             raise
 
     @staticmethod
@@ -372,7 +372,7 @@ class MachineControl:
             self._command(machine_id, ("Idle",), point_commands(x, y, self._s_max(machine) * power_pct / 100.0))
         except MachineError:
             if machine.usb is not None:
-                machine.usb.send_command("M5")            # jamais un laser laissé allumé après un refus
+                machine.usb.send_command("M5")            # never a laser left on after a refusal
             raise
         timer = threading.Timer(seconds, self.point_off, args=(machine_id,))
         timer.daemon = True
@@ -417,7 +417,7 @@ class MachineControl:
         """
         machine = self.registry.get(machine_id)
         support = homing_support(self.ensure_settings(machine_id))
-        if support is not None and not support[0]:          # inconnu : GRBL décide (error:5 s'il refuse)
+        if support is not None and not support[0]:          # unknown: GRBL decides (error:5 if it refuses)
             raise MachineError("homing_disabled", "prise d'origine désactivée sur cette machine ($22=0)")
         lock = self._lock(machine_id)
         if not lock.acquire(blocking=False):
@@ -464,7 +464,7 @@ class MachineControl:
         if machine.job is not None:
             raise MachineError("machine_busy", "gravure en cours : utiliser l'arrêt d'urgence (/stop)")
         if machine.activity == "homing":
-            # Interrompt la prise d'origine, qui garde le verrou du port : écriture directe (voir jobs.py).
+            # Interrupts the homing, which holds the port lock: direct write (see jobs.py).
             machine.usb.send_raw_byte(SOFT_RESET, wait=False)
             machine.set_status(homed=False)
             return machine

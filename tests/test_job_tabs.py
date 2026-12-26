@@ -12,7 +12,7 @@ try:
     from laser_studio.ui.tabs.console import ConsoleTab
     from laser_studio.ui.tabs.job_queue import JobQueueTab
     from laser_studio.ui.tabs.preview_2d import Preview2DTab
-except ImportError:  # PyQt6, pyqtgraph... manquants
+except ImportError:  # PyQt6, pyqtgraph... missing
     ConsoleTab = None
 
 
@@ -45,7 +45,7 @@ class Preview2DTabTests(_TabTest):
         ):
             check.toggle()
         self.assertEqual(len(received), 3)
-        tab.optimize_path_check.toggle()  # prochaine génération seulement
+        tab.optimize_path_check.toggle()  # next generation only
         self.assertEqual(len(received), 3)
 
     def test_empty_bed_says_what_to_do_in_the_theme_colour(self):
@@ -59,7 +59,7 @@ class Preview2DTabTests(_TabTest):
         self.assertEqual((tab.info_text_item.pos().x(), tab.info_text_item.pos().y()), (150, 100))
         tab.show_gcode("G0 X0 Y0\nG1 X10 Y10 S100\n")
         self.assertNotIn(tab.info_text_item, tab.plot_widget.getPlotItem().items)
-        self.assertFalse(tab.legend_label.isHidden())             # la légende, dans la colonne de droite
+        self.assertFalse(tab.legend_label.isHidden())             # the legend, in the right column
         tab.clear_gcode()
         self.assertTrue(tab.legend_label.isHidden())
         self.assertIn(tr("ui.plot_empty_state"), tab.info_text_item.toPlainText())
@@ -91,8 +91,8 @@ class Preview2DTabTests(_TabTest):
         self.assertAlmostEqual(y, 25.0, places=3)
 
     def test_no_toolbar_above_the_preview(self):
-        # Plus de bandeau : une barre verticale (loupes) contre la colonne de droite, le plein écran dans la
-        # barre principale ; la colonne de droite ne touche pas la poignée du séparateur.
+        # No more banner: a vertical bar (magnifiers) against the right column, full screen in the
+        # main bar; the right column does not touch the splitter handle.
         from PyQt6.QtWidgets import QToolBar
         from laser_studio.ui.tabs.preview_2d.tab import SIDE_PANEL_LEFT_MARGIN
         tab = self.make(Preview2DTab, QGroupBox("Position"))
@@ -106,14 +106,14 @@ class Preview2DTabTests(_TabTest):
 @unittest.skipIf(ConsoleTab is None, "PyQt6 non importable ici")
 class ConsoleTabTests(_TabTest):
     def test_no_stats_nor_export_buttons_left(self):
-        # Statistiques : panneau machine ; export : menu Fichier.
+        # Statistics: machine panel; export: File menu.
         tab = self.make(ConsoleTab)
         self.assertEqual(tab.findChildren(QPushButton), [])
         self.assertFalse(hasattr(tab, "set_stats"))
 
     def test_a_big_gcode_fills_the_console_in_the_background(self):
-        # 500 000 lignes d'un coup figeaient l'interface près d'une seconde : paquets, lecture seule pendant ce
-        # temps, et gcode() déjà complet (envoi, export, file d'attente).
+        # 500,000 lines at once froze the interface for nearly a second: batches, read-only meanwhile,
+        # and gcode() already complete (sending, export, queue).
         tab = self.make(ConsoleTab)
         text = "\n".join(f"G1 X{i} S10" for i in range(40_000)) + "\n"
         tab.show()
@@ -123,7 +123,7 @@ class ConsoleTabTests(_TabTest):
         while tab.is_filling():
             QApplication.processEvents()
         self.assertEqual((tab.console_edit.toPlainText(), tab.console_edit.isReadOnly()), (text, False))
-        tab.set_gcode("G0 X0")                                     # petit G-Code : tout de suite, modifiable
+        tab.set_gcode("G0 X0")                                     # small G-Code: right away, editable
         self.assertEqual((tab.is_filling(), tab.gcode()), (False, "G0 X0"))
 
     def test_a_hidden_console_waits_to_be_shown(self):
@@ -136,7 +136,7 @@ class ConsoleTabTests(_TabTest):
         tab.show()
         for _ in range(3):
             QApplication.processEvents()
-        tab.hide()                                                 # masquée en route : elle s'arrête, puis reprend
+        tab.hide()                                                 # hidden midway: it stops, then resumes
         shown = len(tab.console_edit.toPlainText())
         for _ in range(5):
             QApplication.processEvents()
@@ -155,7 +155,7 @@ class ConsoleTabTests(_TabTest):
             text = "\n".join(strange * count) + end
             self.assertEqual(len(text) > INSTANT_CHARS, count > 1)
             reference = self.make(QPlainTextEdit)
-            reference.setPlainText(text)                           # ce que rendait la console une fois remplie
+            reference.setPlainText(text)                           # what the console gave back once filled
             expected = reference.toPlainText().encode("utf-8")
             tab = self.make(ConsoleTab)
             tab.set_gcode(text)
@@ -174,12 +174,12 @@ class JobStatsPanelTests(_TabTest):
         box = QGroupBox("Position")
         tab = self.make(Preview2DTab, box)
         self.assertEqual(tab.splitter.orientation(), Qt.Orientation.Horizontal)
-        self.assertIs(tab.splitter.widget(1), tab.side_drawer)                 # colonne repliable en tiroir
+        self.assertIs(tab.splitter.widget(1), tab.side_drawer)                 # column foldable as a drawer
         self.assertIs(tab.side_scroll.widget(), tab.side_panel)
         self.assertTrue(tab.splitter.widget(0).isAncestorOf(tab.plot_widget))
         layout = tab.side_panel.layout()
-        # Options d'affichage, puis position du job, génération (« Optimiser le chemin » change le G-Code, pas
-        # l'affichage) et statistiques.
+        # Display options, then job position, generation ("Optimise the path" changes the G-Code, not the
+        # display) and statistics.
         display, generation = layout.itemAt(0).widget(), layout.itemAt(2).widget()
         self.assertTrue(display.isAncestorOf(tab.flip_check) and not display.isAncestorOf(tab.optimize_path_check))
         self.assertTrue(generation.isAncestorOf(tab.optimize_path_check))
@@ -190,14 +190,14 @@ class JobStatsPanelTests(_TabTest):
         tab.show_gcode("M4 S0\nG0 X0 Y0\nG1 X10 Y0 S500 F1000\nG1 X10 Y10\nG1 X0 Y10\nM5\n")
         tab.simulate_action.setChecked(True)
         self.assertEqual(tab.burn.done, 0)
-        tab.set_head_position(50, 50)                               # position réelle : ignorée pendant ce temps
+        tab.set_head_position(50, 50)                               # real position: ignored meanwhile
         while tab.simulate_action.isChecked():
             QApplication.processEvents()
             tab._simulation_tick()
-        self.assertEqual(tab.burn.done, 3)                          # tout le parcours, puis arrêt tout seul
-        self.assertEqual(tab.position_marker.getData()[0][0], 0.0)  # tête au bout du dernier trait
+        self.assertEqual(tab.burn.done, 3)                          # the whole path, then stops by itself
+        self.assertEqual(tab.position_marker.getData()[0][0], 0.0)  # head at the end of the last line
         tab.simulate_action.setChecked(True)
-        tab.show_gcode("G0 X1 Y1\n")                               # nouveau G-Code : simulation arrêtée
+        tab.show_gcode("G0 X1 Y1\n")                               # new G-Code: simulation stopped
         self.assertFalse(tab.simulate_action.isChecked())
 
     def test_side_panel_scrolls_instead_of_crushing_its_boxes(self):
@@ -229,7 +229,7 @@ class JobStatsPanelTests(_TabTest):
             self.app.sendEvent(field, QWheelEvent(
                 QPointF(5, 5), QPointF(field.mapToGlobal(QPoint(5, 5))), QPoint(0, 0), QPoint(0, -120),
                 Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier, Qt.ScrollPhase.NoScrollPhase, False))
-            self.assertEqual(value(), before)                       # la colonne défile, la valeur ne bouge pas
+            self.assertEqual(value(), before)                       # the column scrolls, the value does not move
             self.assertGreater(bar.value(), 0)
 
     def test_side_panel_is_as_narrow_as_possible(self):

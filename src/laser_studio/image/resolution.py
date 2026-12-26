@@ -62,7 +62,7 @@ def clamp(value, minimum, maximum):
     return max(minimum, min(maximum, value))
 
 
-# En dessous de ce rapport écart / focale, on prévient (réglage trop fin).
+# Below this gap / focal ratio, we warn (setting too fine).
 WARN_BELOW_RATIO = 0.9
 
 
@@ -82,13 +82,13 @@ def resolution_quality(focal_mm, lmm):
     spacing = 1.0 / lmm
     ratio = spacing / focal_mm
     if ratio < 0.6:
-        key, color = "image.quality_too_fine", "#e05656"      # forte surgravure, risque de brûlure
+        key, color = "image.quality_too_fine", "#e05656"      # heavy over-engraving, risk of burning
     elif ratio < 0.9:
-        key, color = "image.quality_fine", "#e0a656"          # surgravure probable
+        key, color = "image.quality_fine", "#e0a656"          # over-engraving likely
     elif ratio < 1.25:
-        key, color = "image.quality_fine_ok", "#999999"       # fin mais correct
+        key, color = "image.quality_fine_ok", "#999999"       # fine but correct
     elif ratio <= 2.25:
-        key, color = "image.quality_recommended", "#56c271"   # zone recommandée
+        key, color = "image.quality_recommended", "#56c271"   # recommended zone
     else:
-        key, color = "image.quality_coarse", "#999999"        # grossier mais correct
+        key, color = "image.quality_coarse", "#999999"        # coarse but correct
     return spacing, ratio, key, color

@@ -23,9 +23,9 @@ Polygon = list[tuple[float, float]]
 MAX_COPIES = 200
 MAX_SHEETS = 20
 DEFAULT_GAP_MM = 2.0
-SHEET_SPACING_MM = 20.0        # entre deux feuilles posées côte à côte
+SHEET_SPACING_MM = 20.0        # between two sheets placed side by side
 MIN_PPM, MAX_PPM, MAX_PIXELS = sr.MIN_PPM, sr.MAX_PPM, sr.MAX_PIXELS
-flatten_gray = sr.flatten_gray       # repris par image.py (aperçu raster d'une pièce)
+flatten_gray = sr.flatten_gray       # reused by image.py (raster preview of a part)
 
 
 class SheetError(ValueError):
@@ -53,13 +53,13 @@ class SheetPlan:
     result: object
     width: float = 0.0
     height: float = 0.0
-    image: object = None                                  # PIL.Image de la gravure raster, ou None
+    image: object = None                                  # PIL.Image of the raster engraving, or None
     ppm: float = 0.0
     placed: int = 0
-    unplaced: list[str] = field(default_factory=list)     # exemplaires plus grands que la feuille
-    sheets: list[int] = field(default_factory=list)       # exemplaires posés sur chaque feuille
+    unplaced: list[str] = field(default_factory=list)     # copies larger than the sheet
+    sheets: list[int] = field(default_factory=list)       # copies placed on each sheet
     sheet_size: tuple[float, float] = (0.0, 0.0)
-    origin: tuple[float, float] = (0.0, 0.0)              # coin bas-gauche de la 1re feuille dans le repère du résultat
+    origin: tuple[float, float] = (0.0, 0.0)              # bottom-left corner of the 1st sheet in the result frame
 
 
 def _units(entries: list[SheetEntry]):
@@ -69,7 +69,7 @@ def _units(entries: list[SheetEntry]):
         copies = max(1, int(entry.copies))
         singles = list(entry.result.pieces or [entry.result])
         total += copies * len(singles)
-        # avant de créer les copies : un nombre énorme ne remplit pas la mémoire
+        # before creating the copies: a huge number does not fill the memory
         if total > MAX_COPIES:
             raise SheetError("too_many", count=total, limit=MAX_COPIES)
         for _ in range(copies):
@@ -156,7 +156,7 @@ def arrange(pieces: list[list[Polygon]], sheet_w: float, sheet_h: float, gap: fl
     """
     grid = _grid(pieces, sheet_w, sheet_h, gap, origin)
     if not grid.unplaced:
-        return grid                       # tout tient en grille : l'imbrication n'en posera pas plus
+        return grid                       # everything fits in a grid: nesting will not place more
     nested = ng.nest(pieces, sheet_w, sheet_h, spacing=gap, margin=0.0,
                      angles=angles or ng.ANGLE_SETS["quarters"], cell=cell, origin=origin, progress=progress)
     return grid if len(grid.placements) > len(nested.placements) else nested
@@ -198,15 +198,15 @@ def build_sheet(
     if not any(pieces):
         raise SheetError("empty")
 
-    placements = []                                   # (Placement, indice dans units)
+    placements = []                                   # (Placement, index in units)
     sheets: list[int] = []
     remaining = [i for i, p in enumerate(pieces) if p]
-    full = None                                       # (placements, x) d'une feuille pleine d'un seul modèle
+    full = None                                       # (placements, x) of a full sheet of a single template
     while remaining and len(sheets) < MAX_SHEETS:
         origin = (len(sheets) * (sheet_w + SHEET_SPACING_MM), 0.0)
         one_model = len({id(units[i][1]) for i in remaining}) == 1
         if one_model and full and len(remaining) > len(full[0]):
-            # Encore une feuille pleine du même modèle : le même rangement, décalé, sans refaire l'imbrication
+            # Another full sheet of the same template: the same arrangement, shifted, without redoing the nesting
             dx = origin[0] - full[1]
             placements += [(replace(pl, tx=pl.tx + dx), remaining[j]) for j, pl in enumerate(full[0])]
             sheets.append(len(full[0]))
@@ -214,7 +214,7 @@ def build_sheet(
             continue
         nested = arrange([pieces[i] for i in remaining], sheet_w, sheet_h, gap_mm, angles, cell, origin, progress)
         if not nested.placements:
-            break                                     # plus grands que la feuille : sans place
+            break                                     # larger than the sheet: no room
         placements += [(pl, remaining[pl.index]) for pl in nested.placements]
         sheets.append(len(nested.placements))
         full = (nested.placements, origin[0]) if one_model and nested.unplaced else None
@@ -243,7 +243,7 @@ def build_sheet(
             return (x - min_x, y - min_y)
         piece = _clone(res, fn)
         if sr.is_raster(res):
-            piece.art_contours = []                   # la gravure de l'image est dans l'image composée
+            piece.art_contours = []                   # the image engraving is in the composed image
             raster_jobs.append((res, sr.placement_matrix(pl, shift)))
         out_pieces.append(piece)
 
@@ -282,7 +282,7 @@ def _clone(res, fn) -> CoasterResult:
         return [[fn(pt) for pt in poly] for poly in (polys or [])]
 
     box = res.image_box
-    if box is not None:                              # le cadre de l'image suit la pièce (pour la pose seule)
+    if box is not None:                              # the image frame follows the part (for placing only)
         x, y, w, h = box
         (x0, y0), (x1, y1) = fn((x, y)), fn((x + w, y + h))
         box = (min(x0, x1), min(y0, y1), abs(x1 - x0), abs(y1 - y0))

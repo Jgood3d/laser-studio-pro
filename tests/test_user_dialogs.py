@@ -13,7 +13,7 @@ import support  # noqa: F401
 try:
     from PyQt6.QtWidgets import QFileDialog, QInputDialog, QMessageBox
     from laser_studio.ui.user_dialogs import UserDialogs
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     UserDialogs = None
 
 YES, NO, CANCEL = (QMessageBox.StandardButton.Yes, QMessageBox.StandardButton.No,
@@ -51,10 +51,10 @@ class UserDialogsTests(unittest.TestCase):
 
     def test_questions_and_their_buttons(self):
         cases = (
-            ("confirm", "question", (YES | CANCEL, YES), YES),         # Oui par défaut
-            ("confirm_default_no", "question", (YES | NO, NO), YES),   # action à risque : Non par défaut
-            ("confirm_yes_no", "question", (YES | NO,), YES),          # suppression : défaut de Qt
-            ("ask_yes_no", "warning", (YES | NO,), YES),               # avertissement Oui / Non
+            ("confirm", "question", (YES | CANCEL, YES), YES),         # Yes by default
+            ("confirm_default_no", "question", (YES | NO, NO), YES),   # risky action: No by default
+            ("confirm_yes_no", "question", (YES | NO,), YES),          # deletion: Qt's default
+            ("ask_yes_no", "warning", (YES | NO,), YES),               # Yes / No warning
         )
         for method, qt_name, buttons, yes in cases:
             for answer, expected in ((yes, True), (NO, False), (CANCEL, False)):

@@ -7,7 +7,7 @@ import support  # noqa: F401
 
 try:
     from laser_studio.ui.app.menu import toolbar_config
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     toolbar_config = None
 
 
@@ -28,7 +28,7 @@ class ToolbarDefaultsTests(unittest.TestCase):
     def test_customized_bar_is_kept(self):
         custom = ["png2svg", "library", "generator_keychain"]
         self.assertEqual(self.load(custom), custom)
-        changed = list(toolbar_config.OLD_DEFAULT_ACTIONS[:-1])           # ancienne barre sans le plein écran
+        changed = list(toolbar_config.OLD_DEFAULT_ACTIONS[:-1])           # old bar without full screen
         self.assertEqual(self.load(changed), changed)
 
     def test_relief_can_be_put_in_the_bar(self):

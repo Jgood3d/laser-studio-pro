@@ -69,7 +69,7 @@ class FirstStepsController(QObject):
         Returns:
             True for each step done, by step key.
         """
-        # Graveur muet : la connexion est à refaire (rallumer le graveur), comme débranché.
+        # Silent engraver: the connection must be redone (switch the engraver on again), as if unplugged.
         connected = self.connection.is_connected() and self.connection.state != ms.UNRESPONSIVE
         return {
             "machine": "machine" in self._launched,

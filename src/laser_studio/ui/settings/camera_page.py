@@ -60,7 +60,7 @@ class CameraPage(QWidget):
     def _build_ui(self):
         root = QVBoxLayout(self)
 
-        # --- Appareil ---
+        # --- Device ---
         device_box = QGroupBox(tr("camera.group.device"))
         form = QFormLayout(device_box)
         self.combo_device = QComboBox()
@@ -71,7 +71,7 @@ class CameraPage(QWidget):
         form.addRow("", btn_refresh)
         root.addWidget(device_box)
 
-        # --- État ---
+        # --- State ---
         status_box = QGroupBox(tr("camera.group.status"))
         status_layout = QVBoxLayout(status_box)
         self.lbl_status = QLabel()
@@ -99,7 +99,7 @@ class CameraPage(QWidget):
         actions.addWidget(self.btn_overlay)
         root.addLayout(actions)
 
-        # Image de la caméra dans l'éditeur vectoriel : opacité et retrait.
+        # Camera image in the vector editor: opacity and removal.
         from PyQt6.QtWidgets import QSlider
         thickness_row = QHBoxLayout()
         thickness_row.addWidget(QLabel(tr("camera.overlay_thickness")))
@@ -127,7 +127,7 @@ class CameraPage(QWidget):
         root.addStretch(1)
 
     # ------------------------------------------------------------------
-    # Préparation : feuilles à imprimer et gabarit, avant la calibration
+    # Preparation: sheets to print and template, before calibration
 
     def _build_preparation_box(self) -> QGroupBox:
         box = QGroupBox(tr("camera.group.prepare"))
@@ -137,14 +137,14 @@ class CameraPage(QWidget):
         hint.setStyleSheet("color: gray;")
         lay.addWidget(hint)
 
-        # Réglages du motif d'alignement : repris par l'assistant « Aligner sur le plateau ».
+        # Settings of the alignment pattern: taken up by the "Aligner sur le plateau" (align on the bed) wizard.
         saved = getattr(self._ctrl, "align_tag_params", None) or {}
         grid = QGridLayout()
         self.spin_margin = double_spin(2.0, 80.0, saved.get("margin", 20.0), suffix=" mm")
         self.spin_tag = double_spin(15.0, 120.0, saved.get("tag", 40.0), suffix=" mm")
         self.spin_cols = int_spin(2, 5, saved.get("cols", 2))
         self.spin_rows = int_spin(2, 5, saved.get("rows", 2))
-        # 0 = tags imprimés à plat sur le plateau ; sinon épaisseur de la matière sur laquelle ils sont gravés.
+        # 0 = tags printed flat on the bed; otherwise thickness of the material they are engraved on.
         self.spin_tag_height = double_spin(0.0, 100.0, saved.get("tag_height", 0.0), decimals=1, suffix=" mm")
         self.spin_tag_height.setToolTip(tr("camera.align_wizard.tag_height_tip"))
         for row, (label, spin) in enumerate((
@@ -163,7 +163,7 @@ class CameraPage(QWidget):
         self._lbl_tags.setWordWrap(True)
         lay.addWidget(self._lbl_tags)
 
-        # Damier (calibration optique) puis AprilTags : imprimer ou enregistrer en PDF.
+        # Checkerboard (optical calibration) then AprilTags: print or save as PDF.
         for text, action in (
             (tr("camera.prepare.board"), preparation.print_board),
             (tr("camera.prepare.tags"), lambda parent, pdf=False: preparation.print_tags(
@@ -211,7 +211,7 @@ class CameraPage(QWidget):
         except ValueError as error:
             text = str(error)
         self._lbl_tags.setText(text)
-        # Mémorisés : l'assistant d'alignement s'ouvre avec les mêmes positions que celles préparées ici.
+        # Stored: the alignment wizard opens with the same positions as those prepared here.
         self._ctrl.align_tag_params = {
             "margin": self.spin_margin.value(), "tag": self.spin_tag.value(),
             "cols": self.spin_cols.value(), "rows": self.spin_rows.value(),

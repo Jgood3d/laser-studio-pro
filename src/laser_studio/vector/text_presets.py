@@ -7,7 +7,7 @@ import os
 
 PRESET_FILE = "text_presets.json"
 
-# Réglages mémorisés : nom de l'attribut de TextObject -> type attendu (contrôle à la lecture).
+# Memorized settings: TextObject attribute name -> expected type (checked at reading).
 KEYS = {
     "font_family": str, "bold": bool, "italic": bool, "size_mm": float, "letter_spacing_mm": float,
     "text_anchor": str, "arc_radius_mm": float, "arc_inside": bool,

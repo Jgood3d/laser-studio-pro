@@ -19,7 +19,7 @@ try:
     from stencil_studio.core.plate import add_bridges
     from stencil_studio.models import frame as fm
     from stencil_studio.models.session import StudioSession
-except ImportError:          # OpenCV, SciPy absents
+except ImportError:          # OpenCV, SciPy absent
     StudioService = None
 
 IMAGE = os.path.join(REPO, "src", "stencil_studio", "exemple", "girl1.png")
@@ -74,9 +74,9 @@ class FabricationTests(unittest.TestCase):
 class BridgeTests(unittest.TestCase):
     def test_islands_are_linked_or_dropped(self):
         mat = np.zeros((200, 200), np.uint8)
-        cv2.rectangle(mat, (0, 0), (199, 199), 1, 10)               # anneau = pièce principale
-        cv2.circle(mat, (100, 100), 30, 1, -1)                       # îlot : relié
-        cv2.circle(mat, (40, 40), 2, 1, -1)                          # miette : retirée
+        cv2.rectangle(mat, (0, 0), (199, 199), 1, 10)               # ring = main piece
+        cv2.circle(mat, (100, 100), 30, 1, -1)                       # island: joined
+        cv2.circle(mat, (40, 40), 2, 1, -1)                          # crumb: removed
         out, bridges, linked, dropped = add_bridges(mat, None, 1.5, 4.0, min_island_mm2=3.0, max_bridge_mm=20.0)
         self.assertEqual((linked, dropped), (1, 1))
         self.assertEqual(cv2.connectedComponents(out, connectivity=8)[0], 2)
@@ -85,7 +85,7 @@ class BridgeTests(unittest.TestCase):
     def test_far_islands_are_dropped(self):
         mat = np.zeros((400, 400), np.uint8)
         cv2.rectangle(mat, (0, 0), (399, 399), 1, 6)
-        cv2.circle(mat, (200, 200), 40, 1, -1)                       # à 39 mm : trop loin pour un pont de 8 mm
+        cv2.circle(mat, (200, 200), 40, 1, -1)                       # 39 mm away: too far for an 8 mm tab
         _out, _bridges, linked, dropped = add_bridges(mat, None, 1.5, 4.0)
         self.assertEqual((linked, dropped), (0, 1))
 
@@ -97,9 +97,9 @@ class StyleGuessTests(unittest.TestCase):
         photo = np.array(Image.open(IMAGE).convert("RGB"))
         drawing = np.full((600, 600, 3), 255, np.uint8)
         for r in range(40, 280, 40):
-            cv2.circle(drawing, (300, 300), r, (0, 0, 0), 2)                    # traits fins
+            cv2.circle(drawing, (300, 300), r, (0, 0, 0), 2)                    # thin lines
         logo = np.full((600, 600, 3), 255, np.uint8)
-        cv2.circle(logo, (300, 300), 220, (20, 20, 20), -1)                    # aplat
+        cv2.circle(logo, (300, 300), 220, (20, 20, 20), -1)                    # solid area
         self.assertEqual([guess_style(i) for i in (photo, drawing, logo)], ["portrait", "lineart", "silhouette"])
 
 
@@ -112,12 +112,12 @@ class WorkingCopyTests(unittest.TestCase):
         session = StudioSession()
         session.load_image(buf.getvalue(), "big.png")
         self.assertEqual(session.work.size, (2400, 2400))
-        self.assertEqual(session.img.size, (3600, 3600))              # l'original reste, pour les cadres serrés
+        self.assertEqual(session.img.size, (3600, 3600))              # the original stays, for tight frames
         wide = session.crop((0, 0, 3600, 3600), 600)
         self.assertEqual(wide.shape, (600, 600, 3))
-        tight = session.crop((1000, 1000, 1500, 1500), 600)          # 333 px dans la copie : l'original sert
+        tight = session.crop((1000, 1000, 1500, 1500), 600)          # 333 px in the copy: the original is used
         self.assertEqual(tight.shape, (600, 600, 3))
-        self.assertTrue(session.disp_jpeg.startswith(b"\xff\xd8"))    # JPEG de la page, fait à la demande
+        self.assertTrue(session.disp_jpeg.startswith(b"\xff\xd8"))    # JPEG of the page, made on demand
 
 
 if __name__ == "__main__":

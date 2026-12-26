@@ -21,7 +21,7 @@ from laser_common.files import atomic_write_text
 try:
     import cv2
     from laser_common.camera.capture import CameraCapture, list_cameras
-except ImportError:                                  # OpenCV absent : pas de caméra
+except ImportError:                                  # OpenCV missing: no camera
     cv2 = CameraCapture = list_cameras = None
 
 log = logging.getLogger("laser_compagnon.cameras")
@@ -30,9 +30,9 @@ CAMERAS_FILE = "cameras.json"
 DEFAULT_SETTINGS = {"width": 1280, "height": 720, "fps": 10, "quality": 80}
 LIMITS = {"width": (160, 3840), "height": (120, 2160), "fps": (1, 30), "quality": (30, 95)}
 IDLE_STOP_SECONDS = 5.0
-FRAME_TIMEOUT = 5.0                  # secondes d'attente d'une image fraîche (photo, flux)
-WARMUP_FRAMES = 5                    # premières images jetées : exposition automatique pas encore réglée
-MAX_VIEWERS = 4                      # flux MJPEG simultanés : chacun occupe un fil du serveur (server.THREADS)
+FRAME_TIMEOUT = 5.0                  # seconds to wait for a fresh image (photo, stream)
+WARMUP_FRAMES = 5                    # first images discarded: auto exposure not yet set
+MAX_VIEWERS = 4                      # simultaneous MJPEG streams: each one takes a server thread (server.THREADS)
 
 
 class CameraError(Exception):
@@ -95,7 +95,7 @@ class CameraStream:
                 ok, frame = capture.read()
                 if not ok:
                     failures += 1
-                    if failures >= 10:                       # caméra débranchée
+                    if failures >= 10:                       # camera unplugged
                         self.error = "camera_unavailable"
                         log.warning("Caméra %s : plus d'image", self.camera_id)
                         return
@@ -274,7 +274,7 @@ class CameraManager:
             self._settings[camera_id] = settings
             atomic_write_text(self.path, json.dumps(self._settings, indent=1))
             stream.settings = settings
-            stream.stop()                                  # repart avec les nouveaux réglages à la demande suivante
+            stream.stop()                                  # starts again with the new settings at the next request
         return settings
 
     def shutdown(self):

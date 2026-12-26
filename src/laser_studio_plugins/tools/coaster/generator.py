@@ -30,25 +30,25 @@ HOLE_POSITIONS = ("center", "edge")
 SIZE_MIN_MM = 50.0
 SIZE_MAX_MM = 150.0
 FLATTEN_SCALE = 20.0
-SAMPLES_PER_TOOTH = 8          # points par motif de bordure
-MIN_BORDER_POINTS = 160        # un cercle lisse a 160 points : une bordure ne doit pas être plus anguleuse
-MAX_BORDER_STEP_MM = 1.0       # pas maximal le long d'un carré arrondi (les coins restent arrondis)
-BATCH_GAP_MM = 5.0             # écart de l'aperçu d'un lot (le vrai rangement se fait à la pose)
-TEXT_HEIGHT_MIN_MM = 4.0       # hauteur des majuscules demandée : bornes du champ et de la validation
-TEXT_HEIGHT_MAX_RATIO = 0.55   # … au plus 55 % de la taille de la pièce
-TEXT_WOOD_MM = 1.5             # bois gardé autour d'un texte réduit (« Réduire si le texte dépasse »)
-TEXT_SMALL_MM = 4.0            # un texte réduit sous cette hauteur est signalé
-NEAR_CUT_MM = 1.0              # gravure plus proche d'une découpe : elle brûle le chant (texte et trou, image)
-HOLE_WALL_MM = 2.0             # bois au-dessus du trou au bord, mesuré depuis le creux le plus profond
+SAMPLES_PER_TOOTH = 8          # points per border pattern
+MIN_BORDER_POINTS = 160        # a smooth circle has 160 points: a border must not be more angular
+MAX_BORDER_STEP_MM = 1.0       # maximum step along a rounded square (the corners stay rounded)
+BATCH_GAP_MM = 5.0             # spacing of a batch preview (the real arrangement is done when placing)
+TEXT_HEIGHT_MIN_MM = 4.0       # requested capital height: bounds of the field and of validation
+TEXT_HEIGHT_MAX_RATIO = 0.55   # … at most 55 % of the part size
+TEXT_WOOD_MM = 1.5             # wood kept around a shrunk text ("Réduire si le texte dépasse", Shrink on overflow)
+TEXT_SMALL_MM = 4.0            # a text shrunk below this height is reported
+NEAR_CUT_MM = 1.0              # engraving closer to a cut: it burns the edge (text and hole, image)
+HOLE_WALL_MM = 2.0             # wood above the edge hole, measured from the deepest hollow
 BORDER_COUNT_MIN = 6
 BORDER_COUNT_MAX = 120
 HOLE_D_MIN_MM = 2.0
-SETTINGS_VERSION = 2           # 2 : « Hauteur du texte » = hauteur des majuscules (avant : taille de la police)
+SETTINGS_VERSION = 2           # 2: "Hauteur du texte" (Text height) = capital height (before: font size)
 
-# Pas minimal d'un motif (périmètre ÷ nombre de motifs, mm) selon la profondeur : en dessous, des dents ou des perles
-# de moins de 1,5 mm de large cassent à la découpe. Mesuré sur des pièces de 50, 90 et 150 mm (le pire des trois, plus
-# 5 %), interpolé entre les profondeurs mesurées. Le carré, avec ses coins, demande plus que le rond. Les dents
-# d'engrenage peu profondes cassent aussi : leur pas ne descend pas sous celui de 2 mm.
+# Minimum pitch of a pattern (perimeter ÷ number of patterns, mm) depending on the depth: below, teeth or beads
+# less than 1.5 mm wide break when cutting. Measured on parts of 50, 90 and 150 mm (the worst of the three, plus
+# 5 %), interpolated between the measured depths. The square, with its corners, needs more than the round one. Shallow
+# gear teeth break too: their pitch does not go below that of 2 mm.
 _PITCH_DEPTHS = (1.0, 2.0, 3.0, 5.0, 8.0, 12.0, 22.5, 37.5)
 _MIN_PITCH = {
     ("lace", "circle"): (1.31, 1.92, 2.45, 3.14, 4.36, 5.42, 6.28, 8.73),
@@ -97,14 +97,14 @@ class CoasterParams:
     hole_d: float = 5.0
     hole_position: str = "edge"
     text: str = ""
-    text_height_mm: float = 8.5        # hauteur des majuscules (le « H »)
+    text_height_mm: float = 8.5        # capital height (the "H")
     letter_spacing: float = 100.0
     text_offset_x_mm: float = 0.0
     text_offset_y_mm: float = 0.0
     text_rotation_deg: float = 0.0
-    text_batch: bool = True            # plusieurs lignes = plusieurs dessous (comme les prénoms des porte-clés)
-    shrink_text: bool = True           # le texte qui dépasse rétrécit pour garder TEXT_WOOD_MM de bois autour
-    image: object = None               # ImageCoasterParams ou None
+    text_batch: bool = True            # several lines = several coasters (like the keychain first names)
+    shrink_text: bool = True           # text that overflows shrinks to keep TEXT_WOOD_MM of wood around
+    image: object = None               # ImageCoasterParams or None
 
 
 @dataclass
@@ -112,20 +112,20 @@ class CoasterResult:
     """A coaster (reference of the part, bottom left corner of its cut at (0, 0)), a batch or a board (`pieces`: one
     part per coaster, at the coordinates of the grid or of the sheet).
     """
-    base_contours: list = field(default_factory=list)   # contour extérieur (+ trou) : découpe
-    text_contours: list = field(default_factory=list)   # lettres : gravure
+    base_contours: list = field(default_factory=list)   # outer outline (+ hole): cut
+    text_contours: list = field(default_factory=list)   # letters: engraving
     width: float = 0.0
     height: float = 0.0
-    art_contours: list = field(default_factory=list)    # image vectorisée : gravure
-    image_box: tuple | None = None                      # x, y, largeur, hauteur de l'image (mm, repère de la pièce)
+    art_contours: list = field(default_factory=list)    # vectorised image: engraving
+    image_box: tuple | None = None                      # x, y, width, height of the image (mm, part frame)
     crop_px: tuple = (0, 0, 0, 0)
     image_path: str = ""
     engrave: str = "none"                               # vector | raster | none
     warnings: list = field(default_factory=list)
     pieces: list = field(default_factory=list)
-    brightness: int = 0                                 # tons de la gravure raster (−100…+100)
+    brightness: int = 0                                 # tones of the raster engraving (−100…+100)
     contrast: int = 0
-    is_sheet: bool = False                              # planche déjà rangée : la pose ne la range pas une 2e fois
+    is_sheet: bool = False                              # sheet already arranged: placing does not arrange it a 2nd time
 
     def __post_init__(self):
         for name in ("base_contours", "text_contours", "art_contours", "warnings", "pieces"):
@@ -257,7 +257,7 @@ def migrate_settings(saved: dict | None, default_font: str) -> dict:
             ratio = cap_height_ratio(out.get("font") or default_font, out.get("bold", True), out.get("italic", False))
             out["text_height_mm"] = round(max(TEXT_HEIGHT_MIN_MM, old * ratio), 1)
         except (TypeError, ValueError):
-            out.pop("text_height_mm")          # valeur illisible : celle par défaut
+            out.pop("text_height_mm")          # unreadable value: the default one
     out["settings_version"] = SETTINGS_VERSION
     return out
 
@@ -301,13 +301,13 @@ def _dedupe_closed(pts: Polygon, eps: float = 1e-9) -> Polygon:
 
 def _border_offset(kind: str, frac: float, depth: float) -> float:
     """Relief (from 0 to `depth`) of the motif `kind` at the fraction `frac` (0 <= frac < 1) of a period."""
-    if kind == "lace":       # festons : demi-arches vers l'extérieur
+    if kind == "lace":       # scallops: half-arches towards the outside
         return depth * abs(math.sin(math.pi * frac))
-    if kind == "gear":       # dents carrées : moitié haute, moitié basse
+    if kind == "gear":       # square teeth: top half, bottom half
         return depth if frac < 0.5 else 0.0
     if kind == "wave":
         return depth * 0.5 * (1.0 + math.sin(2.0 * math.pi * frac))
-    if kind == "beaded":     # boules le long du contour
+    if kind == "beaded":     # beads along the outline
         return depth * max(0.0, math.cos(2.0 * math.pi * frac)) ** 2
     return 0.0
 
@@ -326,7 +326,7 @@ def _radial_border(
     pts: list[Point] = []
     for i in range(n):
         t = 2 * math.pi * i / n
-        # fraction de période en entiers : pas d'erreur d'arrondi aux frontières des dents
+        # period fraction in integers: no rounding error at the tooth boundaries
         frac = ((count * i) % n) / n
         r = base_r + _border_offset(kind, frac, depth)
         pts.append((cx + r * math.cos(t), cy + r * math.sin(t)))
@@ -397,7 +397,7 @@ def _square_border(
         norm = math.hypot(tx, ty)
         if norm > 1e-12:
             nx, ny = outward * ty / norm, -outward * tx / norm
-        else:                                    # tangente nulle : repli, direction depuis le centre
+        else:                                    # zero tangent: fallback, direction from the centre
             dx, dy = x - cx, y - cy
             dist = math.hypot(dx, dy) or 1.0
             nx, ny = dx / dist, dy / dist
@@ -431,8 +431,8 @@ def _hole_polygon(params: CoasterParams) -> Polygon | None:
     cx = cy = params.size_mm / 2.0
     if params.hole_position == "center":
         return _circle_poly(cx, cy, r, n=64)
-    # Au bord : HOLE_WALL_MM de bois au-dessus du trou, mesuré depuis le creux de la bordure (une bordure lisse n'a
-    # pas de relief), sinon la suspension arrache la paroi
+    # At the edge: HOLE_WALL_MM of wood above the hole, measured from the hollow of the border (a smooth border has
+    # no relief), otherwise hanging it tears the wall
     depth = params.border_depth_mm if params.border != "smooth" else 0.0
     return _circle_poly(cx, params.size_mm - depth - HOLE_WALL_MM - r, r, n=64)
 
@@ -458,7 +458,7 @@ def _path_to_polygons_qt(path: QPainterPath, dx: float = 0.0, dy: float = 0.0) -
             q = (p.x() / FLATTEN_SCALE + dx, p.y() / FLATTEN_SCALE + dy)
             if not pts or q != pts[-1]:
                 pts.append(q)
-        if len(pts) > 1 and pts[0] == pts[-1]:      # Qt referme le contour en répétant le premier point
+        if len(pts) > 1 and pts[0] == pts[-1]:      # Qt closes the outline by repeating the first point
             pts.pop()
         if len(pts) >= 3:
             out.append(pts)
@@ -538,7 +538,7 @@ def _fit_factor(text_polys: list[Polygon], outer: Polygon, anchor: Point, wood: 
     if len(hull) < 2:
         return 1.0
     kept = [hull[0]]
-    for p in hull[1:]:                        # sommets à moins de 0,5 mm l'un de l'autre (courbes) : un seul suffit
+    for p in hull[1:]:                        # vertices less than 0.5 mm apart (curves): one is enough
         if math.hypot(p[0] - kept[-1][0], p[1] - kept[-1][1]) >= 0.5:
             kept.append(p)
     hull = kept
@@ -559,7 +559,7 @@ def _fit_factor(text_polys: list[Polygon], outer: Polygon, anchor: Point, wood: 
     if not fits(0.02):
         return None
     lo = 0.02
-    for _ in range(8):                        # 1/256 près : quelques centièmes de millimètre sur la hauteur
+    for _ in range(8):                        # to within 1/256: a few hundredths of a millimetre on the height
         mid = (lo + hi) / 2.0
         if fits(mid):
             lo = mid
@@ -603,7 +603,7 @@ def _points_in_polygon(points, poly: Polygon):
     x1, y1 = verts[:, 0][None, :], verts[:, 1][None, :]
     x2, y2 = np.roll(verts[:, 0], -1)[None, :], np.roll(verts[:, 1], -1)[None, :]
     out = np.zeros(len(pts), dtype=bool)
-    step = 4000                                  # par paquets : la mémoire reste bornée
+    step = 4000                                  # in batches: memory stays bounded
     for start in range(0, len(pts), step):
         chunk = pts[start:start + step]
         x, y = chunk[:, 0][:, None], chunk[:, 1][:, None]
@@ -785,7 +785,7 @@ def _layout_pieces(pieces, gap: float = BATCH_GAP_MM):
     rows = (len(pieces) + cols - 1) // cols
     max_w = max(p.width for p in pieces)
     max_h = max(p.height for p in pieces)
-    out = [moved_piece(piece, (i % cols) * (max_w + gap), (rows - 1 - i // cols) * (max_h + gap))   # 1re ligne en haut
+    out = [moved_piece(piece, (i % cols) * (max_w + gap), (rows - 1 - i // cols) * (max_h + gap))   # 1st row at the top
            for i, piece in enumerate(pieces)]
     return CoasterResult(
         base_contours=[],
@@ -860,8 +860,8 @@ def build_coaster(
     return build_single(params, family, bold, italic)
 
 
-THIN_MM = 1.5                  # matière plus étroite : fragile à la découpe (zones orange de l'aperçu)
-THIN_MAX_POINTS = 2_000_000    # grille de contrôle bornée
+THIN_MM = 1.5                  # narrower material: fragile when cutting (orange areas of the preview)
+THIN_MAX_POINTS = 2_000_000    # bounded check grid
 
 
 def thin_material(piece):
@@ -889,7 +889,7 @@ def thin_material(piece):
     mat = np.zeros((rows, cols), np.uint8)
     pts = [np.round(np.array([((x - x0) * ppm, (y0 + h - y) * ppm) for x, y in poly])).astype(np.int32)
            for poly in base]
-    cv2.fillPoly(mat, pts, 1)                    # pair-impair : le trou reste vide
+    cv2.fillPoly(mat, pts, 1)                    # odd-even: the hole stays empty
     r = max(1, int(round(THIN_MM / 2.0 * ppm)))
     opened = cv2.morphologyEx(mat, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * r + 1, 2 * r + 1)))
     thin = (mat > opened).astype(np.uint8)
@@ -920,7 +920,7 @@ def sturdy_border_count(params: CoasterParams) -> int | None:
     lo, hi = BORDER_COUNT_MIN, params.border_count - 1
     if hi < lo or thin(lo):
         return None
-    while lo < hi:                               # moins de motifs = motifs plus larges : recherche par moitiés
+    while lo < hi:                               # fewer patterns = wider patterns: binary search
         mid = (lo + hi + 1) // 2
         if thin(mid):
             hi = mid - 1

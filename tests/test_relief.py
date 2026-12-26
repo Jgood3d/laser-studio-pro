@@ -93,7 +93,7 @@ class ProjectTests(unittest.TestCase):
                  measured_depths="0.1, 0.25, 0.4")
         data = s.to_project()
         self.assertEqual(list(data), ["relief"])
-        self.assertNotIn("lines_mm", data["relief"])          # suit le placement du job, pas le projet
+        self.assertNotIn("lines_mm", data["relief"])          # follows the job placement, not the project
         other = ReliefSettings()
         other.update(lines_mm=20)
         other.load_project(data)
@@ -104,7 +104,7 @@ class ProjectTests(unittest.TestCase):
     def test_old_project_without_relief_gives_defaults(self):
         s = ReliefSettings()
         s.update(width_mm=42, power=10, cut=True)
-        s.load_project({"w_mm": 100})                          # projet d'avant : aucune clé « relief »
+        s.load_project({"w_mm": 100})                          # earlier project: no "relief" key
         self.assertEqual((s.width_mm, s.power, s.cut), (100.0, 80.0, False))
 
     def test_unreadable_values_are_ignored(self):
@@ -156,7 +156,7 @@ class CutAroundTests(unittest.TestCase):
         text = relief_gcode(self.levels(), _params(offset_x=5, offset_y=5), cut=_cut()).gcode
         self.assertLess(text.rindex("GRAVURE EN RELIEF : PASSE"), text.index("DÉCOUPE AUTOUR DU RELIEF"))
         self.assertIn("[cut]", text)
-        self.assertEqual(text.count("Passe 1/2") + text.count("Passe 2/2"), 2)    # passes du calque de découpe
+        self.assertEqual(text.count("Passe 1/2") + text.count("Passe 2/2"), 2)    # passes of the cutting layer
         self.assertTrue(text.rstrip().endswith("FIN DU RELIEF"))
         self.assertIn("F300", text)
 
@@ -179,9 +179,9 @@ class MeasuredCurveTests(unittest.TestCase):
             self.assertIsNone(engine.parse_depths(bad), bad)
 
     def test_levels_follow_the_measured_depths(self):
-        # 1 passe : 0,10 mm ; 2 : 0,15 mm ; 3 : 0,30 mm (le laser enlève moins à la 2e passe qu'à la 1re)
+        # 1 pass: 0.10 mm; 2: 0.15 mm; 3: 0.30 mm (the laser removes less on the 2nd pass than on the 1st)
         depths = [0.10, 0.15, 0.30]
-        gray = np.array([[255, 191, 128, 64, 0]], np.uint8)          # profondeur voulue : 0, 25 %, 50 %, 75 %, 100 %
+        gray = np.array([[255, 191, 128, 64, 0]], np.uint8)          # wanted depth: 0, 25 %, 50 %, 75 %, 100 %
         levels = engine.to_levels_measured(gray, depths).tolist()[0]
         self.assertEqual(levels[0], 0)
         self.assertEqual(levels[-1], 3)
@@ -206,18 +206,18 @@ class SilhouetteTests(unittest.TestCase):
     @staticmethod
     def disc():
         yy, xx = np.mgrid[0:200, 0:300]
-        gray = np.zeros((200, 300), np.uint8)                      # fond noir
-        gray[(xx - 150) ** 2 + (yy - 100) ** 2 < 80 ** 2] = 140     # sujet gris, plus sombre au centre
-        gray[(xx - 150) ** 2 + (yy - 100) ** 2 < 20 ** 2] = 0       # trou noir au milieu : rempli
+        gray = np.zeros((200, 300), np.uint8)                      # black background
+        gray[(xx - 150) ** 2 + (yy - 100) ** 2 < 80 ** 2] = 140     # grey subject, darker in the centre
+        gray[(xx - 150) ** 2 + (yy - 100) ** 2 < 20 ** 2] = 0       # black hole in the middle: filled
         return Image.fromarray(gray, "L")
 
     def test_outline_surrounds_the_subject_in_mm(self):
         outline = engine.silhouette_outline(self.disc(), 60.0, 40.0)
         xs, ys = [p[0] for p in outline], [p[1] for p in outline]
         self.assertEqual(outline[0], outline[-1])
-        self.assertAlmostEqual(min(xs), 14.0, delta=0.4)          # 150 - 80 = 70 px sur 300 = 14 mm
+        self.assertAlmostEqual(min(xs), 14.0, delta=0.4)          # 150 - 80 = 70 px out of 300 = 14 mm
         self.assertAlmostEqual(max(xs), 46.0, delta=0.4)
-        self.assertAlmostEqual(min(ys), 4.0, delta=0.4)           # Y vers le haut : 20 / 200 x 40
+        self.assertAlmostEqual(min(ys), 4.0, delta=0.4)           # Y upwards: 20 / 200 x 40
         self.assertAlmostEqual(max(ys), 36.0, delta=0.4)
 
     def test_margin_grows_the_outline(self):
@@ -243,7 +243,7 @@ class HatchAndEstimateTests(unittest.TestCase):
         cross = relief_gcode(self.levels(), _params(), hatch=HATCH_CROSS).gcode
         rotate = relief_gcode(self.levels(), _params(), hatch=HATCH_ROTATE).gcode
         self.assertEqual(len({same, reverse, cross, rotate}), 4)
-        self.assertEqual(relief_gcode(self.levels(), _params()).gcode, reverse)           # par défaut : sens inversé
+        self.assertEqual(relief_gcode(self.levels(), _params()).gcode, reverse)         # by default: reversed direction
         self.assertEqual(relief_gcode(self.levels(), _params(), hatch="inconnu").gcode, reverse)
 
     @staticmethod
@@ -328,17 +328,17 @@ class BackgroundAndContrastTests(unittest.TestCase):
         """Disque détaillé (grain) sur un fond qui n'est pas uni : noir en haut, gris dégradé en bas."""
         rng = np.random.default_rng(3)
         yy, xx = np.mgrid[0:300, 0:400]
-        gray = (yy / 300.0 * 120.0).astype(np.float64)                         # fond : dégradé 0 -> 120
+        gray = (yy / 300.0 * 120.0).astype(np.float64)                         # background: gradient 0 -> 120
         disc = (xx - 200) ** 2 + (yy - 150) ** 2 < 120 ** 2
-        gray[disc] = 140 + rng.normal(0, 18, disc.sum())                          # sujet : gris détaillé
+        gray[disc] = 140 + rng.normal(0, 18, disc.sum())                          # subject: detailed grey
         return Image.fromarray(np.clip(gray, 0, 255).astype(np.uint8), "L"), disc
 
     def test_subject_is_found_on_a_gradient_background(self):
         image, disc = self.textured_disc_on_gradient()
         mask = engine.subject_mask(image)
         self.assertEqual(mask.shape, disc.shape)
-        self.assertGreater((mask & disc).sum() / disc.sum(), 0.97)               # le disque est bien retenu
-        self.assertLess((mask & ~disc).sum() / (~disc).sum(), 0.08)              # le fond ne l'est presque pas
+        self.assertGreater((mask & disc).sum() / disc.sum(), 0.97)               # the disc is indeed retained
+        self.assertLess((mask & ~disc).sum() / (~disc).sum(), 0.08)              # the background hardly is
 
     def test_uniform_image_has_no_subject(self):
         self.assertFalse(engine.subject_mask(Image.new("L", (80, 60), 200)).any())
@@ -354,7 +354,7 @@ class BackgroundAndContrastTests(unittest.TestCase):
         block[2:8, 2:8] = True
         shrunk = engine.fit_mask(block, (20, 20), -3)
         self.assertTrue(shrunk[10, 10])
-        self.assertFalse(shrunk[4, 4])                                           # le bord est rogné de 3 points
+        self.assertFalse(shrunk[4, 4])                                           # the edge is trimmed by 3 points
 
     def test_auto_points_and_stretch(self):
         gray = np.linspace(30, 220, 1000).astype(np.uint8).reshape(10, 100)
@@ -367,9 +367,9 @@ class BackgroundAndContrastTests(unittest.TestCase):
                          gray.tolist())
 
     def test_a_depth_map_without_white_engraves_everything_until_stretched(self):
-        gray = np.linspace(20, 224, 1000).astype(np.uint8).reshape(10, 100)       # aucun point blanc
+        gray = np.linspace(20, 224, 1000).astype(np.uint8).reshape(10, 100)       # no white point
         plain = engine.to_levels(gray, 8)
-        self.assertEqual(float((plain >= 1).mean()), 1.0)                         # 1re couche : toute la surface
+        self.assertEqual(float((plain >= 1).mean()), 1.0)                         # 1st layer: the whole surface
         stretched = engine.to_levels(engine.stretch_levels(Image.fromarray(gray, "L"), *engine.auto_points(gray)), 8)
         self.assertLess(float((stretched >= 1).mean()), 0.97)
 

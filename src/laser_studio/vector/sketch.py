@@ -22,17 +22,17 @@ import numpy as np
 TYPES = ("horizontal", "vertical", "parallel", "perpendicular", "equal", "length", "distance", "diameter",
          "midpoint", "fix")
 DIMENSIONS = ("length", "distance", "diameter")
-MERGE_TOL_MM = 0.01            # deux bouts plus proches que cela deviennent un seul point
-AXIS_TOL_DEG = 0.5             # segment presque horizontal / vertical : contrainte posée à la conversion
-DRAWN_AXIS_TOL_DEG = 3.0       # … et dessiné à la main dans le croquis (comme Fusion : presque à plat, c'est à plat)
-SOLVED_TOL = 1e-6              # résidu maximal d'un croquis résolu (mm)
+MERGE_TOL_MM = 0.01            # two ends closer than this become a single point
+AXIS_TOL_DEG = 0.5             # almost horizontal / vertical segment: constraint set at conversion
+DRAWN_AXIS_TOL_DEG = 3.0       # … and drawn by hand in the sketch (like Fusion: nearly flat is flat)
+SOLVED_TOL = 1e-6              # maximum residual of a solved sketch (mm)
 
 
 class ExpressionError(ValueError):
     """Unreadable dimension or parameter (text of the message: the reason, for the user)."""
 
 
-# -- paramètres et expressions
+# -- parameters and expressions
 
 _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv,
               ast.Pow: operator.pow, ast.Mod: operator.mod}
@@ -53,7 +53,7 @@ def evaluate(expr, params, _seen=()):
     Raises:
         ExpressionError: invalid expression, unknown or circular name.
     """
-    text = re.sub(r"(\d),(\d)", r"\1.\2", str(expr).strip())       # 0,1 comme 0.1
+    text = re.sub(r"(\d),(\d)", r"\1.\2", str(expr).strip())       # 0,1 like 0.1
     try:
         tree = ast.parse(text, mode="eval")
     except SyntaxError:
@@ -239,14 +239,14 @@ def chains(sketch):
                 return
 
     result = []
-    # D'abord depuis les bouts libres (contours ouverts), puis les boucles.
+    # First from the free ends (open contours), then the loops.
     starts = sorted(by_point, key=lambda p: len(by_point[p]) % 2 == 0)
     for start in starts:
         while any(k in unused for k in by_point[start]):
             chain = [start]
             extend(chain)
             if chain[-1] != chain[0] and len(by_point[start]) > 1:
-                # Reparti dans l'autre sens depuis le début, pour un contour ouvert qui ne commence pas à un bout.
+                # Goes again the other way from the start, for an open contour that does not begin at an end.
                 chain.reverse()
                 extend(chain)
             closed = len(chain) > 2 and chain[-1] == chain[0]
@@ -254,7 +254,7 @@ def chains(sketch):
     return result
 
 
-# -- résolution
+# -- solving
 
 def _fixed_points(sketch):
     return {c["refs"][0][1]: c.get("value") for c in sketch["constraints"] if c["type"] == "fix"}
@@ -298,7 +298,7 @@ def _residuals(sketch, values, points, radii):
             a, b = vec(refs[0]), vec(refs[1])
             scale = max(np.linalg.norm(a) * np.linalg.norm(b), 1e-9)
             cross, dot = a[0] * b[1] - a[1] * b[0], a @ b
-            # Unités de longueur : × la longueur moyenne, pour peser comme les autres contraintes.
+            # Length units: × the mean length, to weigh like the other constraints.
             mean = (np.linalg.norm(a) + np.linalg.norm(b)) / 2
             out.append((cross if kind == "parallel" else dot) / scale * mean)
         elif kind == "equal":
@@ -340,7 +340,7 @@ class SolveResult:
     ok: bool
     sketch: dict
     residual: float = 0.0
-    error: str = ""                   # expression illisible, le cas échéant
+    error: str = ""                   # unreadable expression, if any
 
 
 def _jacobian(fun, x, eps=1e-6):
@@ -388,7 +388,7 @@ def solve(sketch, params, pinned=None, iterations=60):
         _r, jac = _jacobian(fun, x)
         step = np.linalg.lstsq(jac, -r, rcond=None)[0]
         norm = np.linalg.norm(r)
-        for _half in range(10):                     # pas réduit tant que le résidu ne baisse pas
+        for _half in range(10):                     # step reduced as long as the residual does not decrease
             trial = fun(x + step)
             if np.linalg.norm(trial) < norm:
                 x, r = x + step, trial
@@ -408,7 +408,7 @@ def solve(sketch, params, pinned=None, iterations=60):
 @dataclass
 class Analysis:
     """What remains free in a sketch, and what is already fixed."""
-    dof: int = 0                                  # degrés de liberté restants (0 : entièrement contraint)
+    dof: int = 0                                  # remaining degrees of freedom (0: fully constrained)
     fixed_points: set = field(default_factory=set)
     fixed_circles: set = field(default_factory=set)
 

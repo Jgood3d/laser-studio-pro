@@ -20,7 +20,7 @@ class TextTypingTool(CanvasTool):
 
     def __init__(self, canvas):
         super().__init__(canvas)
-        self.editor = None             # QGraphicsTextItem de la saisie en cours
+        self.editor = None             # QGraphicsTextItem of the current entry
 
     def in_progress(self):
         """True while text is being typed.
@@ -108,7 +108,7 @@ class TextTypingTool(CanvasTool):
         self.editor.setTextInteractionFlags(Qt.TextInteractionFlag.TextEditorInteraction)
         self.editor.setZValue(1600)
         canvas.scene_obj.addItem(self.editor)
-        # Le clic marque le coin bas-gauche du texte, comme la position d'un objet texte.
+        # The click marks the bottom left corner of the text, like the position of a text object.
         self.editor.setPos(scene_pos.x(), scene_pos.y() - self.editor.boundingRect().height())
         self.editor.setFocus(Qt.FocusReason.MouseFocusReason)
         event.accept()

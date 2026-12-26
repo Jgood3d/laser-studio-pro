@@ -35,17 +35,17 @@ from laser_studio.ui.widgets.background_preview import BackgroundPreview
 
 log = get_logger()
 
-# Aperçus, dans l'ordre des boutons de SeparationTab.
+# Previews, in the order of the SeparationTab buttons.
 PREVIEW_ORIGINAL, PREVIEW_ENGRAVE, PREVIEW_PRINT, PREVIEW_SIMULATION = range(4)
 PREVIEWS = (PREVIEW_ORIGINAL, PREVIEW_ENGRAVE, PREVIEW_PRINT, PREVIEW_SIMULATION)
-# Taille maxi (px) des aperçus : au-delà, inutile et lent.
+# Maximum size (px) of the previews: beyond that, useless and slow.
 PREVIEW_MAX = 1200
-# Image source réduite pour les aperçus.
+# Source image reduced for the previews.
 SOURCE_PREVIEW_MAX = 2500
-# Réglages qui changent la tonalité envoyée au canevas, et ceux qui changent les aperçus.
+# Settings that change the tone sent to the canvas, and those that change the previews.
 TONE_FIELDS = frozenset({"keep_ratio", "plate_w", "plate_h", "framing", "crop_zoom", "crop_x", "crop_y", "gain"})
 PREVIEW_FIELDS = TONE_FIELDS | {"saturation", "lightness", "mirror_print", "diffusion", "intensity"}
-# Réglages gardés dans les préférences (JSON), relus au lancement suivant.
+# Settings kept in the preferences (JSON), re-read at the next launch.
 SETTINGS_KEY = "separation/settings"
 SAVE_DELAY_MS = 500
 
@@ -132,16 +132,16 @@ class SeparationController(QObject):
         self._current_preview = current_preview
         self._is_visible = is_visible
         self._current_gcode = current_gcode
-        self._dirty = False          # aperçu à recalculer quand l'onglet sera affiché
-        self.source = None           # image couleur complète (RGB)
-        self.source_small = None     # réduite, pour les aperçus
+        self._dirty = False          # preview to recompute when the tab is displayed
+        self.source = None           # full color image (RGB)
+        self.source_small = None     # reduced, for the previews
         self.path = ""
-        self._version = 0            # change à chaque nouvelle image (invalide le cache)
-        self._color_cache = None     # lu et écrit dans le fil des aperçus seulement (un seul à la fois)
-        self._stale = set()          # aperçus à recalculer
-        self._linking = False        # réglages liés en cours de mise à jour (largeur ↔ hauteur, support)
+        self._version = 0            # changes at each new image (invalidates the cache)
+        self._color_cache = None     # read and written in the preview thread only (one at a time)
+        self._stale = set()          # previews to recompute
+        self._linking = False        # linked settings being updated (width ↔ height, medium)
         self._preferences = None
-        self._running = set()        # calculs en cours (busy_changed)
+        self._running = set()        # computations in progress (busy_changed)
 
         self._load_worker = BackgroundPreview(self._prepare_load, self._loaded, 0, self)
         self._tone_worker = BackgroundPreview(self._prepare_tone, self._tone_computed, 300, self)
@@ -179,7 +179,7 @@ class SeparationController(QObject):
         if bool(self._running) != before:
             self.busy_changed.emit(bool(self._running))
 
-    # -- réglages
+    # -- settings
 
     def keep_settings(self, preferences):
         """Read again the settings kept in `preferences` (ui_preferences), then save them there shortly after each
@@ -198,7 +198,7 @@ class SeparationController(QObject):
         self._save_timer.stop()
         app = QCoreApplication.instance()
         if app is not None:
-            app.aboutToQuit.connect(self.save_settings)     # un changement des dernières 500 ms n'est pas perdu
+            app.aboutToQuit.connect(self.save_settings)     # a change from the last 500 ms is not lost
 
     def save_settings(self):
         """Save the settings into the preferences right away."""
@@ -251,13 +251,13 @@ class SeparationController(QObject):
     def fit_a4(self):
         """Plate brought back to the largest size of same proportions which fits on an A4 sheet."""
         w, h = engine.ramener_a4(self.settings.plate_w, self.settings.plate_h)
-        self._linking = True             # les deux côtés d'un coup : pas de recalcul par les proportions
+        self._linking = True             # both sides at once: no recomputation from the proportions
         try:
             self.settings.update(plate_w=w, plate_h=h)
         finally:
             self._linking = False
 
-    # -- image source
+    # -- source image
 
     def has_image(self):
         """True if a source image is loaded.
@@ -364,7 +364,7 @@ class SeparationController(QObject):
         self._dirty = False
         self.source_changed.emit(None, "", None)
 
-    # -- tonalité envoyée au canevas
+    # -- tone sent to the canvas
 
     def schedule_push(self, *_args):
         """Plate, framing or dot gain changed: tone sent again shortly after.
@@ -389,7 +389,7 @@ class SeparationController(QObject):
 
         def job():
             tone = engine.tonalite_plaque(source, w_mm, h_mm, px_mm, frame, gain)
-            return tone, w_mm, h_mm, encode_image(np.asarray(tone))     # le PNG du canevas, fait ici
+            return tone, w_mm, h_mm, encode_image(np.asarray(tone))     # the canvas PNG, made here
         return job
 
     def _tone_computed(self, result, error):
@@ -414,7 +414,7 @@ class SeparationController(QObject):
         self.engrave_dpi_changed.emit(self.engrave_dpi())
         self.schedule_push()
 
-    # -- aperçus
+    # -- previews
 
     def engraved_changed(self):
         """The canvas image changed (settings, dithering): resolution displayed again, previews recomputed."""
@@ -529,7 +529,7 @@ class SeparationController(QObject):
         f = min(1.0, PREVIEW_MAX / max(w, h))
         pw, ph = max(1, round(w * f)), max(1, round(h * f))
 
-        if index == PREVIEW_ENGRAVE:  # fichier gravure : tel que reçu par le laser
+        if index == PREVIEW_ENGRAVE:  # engraving file: as received by the laser
             image = Image.fromarray(engraved)
             return image if f == 1.0 else image.resize((pw, ph), Image.NEAREST)
         color = self._color_data(pw, ph, state)
@@ -567,7 +567,7 @@ class SeparationController(QObject):
         box = engine.boite_recadrage(prev.width, prev.height, state.plate_w / state.plate_h, zoom, ox, oy)
         b = tuple(int(round(v)) for v in box)
         if b[2] - b[0] >= prev.width - 1 and b[3] - b[1] >= prev.height - 1:
-            return prev  # toute l'image est utilisée
+            return prev  # the whole image is used
         dark = Image.blend(prev, Image.new("RGB", prev.size, (0, 0, 0)), 0.6)
         dark.paste(prev.crop(b), b[:2])
         ImageDraw.Draw(dark).rectangle([b[0], b[1], b[2] - 1, b[3] - 1], outline=(255, 60, 60), width=2)
@@ -594,7 +594,7 @@ class SeparationController(QObject):
             self._color_cache = cache
         return cache
 
-    # -- grille de test de l'engraissement
+    # -- gain test grid
 
     def request_gain_test(self, start):
         """Dot gain test grid: `start()` generates it in "Graver". A G-Code is already shown there: ask first
@@ -678,7 +678,7 @@ class SeparationController(QObject):
             engrave = engrave.point(lambda x: 255 if x > 127 else 0, mode="1")
         engrave.save(f_engrave, dpi=(dpi_engrave, dpi_engrave))
 
-        # Calque couleur : même taille physique, à la résolution d'impression.
+        # Color layer: same physical size, at print resolution.
         color = engine.calque_impression(state.source, w_mm, h_mm, dpi_print, state.frame, state.saturation / 100.0,
                                          state.lightness / 100.0, state.mirror_print)
         color.save(f_color, dpi=(dpi_print, dpi_print))

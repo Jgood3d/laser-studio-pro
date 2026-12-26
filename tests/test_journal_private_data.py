@@ -16,7 +16,7 @@ from laser_compagnon import control, jobs
 try:
     from laser_studio.core import debug_log
     from laser_studio.models import change_log
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     debug_log = None
 
 SECRET = "S3cr: et]'\"=#é"
@@ -95,8 +95,8 @@ class HidePrivateDataTests(unittest.TestCase):
                      r"C:\Users\{}", "/home/{}"):
             for user in ("camille", "Camille Martin", "l'atelier"):
                 if path.endswith("{}") and "'" in user:
-                    continue                # sans suite, l'apostrophe ferme peut-être le texte cité
-                for shown in (path, path.replace("\\", "\\\\")):                  # repr : « \ » doublés
+                    continue                # without an end, the apostrophe may close the quoted text
+                for shown in (path, path.replace("\\", "\\\\")):                  # repr: "\" doubled
                     with self.subTest(path=shown, user=user):
                         self.assertEqual(hide_private_data(shown.format(user)), shown.format(MASK))
 
@@ -128,11 +128,11 @@ class JournalTests(unittest.TestCase):
         usb = LaserUSBController()
         usb.ser = port = Port()
         command = f"$Sta/Password={SECRET}"
-        self.assertEqual(usb.send_command(command), f"{INFO}\nok")          # réponse et envoi intacts
+        self.assertEqual(usb.send_command(command), f"{INFO}\nok")          # reply and sending intact
         self.assertEqual(port.written, [f"{command}\n".encode()])
-        self.assertTrue(GcodeStreamer(usb, "G1 X1 F100\n").run())           # RX et messages reçus pendant un job
+        self.assertTrue(GcodeStreamer(usb, "G1 X1 F100\n").run())           # RX and messages received during a job
         self.assertHidden(stream)
-        self.assertIn("[MSG:Mode=AP:SSDI=", stream.getvalue())                  # le reste de la ligne reste lisible
+        self.assertIn("[MSG:Mode=AP:SSDI=", stream.getvalue())                  # the rest of the line stays readable
 
     def test_compagnon_loggers(self):
         stream = self.capture("laser_compagnon.jobs", "laser_compagnon.control")
@@ -149,7 +149,7 @@ class JournalTests(unittest.TestCase):
             log.exception("Lecture impossible : %s", error)
         text = stream.getvalue()
         self.assertNotIn("camille", text)
-        self.assertGreaterEqual(text.count(f"/home/{MASK}/job.gcode"), 2)          # message et trace
+        self.assertGreaterEqual(text.count(f"/home/{MASK}/job.gcode"), 2)          # message and trace
         self.assertIn("Traceback", text)
         self.assertIn("test_error_traces", text)
         self.assertIn("FileNotFoundError: [Errno 2] Fichier absent", text)
@@ -162,7 +162,7 @@ class JournalTests(unittest.TestCase):
         change_log.ChangeLog.now("GRBL :", {"start": f"$AP/Password={SECRET}"}, {"start": ""})
         with mock.patch.object(debug_log, "get_autosave_dir", return_value=r"C:\Users\camille\AppData\LaserStudioPro"):
             text = debug_log.journal_text()
-        self.assertIn(rf"Données : C:\Users\{MASK}\AppData\LaserStudioPro", text)                # en-tête
+        self.assertIn(rf"Données : C:\Users\{MASK}\AppData\LaserStudioPro", text)                # header
         self.assertNotIn("S3cr", text)
         self.assertIn(f"« pwd={MASK} » : error:3", text)
         self.assertIn(f"$AP/Password={MASK}", text)

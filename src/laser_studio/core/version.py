@@ -2,7 +2,7 @@
 
 APP_VERSION = "3.0.7"
 
-# Identifiant de l'application (format « domaine inversé ») : nom du fichier
-# .desktop et de l'icône sous Linux (packaging/linux/), et identifiant de la
-# fenêtre sous Wayland, pour que le bureau la rattache à son entrée de menu.
+# Application identifier ("reverse domain" format): name of the .desktop file
+# and of the icon on Linux (packaging/linux/), and identifier of the
+# window under Wayland, so the desktop attaches it to its menu entry.
 APP_ID = "io.github.jgood3d.LaserStudioPro"

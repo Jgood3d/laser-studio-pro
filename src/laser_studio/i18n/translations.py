@@ -37,9 +37,9 @@ def _merge(modules):
     return merged
 
 
-# Clé -> { code_langue: texte }. Une clé absente ou une langue manquante
-# retombe automatiquement sur le français, puis sur la clé elle-même :
-# jamais de plantage ni de texte vide à cause d'une traduction manquante.
+# Key -> { language_code: text }. A missing key or language
+# automatically falls back to French, then to the key itself:
+# never a crash nor empty text because of a missing translation.
 TRANSLATIONS = _merge(TEXT_MODULES)
 
 

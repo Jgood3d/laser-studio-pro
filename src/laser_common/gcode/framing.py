@@ -7,10 +7,10 @@ laser is on), image and vector layers alike.
 """
 import numpy as np
 
-# Écart (mm) en dessous duquel deux parties gravées sont cadrées ensemble (lettres d'un texte, lignes d'une
-# image) ; c'est aussi la précision du tour.
+# Gap (mm) below which two engraved parts are framed together (letters of a text, lines of an
+# image); it is also the precision of the outline.
 FRAME_STEP_MM = 2.0
-# Taille d'une case de la grille du contour (mm), agrandie pour un très grand job (au plus 4 000 cases de côté).
+# Size of a contour grid cell (mm), enlarged for a very large job (at most 4,000 cells per side).
 CONTOUR_CELL_MM = 0.5
 CONTOUR_MAX_CELLS = 4000
 
@@ -71,13 +71,13 @@ def contour_paths(segments, step=FRAME_STEP_MM):
     Returns:
         Closed paths [(x, y), …] in mm, largest first; None without any stroke.
     """
-    import cv2   # ici : chargé au premier cadrage du contour, pas au démarrage
+    import cv2   # here: loaded at the first contour framing, not at startup
     seg = np.asarray(segments, dtype=np.float64).reshape(-1, 4)
     if not seg.size:
         return None
     x0, y0, x1, y1 = burn_extent(seg)
     cell = max(CONTOUR_CELL_MM, (x1 - x0) / CONTOUR_MAX_CELLS, (y1 - y0) / CONTOUR_MAX_CELLS)
-    margin = int(np.ceil(step / cell)) + 1                   # place pour refermer sans toucher le bord
+    margin = int(np.ceil(step / cell)) + 1                   # room to close without touching the edge
     width = int((x1 - x0) / cell) + 1 + 2 * margin
     height = int((y1 - y0) / cell) + 1 + 2 * margin
     grid = np.zeros((height, width), dtype=np.uint8)

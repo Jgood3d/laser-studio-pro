@@ -24,7 +24,7 @@ sys.dont_write_bytecode = True
 import lecteur                                                               # noqa: E402
 
 SCENARIO_MD, SORTIE = os.path.abspath(sys.argv[1]), os.path.abspath(sys.argv[2])
-# Jamais l'écran ni les réglages de la session : seulement ce que tourner.py a préparé.
+# Never the screen nor the settings of the session: only what tourner.py has prepared.
 if not os.environ.get("LASER_STUDIO_CONFIG_DIR") or os.environ.get("DISPLAY") != os.environ.get("LSP_VIDEO_ECRAN"):
     sys.exit("pilote.py se lance par tourner.py (écran virtuel et dossier de réglages neufs)")
 SCENARIO = lecteur.lire_fichier(SCENARIO_MD)
@@ -35,10 +35,10 @@ from PyQt6.QtGui import QCursor                                              # n
 from PyQt6.QtWidgets import QApplication                                     # noqa: E402
 
 app = QApplication(sys.argv)
-# Boîtes « Ouvrir » de Qt, au thème de l'application : la boîte GTK montrerait les signets de la session.
+# Qt "Open" dialogs, with the application theme: the GTK dialog would show the session's bookmarks.
 app.setAttribute(Qt.ApplicationAttribute.AA_DontUseNativeDialogs)
 
-# Jamais de vraie caméra : l'énumération d'OpenCV ouvrirait /dev/video*.
+# Never a real camera: OpenCV's enumeration would open /dev/video*.
 import cv2                                                                   # noqa: E402
 
 
@@ -78,7 +78,7 @@ if SCENARIO.meta["theme"]:
 
 import gestes as module_gestes                                               # noqa: E402
 
-# Dossier courant neutre : les boîtes « Ouvrir » s'ouvrent là, pas dans le dépôt de la personne qui tourne.
+# Neutral current folder: the "Open" dialogs open there, not in the repository of the person recording.
 os.makedirs(module_gestes.DOSSIER_NEUTRE, exist_ok=True)
 os.chdir(module_gestes.DOSSIER_NEUTRE)
 
@@ -119,7 +119,7 @@ def arbre(nom="widgets.txt"):
 def fin(code=0):
     MARQUE("fin")
     MARQUE.ecrire()
-    os._exit(code)  # pas de fermeture de projet ni de question « Enregistrer ? »
+    os._exit(code)  # no project closing nor "Save?" question
 
 
 def joue(gen):
@@ -151,7 +151,7 @@ def explorer():
     arbre()
 
 
-# ---------------------------------------------------------------- lancement comme main.py
+# ---------------------------------------------------------------- launch like main.py
 import laser_studio.main as lsmain                                           # noqa: E402
 from laser_studio.ui.app import main_window                                 # noqa: E402
 from laser_studio.ui.splashscreen import StartupSplash                       # noqa: E402
@@ -161,7 +161,7 @@ lsmain.QApplication = lambda argv: app
 
 def _plein_ecran(self):
     FENETRE.append(self)
-    self.setGeometry(app.primaryScreen().geometry())  # pas de gestionnaire de fenêtres sur Xvfb
+    self.setGeometry(app.primaryScreen().geometry())  # no window manager on Xvfb
     self.show()
 
 

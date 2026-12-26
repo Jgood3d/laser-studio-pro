@@ -38,7 +38,7 @@ class SettingsModel(QObject):
         self._log = ChangeLog(self)
 
     def __getattr__(self, name):
-        # Appelé seulement si l'attribut n'existe pas normalement.
+        # Only called if the attribute does not exist normally.
         values = self.__dict__.get("_values")
         if values is not None and name in values:
             return values[name]

@@ -19,7 +19,7 @@ try:
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.vector.layer_data import extract_raster_items
     from job_fakes import FakeDialogs, memory_preferences
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorEditorController = None
 
 
@@ -49,7 +49,7 @@ class ImageObjectActionsTests(unittest.TestCase):
         cls.app = QApplication.instance() or QApplication([])
 
     def setUp(self):
-        self.preferences = memory_preferences(self)          # l'algorithme choisi n'est pas écrit chez l'utilisateur
+        self.preferences = memory_preferences(self)          # the chosen algorithm is not written at the user's place
         self.layers = LayersModel()
         self.document = VectorDocument()
         self.canvas = VectorCanvasView(self.layers, document=self.document)
@@ -81,13 +81,13 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertAlmostEqual((after - centre).manhattanLength(), 0.0, places=6)
 
     def test_crop_keeps_the_kept_pixels_in_place(self):
-        self.images.crop((10, 5, 30, 20))                 # 20 × 15 px gardés, toujours 2 mm par pixel
+        self.images.crop((10, 5, 30, 20))                 # 20 × 15 px kept, still 2 mm per pixel
         self.assertEqual(self.image.settings["crop"], [10, 5, 30, 20])
         self.assertEqual((self.image.width_mm, self.image.height_mm), (40.0, 30.0))
-        self.assertEqual((self.image.x_mm, self.image.y_mm), (30.0, 10.0))   # 10 px à droite, bas inchangé
+        self.assertEqual((self.image.x_mm, self.image.y_mm), (30.0, 10.0))   # 10 px on the right, bottom unchanged
         gray, _alpha = self.image.cropped_arrays()
         self.assertEqual(gray.shape, (15, 20))
-        self.images.crop(None)                            # image entière à nouveau
+        self.images.crop(None)                            # whole image again
         self.assertNotIn("crop", self.image.settings)
         self.assertEqual((self.image.width_mm, self.image.x_mm), (80.0, 10.0))
 
@@ -121,24 +121,24 @@ class ImageObjectActionsTests(unittest.TestCase):
         from laser_studio.models.image_materials import BUILTIN
         from laser_studio.models.vector_objects import GroupObject
         tuned = self.canvas.add_object(picture()).obj
-        tuned.settings = {"brightness": 25}                                   # réglée à la main
+        tuned.settings = {"brightness": 25}                                   # adjusted by hand
         grouped = picture()
         self.canvas.add_object(GroupObject([grouped]))
         changed = self.images.apply_project_material("light", "slate")
         self.assertEqual(len(changed), 2)
         for image in (self.image, grouped):
             self.assertEqual(image.settings["material"], "slate")
-            self.assertTrue(image.settings["invert"])                       # fond noir : le laser éclaircit
+            self.assertTrue(image.settings["invert"])                       # black background: the laser lightens
             self.assertEqual(image.algo, BUILTIN["slate"]["algorithm"])
         self.assertEqual(tuned.settings, {"brightness": 25})
-        self.images.apply_project_material("slate", "wood")                 # elles suivent le matériau
+        self.images.apply_project_material("slate", "wood")                 # they follow the material
         self.assertEqual(self.image.settings["material"], "wood")
-        self.assertNotIn("invert", self.image.settings)                     # neutre : rien d'enregistré
-        self.images.set_properties(contrast=40)                             # puis réglée à la main
+        self.assertNotIn("invert", self.image.settings)                     # neutral: nothing recorded
+        self.images.set_properties(contrast=40)                             # then adjusted by hand
         self.images.apply_project_material("wood", "light")
         self.assertEqual((self.image.settings["material"], self.image.settings["contrast"]), ("wood", 40))
-        self.assertEqual(grouped.settings.get("material", ""), "")          # retour au fond clair
-        self.assertEqual(self.images.follow_material("slate", retune=False), [])   # projet ouvert : retenu seulement
+        self.assertEqual(grouped.settings.get("material", ""), "")          # back to the light background
+        self.assertEqual(self.images.follow_material("slate", retune=False), [])   # open project: only remembered
         self.assertEqual(self.image.settings["material"], "wood")
         from PIL import Image
         imported, _dpi, _shrunk = self.editor.importer._image_object(Image.new("L", (40, 20), 128), 96, "photo")
@@ -154,23 +154,23 @@ class ImageObjectActionsTests(unittest.TestCase):
         from laser_studio.gcode.preview import parse_preview, raster_image
         self.images.follow_material(image_preset("Acrylique 3mm", {"material_color": "#202020"}))
         photo, _dpi, _shrunk = self.editor.importer._image_object(Image.fromarray(picture().image_arrays()[0]), 96,
-                                                                   "photo")      # gauche noire, droite blanche
+                                                                   "photo")      # left black, right white
         self.assertTrue(photo.settings["invert"])
         params = JobParams(width_mm=10, height_mm=10, origin_pos=ORIGIN_BOTTOM_LEFT, offset_x=0.0, offset_y=0.0,
                            speed_engrave=1000, power_engrave=40.0, laser_cmd="M4", s_max=1000, algo="Floyd-Steinberg")
         (group,) = parse_preview(build_job_gcode(None, params, raster_items=extract_raster_items([photo])).gcode).groups
         strokes = np.asarray(group.strokes).reshape(-1, 5)
         burned = strokes[strokes[:, 4] > 0]
-        self.assertGreater(burned[:, [0, 2]].min(), photo.width_mm / 2 - 0.5)   # rien de gravé sur la moitié noire
+        self.assertGreater(burned[:, [0, 2]].min(), photo.width_mm / 2 - 0.5)   # nothing engraved on the black half
         look = material_look("Acrylique 3mm", {})
-        # L'image de l'aperçu ne couvre que la zone gravée : la moitié blanche, montrée claire (brûlure blanche).
+        # The preview image only covers the engraved area: the white half, shown light (white burn).
         pixels, (x, _y, _w, _h) = raster_image(strokes, look["material_rgb"], look["burn_rgb"])
         self.assertGreater(x, photo.width_mm / 2 - 0.5)
         self.assertGreater(pixels.mean(), 200)
 
     def test_compare_chooses_the_algorithm(self):
         shown = []
-        self.editor.properties_changed.connect(shown.append)       # le panneau se remet à jour (liste Algorithme)
+        self.editor.properties_changed.connect(shown.append)       # the panel updates (Algorithm list)
         self.images.compare()
         self.assertEqual(shown, [self.image])
         self.assertIn("Atkinson", self.forms.compared)
@@ -183,19 +183,19 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertEqual((image.size, width_mm), ((40, 20), 80.0))
         params = self.images.matrix_settings()
         self.assertEqual((params["contrast"], params["algo"]), (30, "Stucki"))
-        self.canvas.select_objects([])                       # seule image du dessin : reprise quand même
+        self.canvas.select_objects([])                       # only image of the drawing: taken anyway
         self.assertIsNotNone(self.images.matrix_image())
-        self.canvas.add_object(picture())                    # deux images, aucune choisie : rien
+        self.canvas.add_object(picture())                    # two images, none chosen: nothing
         self.assertIsNone(self.images.matrix_image())
-        self.assertEqual(self.images.matrix_settings()["contrast"], 0)   # réglages neutres
+        self.assertEqual(self.images.matrix_settings()["contrast"], 0)   # neutral settings
 
     def test_as_is_warns_when_the_image_is_not_black_and_white(self):
         messages = []
         self.editor.status.connect(messages.append)
-        self.images.set_properties(as_is=True)               # noir et blanc : rien à dire
+        self.images.set_properties(as_is=True)               # black and white: nothing to say
         self.assertEqual(messages, [])
         self.images.set_properties(as_is=False)
-        gray = np.tile(np.arange(40, dtype=np.uint8) * 6, (20, 1))   # dégradé
+        gray = np.tile(np.arange(40, dtype=np.uint8) * 6, (20, 1))   # gradient
         self.image.set_image(gray)
         self.images.set_properties(as_is=True)
         self.assertEqual(len(messages), 1)
@@ -209,7 +209,7 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertEqual(raster_algo(SimpleNamespace(raster_algo="Stucki")), "Stucki")
 
     def test_pixel_resolution_for_an_image_engraved_as_is(self):
-        self.assertAlmostEqual(self.images.pixel_resolution(), 0.5)    # 40 px sur 80 mm
+        self.assertAlmostEqual(self.images.pixel_resolution(), 0.5)    # 40 px over 80 mm
 
     def test_toolbar_follows_the_selection(self):
         from laser_studio.ui.vector_editor.builder import _connect_image_panel
@@ -223,8 +223,8 @@ class ImageObjectActionsTests(unittest.TestCase):
         _connect_image_panel(tab, properties, self.editor, MachineConfig(), FakeDialogs(), None, None, materials)
         self.image.mirror_h = True
         self.canvas.select_objects([self.image])
-        self.assertTrue(tab.image_actions["image_crop"].isVisible())         # dans la barre d'édition
-        self.assertFalse(tab.edit_actions["rotate"].isVisible())            # ses propres pivotements
+        self.assertTrue(tab.image_actions["image_crop"].isVisible())         # in the edit bar
+        self.assertFalse(tab.edit_actions["rotate"].isVisible())            # its own rotations
         self.assertTrue(tab.image_actions["image_mirror_h"].isChecked())
         self.canvas.select_objects([])
         self.assertFalse(tab.image_actions["image_crop"].isVisible())
@@ -240,10 +240,10 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.canvas.show_original_images(True)
         item = self.canvas.item_for(self.image)
         image = item._images[0][0]
-        self.assertEqual(rgb(image), PREVIEW_MATERIALS["light"]["burn_rgb"])        # le noir de l'originale brûle
+        self.assertEqual(rgb(image), PREVIEW_MATERIALS["light"]["burn_rgb"])        # the black of the original burns
         self.canvas.show_original_images(False)
         image = item._images[0][0]
-        # en négatif, il ne brûle plus : le fond de la matière sombre, aux couleurs échangées (voir _preview_colors)
+        # in negative, it no longer burns: the background of the dark material, colours swapped (see _preview_colors)
         self.assertEqual(rgb(image), PREVIEW_MATERIALS["acrylic_black"]["burn_rgb"])
 
     def test_negative_shows_an_inverted_picture_whatever_the_material(self):
@@ -253,12 +253,12 @@ class ImageObjectActionsTests(unittest.TestCase):
             self.image.settings = settings
             self.canvas.show_original_images(True)
             self.canvas.show_original_images(False)
-            color = self.canvas.item_for(self.image)._images[0][0].pixelColor(0, 0)       # pixel noir de la photo
+            color = self.canvas.item_for(self.image)._images[0][0].pixelColor(0, 0)       # black pixel of the photo
             return color.red() + color.green() + color.blue()
         for material, negative_material in (("wood", "glass_painted_black"), ("wood", "slate")):
             positive = luminance({"material": material, "material_bg": "light", "invert": False})
             negative = luminance({"material": negative_material, "material_bg": "dark", "invert": True})
-            self.assertLess(positive, negative, negative_material)       # foncé sur la photo, clair en négatif
+            self.assertLess(positive, negative, negative_material)       # dark on the photo, light in negative
 
 
 @unittest.skipIf(VectorEditorController is None, "PyQt6 non importable ici")
@@ -266,13 +266,13 @@ class EngravingTests(unittest.TestCase):
     def test_job_uses_the_image_resolution_and_crop(self):
         raster = picture()
         raster.settings = {"lines_mm": 2.0, "crop": [0, 0, 20, 20]}
-        raster.width_mm = 40.0                           # 20 px gardés, 2 mm par pixel
+        raster.width_mm = 40.0                           # 20 px kept, 2 mm per pixel
         (item,) = extract_raster_items([raster])
         self.assertEqual((item.lines_mm, item.gray.shape), (2.0, (20, 20)))
         arr, _x, _y, w_mm, _h = render_item(item, lines_mm=10.0, algo="Floyd-Steinberg")
-        self.assertEqual(arr.shape[1], 80)               # 40 mm à 2 lignes/mm, pas 10
+        self.assertEqual(arr.shape[1], 80)               # 40 mm at 2 lines/mm, not 10
         self.assertEqual(w_mm, 40.0)
-        self.assertGreater((arr == 0).mean(), 0.95)       # la moitié noire seulement (bords lissés)
+        self.assertGreater((arr == 0).mean(), 0.95)       # the black half only (smoothed edges)
 
     def test_as_is_engraves_a_threshold_without_smoothing(self):
         raster = picture()
@@ -280,15 +280,15 @@ class EngravingTests(unittest.TestCase):
         (item,) = extract_raster_items([raster])
         self.assertTrue(item.as_is)
         self.assertEqual(item.algo, THRESHOLD)
-        self.assertTrue((item.gray[:, :20] == 0).all())  # les tons sont ignorés
+        self.assertTrue((item.gray[:, :20] == 0).all())  # the tones are ignored
 
     def test_preview_is_dithered_with_the_image_algorithm(self):
         gray = np.full((50, 50), 128, np.uint8)
         alpha = np.full((50, 50), 255, np.uint8)
         dithered = preview_bgra(gray, alpha, algo="Floyd-Steinberg")[..., 3]
-        self.assertEqual(set(np.unique(dithered)) - {0, 230}, set())   # des points pleins ou vides
+        self.assertEqual(set(np.unique(dithered)) - {0, 230}, set())   # full or empty dots
         tones = preview_bgra(gray, alpha)[..., 3]
-        self.assertEqual(len(np.unique(tones)), 1)                      # un gris uniforme
+        self.assertEqual(len(np.unique(tones)), 1)                      # a uniform grey
         item = RasterItem(gray, alpha, 5.0, 5.0)
         self.assertEqual(item.lines_mm, 0.0)
 

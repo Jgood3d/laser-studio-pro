@@ -29,8 +29,8 @@ from PyQt6.QtCore import QSettings
 ORGANIZATION = "LaserStudioPro"
 UI_CONFIG = "UIConfig"
 MACHINE_CONFIG = "MachineConfig"
-APP_CONFIG = "AppConfig"          # réglages par défaut de l'application ; un nom explicite, car QSettings() sans
-                                   # nom d'application ne mémorise rien (la caméra et les préréglages se perdaient)
+APP_CONFIG = "AppConfig"          # default settings of the application; an explicit name, because QSettings() without
+                                   # an application name remembers nothing (the camera and presets were lost)
 
 CONFIG_DIR_ENV = "LASER_STUDIO_CONFIG_DIR"
 CONFIG_DIR_OPTION = "--config-dir"
@@ -160,7 +160,7 @@ class Preferences:
             value: value to store.
         """
         self.store.setValue(key, value)
-        self.store.sync()  # écriture immédiate sous Windows
+        self.store.sync()  # immediate write on Windows
 
     def remove(self, key):
         """Forget `key` and write right away.
@@ -207,7 +207,7 @@ def take_config_dir_option(argv):
     return None
 
 
-# Magasins en mémoire actifs (in_memory), par fichier ; None : vrais fichiers.
+# Active in-memory stores (in_memory), per file; None: real files.
 _memory = None
 
 

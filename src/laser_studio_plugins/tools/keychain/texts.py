@@ -665,7 +665,7 @@ TEXTS = {
         "de": "Teil einpassen",
         "es": "Encuadrar la pieza",
     },
-    # Liste des porte-clés (tableau) : une ligne par prénom ou par image, avec ses exemplaires
+    # List of keychains (table): one line per name or per image, with its copies
     "keychain.list.name": {
         "fr": "Prénom",
         "en": "Name",

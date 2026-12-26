@@ -60,7 +60,7 @@ def format_fingerprint(der):
 
 
 def _tls_context():
-    # Pas de vérification par une autorité : le certificat est auto-signé, son empreinte est vérifiée à part.
+    # No verification by an authority: the certificate is self-signed, its fingerprint is checked separately.
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     context.check_hostname = False
     context.verify_mode = ssl.CERT_NONE
@@ -113,7 +113,7 @@ class CompagnonClient:
         self.fingerprint = fingerprint
         self.token = token
         self.timeout = timeout
-        self._events_connection = None              # connexion du flux d'événements en cours (close_events)
+        self._events_connection = None              # event stream connection in progress (close_events)
 
     # --- transport
 
@@ -183,7 +183,7 @@ class CompagnonClient:
             return data
         return json.loads(data) if data else None
 
-    # --- informations et appairage
+    # --- information and pairing
 
     def discover(self):
         """Public information of the Compagnon.
@@ -218,7 +218,7 @@ class CompagnonClient:
         """
         return self.request("POST", "/system/power", {"action": action})
 
-    # --- machines et pilotage
+    # --- machines and driving
 
     def machines(self):
         """Machines of the Compagnon.
@@ -330,7 +330,7 @@ class CompagnonClient:
         """
         return self.request("POST", f"/machines/{machine_id}/{action}", payload)
 
-    # --- fichiers et gravures
+    # --- files and engravings
 
     def upload(self, gcode, name=None, thumbnail=None, **info):
         """Send a G-Code (bytes); `info`: estimated_seconds, material, mode, machine. The SHA-256 digest is
@@ -473,7 +473,7 @@ class CompagnonClient:
         """
         return self.request("GET", "/jobs" + (f"?machine={machine_id}" if machine_id else ""))["jobs"]
 
-    # --- événements
+    # --- events
 
     def events(self, read_timeout=30.0):
         """Event stream (SSE): generates (type, data) endlessly; the first is "snapshot" (complete state). The
@@ -504,7 +504,7 @@ class CompagnonClient:
                 if not line:
                     raise CompagnonError("network", "flux d'événements fermé par le Compagnon")
                 line = line.decode("utf-8").rstrip("\r\n")
-                if not line:                                   # fin d'un message
+                if not line:                                   # end of a message
                     if event_type and data:
                         yield event_type, json.loads("\n".join(data))
                     event_type, data = None, []
@@ -526,5 +526,5 @@ class CompagnonClient:
         if connection is not None and connection.sock is not None:
             try:
                 connection.sock.shutdown(socket.SHUT_RDWR)
-            except OSError:                              # déjà fermée : rien à faire
+            except OSError:                              # already closed: nothing to do
                 pass

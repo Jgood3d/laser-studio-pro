@@ -14,7 +14,7 @@ try:
     from laser_studio.ui.fonts import TEXT_FONT, load_bundled_fonts
     from laser_studio.ui.widgets.font_combo import MAX_HEIGHT_RATIO, FontComboBox, plain_family
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 
@@ -41,7 +41,7 @@ class FontComboTest(unittest.TestCase):
         combo = FontComboBox()
         seen = []
         combo.currentFontChanged.connect(lambda font: seen.append(font.family()))
-        combo.setCurrentFont(QFont("Rubik [NONE]"))            # nom enregistré par une ancienne version
+        combo.setCurrentFont(QFont("Rubik [NONE]"))            # name saved by an old version
         self.assertEqual(combo.currentText(), TEXT_FONT)
         self.assertEqual(combo.currentFont().family(), TEXT_FONT)
         self.assertIn(TEXT_FONT, seen)

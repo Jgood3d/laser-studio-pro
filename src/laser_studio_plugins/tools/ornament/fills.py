@@ -16,7 +16,7 @@ Point = tuple[float, float]
 Polygon = list[Point]
 
 FILL_KINDS = ("Rayures", "Treillis", "Tricot", "Vagues", "Feuilles")
-# Plus petit pas accepté : en dessous, deux barres voisines laisseraient un vide plus fin que ce que le laser tient.
+# Smallest pitch accepted: below it, two neighbouring bars would leave a gap thinner than the laser holds.
 MIN_PITCH_MM = 4.5
 MIN_BAR_MM = 1.2
 
@@ -96,14 +96,14 @@ def fill_shapes(kind: str, pitch: float, box: tuple[float, float, float, float])
         return out
 
     if kind in ("Rayures", "Treillis"):
-        step = pitch * math.sqrt(2.0)          # pas mesuré perpendiculairement aux barres = `pitch`
+        step = pitch * math.sqrt(2.0)          # pitch measured perpendicular to the bars = `pitch`
         span = width + height
         k = -int(math.ceil(height / step))
         while x0 + k * step < x1 + height:
             xs = x0 + k * step
-            out.append(_stem(xs, y0, xs + height, y1, w))                      # diagonale montante
+            out.append(_stem(xs, y0, xs + height, y1, w))                      # rising diagonal
             if kind == "Treillis":
-                out.append(_stem(xs + height, y0, xs, y1, w))                  # diagonale descendante
+                out.append(_stem(xs + height, y0, xs, y1, w))                  # falling diagonal
             k += 1
         _ = span
     elif kind == "Tricot":
@@ -179,7 +179,7 @@ def antler_shapes(radius: float, width: float) -> list[Polygon]:
         The list of polygons.
     """
     r = radius
-    # Perche principale puis andouillers, en fraction du rayon (côté droit ; le gauche est son miroir).
+    # Main beam then tines, as a fraction of the radius (right side; the left is its mirror).
     beam = [(0.56, 0.80), (0.72, 1.02), (0.70, 1.26), (0.84, 1.50)]
     tines = [
         [(0.72, 1.02), (0.98, 1.08), (1.14, 1.26)],

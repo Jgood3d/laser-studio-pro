@@ -7,27 +7,27 @@ comes from models/machine_state.py.
 """
 from laser_studio.models import machine_state as ms
 
-# Étapes : chacune a son libellé et son explication (i18n « launch.<étape> », « launch.hint.<étape> »).
-CONNECT = "connect"               # ouvrir le port choisi dans le panneau du bas
-HOME = "home"                     # homing ($H), seulement si la machine le gère et qu'il n'est pas fait
-RESUME_JOB = "resume_job"         # reprendre le job interrompu (alarme, arrêt, coupure), au point d'arrêt
-COMPUTE = "compute"               # calculer le G-Code (aucun encore)
-EMPTY = "empty"                   # rien à graver (dessin vide) : bouton inactif
-RECOMPUTE = "recompute"           # le recalculer : le dessin ou les réglages ont changé depuis le calcul
-COMPUTING = "computing"           # calcul en cours : bouton inactif
-FRAME = "frame"                   # cadrer (un bouton plus petit permet de lancer sans cadrer)
-LAUNCH = "launch"                 # lancer la gravure
-PAUSE = "pause"                   # gravure en cours
-RESUME = "resume"                 # graveur en pause
-UNLOCK = "unlock"                 # alarme : déverrouiller ($X)
-DISCONNECT = "disconnect"         # graveur muet : le déconnecter avant de réessayer
-HOMING = "homing"                 # homing en cours : bouton inactif
-BUSY = "busy"                     # commandes en cours (cadrage, déplacement) : bouton inactif
-RECONNECTING = "reconnecting"     # coupure USB pendant un job : bouton inactif
+# Steps: each has its label and explanation (i18n "launch.<step>", "launch.hint.<step>").
+CONNECT = "connect"               # open the port chosen in the bottom panel
+HOME = "home"                     # homing ($H), only if the machine supports it and it is not done
+RESUME_JOB = "resume_job"         # resume the interrupted job (alarm, stop, drop), at the stop point
+COMPUTE = "compute"               # compute the G-Code (none yet)
+EMPTY = "empty"                   # nothing to engrave (empty drawing): button disabled
+RECOMPUTE = "recompute"           # recompute it: the drawing or the settings changed since the computation
+COMPUTING = "computing"           # computation in progress: button disabled
+FRAME = "frame"                   # frame (a smaller button allows launching without framing)
+LAUNCH = "launch"                 # launch the engraving
+PAUSE = "pause"                   # engraving in progress
+RESUME = "resume"                 # engraver paused
+UNLOCK = "unlock"                 # alarm: unlock ($X)
+DISCONNECT = "disconnect"         # engraver silent: disconnect it before retrying
+HOMING = "homing"                 # homing in progress: button disabled
+BUSY = "busy"                     # commands in progress (framing, move): button disabled
+RECONNECTING = "reconnecting"     # USB drop during a job: button disabled
 
-# Étapes où le bouton n'a rien à faire : on attend la fin de ce qui tourne.
+# Steps where the button has nothing to do: we wait for what is running to end.
 WAITING = {COMPUTING, EMPTY, HOMING, BUSY, RECONNECTING}
-# Étapes d'une nouvelle gravure, machine prête : une reprise aux réglages d'avant y reste proposée à côté.
+# Steps of a new engraving, machine ready: a resume with the previous settings stays offered beside.
 NEW_JOB_STEPS = {COMPUTE, RECOMPUTE, COMPUTING, EMPTY, FRAME, LAUNCH}
 
 
@@ -105,7 +105,7 @@ def launch_step(state, *, homing_needed, has_gcode, stale, computing, framed, ho
         return HOMING
     if state == ms.COMMANDS:
         return BUSY
-    if hold:                                          # pause hors gravure : rien ne part avant la reprise
+    if hold:                                          # pause outside engraving: nothing goes out before the resume
         return RESUME
     if homing_needed:
         return HOME

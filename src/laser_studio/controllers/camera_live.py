@@ -15,7 +15,7 @@ from laser_studio.i18n import tr
 
 log = get_logger()
 
-FRAME_INTERVAL = 0.1        # 10 images par seconde au plus (une webcam locale) ; un Compagnon en donne moins
+FRAME_INTERVAL = 0.1        # 10 frames per second at most (a local webcam); a Compagnon gives fewer
 
 
 def bgr_to_qimage(frame):
@@ -35,7 +35,7 @@ def bgr_to_qimage(frame):
 class CameraLiveFeed(QObject):
     """Live images of the active camera, read in a thread (see the module)."""
 
-    frame_ready = pyqtSignal(QImage, float)     # image, images par seconde
+    frame_ready = pyqtSignal(QImage, float)     # image, frames per second
     failed = pyqtSignal(str)
 
     def __init__(self, camera, parent=None):

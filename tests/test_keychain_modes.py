@@ -11,7 +11,7 @@ try:
     from laser_studio_plugins.tools.keychain import generator as kg
     HAS_QT = isinstance(QPainterPath, type) and "stub" not in (QPainterPath.__module__ or "").lower() \
         and callable(getattr(QPainterPath, "simplified", None))
-except Exception:  # pragma: no cover - sans Qt
+except Exception:  # pragma: no cover - without Qt
     HAS_QT = False
 
 GAP = 5.0
@@ -49,14 +49,14 @@ class KeychainModesTests(unittest.TestCase):
         res = self.build(glue_letters=True)
         self.assertTrue(res.glue_letters)
         self.assertFalse(res.two_layers)
-        self.assertTrue(res.text_contours)                       # le prénom, gravé sur la plaque
-        self.assertEqual(res.top_base_contours, [])             # pas de seconde plaque
+        self.assertTrue(res.text_contours)                       # the first name, engraved on the plate
+        self.assertEqual(res.top_base_contours, [])             # no second plate
         self.assertEqual(res.outline_contours, [])
         _x0, base_right = x_range(res.base_contours)
         letters_left, _letters_right = x_range(res.top_text_contours)
-        self.assertGreaterEqual(letters_left, base_right + GAP - 1e-6)   # les lettres sont à droite de la plaque
+        self.assertGreaterEqual(letters_left, base_right + GAP - 1e-6)   # the letters are to the right of the plate
         self.assertAlmostEqual(res.width, 2 * base_right + GAP, delta=0.01)
-        # mêmes lettres que celles gravées, simplement décalées
+        # same letters as those engraved, simply shifted
         self.assertEqual(len(res.top_text_contours), len(res.text_contours))
         shift = res.top_text_contours[0][0][0] - res.text_contours[0][0][0]
         self.assertAlmostEqual(shift, base_right + GAP, delta=0.01)
@@ -70,9 +70,9 @@ class KeychainModesTests(unittest.TestCase):
 
     def test_glue_letters_objects(self):
         tags = self.tags(self.build(glue_letters=True))
-        self.assertIn(("keychain:text", "engrave"), tags)        # prénom gravé = repère de placement
-        self.assertIn(("keychain:letters", "cut"), tags)         # lettres seules découpées
-        self.assertIn(("keychain:plate", "cut"), tags)           # la plaque
+        self.assertIn(("keychain:text", "engrave"), tags)        # engraved first name = placement guide
+        self.assertIn(("keychain:letters", "cut"), tags)         # only letters cut
+        self.assertIn(("keychain:plate", "cut"), tags)           # the plate
         self.assertEqual(len(tags), 3)
         self.assertNotIn("keychain:top:plate", [t for t, _ in tags])
 

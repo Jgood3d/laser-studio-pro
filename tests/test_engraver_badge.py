@@ -17,7 +17,7 @@ try:
     from laser_studio.controllers.workers import StatusPollThread
     from laser_common.grbl.connection import LaserUSBController
     from test_machine_lost import _Board
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     QApplication = None
 
 
@@ -90,9 +90,9 @@ class EngraverBadgeControllerTests(unittest.TestCase):
         self.board.mute = False
         self.poll.poll_once()
         self.assertEqual(self.shown[-1][0], eb.CONNECTED)
-        self.board.unplugged = True                                  # câble coupé
+        self.board.unplugged = True                                  # cable cut
         self.poll.poll_once()
-        self.assertIsNone(self.shown[-1])                            # plus de graveur : cachée
+        self.assertIsNone(self.shown[-1])                            # no more engraver: hidden
 
     def test_a_followed_engraving_shows_and_is_the_click_target(self):
         follow = mock.Mock(state="running", acked=25, total=100, label="Ray5 (Compagnon)", active=True)
@@ -120,9 +120,9 @@ class HeaderBadgeTests(unittest.TestCase):
             header.set_engraver_badge((kind, 100, "infobulle"))
             with self.subTest(kind=kind):
                 self.assertEqual(button.text(), badge_text(kind, 100))
-                self.assertTrue(button.text())                       # un texte, pas seulement une couleur
+                self.assertTrue(button.text())                       # a text, not only a colour
                 self.assertEqual(button.width(), width)
-                self.assertLessEqual(button.fontMetrics().horizontalAdvance(button.text()) + 12, width)  # tient
+                self.assertLessEqual(button.fontMetrics().horizontalAdvance(button.text()) + 12, width)  # fits
                 self.assertIn(button.text(), button.accessibleName())
         clicks = []
         header.badge_clicked.connect(lambda: clicks.append(True))

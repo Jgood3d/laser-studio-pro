@@ -25,7 +25,7 @@ from stencil_studio.controllers.studio import StencilStudioController
 
 log = get_logger()
 
-# Pages réunies dans la fenêtre « Paramètres » (liste des catégories à gauche), dans cet ordre.
+# Pages gathered in the "Paramètres" (settings) window (list of categories on the left), in this order.
 SETTINGS_CATEGORIES = ("machine_params", "grbl", "macros", "camera", "compagnon", "appearance", "power", "toolbar")
 
 
@@ -55,8 +55,8 @@ class WindowController(QObject):
         self.settings_pages = dict(settings_pages or {})
         self._main_tabs = dict(main_tabs or {})
         self.camera = None
-        self._camera_live = None           # vue caméra en direct (CameraLiveFeed), créée à la demande
-        self.compagnon = compagnon          # CompagnonController : caméras des Compagnons dans la fenêtre Caméra
+        self._camera_live = None           # live camera view (CameraLiveFeed), created on demand
+        self.compagnon = compagnon          # CompagnonController: cameras of the Compagnons in the Camera window
         self.stencil_studio = None
 
     def stencil(self):
@@ -86,7 +86,7 @@ class WindowController(QObject):
         self.forms.apply_theme(theme_name)
         self.actions.set_theme(theme_name)
 
-        # Stencil Studio ouvert : même thème que LSP
+        # Stencil Studio open: same theme as LSP
         if self.stencil_studio is not None:
             self.stencil_studio.set_theme(page_colors(theme_name))
 
@@ -134,7 +134,7 @@ class WindowController(QObject):
         Returns:
             The camera controller.
         """
-        # Importé ici : OpenCV n'est chargé qu'à la première utilisation.
+        # Imported here: OpenCV is only loaded on first use.
         from laser_studio.controllers.camera import CameraController
 
         if self.camera is None:
@@ -146,7 +146,7 @@ class WindowController(QObject):
                 remote_capture=self.compagnon.remote_capture if self.compagnon else None,
                 editor=self.vector.controller,
             )
-            # L'image de la caméra (redressée sur le plateau) s'affiche sous la grille de l'éditeur vectoriel.
+            # The camera image (straightened on the bed) is displayed under the grid of the vector editor.
             canvas = self.vector.canvas
             self.camera.overlay_ready.connect(canvas.set_camera_background)
             self.camera.overlay_cleared.connect(canvas.camera.clear)
@@ -161,7 +161,7 @@ class WindowController(QObject):
 
     def open_camera_live(self):
         """Live camera view of the active camera (not modal window)."""
-        from laser_studio.controllers.camera_live import CameraLiveFeed     # OpenCV : chargé à la demande
+        from laser_studio.controllers.camera_live import CameraLiveFeed     # OpenCV: loaded on demand
 
         if self._camera_live is None:
             self._camera_live = CameraLiveFeed(self.camera_controller(), self.window)
@@ -178,7 +178,7 @@ class WindowController(QObject):
         camera = self.camera_controller()
         profile = camera.profile
         if profile is None or not profile.is_ready:
-            camera.refresh_overlay()                   # affiche le message « calibrez / alignez d'abord »
+            camera.refresh_overlay()                   # displays the "calibrate / align first" message
             return False
         with self.forms.busy():
             return self._camera_background_posted(camera, camera.refresh_overlay())
@@ -234,7 +234,7 @@ class WindowController(QObject):
         """
         if enabled:
             if not self.refresh_camera_background():
-                # Pas de caméra prête : l'interrupteur revient sur « éteint ».
+                # No camera ready: the switch goes back to "off".
                 self.vector.tab.show_camera_background(False)
         elif self.camera is not None:
             self.camera.clear_overlay()
@@ -258,7 +258,7 @@ class WindowController(QObject):
             kind: key of the page, unknown keys are ignored.
         """
         if kind not in self.settings_pages:
-            return                     # page pas (encore) construite
+            return                     # page not (yet) built
         if kind in SETTINGS_CATEGORIES:
             pages = [(key, tr(self.settings_pages[key][1]), self.settings_pages[key][0])
                      for key in SETTINGS_CATEGORIES if key in self.settings_pages]
@@ -267,13 +267,13 @@ class WindowController(QObject):
         page, title_key = self.settings_pages[kind]
         self.forms.settings_window(kind, tr(title_key), page)
 
-    # -- matrice de test
+    # -- test matrix
 
     def generate_test_matrix_and_show(self):
         """Generate the test matrix, then close its window and show the 2D preview, where the G-Code appears. On
         error, the window stays open to correct the settings.
         """
-        # Lignes/mm toujours identiques à celles du job.
+        # Lines/mm always identical to those of the job.
         self.sync_matrix_lines_mm()
         page = self.pages.test_matrix
         if not self.job.generate_test_matrix(page.matrix_params(), page.is_engraving(),
@@ -292,7 +292,7 @@ class WindowController(QObject):
         """
         self.pages.test_matrix.set_lines_mm(self.placement.lines_mm)
 
-    # -- focale du laser
+    # -- laser focal
 
     def machine_focal_changed(self, focal):
         """The focal is a physical characteristic of the laser: any change in the Machine Settings readjusts the

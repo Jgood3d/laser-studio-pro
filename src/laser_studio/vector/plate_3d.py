@@ -23,14 +23,14 @@ from laser_studio.vector.view_3d import DEFAULT_MATERIAL, Face
 DEFAULT_THICKNESS = 3.0
 MIN_THICKNESS = 0.5
 MAX_THICKNESS = 25.0
-SIMPLIFY_MM = 0.03                       # tolérance d'allègement des contours : invisible à l'écran
-_ENGRAVE_LIFT = 0.01                     # la gravure flotte à peine au-dessus du dessus (pas de scintillement)
+SIMPLIFY_MM = 0.03                       # contour simplification tolerance: invisible on screen
+_ENGRAVE_LIFT = 0.01                     # the engraving floats barely above the top (no flickering)
 _ENGRAVE_TIER = 100
-_LIGHT = tuple(c / math.sqrt(0.45 ** 2 + 0.6 ** 2 + 0.75 ** 2) for c in (-0.45, -0.6, 0.75))   # comme `view_3d`
-_MIN_GRAIN_AREA = 60.0                   # mm² : sous cette taille, le veinage ne se verrait pas
+_LIGHT = tuple(c / math.sqrt(0.45 ** 2 + 0.6 ** 2 + 0.75 ** 2) for c in (-0.45, -0.6, 0.75))   # like `view_3d`
+_MIN_GRAIN_AREA = 60.0                   # mm²: under this size, the grain would not be seen
 _GRAIN_STEP = 2.2
 
-# Gravure : couleur de la matière marquée par le laser (bois brûlé ; acrylique dépoli)
+# Engraving: color of the material marked by the laser (burnt wood; frosted acrylic)
 ENGRAVE_COLORS = {
     "plywood": (112, 78, 44),
     "birch": (150, 108, 64),
@@ -76,7 +76,7 @@ def clamp_thickness(value):
 
 
 # ----------------------------------------------------------------------
-# Contours : allègement, imbrication
+# Contours: simplification, nesting
 # ----------------------------------------------------------------------
 def signed_area(loop):
     """Algebraic area (positive: counterclockwise).
@@ -218,7 +218,7 @@ def extrude(regions, z0, z1, name, tier=0):
         for loop, is_hole in [(outer, False)] + [(h, True) for h in holes]:
             side = 1.0 if signed_area(loop) > 0 else -1.0
             if is_hole:
-                side = -side                       # la matière est autour d'un trou : la normale rentre dans le trou
+                side = -side                       # the material is around a hole: the normal goes into the hole
             for a, b in zip(loop, loop[1:] + loop[:1]):
                 du, dv = b[0] - a[0], b[1] - a[1]
                 length = math.hypot(du, dv)
@@ -340,7 +340,7 @@ def extent(faces):
 
 
 # ----------------------------------------------------------------------
-# Ordre de dessin
+# Drawing order
 # ----------------------------------------------------------------------
 def visible_faces(faces, yaw, pitch):
     """[(face, screen points, screen holes, brightness 0..1)] in drawing order, back faces discarded.
@@ -374,7 +374,7 @@ def visible_faces(faces, yaw, pitch):
 
 
 # ----------------------------------------------------------------------
-# Veinage du bois
+# Wood grain
 # ----------------------------------------------------------------------
 def grain_lines(face, grain):
     """Grain of a top or bottom face: [(3D point, 3D point, opacity 0..255)], lines parallel to X (the wood grain

@@ -21,7 +21,7 @@ try:
     from laser_studio.i18n import tr
     from stencil_studio import core
     from job_fakes import FakeDialogs
-except ImportError:  # PyQt6, OpenCV manquants
+except ImportError:  # PyQt6, OpenCV missing
     si = None
 
 
@@ -63,9 +63,9 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual((plate.name, plate.mode, plate.line_interval, plate.line_interval_linked),
                          ("LAYER_2", MODE_CUT, 0.12, True))
         self.assertEqual({obj.layer_id for obj in objects}, {plate.id})
-        self.assertEqual(added, [plate.id])                     # annoncé au modèle : tableau et profil suivent
+        self.assertEqual(added, [plate.id])                     # announced to the model: table and profile follow
         self.assertEqual(stats["multi_created"], ["LAYER_2"])
-        self.assertEqual(si.route_objects(objects, layers, "defaut")["multi_created"], [])   # déjà là
+        self.assertEqual(si.route_objects(objects, layers, "defaut")["multi_created"], [])   # already there
 
     def test_summary(self):
         text = si.import_summary("/tmp/motif.dxf", {"counts": {"cut": 2, "mark": 1}, "missing_modes": ["engrave"],
@@ -105,14 +105,14 @@ class ImportTests(unittest.TestCase):
         self.assertIn("LAYER_1", [layer.name for layer in self.layers.layers])
         self.assertIn("pochoir.dxf", self.messages[-1])
         self.assertFalse(os.path.exists(path))
-        self.assertEqual(self.dialogs.kinds(), [])                # message dans la barre d'état seulement
+        self.assertEqual(self.dialogs.kinds(), [])                # message in the status bar only
 
     def test_svg_of_the_studio_keeps_its_groups_and_is_routed(self):
         svg = core.svg_string([square(0, 0)], 50.0, 50.0, frame=(0, 0, 50, 50), marks=[square(20, 20, 4)])
         path = self.export(svg, "pochoir.svg")
         self.editor.importer.import_stencil_export(path)
         groups = {obj.name: obj for obj in self.document.objects}
-        self.assertEqual(set(groups), {"CUT", "ENGRAVE", "FRAME"})        # groupes de l'export gardés
+        self.assertEqual(set(groups), {"CUT", "ENGRAVE", "FRAME"})        # export groups kept
         modes = {name: self.layers.get(group.children[0].layer_id).mode for name, group in groups.items()}
         self.assertEqual(modes, {"CUT": "cut", "ENGRAVE": "engrave_fill", "FRAME": "mark"})
         self.assertEqual(groups["CUT"].layer_id, groups["CUT"].children[0].layer_id)
@@ -132,7 +132,7 @@ class ImportTests(unittest.TestCase):
         self.editor.importer.import_stencil_export(path)
         layers = {layer.name: layer for layer in self.layers.layers if layer.name.startswith("LAYER_")}
         self.assertEqual(sorted(layers), ["LAYER_1", "LAYER_2", "LAYER_3", "LAYER_4"])
-        self.assertEqual(len({layer.color for layer in layers.values()}), 4)       # une couleur par calque
+        self.assertEqual(len({layer.color for layer in layers.values()}), 4)       # one colour per layer
         used = {child.layer_id for group in self.document.objects for child in group.children}
         self.assertEqual(used, {layer.id for layer in layers.values()})
 
@@ -143,17 +143,17 @@ class ImportTests(unittest.TestCase):
         self.editor.importer.import_stencil_export(self.export(svg, "relief.svg"))
         plates = {layer.name: layer for layer in self.layers.layers if layer.name.startswith("LAYER_")}
         self.assertEqual({name: layer.color for name, layer in plates.items()},
-                         {"LAYER_1": "#785028", "LAYER_2": "#f0dcc8"})              # couleurs de la pipette
+                         {"LAYER_1": "#785028", "LAYER_2": "#f0dcc8"})              # eyedropper colours
         self.assertTrue(all(layer.ephemeral for layer in plates.values()))
-        # La plaque claire (beige) n'est pas prise pour du blanc qui creuse : ses objets sont là.
+        # The light plate (beige) is not taken for white that hollows out: its objects are there.
         used = {child.layer_id for group in self.document.objects for child in getattr(group, "children", [group])}
         self.assertEqual(used, {layer.id for layer in plates.values()})
-        # Gardés dans le projet (to_list), jamais dans le profil machine (persistent_list) ni dans un matériau.
+        # Kept in the project (to_list), never in the machine profile (persistent_list) nor in a material.
         self.assertTrue({"LAYER_1", "LAYER_2"} <= {d["name"] for d in self.layers.to_list()})
         self.assertFalse({"LAYER_1", "LAYER_2"} & {d["name"] for d in self.layers.persistent_list()})
         from laser_studio.controllers.materials import capture_material_layers
         self.assertFalse({"LAYER_1", "LAYER_2"} & {d["name"] for d in capture_material_layers(self.layers)})
-        # Un projet rouvert les retrouve, toujours éphémères.
+        # A reopened project finds them again, still ephemeral.
         reopened = LayersModel()
         reopened.load_list(self.layers.to_list())
         self.assertTrue(all(layer.ephemeral for layer in reopened.layers if layer.name.startswith("LAYER_")))
@@ -172,16 +172,16 @@ class ImportTests(unittest.TestCase):
             for obj in objects:
                 yield from leaves(obj.children) if getattr(obj, "children", None) is not None else [obj]
         objects = list(leaves(self.document.objects))
-        self.assertEqual(len(objects), 2)                                           # pas de texte
+        self.assertEqual(len(objects), 2)                                           # no text
         self.assertEqual({self.layers.get(obj.layer_id).mode for obj in objects}, {MODE_CUT})
         boxes = sorted((obj.world_path().boundingRect() for obj in objects), key=lambda r: r.left())
-        self.assertAlmostEqual(boxes[1].left() - boxes[0].right(), 10.0, delta=0.2)   # 10 mm entre les deux
+        self.assertAlmostEqual(boxes[1].left() - boxes[0].right(), 10.0, delta=0.2)   # 10 mm between the two
 
     def test_unreadable_export_falls_back_to_the_standard_import(self):
         path = self.export("pas un dxf", "casse.dxf")
         self.editor.importer.import_stencil_export(path)
         self.assertEqual(self.messages[0].split(":")[0], tr("stencil.import_fallback").split(":")[0])
-        self.assertEqual(self.dialogs.kinds(), ["error"])         # l'import standard explique le problème
+        self.assertEqual(self.dialogs.kinds(), ["error"])         # the standard import explains the problem
         self.assertFalse(os.path.exists(path))
 
 

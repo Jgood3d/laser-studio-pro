@@ -12,7 +12,7 @@ try:
     from PyQt6.QtCore import QPointF
     from PyQt6.QtGui import QPainterPath
     from laser_studio.vector import boolean_ops
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     boolean_ops = None
 
 
@@ -43,13 +43,13 @@ class FineDetailsTests(unittest.TestCase):
     def test_details_finer_than_the_beam_are_flagged(self):
         entries = [
             {"mode": MODE_FILL, "polylines": [[(0, 0), (20, 0), (20, 0.05), (0, 0.05), (0, 0)]],
-             "box": (0, 0, 20, 0.05)},                                          # trait de 0,05 mm à remplir
-            {"mode": MODE_CUT, "polylines": [square(30, 30, 0.1)], "box": (30, 30, 30.1, 30.1)},   # trou minuscule
+             "box": (0, 0, 20, 0.05)},                                          # 0.05 mm line to fill
+            {"mode": MODE_CUT, "polylines": [square(30, 30, 0.1)], "box": (30, 30, 30.1, 30.1)},   # tiny hole
             {"mode": MODE_FILL, "polylines": [square(50, 50, 5)], "box": (50, 50, 55, 55)},
         ]
         self.assertEqual(geometry_check.object_issues(entries, 300, 200, spot=0.1),
                          [(0, "too_fine"), (1, "too_fine")])
-        self.assertEqual(geometry_check.object_issues(entries, 300, 200), [])          # spot inconnu
+        self.assertEqual(geometry_check.object_issues(entries, 300, 200), [])          # unknown spot
 
 
 @unittest.skipIf(boolean_ops is None, "PyQt6 non importable ici")
@@ -57,11 +57,11 @@ class StencilBridgesTests(unittest.TestCase):
     def test_an_island_gets_a_bridge_and_a_plain_square_none(self):
         ring = QPainterPath()
         ring.addRect(0, 0, 20, 20)
-        ring.addRect(5, 5, 10, 10)                       # l'intérieur d'un « O » : tomberait
+        ring.addRect(5, 5, 10, 10)                       # the inside of an "O": would fall out
         bridged = boolean_ops.stencil_bridges(ring, 2.0)
-        self.assertEqual(len(boolean_ops.islands(bridged)), 2)        # deux demi-« O »
+        self.assertEqual(len(boolean_ops.islands(bridged)), 2)        # two half "O"s
         self.assertTrue(ring.contains(QPointF(10, 2)))
-        self.assertFalse(bridged.contains(QPointF(10, 2)))             # le pont : de la matière gardée
+        self.assertFalse(bridged.contains(QPointF(10, 2)))             # the tab: material kept
         plain = QPainterPath()
         plain.addRect(0, 0, 10, 10)
         self.assertIsNone(boolean_ops.stencil_bridges(plain, 2.0))

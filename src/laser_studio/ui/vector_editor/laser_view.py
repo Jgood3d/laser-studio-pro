@@ -16,7 +16,7 @@ from laser_studio.i18n import tr
 
 PATH_COLOR = "#ffb347"
 ISSUE_COLOR = "#ff4d4d"
-MAX_LABELS = 400            # au-delà, plus de numéros (illisibles et lents)
+MAX_LABELS = 400            # beyond that, no more numbers (unreadable and slow)
 ARROW_PX = 7
 Z_VALUE = 1400
 
@@ -44,7 +44,7 @@ class LaserView:
 
     def _add(self, item):
         item.setZValue(Z_VALUE)
-        item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)    # la souris traverse : on clique les objets
+        item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)    # the mouse goes through: we click the objects
         self.canvas.scene_obj.addItem(item)
         self.items.append(item)
         return item
@@ -92,7 +92,7 @@ class LaserView:
                                                 QPointF(-ARROW_PX * 0.6, -ARROW_PX * 0.6)]))
         arrow.setBrush(QBrush(QColor(PATH_COLOR)))
         arrow.setPen(QPen(Qt.PenStyle.NoPen))
-        arrow.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)   # même taille à tout zoom
+        arrow.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)   # same size at any zoom
         arrow.setRotation(angle)
         arrow.setPos(start)
         self._add(arrow)

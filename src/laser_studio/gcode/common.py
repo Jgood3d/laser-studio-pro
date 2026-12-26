@@ -5,8 +5,8 @@ from typing import NamedTuple
 
 from laser_common.gcode.timing import MachineLimits, estimate_seconds
 
-# Mode de surbalayage (params['overscan_mode']) : valeur indépendante de la
-# langue, fournie par la fenêtre (voir JobController.overscan_mode_value).
+# Overscan mode (params['overscan_mode']): language-independent value,
+# provided by the window (see JobController.overscan_mode_value).
 OVERSCAN_PERCENT = "Pourcentage (%)"
 OVERSCAN_FIXED = "Distance Fixe (mm)"
 
@@ -71,9 +71,9 @@ def scan_offset_mm(value):
         return 0.0
 
 
-# Marge ajoutée à toute durée calculée d'après le G-Code (job, matrice de test, motif aller/retour) : les
-# accélérations et décélérations de la machine allongent le temps des trajets à vitesse constante.
-# L'estimation rapide (bouton « Estimer ») n'en a pas : elle le dit dans son message.
+# Margin added to any duration computed from the G-Code (job, test matrix, back-and-forth pattern): the
+# machine's accelerations and decelerations lengthen the time of constant-speed moves.
+# The quick estimate ("Estimer" (estimate) button) has none: it says so in its message.
 TIME_MARGIN = 1.15
 
 
@@ -158,7 +158,7 @@ class LaserMoves:
     def forget(self):
         """GRBL state unknown (lines added without going through here): everything will be written again."""
         self.motion = self.feed = self.power = self.x = self.y = None
-        self._x_text = self._y_text = None    # dernier X / Y écrits, déjà mis en forme (num)
+        self._x_text = self._y_text = None    # last X / Y written, already formatted (num)
 
     def extend(self, lines):
         """Add lines written elsewhere (matrix label…), which end with the laser off.
@@ -237,7 +237,7 @@ class LaserMoves:
         """
         lines = self.lines
         for x, power in zip(xs, powers):
-            text = f"{float(x):.3f}".rstrip("0").rstrip(".")       # num(x), sans l'appel
+            text = f"{float(x):.3f}".rstrip("0").rstrip(".")       # num(x), without the call
             if text in ("", "-0"):
                 text = "0"
             if text == self._x_text:
@@ -256,7 +256,7 @@ class LaserMoves:
             lines.append(line)
 
     def _axes(self, x, y):
-        # Chaque coordonnée n'est mise en forme qu'une fois : c'était le plus long d'une image à graver.
+        # Each coordinate is formatted only once: it was the longest part of an image to engrave.
         words = []
         if x is not None:
             text = num(x)

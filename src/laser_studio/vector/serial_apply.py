@@ -70,10 +70,10 @@ def clone_object(obj):
 @dataclass
 class SerialResult:
     """Result of a series duplication: the copies, their footprint and those missing."""
-    copies: list = field(default_factory=list)          # exemplaires gardés ; copies[0] = les objets d'origine
-    extent: tuple = (0.0, 0.0)                          # emprise (largeur, hauteur) en mm
-    unplaced: int = 0                                   # exemplaires abandonnés faute de place (mode imbrication)
-    overflow: list = field(default_factory=list)        # indices des exemplaires dont le texte dépasse du motif
+    copies: list = field(default_factory=list)          # copies kept; copies[0] = the original objects
+    extent: tuple = (0.0, 0.0)                          # footprint (width, height) in mm
+    unplaced: int = 0                                   # copies abandoned for lack of room (nesting mode)
+    overflow: list = field(default_factory=list)        # indices of the copies whose text overflows the pattern
 
     @property
     def n_copies(self):
@@ -115,7 +115,7 @@ def plan_serial_duplicate(objects, params, obstacles=None, is_cut=None):
                               min_void=opts.get("min_void", ng.MIN_VOID_MM),
                               touch=opts.get("touch", False), touch_gap=opts.get("touch_gap", 0.0))
         apply_result(copies, nest_result)
-        dropped = {i for i in nest_result.unplaced if i > 0}            # l'original reste où il est
+        dropped = {i for i in nest_result.unplaced if i > 0}            # the original stays where it is
         result.extent = nest_result.extent
     else:
         result.extent = sd.layout_grid(copies, object_bounds, params["cols"], params["gap_x"],

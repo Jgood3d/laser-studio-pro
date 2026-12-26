@@ -4,8 +4,8 @@ import logging
 import os
 import sys
 
-# Dossier de réglages à part (--config-dir) : avant tout autre import, car un module peut lire un réglage (la
-# langue d'un texte traduit) dès son chargement.
+# Separate settings folder (--config-dir): before any other import, because a module may read a setting (the
+# language of a translated text) as soon as it is loaded.
 if any(arg.startswith("--config-dir") for arg in sys.argv):
     from laser_studio.core.preferences import take_config_dir_option
     take_config_dir_option(sys.argv)
@@ -17,8 +17,8 @@ from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import QElapsedTimer, QEvent, QTimer
 try:
-    # Avant la QApplication, sinon Qt refuse QtWebEngine (Stencil Studio). Facultatif : sans lui (build macOS,
-    # paquet absent), l'application démarre et Stencil Studio s'ouvre dans le navigateur.
+    # Before the QApplication, otherwise Qt refuses QtWebEngine (Stencil Studio). Optional: without it (macOS build,
+    # missing package), the application starts and Stencil Studio opens in the browser.
     from PyQt6 import QtWebEngineWidgets  # noqa: F401
 except ImportError:
     pass
@@ -33,7 +33,7 @@ from laser_studio.ui.splashscreen import StartupSplash
 from laser_studio.ui.app.theme import apply_saved_theme, install_breeze_icon_theme
 from laser_studio.core.preferences import ui_preferences
 
-# Code de sortie de l'application, posé à la fermeture normale (voir _quit_before_pyqt_cleanup).
+# Application exit code, set on normal closing (see _quit_before_pyqt_cleanup).
 _exit_code = None
 
 
@@ -43,7 +43,7 @@ def _quit_before_pyqt_cleanup():
     runs after the cleanups of the application (temporary files…) and before that of PyQt. The preferences are
     already written (sync on each setting) and background writes are awaited on closing.
     """
-    if _exit_code is None:          # sortie anormale : Python se termine comme d'habitude
+    if _exit_code is None:          # abnormal exit: Python ends as usual
         return
     logging.shutdown()
     sys.stdout.flush()
@@ -53,44 +53,44 @@ def _quit_before_pyqt_cleanup():
 
 def main():
     """Start the application: splash screen, main window, then the Qt event loop."""
-    # Chronomètre du démarrage : la fenêtre principale ne s'ouvre pas avant
-    # SPLASH_SCREEN_DURATION secondes, pour laisser le splash visible.
+    # Startup stopwatch: the main window does not open before
+    # SPLASH_SCREEN_DURATION seconds, to leave the splash visible.
     startup_timer = QElapsedTimer()
     startup_timer.start()
 
-    # Un calcul de G-Code en Python, dans son thread, gardait la main jusqu'à 4 s d'affilée au démarrage (5 ms par
-    # tour, valeur par défaut, mal partagées avec Qt) : la fenêtre paraissait figée.
+    # A G-Code computation in Python, in its thread, kept control up to 4 s in a row at startup (5 ms per
+    # turn, default value, poorly shared with Qt): the window seemed frozen.
     sys.setswitchinterval(0.0002)
     install_qt_message_filters()
     setup_debug_logging()
     app = QApplication(sys.argv)
     atexit.register(_quit_before_pyqt_cleanup)
-    # Sous Linux, la fenêtre est rattachée à son fichier .desktop (icône du dock sous Wayland).
+    # On Linux, the window is attached to its .desktop file (dock icon under Wayland).
     app.setDesktopFileName(APP_ID)
-    # Boutons standard de Qt (Oui / Non des confirmations…) dans la langue de l'interface.
+    # Qt standard buttons (Yes / No of confirmations…) in the interface language.
     from laser_studio.i18n.language import install_qt_translator
     install_qt_translator(app)
-    # Projet passé par le système (double-clic sur un .lsp) : ouvert une fois la fenêtre prête.
+    # Project passed by the system (double-click on a .lsp): opened once the window is ready.
     from laser_studio.ui.app.file_open import ProjectFileOpener
     project_opener = ProjectFileOpener(app)
-    # Polices embarquées (resources/fonts/) : modèles de la bibliothèque et générateurs. Avant tout affichage :
-    # chargée après, une police du même nom installée sur le système passe devant (le Rubik du paquet
-    # google-rubik-fonts de Fedora, que FreeType ne sait pas lire : textes vides).
+    # Bundled fonts (resources/fonts/): library models and generators. Before any display:
+    # if loaded afterwards, a font of the same name installed on the system takes precedence (the Rubik of Fedora's
+    # google-rubik-fonts package, which FreeType cannot read: empty texts).
     from laser_studio.ui.fonts import load_bundled_fonts
     log = get_logger()
     log.info("Démarrage : %d famille(s) de polices embarquées chargée(s)", len(load_bundled_fonts()))
 
-    # 1. Afficher l'écran de démarrage le plus tôt possible (il charge
-    # lui-même la bannière)
+    # 1. Show the splash screen as early as possible (it loads
+    # the banner itself)
     splash = StartupSplash()
     splash.show_and_wait()
 
-    # Icônes et thème : après le splash, qui n'en a pas besoin, mais avant
-    # la fenêtre principale, qui les utilise dès sa construction.
+    # Icons and theme: after the splash, which does not need them, but before
+    # the main window, which uses them as soon as it is built.
     install_breeze_icon_theme()
     apply_saved_theme(app)
 
-    # Après l'affichage du splash, pour qu'il apparaisse le plus tôt possible.
+    # After the splash is shown, so that it appears as early as possible.
     icon_path = (
         find_resource("laser_studio_pro.ico")
         or find_resource("laser_studio_pro_256.png")
@@ -99,10 +99,10 @@ def main():
     if icon_path:
         app.setWindowIcon(QIcon(icon_path))
 
-    # Avertissement de sécurité AVANT FullLaserStudio : « Annuler » quitte
-    # sans closeEvent → pas de demande d'enregistrement de projet. À chaque
-    # démarrage, ou tous les 30 si « Ne plus afficher » est coché ; jamais
-    # avec la variable d'environnement NOWARNING (voir
+    # Safety warning BEFORE FullLaserStudio: "Annuler" (cancel) quits
+    # without closeEvent → no project save prompt. At every
+    # startup, or every 30 if "Ne plus afficher" (do not show again) is checked; never
+    # with the NOWARNING environment variable (see
     # controllers.startup_safety).
     from laser_studio.controllers.startup_safety import StartupSafetyPolicy
     from laser_studio.ui.dialogs.startup_safety import confirm_startup_safety
@@ -117,31 +117,31 @@ def main():
         splash.show()
         splash.show_progress(tr("splash.ready"))
 
-    # Importé ici et non en tête de fichier : ce module charge la
-    # quasi-totalité de l'application (pyqtgraph, numba, scipy, OpenCV…).
-    # C'est l'étape la plus longue du démarrage, pendant laquelle le splash
-    # est ainsi déjà affiché.
+    # Imported here and not at the top of the file: this module loads
+    # almost the whole application (pyqtgraph, numba, scipy, OpenCV…).
+    # It is the longest step of startup, during which the splash
+    # is thus already displayed.
     from laser_studio.ui.app.main_window import FullLaserStudio
     from laser_studio.ui.dialogs.first_steps import open_first_steps
 
-    # 2. Charger la fenêtre principale avec gestion des erreurs
+    # 2. Load the main window with error handling
     try:
         window = FullLaserStudio()
         if icon_path:
             window.setWindowIcon(QIcon(icon_path))
 
-        # Réapplique le thème après construction de l'UI : certains widgets
-        # (surtout sous Windows) naissent avec la palette système claire et
-        # ignoraient le stylesheet posé trop tôt.
+        # Reapplies the theme after the UI is built: some widgets
+        # (especially on Windows) are born with the light system palette and
+        # ignored the stylesheet set too early.
         apply_saved_theme(app)
 
         splash.show_progress(tr("splash.ready"))
         log.info("Démarrage : fenêtre principale prête en %.1f s", startup_timer.elapsed() / 1000)
 
-        # La fenêtre principale remplace le splash une fois écoulées
-        # SPLASH_SCREEN_DURATION secondes depuis le début du démarrage.
-        # L'attente passe par un QTimer : l'application continue de tourner
-        # et le splash d'être affiché pendant ce temps.
+        # The main window replaces the splash once
+        # SPLASH_SCREEN_DURATION seconds have passed since the start of startup.
+        # The wait goes through a QTimer: the application keeps running
+        # and the splash stays displayed meanwhile.
         def show_main_window():
             window.showMaximized()
             project_opener.attach(window.project.open_path)
@@ -155,14 +155,14 @@ def main():
     except Exception as e:
         log.exception("Démarrage : erreur critique")
         splash.finish(None)
-        # Le journal reste en mémoire sans LASER_STUDIO_DEBUG : le terminal doit aussi dire pourquoi.
+        # The log stays in memory without LASER_STUDIO_DEBUG: the terminal must also say why.
         sys.exit(f"Erreur critique au lancement : {e}")
 
     exit_code = app.exec()
-    # Fenêtre détruite AVANT la fermeture de Python : sinon le nettoyage de
-    # PyQt à la sortie (cleanup_on_exit) peut tomber sur un objet Qt déjà
-    # détruit et planter (erreur de segmentation) juste après la fermeture
-    # de la fenêtre.
+    # Window destroyed BEFORE Python shuts down: otherwise PyQt's cleanup
+    # at exit (cleanup_on_exit) may hit a Qt object already
+    # destroyed and crash (segmentation fault) right after the window
+    # is closed.
     window.deleteLater()
     app.sendPostedEvents(None, QEvent.Type.DeferredDelete)
     global _exit_code

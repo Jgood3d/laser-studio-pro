@@ -10,14 +10,14 @@ from laser_studio.i18n import tr
 from laser_studio.ui.machine.status.state import STATE_COLORS, UNKNOWN_STATE_COLOR, state_text
 from laser_studio.ui.widgets import AutoHideLabel
 
-# Repères en tête des anciens messages de console : inutiles dans la barre d'état.
+# Markers at the head of old console messages: useless in the status bar.
 CONSOLE_MARKERS = (">>>", "!!!", ";")
 
 
-# Pastille des gravures en cours dans leurs onglets : la couleur d'un graveur en marche.
+# Badge of the engravings running in their tabs: the colour of a working engraver.
 ENGRAVING_COLOR = STATE_COLORS["Run"]
 
-# Repère orange devant « G-Code à régénérer » (balisage seulement, le texte est traduit).
+# Orange marker before "G-Code à régénérer" (to regenerate) (markup only, the text is translated).
 STALE_MARK = '<span style="color:#e6a700">⚠</span>&nbsp;'
 
 def status_text(text):
@@ -85,9 +85,9 @@ class StatusBar(QStatusBar):
         window.statusBar().set_hint("Clic : choisir · …")   # hint of the editor tool; "": none
     """
 
-    # Clic sur la pastille du graveur : la fenêtre ouvre l'onglet « Graveur » du panneau du bas.
+    # Click on the engraver badge: the window opens the "Graveur" (engraver) tab of the bottom panel.
     machine_clicked = pyqtSignal()
-    # Clic sur « G-Code à régénérer » : la fenêtre relance la génération.
+    # Click on "G-Code à régénérer": the window restarts the generation.
     regenerate_clicked = pyqtSignal()
 
     def __init__(self, parent=None):
@@ -233,7 +233,7 @@ class StatusBar(QStatusBar):
         color = STATE_COLORS.get(state, UNKNOWN_STATE_COLOR)
         text = tr("status.disconnected") if state is None else state_text(state)
         if state is None and engravings:
-            # Panneau libre pendant des gravures en onglets : pas « déconnecté », elles tournent.
+            # Panel free during engravings in tabs: not "disconnected", they are running.
             color, text, engravings = ENGRAVING_COLOR, engravings, ""
         if state is not None and x is not None and y is not None and not math.isnan(x):
             text += f"  ·  X {x:.2f}  Y {y:.2f}"

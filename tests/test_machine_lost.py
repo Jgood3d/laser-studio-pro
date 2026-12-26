@@ -12,7 +12,7 @@ try:
     from laser_studio.controllers.workers import StatusPollThread
     from laser_common.grbl.connection import LaserUSBController
     from laser_common.grbl.simulator import SimulatedGrblSerial
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     mc = None
 
 
@@ -41,7 +41,7 @@ class MachineLostTests(unittest.TestCase):
         usb.ser = self.board = _Board(timeout=0.05, speed=50.0)
         usb.last_port = self.board.port
         self.connection = mc.MachineConnection(usb=usb)
-        # Sondage appelé à la main (poll_once), sans thread.
+        # Polling called by hand (poll_once), without a thread.
         with mock.patch.object(StatusPollThread, "start"):
             self.connection.start_status_poll()
         self.poll = self.connection._status_poll
@@ -54,7 +54,7 @@ class MachineLostTests(unittest.TestCase):
         self.assertTrue(self.poll.poll_once())
         self.assertEqual(self.connection.state, ms.READY)
         self.board.unplugged = True
-        self.assertFalse(self.poll.poll_once())                 # le sondage s'arrête
+        self.assertFalse(self.poll.poll_once())                 # polling stops
         self.assertEqual(self.events, ["lost"])
         self.assertFalse(self.connection.is_connected())
         self.assertEqual(self.connection.state, ms.DISCONNECTED)
@@ -72,7 +72,7 @@ class MachineLostTests(unittest.TestCase):
         self.board.mute = True
         for _ in range(StatusPollThread.MISSED_REPLIES_LIMIT - 1):
             self.assertTrue(self.poll.poll_once())
-        self.assertEqual(self.connection.state, ms.READY)       # quelques réponses manquées : rien encore
+        self.assertEqual(self.connection.state, ms.READY)       # a few replies missed: nothing yet
         self.assertTrue(self.poll.poll_once())
         self.assertEqual(self.events, [("silent", True)])
         self.assertEqual(self.connection.state, ms.UNRESPONSIVE)
@@ -83,7 +83,7 @@ class MachineLostTests(unittest.TestCase):
         self.assertTrue(self.poll.poll_once())
         self.assertEqual(self.events, [("silent", True), ("silent", False)])
         self.assertEqual(self.connection.state, ms.READY)
-        self.assertFalse(self.connection.homed)                 # homing à refaire
+        self.assertFalse(self.connection.homed)                 # homing to be redone
         self.assertTrue(self.connection.is_connected())
 
     def test_signal_from_an_old_poll_is_ignored(self):

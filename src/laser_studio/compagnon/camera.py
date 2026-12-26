@@ -11,7 +11,7 @@ import numpy as np
 
 from laser_studio.compagnon.client import CompagnonError
 
-REMOTE_CAMERA_PREFIX = "compagnon-camera:"      # identifiant : « compagnon-camera:<id Compagnon>/<id caméra> »
+REMOTE_CAMERA_PREFIX = "compagnon-camera:"      # identifier: "compagnon-camera:<Compagnon id>/<camera id>"
 
 
 def remote_camera_id(compagnon_id, camera_id):

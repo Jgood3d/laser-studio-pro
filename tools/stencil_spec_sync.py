@@ -18,12 +18,12 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 UI_FILE = os.path.join(REPO, "src", "stencil_studio", "ui", "studio.html")
 OUT_FILE = os.path.join(REPO, "src", "stencil_studio", "settings_spec.py")
 
-# Littéraux de la page à lire : nom de la constante -> caractère ouvrant.
+# Page literals to read: constant name -> opening character.
 CONSTANTS = {"SPEC": "[", "MODES": "[", "MODE_COMMON": "[", "MODE_EXTRA": "{", "MODE_NOT": "{", "MODE_ROWS": "{",
              "TIPS": "{", "PRESETS": "{", "PRESET_MODE": "{", "ADV": "[", "PRESET_SKIP": "[", "NO_RESET": "[",
              "BOXMSG": "{", "DEF_OPEN": "["}
 _CLOSING = {"[": "]", "{": "}"}
-# Fonction d'affichage d'une valeur (« fmt:mm », « fmt:v => … ») : inutile hors de la page, remplacée par son nom.
+# Display function of a value ("fmt:mm", "fmt:v => …"): useless outside the page, replaced by its name.
 _UNIT = re.compile(r'["\']\s*([^"\'\d\s+.]+)["\']\s*$')
 _FMT = re.compile(r'fmt:\s*(v\s*=>.*?|\w+)(?=,\s*\w+\s*:|\s*\})')
 
@@ -67,7 +67,7 @@ def js_to_json(text):
     out, i, n = [], 0, len(text)
     while i < n:
         ch = text[i]
-        if ch in "\"'":                                   # chaîne : recopiée, en guillemets doubles
+        if ch in "\"'":                                   # string: copied, in double quotes
             j, buf = i + 1, []
             while text[j] != ch:
                 if text[j] == "\\":
@@ -78,7 +78,7 @@ def js_to_json(text):
                 j += 1
             out.append('"' + "".join(buf) + '"')
             i = j + 1
-        elif ch.isalpha() or ch == "_":                   # nom : clé (suivi de « : ») ou valeur nue
+        elif ch.isalpha() or ch == "_":                   # name: key (followed by ":") or bare value
             j = i
             while j < n and (text[j].isalnum() or text[j] == "_"):
                 j += 1
@@ -91,7 +91,7 @@ def js_to_json(text):
             else:
                 out.append(json.dumps(word))
             i = j
-        elif ch == ",":                                   # virgule finale avant ] ou } : retirée
+        elif ch == ",":                                   # trailing comma before ] or }: removed
             rest = text[i + 1:].lstrip()
             if not rest.startswith(("]", "}")):
                 out.append(ch)

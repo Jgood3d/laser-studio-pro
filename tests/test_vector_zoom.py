@@ -15,7 +15,7 @@ try:
     from laser_studio.models.layers import LayersModel
     from laser_studio.ui.vector_editor import navigation as canvas_mod
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorCanvasView = None
 
 CTRL = None if VectorCanvasView is None else Qt.KeyboardModifier.ControlModifier
@@ -60,7 +60,7 @@ class ZoomTests(unittest.TestCase):
         self.assertAlmostEqual(self.scale(), 1.0)
 
     def test_ctrl_equal_and_keypad_also_zoom(self):
-        self.press(Qt.Key.Key_Equal, text="=")                       # « + » d'un clavier QWERTY
+        self.press(Qt.Key.Key_Equal, text="=")                       # "+" of a QWERTY keyboard
         self.press(Qt.Key.Key_Plus, CTRL | Qt.KeyboardModifier.KeypadModifier, "+")
         self.assertAlmostEqual(self.scale(), canvas_mod.BUTTON_ZOOM_STEP ** 2)
         self.press(Qt.Key.Key_Minus, CTRL | Qt.KeyboardModifier.KeypadModifier, "-")

@@ -25,11 +25,11 @@ from laser_studio.i18n import tr
 from laser_studio.models import auto_state as au
 from laser_studio.models import launch_step as ls
 
-# Un bouton qui change de rôle reste inactif ce temps-là : un double clic, ou un clic au moment où un calcul finit tout
-# seul, ne fait pas l'action suivante (cadrer, lancer…). Sauf « Pause », qui doit répondre tout de suite.
+# A button that changes role stays inactive for that time: a double click, or a click just as a computation ends by
+# itself, does not trigger the next action (frame, start…). Except "Pause", which must respond right away.
 LAUNCH_GUARD_MS = 800
 
-# Où régler un problème du calcul : titre de la page ouverte par le bouton du problème.
+# Where to fix a computation problem: title of the page opened by the problem's button.
 PROBLEM_TARGETS = {"prepare": "ui.tab_vector_editor", "layers": "tab.layers", "grbl": "tab.grbl_config"}
 
 
@@ -54,7 +54,7 @@ class LaunchBox(QGroupBox):
         self.step = None
         self.resume_pending = False
         self.button = QPushButton()
-        self.button.setProperty("role", "primary")            # bouton principal du thème
+        self.button.setProperty("role", "primary")            # main button of the theme
         self.button.setMinimumHeight(44)
         self.button.clicked.connect(self.run_requested)
         self.hint = QLabel()
@@ -82,12 +82,12 @@ class LaunchBox(QGroupBox):
         self.auto_state = au.NONE
         self.auto_note = QLabel()
         self.auto_note.setWordWrap(True)
-        self.auto_button = QPushButton()                       # « Annuler » ou « Calculer le G-Code »
+        self.auto_button = QPushButton()                       # "Annuler" (cancel) or "Calculer le G-Code" (compute)
         self.auto_button.clicked.connect(lambda: (
             self.cancel_requested if self.auto_state == au.COMPUTING else self.compute_requested).emit())
         self.problem = QLabel()
         self.problem.setWordWrap(True)
-        self.problem.setStyleSheet("color: #e5533d;")   # lisible en clair comme en sombre
+        self.problem.setStyleSheet("color: #e5533d;")   # readable on light as on dark
         self.problem.hide()
         self.problem_button = QPushButton()
         self.problem_button.hide()
@@ -131,7 +131,7 @@ class LaunchBox(QGroupBox):
         self._show_auto()
         if previous == step:
             return
-        # Premier affichage : rien n'a encore pu être cliqué, sauf si le bouton fait partir la gravure.
+        # First display: nothing could have been clicked yet, unless the button starts the engraving.
         guarded = step != ls.PAUSE and (previous is not None or step in (ls.LAUNCH, ls.RESUME_JOB))
         self._end_guard()
         self._guard.stop()

@@ -149,8 +149,8 @@ class ShapeAwareTests(unittest.TestCase):
         groups = ng.group_by_containment([[outer, hole2], [rect(5, 5, 15, 15)],
                                           [[(60, 60), (80, 70)]][0:1] and [[(60, 60), (80, 70)]],
                                           [rect(30, 30, 200, 0)]])
-        self.assertIn([0, 2], groups)       # le trait gravé suit la plaque
-        self.assertIn([1], groups)          # l'îlot dans le trou est une pièce à part
+        self.assertIn([0, 2], groups)       # the engraved line follows the plate
+        self.assertIn([1], groups)          # the island in the hole is a separate piece
         self.assertIn([3], groups)
         a, b, c = rect(100, 100), rect(60, 60, 20, 20), rect(20, 20, 40, 40)
         self.assertEqual(ng.group_by_containment([[c], [a], [b]]), [[1, 0, 2]])

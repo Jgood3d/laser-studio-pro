@@ -8,7 +8,7 @@ from laser_common.grbl.streaming import gcode_lines
 
 try:
     from laser_studio.controllers import workers
-except ImportError:  # PyQt6/svg.path manquants
+except ImportError:  # PyQt6/svg.path missing
     workers = None
 
 

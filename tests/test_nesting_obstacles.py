@@ -25,10 +25,10 @@ class ObstacleTests(unittest.TestCase):
                        obstacles=obstacles, **kw)
 
     def test_pieces_avoid_obstacle(self):
-        obstacle = [rect(50, 50)]                                  # moitié gauche de la feuille occupée
+        obstacle = [rect(50, 50)]                                  # left half of the sheet occupied
         pieces = [[rect(20, 20)] for _ in range(4)]
         result = self.nest(pieces, obstacle)
-        self.assertGreaterEqual(len(result.placements), 2)          # la moitié libre ne peut pas tout contenir
+        self.assertGreaterEqual(len(result.placements), 2)          # the free half cannot hold everything
         for pl in result.placements:
             box = placed_box(pieces[pl.index], pl)
             self.assertFalse(overlap(box, (0, 0, 50, 50)), box)
@@ -37,7 +37,7 @@ class ObstacleTests(unittest.TestCase):
     def test_spacing_is_kept_from_obstacle(self):
         result = self.nest([[rect(10, 10)]], [rect(30, 50)])
         box = placed_box([rect(10, 10)], result.placements[0])
-        self.assertGreaterEqual(box[0] - 30, 2.0 - 1.0)            # espacement voulu, à une cellule près
+        self.assertGreaterEqual(box[0] - 30, 2.0 - 1.0)            # wanted spacing, to within a cell
 
     def test_without_obstacle_pieces_start_bottom_left(self):
         result = self.nest([[rect(20, 20)]], None)
@@ -53,10 +53,10 @@ class ObstacleTests(unittest.TestCase):
         self.assertEqual(len(result.placements), 1)
 
     def test_open_line_obstacle_is_respected(self):
-        line = [(0.0, 10.0), (100.0, 10.0)]                        # trait ouvert : un fil de découpe tout en bas
+        line = [(0.0, 10.0), (100.0, 10.0)]                        # open line: a cutting wire at the very bottom
         result = self.nest([[rect(20, 20)]], [line])
         box = placed_box([rect(20, 20)], result.placements[0])
-        self.assertFalse(box[1] < 10 < box[3], box)                # la pièce ne chevauche pas le trait
+        self.assertFalse(box[1] < 10 < box[3], box)                # the piece does not overlap the line
 
 
 if __name__ == "__main__":

@@ -12,12 +12,12 @@ from laser_studio.i18n import tr
 from laser_studio.models.vector_objects import GroupObject, SvgPathObject
 from laser_studio.vector import boolean_ops, fill_rule, path_ops
 
-# Aperçu d'une opération au survol : la souris s'arrête sur le bouton ce temps-là (ms) avant le calcul, pour que
-# traverser la barre ne coûte rien.
+# Preview of an operation on hover: the mouse stays on the button this long (ms) before the computation, so that
+# crossing the bar costs nothing.
 PREVIEW_DELAY_MS = 150
-# Pas d'aperçu au-delà de ce travail, qui bloquerait un simple survol : environ 0,1 s sur un poste rapide, 0,4 s sur
-# un petit PC (mesures du 2026-12-16). Union, différence, intersection : le temps suit les éléments des tracés.
-# Exclusion et division reprennent tout à chaque objet : il suit les éléments fois les objets.
+# No preview beyond this amount of work, which would block a mere hover: about 0.1 s on a fast computer, 0.4 s on
+# a small PC (measurements of 2026-12-16). Union, difference, intersection: the time follows the path elements.
+# Exclusion and division redo everything at each object: it follows elements times objects.
 PREVIEW_ELEMENTS = 2000
 PREVIEW_ELEMENTS_BY_OBJECTS = 30000
 
@@ -34,7 +34,7 @@ class GroupingActions:
 
     def __init__(self, editor):
         self.editor = editor
-        self._hovered = ""                             # opération du bouton survolé
+        self._hovered = ""                             # operation of the hovered button
         self.preview_timer = QTimer()
         self.preview_timer.setSingleShot(True)
         self.preview_timer.setInterval(PREVIEW_DELAY_MS)
@@ -275,7 +275,7 @@ class GroupingActions:
         editor, document = self.editor, self.editor.document
         if not isinstance(group, GroupObject) or not group.children or not any(o is group for o in document.objects):
             return []
-        while document.is_outside(group):                 # choisi dans la liste, hors du groupe ouvert
+        while document.is_outside(group):                 # chosen in the list, outside the open group
             self.close_group()
         editor.canvas.push_undo_snapshot()
         children = document.open_group(group)
@@ -390,7 +390,7 @@ class GroupingActions:
             else:
                 children = path_ops.ungroup_object(obj)
                 if not children:
-                    continue                      # rien d'utile à séparer : l'objet reste tel quel
+                    continue                      # nothing useful to separate: the object stays as is
                 document.replace([obj], children)
             released += children
         editor.canvas.select_objects(released)

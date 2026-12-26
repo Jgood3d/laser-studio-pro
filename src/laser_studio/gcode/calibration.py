@@ -31,7 +31,7 @@ def _text_segments(text, x, y, height_mm):
     return segments
 
 
-BIDIR_TEST_DEFAULT_OFFSETS = tuple(round(-0.40 + 0.05 * i, 2) for i in range(17))   # -0,40 ... +0,40 mm
+BIDIR_TEST_DEFAULT_OFFSETS = tuple(round(-0.40 + 0.05 * i, 2) for i in range(17))   # -0.40 ... +0.40 mm
 
 
 def bidir_test_gcode(params):
@@ -56,7 +56,7 @@ def bidir_test_gcode(params):
     """
     offsets = [float(o) for o in params.get("offsets", BIDIR_TEST_DEFAULT_OFFSETS)]
     rows = int(params.get("rows", 16))
-    rows += rows % 2                                   # paire : autant d'aller que de retour
+    rows += rows % 2                                   # even: as many forward as backward
     bar_w = float(params.get("bar_w", 4.0))
     gap = float(params.get("gap", 2.0))
     label_h = float(params.get("label_h", 2.0))
@@ -66,7 +66,7 @@ def bidir_test_gcode(params):
     s_max = int(params["s_max"])
     s_on = power_value(power_pct, s_max)
     laser_cmd = params["laser_cmd"]
-    overscan = max(float(params.get("overscan_dist", 0.0)), 2.5)   # le laser doit être à vitesse avant la barre
+    overscan = max(float(params.get("overscan_dist", 0.0)), 2.5)   # the laser must be at speed before the bar
 
     n = len(offsets)
     pitch_x = bar_w + gap
@@ -96,7 +96,7 @@ def bidir_test_gcode(params):
     total_time = 0.0
     burn_len = 0.0
 
-    # Numéros de colonnes (au-dessus des barres)
+    # Column numbers (above the bars)
     label_y = base_y + bars_h + label_gap
     for i in range(n):
         text = str(i + 1)
@@ -109,7 +109,7 @@ def bidir_test_gcode(params):
             total_time += seg / speed * 60.0
             burn_len += seg
 
-    # Lignes de barres : une passe pleine largeur par ligne, comme une vraie gravure
+    # Rows of bars: one full-width pass per row, like a real engraving
     for j in range(rows):
         y = base_y + (rows - 1 - j) * pitch
         ltr = (j % 2 == 0)
@@ -123,9 +123,9 @@ def bidir_test_gcode(params):
         moves.travel(start_x, y)
         cursor = start_x
         for a, b in runs:
-            first, second = (a, b) if ltr else (b, a)          # entrée puis sortie dans le sens du balayage
-            moves.move(first, power=0, feed=speed)              # trajet à puissance nulle jusqu'à la barre
-            moves.move(second, power=s_on, feed=speed)          # la barre elle-même
+            first, second = (a, b) if ltr else (b, a)          # entry then exit in the scan direction
+            moves.move(first, power=0, feed=speed)              # zero-power travel up to the bar
+            moves.move(second, power=s_on, feed=speed)          # the bar itself
             total_time += (abs(first - cursor) + abs(second - first)) / speed * 60.0
             burn_len += abs(second - first)
             cursor = second

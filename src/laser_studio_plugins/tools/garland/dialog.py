@@ -36,16 +36,16 @@ DEFAULT_SETTINGS = {field: getattr(gl.GarlandParams(), field) for field in (
     "decor_image", "decor_invert", "decor_brightness", "decor_contrast",
     "decor_zoom_pct", "decor_scope", "decor_dx_pct", "decor_dy_pct", "decor_raster")}
 DEFAULT_SETTINGS.update({"font": TEXT_FONT, "bold": True, "italic": False, "raster_algo": ""})
-# « Réinitialiser » garde ce que l'utilisateur a saisi lui-même : le texte, la police et les fichiers du dessin.
+# "Réinitialiser" (Reset) keeps what the user entered: the text, the font and the drawing files.
 RESET_KEEPS = ("text", "font", "bold", "italic", "decor_svg", "decor_image", "decor_invert")
 PARAM_FIELDS = {f.name for f in dataclasses.fields(gl.GarlandParams)}
-DEFAULT_BED = (400.0, 400.0)           # plateau quand l'application ne le donne pas (tests)
-# Rubriques dépliées à l'ouverture (l'état choisi ensuite est gardé dans les réglages, clé « sections »).
+DEFAULT_BED = (400.0, 400.0)           # bed when the application does not give it (tests)
+# Sections expanded on opening (the state chosen afterwards is kept in the settings, "sections" key).
 SECTIONS = {"text": True, "hook": True, "stand": True, "supports": False, "letters": False, "decor": False,
             "layers": False}
 
-# Couleurs de matière de l'aperçu (bois, gravure), pas des couleurs d'interface ; les ponts ajoutés en vert, comme
-# la boule de Noël.
+# Material colours of the preview (wood, engraving), not interface colours; added bridges in green, like
+# the Christmas bauble.
 WOOD = QColor("#d4b896")
 WOOD_EDGE = QColor("#6b5233")
 SUPPORT = QColor("#b9c98f")
@@ -99,7 +99,7 @@ def raster_texture(params, result, ppm):
             result, params.decor_image, params.decor_zoom_pct, params.decor_scope, params.decor_dx_pct,
             params.decor_dy_pct, params.decor_margin_mm, params.decor_invert, ppm,
             brightness=params.decor_brightness, contrast=params.decor_contrast)
-    except Exception:  # noqa: BLE001  fichier illisible : pas de filigrane, l'erreur sortira à l'import
+    except Exception:  # noqa: BLE001  unreadable file: no watermark, the error will surface at import
         return None
     if composed is None:
         return None
@@ -137,8 +137,8 @@ class GarlandPreview(ZoomablePreview):
         super().__init__(parent)
         self.result = None
         self.shapes = None
-        self.texture = None            # QImage de l'image raster (filigrane), même cadre que le résultat
-        self.bed = None                # (largeur, hauteur) du plateau à montrer, ou None
+        self.texture = None            # QImage of the raster image (watermark), same frame as the result
+        self.bed = None                # (width, height) of the bed to show, or None
         self.message = tr("garland.preview_empty")
         self.setMinimumSize(300, 260)
 
@@ -183,7 +183,7 @@ class GarlandPreview(ZoomablePreview):
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
-        p.setPen(self.palette().color(QPalette.ColorRole.Mid))      # bord : le fond clair se confond avec la fenêtre
+        p.setPen(self.palette().color(QPalette.ColorRole.Mid))      # border: the light background blends in the window
         p.drawRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5))
         text_color = self.palette().color(QPalette.ColorRole.WindowText)
         if self.result is None:
@@ -200,7 +200,7 @@ class GarlandPreview(ZoomablePreview):
         scale *= self.zoom
         ox = (self.width() - frame.width() * scale) / 2 + self.pan.x() - frame.left() * scale
         oy = (self.height() - frame.height() * scale) / 2 + self.pan.y()
-        to_screen = QTransform(scale, 0.0, 0.0, -scale, ox, oy + frame.bottom() * scale)     # mm -> écran
+        to_screen = QTransform(scale, 0.0, 0.0, -scale, ox, oy + frame.bottom() * scale)     # mm -> screen
         p.save()
         p.setTransform(to_screen)
         pen = QPen(WOOD_EDGE, 1.0)
@@ -216,7 +216,7 @@ class GarlandPreview(ZoomablePreview):
                 p.drawPath(self.shapes[key])
         p.restore()
         if self.texture is not None:
-            # Image raster en filigrane sur les lettres (comme les dessous de verre) : le blanc laisse le bois.
+            # Raster image as a watermark on the letters (like the coasters): white leaves the wood.
             p.save()
             p.setClipPath(to_screen.map(self.shapes["letters"]))
             p.setCompositionMode(QPainter.CompositionMode.CompositionMode_Multiply)
@@ -237,8 +237,8 @@ class GarlandGeneratorDialog(QDialog):
 
     def __init__(self, parent=None, layers=None, saved_settings=None, bed=None):
         super().__init__(parent)
-        # Pas de boutons à elle : « Importer », « Réinitialiser » et l'erreur sont dans le pied de la fenêtre des
-        # générateurs, qui lit page_state. Pas de taille à elle non plus : la fenêtre la donne.
+        # No buttons of its own: "Importer", "Réinitialiser" and the error are in the footer of the generators
+        # window, which reads page_state. No size of its own either: the window sets it.
         self.page_state = PageState(self, reset_tip=tr("garland.reset_tip"))
         self.setWindowTitle(tr("garland.title"))
         self.layers = layers or []
@@ -250,16 +250,16 @@ class GarlandGeneratorDialog(QDialog):
         self._hole_style = "ears"
         column = QVBoxLayout()
 
-        # -- type : deux boutons en haut, la moitié de la page en dépend
+        # -- type: two buttons at the top, half of the page depends on them
         self.combo_mode = self._choices([(f"garland.mode.{m}", m) for m in gl.MODES])
         self.combo_mode.setAccessibleName(tr("garland.mode"))
         column.addWidget(self.combo_mode)
 
-        # -- Texte
+        # -- Text
         form = self._section(column, "text", "garland.group_text", opened)
         self.edit_text = QPlainTextEdit()
         self.edit_text.setPlaceholderText(tr("garland.text_placeholder"))
-        # 3 lignes visibles. Par la feuille de style : le min-height du thème remplacerait un setFixedHeight.
+        # 3 visible lines. Through the stylesheet: the theme's min-height would override a setFixedHeight.
         lines = round(3 * self.edit_text.fontMetrics().lineSpacing() + 2 * self.edit_text.document().documentMargin())
         self.edit_text.setStyleSheet(f"QPlainTextEdit {{ min-height: {lines}px; max-height: {lines}px; }}")
         form.addRow(tr("garland.text"), self.edit_text)
@@ -269,7 +269,7 @@ class GarlandGeneratorDialog(QDialog):
         form.addRow(tr("garland.text_height"), with_slider(self.spin_height, 1))
         self.alert_text = Alert(form)
 
-        # -- Accroche (guirlande) : oreille, dans la lettre ou aucun trou
+        # -- Hanging (garland): ear, inside the letter or no hole
         form = self._section(column, "hook", "garland.group_garland", opened)
         self.combo_hook = self._choices([("garland.hole_style.ears", "ears"), ("garland.hole_style.inside", "inside"),
                                          ("garland.holes.0", "none")])
@@ -282,14 +282,14 @@ class GarlandGeneratorDialog(QDialog):
         form.addRow(tr("garland.hole_wall"), self.spin_hole_wall)
         self.alert_hook = Alert(form)
 
-        # -- Socle (prénom à poser)
+        # -- Stand (name to stand up)
         form = self._section(column, "stand", "garland.group_stand", opened)
         self.combo_socle = self._choices([(f"garland.socle.{s}", s) for s in ("cross", "base", "notch", "none")],
                                          columns=2)
         form.addRow(tr("garland.socle"), self.combo_socle)
         self.lbl_socle = QLabel()
         self.lbl_socle.setWordWrap(True)
-        self.lbl_socle.setObjectName("status_hint")                    # gris du thème
+        self.lbl_socle.setObjectName("status_hint")                    # theme grey
         form.addRow("", self.lbl_socle)
         self.combo_joined = self._choices([("garland.pieces.word", True), ("garland.pieces.letter", False)])
         form.addRow(tr("garland.pieces"), self.combo_joined)
@@ -319,7 +319,7 @@ class GarlandGeneratorDialog(QDialog):
         self.spin_plate_m = double_spin(0.0, 50.0, 8.0, 1)
         form.addRow(tr("garland.plate_margin"), self.spin_plate_m)
 
-        # -- Lettres : écarts, contour, ponts (repliée, résumé dans le titre)
+        # -- Letters: spacing, outline, bridges (folded, summary in the title)
         form = self._section(column, "letters", "garland.group_letters", opened)
         self.spin_letter_gap = double_spin(0.0, 50.0, 4.0, 1)
         form.addRow(tr("garland.letter_gap"), self.spin_letter_gap)
@@ -330,7 +330,7 @@ class GarlandGeneratorDialog(QDialog):
         self.chk_bridge = QCheckBox(tr("garland.bridge"))
         form.addRow("", self.chk_bridge)
 
-        # -- Dessin dans les lettres
+        # -- Drawing inside the letters
         form = self._section(column, "decor", "garland.group_decor", opened)
         self.combo_decor = self._combo(form, "garland.decor", [(f"garland.decor.{k}", k) for k in gl.DECOR_KINDS])
         self.combo_layout = self._combo(form, "garland.decor_layout",
@@ -346,7 +346,7 @@ class GarlandGeneratorDialog(QDialog):
         self.combo_render = self._choices([("garland.decor_render.vector", False),
                                            ("garland.decor_render.raster", True)])
         form.addRow(tr("garland.decor_render"), self.combo_render)
-        from laser_studio.plugin_api import dithering   # tramages : chargés avec la page, pas au démarrage
+        from laser_studio.plugin_api import dithering   # ditherings: loaded with the page, not at startup
         self.combo_algo = self._combo(form, "garland.raster_algo", [("garland.raster_algo.default", "")])
         for name in dithering.ALGORITHMS:
             self.combo_algo.addItem(dithering.algorithm_label(name), name)
@@ -380,7 +380,7 @@ class GarlandGeneratorDialog(QDialog):
         self.spin_contrast.setToolTip(tr("gen.contrast_tip"))
         form.addRow(tr("gen.contrast"), self.spin_contrast)
 
-        # -- Calques
+        # -- Layers
         form = self._section(column, "layers", "garland.group_layers", opened)
         self.combo_cut_layer = LayerPicker(self.layers, "cut")
         form.addRow(tr("garland.cut_layer"), self.combo_cut_layer)
@@ -398,7 +398,7 @@ class GarlandGeneratorDialog(QDialog):
         self._scroll = scroll
         self._fitted = False
 
-        # -- aperçu : le plan (zoomable, légende, ligne d'état) et les pièces en 3D
+        # -- preview: the plan (zoomable, legend, status line) and the parts in 3D
         self.preview = GarlandPreview()
         self.pane = PreviewPane(self.preview, [], tr("garland.zoom_fit"), self)
         self.panel_3d = Plate3DPanel(saved)
@@ -407,7 +407,7 @@ class GarlandGeneratorDialog(QDialog):
         root.addWidget(scroll, 4)
         root.addWidget(self.tabs_preview, 5)
 
-        # Réglage enregistré -> champ (une seule table : ouverture, réglages gardés, « Réinitialiser »).
+        # Saved setting -> field (a single table: opening, kept settings, "Réinitialiser" (Reset)).
         self._fields = {
             "mode": self.combo_mode, "text": self.edit_text, "text_height_mm": self.spin_height,
             "letter_gap_mm": self.spin_letter_gap, "line_gap_mm": self.spin_line_gap, "outline_mm": self.spin_outline,
@@ -426,7 +426,7 @@ class GarlandGeneratorDialog(QDialog):
         }
         self._apply(saved)
 
-        self._built = None                  # (paramètres, GarlandResult) de l'aperçu ; None : erreur ou pas encore
+        self._built = None                  # (params, GarlandResult) of the preview; None: error or not yet
         self._error = ""
         self._worker = BackgroundPreview(self._prepare_preview, self._show_preview, 150, self)
         self.pane.follow(self._worker)
@@ -442,7 +442,7 @@ class GarlandGeneratorDialog(QDialog):
         self.spin_thickness.valueChanged.connect(self._thickness_to_3d)
         self._update_visibility()
         self._update_summaries()
-        self._worker.run_now()                 # la page s'ouvre sans attendre le calcul
+        self._worker.run_now()                 # the page opens without waiting for the computation
 
     def showEvent(self, event):
         """Fit the width of the settings column at the first display.
@@ -452,8 +452,8 @@ class GarlandGeneratorDialog(QDialog):
         """
         super().showEvent(event)
         if not self._fitted:
-            # Largeur de la colonne à la première apparition (le thème a posé ses marges), rubriques dépliées : en
-            # déplier une plus tard ne la coupe pas à droite.
+            # Width of the column at its first appearance (the theme has set its margins), sections expanded:
+            # expanding one later does not cut it off on the right.
             self._fitted = True
             for section in self._sections.values():
                 section.body.setVisible(True)
@@ -461,7 +461,7 @@ class GarlandGeneratorDialog(QDialog):
             for section in self._sections.values():
                 section.body.setVisible(section.is_expanded())
 
-    # -- fabrique de champs ----------------------------------------------------------------------------------
+    # -- field factory --------------------------------------------------------------------------------------
 
     def _section(self, column, key, title_key, opened):
         """Foldable heading (title `title_key`), added to the column; returns its form."""
@@ -531,7 +531,7 @@ class GarlandGeneratorDialog(QDialog):
         elif isinstance(widget, QPlainTextEdit):
             widget.setPlainText(str(value or ""))
         elif isinstance(widget, QAbstractSpinBox):
-            # Valeur illisible : l'erreur fait refaire la page avec les réglages par défaut (fenêtre des générateurs).
+            # Unreadable value: the error makes the page be rebuilt with the default settings (generators window).
             widget.setValue(type(widget.value())(value))
         else:
             index = widget.findData(value)
@@ -554,7 +554,7 @@ class GarlandGeneratorDialog(QDialog):
     def _show_rows(self, widgets, visible):
         """An option without effect in the current choice is hidden, with its label."""
         for w in widgets:
-            # Le widget lui-même, ou la ligne qui le porte (champ avec son curseur, fichier et « Parcourir… »)
+            # The widget itself, or the row that carries it (field with its slider, file and "Parcourir…" (Browse…))
             while w is not None and not any(f.getWidgetPosition(w)[0] >= 0 for f in self._forms):
                 w = w.parentWidget()
             if w is None:
@@ -588,7 +588,7 @@ class GarlandGeneratorDialog(QDialog):
         self._show_rows((self.chk_bar,), socle == "base")
         no_bar = socle == "notch" or (socle == "base" and not self.chk_bar.isChecked())
         if no_bar and self.combo_joined.currentData():
-            self._set(self.combo_joined, False)         # une lettre = une pièce (encoche ou tenon dans la lettre)
+            self._set(self.combo_joined, False)         # one letter = one part (notch or tenon in the letter)
         self.combo_joined.setEnabled(not no_bar)
         joined_plinth = socle == "none" and self.combo_joined.currentData()
         self._show_rows((self.spin_plinth,), socle == "cross" or (socle == "base" and not no_bar) or joined_plinth)
@@ -598,7 +598,7 @@ class GarlandGeneratorDialog(QDialog):
         self._show_rows((self._sections["supports"],), socle != "none" or bool(joined_plinth))
         decor = self.combo_decor.currentData()
         has_decor = decor != "none"
-        # « Recouvre la lettre » : image ou SVG seulement, et gravé (découpée, elle ferait tomber la lettre)
+        # "Recouvre la lettre" (Cover the letter): image or SVG only, and engraved (cut, it would make the letter fall)
         fill_item = self.combo_layout.model().item(self.combo_layout.findData("fill"))
         fill_ok = decor in ("svg", "image")
         fill_item.setEnabled(fill_ok)
@@ -613,9 +613,9 @@ class GarlandGeneratorDialog(QDialog):
         self._show_rows((self.combo_render,), fill and decor == "image")
         self._show_rows((self.combo_algo,), fill and decor == "image" and bool(self.combo_render.currentData()))
         self._show_rows((self.spin_decor_gap,), has_decor and self.combo_layout.currentData() == "pattern")
-        # Ajouré : une cloison de moins de MIN_WALL_MM entre deux dessins casserait à la découpe.
+        # Openwork: a wall thinner than MIN_WALL_MM between two drawings would break when cutting.
         self.spin_decor_gap.setMinimum(gl.MIN_WALL_MM if self.combo_decor_mode.currentData() == "cut" else 0.5)
-        self.spin_letter_gap.setMinimum(0.0 if stand else 1.0)      # guirlande : des pièces séparées
+        self.spin_letter_gap.setMinimum(0.0 if stand else 1.0)      # garland: separate parts
         self._show_rows((self._svg_row,), decor == "svg")
         self._show_rows((self._image_row, self.chk_invert, self.spin_brightness, self.spin_contrast),
                         decor == "image")
@@ -645,7 +645,7 @@ class GarlandGeneratorDialog(QDialog):
         if path:
             self.edit_image.setText(path)
 
-    # -- valeurs lues par le contrôleur ----------------------------------------------------------------------
+    # -- values read by the controller ----------------------------------------------------------------------
 
     def cut_layer_id(self):
         """Identifier of the chosen cutting layer.
@@ -703,7 +703,7 @@ class GarlandGeneratorDialog(QDialog):
         """
         p = self.params()
         saved = {field: getattr(p, field) for field in DEFAULT_SETTINGS if hasattr(p, field)}
-        saved.update({**self.font_row.settings(),          # « italic » gardé grisé : revient avec une police qui l'a
+        saved.update({**self.font_row.settings(),          # "italic" greyed out: comes back with a font that has it
                       "material": self.panel_3d.material(), "raster_algo": self.combo_algo.currentData() or "",
                       "sections": {key: section.is_expanded() for key, section in self._sections.items()}})
         return saved
@@ -717,7 +717,7 @@ class GarlandGeneratorDialog(QDialog):
         self._update_summaries()
         self._worker.run_now()
 
-    # -- corrections proposées par les alertes ---------------------------------------------------------------
+    # -- fixes offered by the alerts -----------------------------------------------------------------------
 
     def _split_line(self, index, position):
         lines = self.edit_text.toPlainText().splitlines()
@@ -728,7 +728,7 @@ class GarlandGeneratorDialog(QDialog):
     def _use_ears(self):
         self._set(self.combo_hook, "ears")
 
-    # -- aperçu (fil à part) ---------------------------------------------------------------------------------
+    # -- preview (separate thread) -------------------------------------------------------------------------
 
     def _prepare_preview(self):
         """In the interface thread: read the settings, return the computation to run in the preview thread."""
@@ -827,7 +827,7 @@ class GarlandGeneratorDialog(QDialog):
                                status="" if fits_bed(result, self.bed) else tr("garland.status_too_big"),
                                import_text=_plural("garland.import_n", len(result.pieces)))
 
-    # -- aperçu 3D -------------------------------------------------------------------------------------------
+    # -- 3D preview ----------------------------------------------------------------------------------------
 
     def _thickness_from_3d(self):
         self.spin_thickness.setValue(min(max(self.panel_3d.thickness(), 1.0), 20.0))
@@ -850,5 +850,5 @@ class GarlandGeneratorDialog(QDialog):
                 self.panel_3d.set_faces(faces, "", raster_texture(params, result, 10.0))
             else:
                 self.panel_3d.set_message(tr("plate3d.empty"))
-        except Exception as e:  # noqa: BLE001  l'aperçu 3D ne doit jamais faire tomber la page
+        except Exception as e:  # noqa: BLE001  the 3D preview must never bring the page down
             self.panel_3d.set_message(str(e))

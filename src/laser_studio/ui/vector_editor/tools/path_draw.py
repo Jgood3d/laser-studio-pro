@@ -20,10 +20,10 @@ from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, Dimen
 from laser_studio.ui.vector_editor.tools.node_edit import NodeOverlay
 from laser_studio.vector import bezier_nodes, bezier_path
 
-# Outils qui tracent point par point (les formes en 2 ou 3 clics sont dans drawing.py).
+# Tools that draw point by point (2 or 3 click shapes are in drawing.py).
 PATH_TOOLS = ("bezier", "polyline")
-MIN_STEP_MM = 0.05          # un clic sur le point précédent (double-clic) n'ajoute rien
-CLOSE_PX = 8                # un clic à moins de CLOSE_PX px (écran) du premier point ferme la forme
+MIN_STEP_MM = 0.05          # a click on the previous point (double-click) adds nothing
+CLOSE_PX = 8                # a click less than CLOSE_PX px (screen) from the first point closes the shape
 
 
 class PathDrawTool(CanvasTool):
@@ -35,14 +35,14 @@ class PathDrawTool(CanvasTool):
         super().__init__(canvas)
         self.snap = snap
         self.drawing = drawing
-        self.points = []            # points posés, en coordonnées de la scène
+        self.points = []            # placed points, in scene coordinates
         self.preview_item = None
-        self.overlay = None         # NodeOverlay : points posés, poignées d'une courbe
-        self.fields = DimensionInput(["length", "angle"])   # longueur et angle tapés du segment suivant
+        self.overlay = None         # NodeOverlay: placed points, handles of a curve
+        self.fields = DimensionInput(["length", "angle"])   # typed length and angle of the next segment
         self.label = DimensionLabel(canvas)
-        self.cursor = None          # dernier point visé (scène), accroche et Maj compris
-        self.arc_mode = False       # Trait : les segments suivants sont des arcs tangents (touche A)
-        self.arcs = set()           # indices des points atteints par un arc tangent
+        self.cursor = None          # last aimed point (scene), snap and Shift included
+        self.arc_mode = False       # Line: the following segments are tangent arcs (A key)
+        self.arcs = set()           # indices of the points reached by a tangent arc
 
     @property
     def smooth(self):
@@ -140,7 +140,7 @@ class PathDrawTool(CanvasTool):
         event.accept()
         return True
 
-    # -- contrat des outils (tools/base.py)
+    # -- tools contract (tools/base.py)
 
     def commit(self):
         """Enter: with a typed length or angle, the next point is set; otherwise (and on right click), the path is
@@ -242,7 +242,7 @@ class PathDrawTool(CanvasTool):
         points = [canvas.scene_to_mm(p) for p in self.points]
         layer_id = self.drawing.default_layer_id()
         x0, y0 = points[0] if points else (0.0, 0.0)
-        # Repère local du tracé : origine au 1er point, Y vers le bas (VectorObject.world_transform le retourne).
+        # Local frame of the path: origin at the 1st point, Y down (VectorObject.world_transform flips it).
         sub = self._subpath([(x - x0, y0 - y) for x, y in points], closing=closed) if len(points) >= 2 else None
         self.cancel()
         if sub is None or not layer_id:
@@ -283,10 +283,10 @@ class PathDrawTool(CanvasTool):
             self.overlay = NodeOverlay(None)
             self.overlay.setZValue(1001)
             scene.addItem(self.overlay)
-        # Le lissage ne dépend pas de l'échelle : il est calculé directement sur les points de la scène.
+        # Smoothing does not depend on the scale: it is computed directly on the scene points.
         sub = self._subpath([(p.x(), p.y()) for p in points], closing)
         self.preview_item.setPath(bezier_path.subpaths_to_path([sub]))
-        # Points posés, sans celui qui suit le curseur (un arc ajoute des nœuds entre deux points posés).
+        # Placed points, without the one following the cursor (an arc adds nodes between two placed points).
         placed = (sub.nodes[:len(self.points)] if self.smooth else
                   [bezier_nodes.Node(p.x(), p.y()) for p in self.points])
         overlay = self.overlay

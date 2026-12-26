@@ -47,10 +47,10 @@ def bundled_icon(name, fallback):
     )
 
 
-# Extensions proposées dans « Fichier > Enregistrer le G-Code », une par
-# entrée.
+# Extensions offered in "Fichier > Enregistrer le G-Code" (File > Save G-Code), one per
+# entry.
 GCODE_EXPORT_EXTENSIONS = (".gcode", ".nc", ".gc")
-# Formats de l'export du dessin vectoriel (controllers/vector_export.py).
+# Export formats of the vector drawing (controllers/vector_export.py).
 VECTOR_EXPORT_FORMATS = ("svg", "dxf")
 
 
@@ -66,50 +66,50 @@ class AppActions(QObject):
     The state goes through set_… methods (language, theme, actions on the image, saving of the G-Code).
     """
 
-    # Fichier
+    # File
     new_project_requested = pyqtSignal()
     save_project_requested = pyqtSignal()
     save_project_as_requested = pyqtSignal()
     open_project_requested = pyqtSignal()
-    recent_project_requested = pyqtSignal(str)  # chemin du projet
+    recent_project_requested = pyqtSignal(str)  # project path
     gcode_export_requested = pyqtSignal(str)  # extension : ".gcode"…
-    vector_export_requested = pyqtSignal(str)  # format du dessin vectoriel : "svg", "dxf"
-    # Enregistrement du G-Code possible ou non (sous-menu du menu Fichier)
+    vector_export_requested = pyqtSignal(str)  # format of the vector drawing: "svg", "dxf"
+    # Saving the G-Code possible or not (submenu of the File menu)
     gcode_export_enabled_changed = pyqtSignal(bool)
     quit_requested = pyqtSignal()
-    # Paramètres et outils : "machine_params", "grbl",
+    # Settings and tools: "machine_params", "grbl",
     # "test_matrix"
     settings_window_requested = pyqtSignal(str)
-    language_selected = pyqtSignal(str)  # code de langue : "fr", "en"…
-    theme_selected = pyqtSignal(str)  # code de thème : "new_dusk", "new_dawn"…
+    language_selected = pyqtSignal(str)  # language code: "fr", "en"…
+    theme_selected = pyqtSignal(str)  # theme code: "new_dusk", "new_dawn"…
     stencil_studio_requested = pyqtSignal()
     main_tab_requested = pyqtSignal(str)  # "tab_separation", "tab_png2svg", "tab_relief"
-    # Outils de l'onglet « Graver une image vectorielle »
+    # Tools of the "Graver une image vectorielle" (engrave a vector image) tab
     vector_import_requested = pyqtSignal()
-    # fenêtre des générateurs, sur « box », « puzzle », « ornament », « keychain », « coaster », « garland »
+    # generators window, on "box", "puzzle", "ornament", "keychain", "coaster", "garland"
     generator_requested = pyqtSignal(str)
-    camera_requested = pyqtSignal()  # page Caméra de la fenêtre Paramètres (barre d'outils)
-    camera_live_requested = pyqtSignal()  # vue caméra en direct
-    history_requested = pyqtSignal()  # historique des gravures
-    # Affichage
-    fullscreen_requested = pyqtSignal()  # onglet affiché en plein écran
+    camera_requested = pyqtSignal()  # Camera page of the "Paramètres" (settings) window (toolbar)
+    camera_live_requested = pyqtSignal()  # live camera view
+    history_requested = pyqtSignal()  # engraving history
+    # View
+    fullscreen_requested = pyqtSignal()  # shown tab in full screen
 
-    job_queue_requested = pyqtSignal()  # file d'attente : son onglet du panneau du bas
-    bottom_panel_toggled = pyqtSignal(bool)  # True : panneau du bas déplié (Ctrl+J)
-    # Aide
+    job_queue_requested = pyqtSignal()  # queue: its tab in the bottom panel
+    bottom_panel_toggled = pyqtSignal(bool)  # True: bottom panel unfolded (Ctrl+J)
+    # Help
     documentation_requested = pyqtSignal()
     first_steps_requested = pyqtSignal()
-    search_requested = pyqtSignal()           # recherche d'une action par son nom (F3)
-    diagnostic_log_requested = pyqtSignal()   # journal de lancement et de connexion, à copier pour le support
-    about_requested = pyqtSignal()      # « À propos et soutien » : présentation, support, communauté, ko-fi
+    search_requested = pyqtSignal()           # search for an action by its name (F3)
+    diagnostic_log_requested = pyqtSignal()   # startup and connection log, to copy for support
+    about_requested = pyqtSignal()      # "À propos et soutien" (about): presentation, support, community, ko-fi
     # Image
     image_delete_requested = pyqtSignal()
-    image_rotate_requested = pyqtSignal(bool)  # True : sens horaire
+    image_rotate_requested = pyqtSignal(bool)  # True: clockwise
     # G-code
     estimate_requested = pyqtSignal()
     generate_requested = pyqtSignal()
     gcode_import_requested = pyqtSignal()
-    # Menu Job (raccourcis clavier valables dans toute la fenêtre)
+    # Job menu (keyboard shortcuts valid in the whole window)
     send_job_requested = pyqtSignal()
     frame_requested = pyqtSignal()
     frame_contour_requested = pyqtSignal()
@@ -127,7 +127,7 @@ class AppActions(QObject):
         self._create_image_actions()
         self._create_gcode_actions()
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def set_machine_state(self, can_realtime):
         """Emergency stop (F9, and its header button which follows the action): enabled if an engraver can receive a
@@ -175,7 +175,7 @@ class AppActions(QObject):
         for action in self.image_actions:
             action.setEnabled(enabled)
 
-    # -- création
+    # -- creation
 
     def _action(self, icon, text, signal=None, *args):
         """QAction of this menu; `signal` (with `args`) emitted on click."""
@@ -208,7 +208,7 @@ class AppActions(QObject):
             tr("menu.file.save_project_as"),
             self.save_project_as_requested,
         )
-        # Pas StandardKey.SaveAs : vide sur certaines plateformes.
+        # Not StandardKey.SaveAs: empty on some platforms.
         self.save_project_as.setShortcut(QKeySequence("Ctrl+Shift+S"))
         self.open_project = self._action(
             standard_icon(
@@ -231,8 +231,8 @@ class AppActions(QObject):
             tr("menu.file.quit"),
             self.quit_requested,
         )
-        # StandardKey.Quit est vide sous Windows (Alt+F4 y est géré par le
-        # système) : Ctrl+Q en repli.
+        # StandardKey.Quit is empty on Windows (Alt+F4 is handled by the
+        # system there): Ctrl+Q as fallback.
         self.quit.setShortcuts(
             QKeySequence.keyBindings(QKeySequence.StandardKey.Quit)
             or [QKeySequence("Ctrl+Q")]
@@ -247,10 +247,10 @@ class AppActions(QObject):
             )
             for extension in GCODE_EXPORT_EXTENSIONS
         }
-        # Rien à enregistrer avant la première génération.
+        # Nothing to save before the first generation.
         for action in self.gcode_export_actions.values():
             action.setEnabled(False)
-        # Le dessin vectoriel s'exporte à tout moment (sans rien à générer d'abord).
+        # The vector drawing can be exported at any time (with nothing to generate first).
         self.vector_export_icon = self.gcode_export_icon
         self.vector_export_actions = {
             fmt: self._action(QIcon(), f"{fmt.upper()}…", self.vector_export_requested, fmt)
@@ -258,20 +258,20 @@ class AppActions(QObject):
         }
 
     def _create_view_actions(self):
-        # Plein écran de l'onglet affiché, quel qu'il soit (barre d'outils,
-        # à côté du bouton ko-fi ; F11).
+        # Full screen of the shown tab, whichever it is (toolbar,
+        # next to the ko-fi button; F11).
         self.fullscreen = self._action(
             bundled_icon("view-fullscreen", QStyle.StandardPixmap.SP_TitleBarMaxButton),
             tr("ui.vector_fullscreen"),
             self.fullscreen_requested,
         )
         self.fullscreen.setShortcut(QKeySequence(Qt.Key.Key_F11))
-        # Panneau du bas (graveur, G-Code, file d'attente) : déplié ou replié, Ctrl+J comme dans VS Code.
+        # Bottom panel (engraver, G-Code, queue): unfolded or folded, Ctrl+J as in VS Code.
         self.bottom_panel = self._action(QIcon(), tr("menu.view.bottom_panel"))
         self.bottom_panel.setCheckable(True)
         self.bottom_panel.setShortcut(QKeySequence("Ctrl+J"))
         self.bottom_panel.toggled.connect(self.bottom_panel_toggled)
-        # File d'attente (barre d'outils) : son onglet du panneau du bas.
+        # Queue (toolbar): its tab in the bottom panel.
         self.job_queue = self._action(
             standard_icon(
                 "view-list-details",
@@ -282,13 +282,13 @@ class AppActions(QObject):
         self.job_queue.triggered.connect(lambda: self.job_queue_requested.emit())
 
     def _create_settings_actions(self):
-        # Pas d'entrée QIcon.ThemeIcon pour ces réglages : noms d'icônes
-        # freedesktop.
+        # No QIcon.ThemeIcon entry for these settings: freedesktop icon
+        # names.
         self.machine_params_window = self._action(
             standard_icon(
                 "preferences-system", QStyle.StandardPixmap.SP_ComputerIcon
             ),
-            tr("menu.file.settings"),           # fenêtre « Paramètres » (graveur, GRBL, langue et thème)
+            tr("menu.file.settings"),           # "Paramètres" window (engraver, GRBL, language and theme)
             self.settings_window_requested,
             "machine_params",
         )
@@ -319,10 +319,10 @@ class AppActions(QObject):
             self.theme_actions[code] = action
 
     def _create_tools_actions(self):
-        # Icônes du pack Breeze embarqué, dans la couleur du thème : le thème
-        # d'icônes du bureau (Adwaita…) n'a pas la plupart d'entre elles.
-        # Grille de carrés de test ; « -symbolic » : seule variante présente
-        # dans Adwaita.
+        # Icons of the bundled Breeze pack, in the theme colour: the desktop
+        # icon theme (Adwaita…) does not have most of them.
+        # Grid of test squares; "-symbolic": the only variant present
+        # in Adwaita.
         self.test_matrix_window = self._action(
             bundled_icon("view-grid-symbolic", QStyle.StandardPixmap.SP_FileDialogListView),
             tr("tab.test_matrix"),
@@ -334,7 +334,7 @@ class AppActions(QObject):
             tr("menu.tools.stencil_studio"),
             self.stencil_studio_requested,
         )
-        # Raccourcis vers les onglets centraux ouverts à la demande (voir show_main_tab).
+        # Shortcuts to the central tabs opened on demand (see show_main_tab).
         self.separation_tab = self._action(
             bundled_icon("color-management", QStyle.StandardPixmap.SP_DriveNetIcon),
             tr("sep.tab_title"),
@@ -361,13 +361,13 @@ class AppActions(QObject):
             self.relief_tab,
         )
 
-        # Outils de l'éditeur vectoriel : ouvrent d'abord son onglet.
+        # Vector editor tools: they open its tab first.
         self.vector_import = self._action(
             bundled_icon("document-import", QStyle.StandardPixmap.SP_FileIcon),
             tr("menu.tools.import_vector"),
             self.vector_import_requested,
         )
-        # Accès direct à chaque générateur : la fenêtre des générateurs, ouverte sur sa page.
+        # Direct access to each generator: the generators window, open on its page.
         self.generator_actions = {
             tool.key: self._action(bundled_icon(tool.icon, QStyle.StandardPixmap.SP_DirIcon), tr(tool.menu_title),
                                    self.generator_requested, tool.key)
@@ -388,19 +388,19 @@ class AppActions(QObject):
             tr("menu.tools.history"),
             self.history_requested,
         )
-        # Les pages « pour commencer » (bibliothèque) avant « Importer », les générateurs après.
+        # The "getting started" pages (library) before "Importer" (import), the generators after.
         starts = [action for key, action in self.generator_actions.items() if tool_plugin(key).start]
         self.vector_tool_actions = (
             *starts,
             self.vector_import,
             *(action for action in self.generator_actions.values() if action not in starts),
         )
-        # La vue caméra en direct (suivre la gravure) est dans le menu Job. L'historique des gravures est dans
-        # le menu Fichier ; les macros et les réglages de la caméra (self.camera, gardée pour la barre d'outils)
-        # dans la fenêtre Paramètres.
+        # The live camera view (follow the engraving) is in the Job menu. The engraving history is in
+        # the File menu; macros and camera settings (self.camera, kept for the toolbar)
+        # in the "Paramètres" window.
 
     def _create_help_actions(self, parent):
-        # Version : icône de l'application (définie dans main.py).
+        # Version: application icon (defined in main.py).
         window_icon = (
             parent.windowIcon()
             if hasattr(parent, "windowIcon")
@@ -410,7 +410,7 @@ class AppActions(QObject):
             window_icon, f"{tr('menu.help.version')} {APP_VERSION}"
         )
         self.version.setEnabled(False)
-        # Documentation en ligne (site GitHub Pages, dans le navigateur), touche F1.
+        # Online documentation (GitHub Pages site, in the browser), F1 key.
         self.documentation = self._action(
             standard_icon(
                 QIcon.ThemeIcon.HelpFaq,
@@ -420,14 +420,14 @@ class AppActions(QObject):
             self.documentation_requested,
         )
         self.documentation.setShortcut(QKeySequence.StandardKey.HelpContents)
-        # Recherche d'une action (controllers/action_search.py). Raccourci de toute l'application : l'onglet en plein
-        # écran et les fenêtres de réglages sont d'autres fenêtres.
+        # Action search (controllers/action_search.py). Shortcut for the whole application: the full screen
+        # tab and the settings windows are other windows.
         self.search = self._action(
             standard_icon(QIcon.ThemeIcon.EditFind, QStyle.StandardPixmap.SP_FileDialogContentsView),
             tr("menu.help.search"), self.search_requested)
         self.search.setShortcuts([QKeySequence("F3"), QKeySequence("Ctrl+Shift+P")])
         self.search.setShortcutContext(Qt.ShortcutContext.ApplicationShortcut)
-        # Premiers pas : machine, connexion, homing, cadrage (controllers/first_steps.py).
+        # First steps: machine, connection, homing, framing (controllers/first_steps.py).
         self.first_steps = self._action(QIcon(), tr("menu.help.first_steps"), self.first_steps_requested)
         self.diagnostic_log = self._action(QIcon(), tr("menu.help.diagnostic"), self.diagnostic_log_requested)
         self.about = self._action(
@@ -440,9 +440,9 @@ class AppActions(QObject):
         )
 
     def _create_image_actions(self):
-        # Icônes Breeze embarquées, dans la couleur du thème : les mêmes que dans les barres flottantes de
-        # l'éditeur vectoriel (annuler, pivoter, supprimer…), quel que soit le thème d'icônes du bureau.
-        # Image chargée : suppression, rotation. Elles agissent sur l'image de l'onglet affiché (Séparation,
+        # Bundled Breeze icons, in the theme colour: the same as in the floating bars of
+        # the vector editor (undo, rotate, delete…), whatever the desktop icon theme.
+        # Loaded image: deletion, rotation. They act on the image of the shown tab (Separation,
         # Vectorisation, Relief).
         self.image_delete = self._action(
             bundled_icon(
@@ -469,8 +469,8 @@ class AppActions(QObject):
             self.image_rotate_requested,
             True,
         )
-        # Actives seulement avec une image chargée, sur un onglet qui
-        # l'affiche (voir update_image_actions_state).
+        # Active only with a loaded image, on a tab that
+        # displays it (see update_image_actions_state).
         self.image_actions = (
             self.image_delete,
             self.image_rotate_left,
@@ -491,8 +491,8 @@ class AppActions(QObject):
             tr("gcode.import"),
             self.gcode_import_requested,
         )
-        # Menu Job : les actions de tous les jours au clavier. Ctrl+G est pris par « Grouper » de l'éditeur
-        # vectoriel : touches de fonction, comme « lancer » dans les éditeurs de code (F5).
+        # Job menu: everyday actions from the keyboard. Ctrl+G is taken by "Grouper" (group) of the vector
+        # editor: function keys, like "run" in code editors (F5).
         self.job_actions = []
         for name, key, shortcut, signal in (
             ("generate", "menu.job.generate", "F5", self.generate_requested),
@@ -506,8 +506,8 @@ class AppActions(QObject):
             action.setShortcut(QKeySequence(shortcut))
             action.setObjectName(f"job_{name}")
             self.job_actions.append(action)
-        # Arrêt d'urgence : F9 à côté de pause et reprise. Pas Échap, qui annule les outils et les fenêtres et
-        # qu'un raccourci de la fenêtre leur volerait.
+        # Emergency stop: F9 next to pause and resume. Not Esc, which cancels tools and windows and
+        # which a window shortcut would steal from them.
         self.emergency_stop = self._action(QIcon(), tr("menu.job.emergency_stop"), self.emergency_stop_requested)
         self.emergency_stop.setShortcut(QKeySequence("F9"))
         self.emergency_stop.setObjectName("job_emergency_stop")

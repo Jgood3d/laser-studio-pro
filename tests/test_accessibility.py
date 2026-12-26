@@ -8,7 +8,7 @@ try:
     from PyQt6.QtWidgets import (QCheckBox, QComboBox, QLineEdit, QPushButton, QRadioButton, QSlider,
                                  QTabBar, QToolButton, QVBoxLayout, QWidget)
     from laser_studio.ui.app.theme import THEMES, apply_app_theme, contrast_ratio, focus_color
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     THEMES = None
 
 BACKGROUNDS = ("window", "base", "group_bg", "toolbar_bg", "tab_bg", "alt")
@@ -21,7 +21,7 @@ class ContrastTests(unittest.TestCase):
         self.assertAlmostEqual(contrast_ratio("#777777", "#777777"), 1.0)
 
     def test_texts_are_readable_in_every_theme(self):
-        # Texte et texte secondaire (titres des cadres, onglets inactifs, barre d'état, en-têtes) : 4,5 au moins.
+        # Text and secondary text (frame titles, inactive tabs, status bar, headers): 4.5 at least.
         for name, c in THEMES.items():
             for role in ("text", "muted"):
                 for background in BACKGROUNDS:
@@ -46,7 +46,7 @@ class KeyboardFocusTests(unittest.TestCase):
         cls.app.setStyleSheet(cls.saved_style)
 
     def test_focused_widget_is_visible_in_every_theme(self):
-        # Rendu du widget avec et sans le focus clavier : il doit changer (le cadre de focus avait été retiré).
+        # Widget rendering with and without keyboard focus: it must change (the focus frame had been removed).
         for theme in THEMES:
             apply_app_theme(self.app, theme)
             window = QWidget()
@@ -73,7 +73,7 @@ class KeyboardFocusTests(unittest.TestCase):
                 before = widget.grab().toImage()
                 widget.setFocus(Qt.FocusReason.TabFocusReason)
                 self.app.processEvents()
-                if not widget.hasFocus():                      # plateforme sans gestion du focus
+                if not widget.hasFocus():                      # platform without focus handling
                     self.skipTest("environnement : focus clavier indisponible ici")
                 with self.subTest(theme=theme, widget=type(widget).__name__):
                     self.assertNotEqual(widget.grab().toImage(), before)
@@ -108,7 +108,7 @@ class DisabledButtonTests(unittest.TestCase):
             button.setEnabled(False)
             layout.addWidget(button)
         window.show()
-        for theme, c in THEMES.items():                 # le même bouton, thème après thème
+        for theme, c in THEMES.items():                 # the same button, theme after theme
             apply_app_theme(self.app, theme)
             self.app.processEvents()
             for button in (coloured, primary):

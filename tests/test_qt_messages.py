@@ -12,7 +12,7 @@ sys.path.insert(
 try:
     from PyQt6.QtCore import qInstallMessageHandler, qWarning
     from laser_studio.ui.app import qt_messages
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     qt_messages = None
 
 
@@ -25,11 +25,11 @@ class QtMessageHandlerTests(unittest.TestCase):
             with contextlib.redirect_stderr(err):
                 qWarning(text)
         finally:
-            qInstallMessageHandler(previous)      # le filtre de tools/run_tests.py reste en place
+            qInstallMessageHandler(previous)      # the filter of tools/run_tests.py stays in place
         return err.getvalue()
 
-    # sys.stderr est remplacé pour tout le processus pendant emit : un autre thread (laissé par un autre test)
-    # peut y écrire au même moment. On vérifie donc la présence ou l'absence du message, pas une sortie exacte.
+    # sys.stderr is replaced for the whole process during emit: another thread (left by another test)
+    # may write to it at the same time. So we check for the presence or absence of the message, not an exact output.
     def test_wayland_mouse_grab_warning_is_dropped(self):
         self.assertNotIn("grabbing the mouse", self.emit(
             "This plugin supports grabbing the mouse only for popup windows"))

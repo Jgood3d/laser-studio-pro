@@ -11,7 +11,7 @@ try:
     from laser_studio.plugin_ui import TEXT_FONT, ChoiceButtons, FontRow, PlanAnd3DTabs, Section, with_slider
     from laser_studio.ui.fonts import load_bundled_fonts
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 
@@ -31,10 +31,10 @@ class FormControlsTest(unittest.TestCase):
         section.header.click()
         self.assertTrue(section.is_expanded())
         self.assertFalse(section.body.isHidden())
-        section.set_expanded(True)              # même état : pas de signal en double
+        section.set_expanded(True)              # same state: no duplicate signal
         self.assertEqual(seen, [True])
         section.set_modified(True)
-        section.set_modified(True)              # une seule marque
+        section.set_modified(True)              # a single mark
         self.assertEqual(section.header.text(), "Texte  \u2022")
         section.set_modified(False)
         self.assertEqual(section.header.text(), "Texte")
@@ -55,7 +55,7 @@ class FormControlsTest(unittest.TestCase):
         spin.setRange(0.0, 10.0)
         spin.setDecimals(1)
         spin.setValue(1.0)
-        row = with_slider(spin)                 # gardée : elle porte le champ et le curseur
+        row = with_slider(spin)                 # kept: it holds the field and the slider
         slider = row.findChild(QSlider)
         spin.setValue(2.5)
         self.assertEqual(slider.value(), 25)
@@ -64,7 +64,7 @@ class FormControlsTest(unittest.TestCase):
 
 
     def test_font_row_reloads_old_settings_as_they_are(self):
-        # Les clés « font », « bold », « italic » des réglages enregistrés par les quatre outils à texte
+        # The "font", "bold", "italic" keys of the settings saved by the four text tools
         row = FontRow({"font": "DejaVu Sans", "bold": False, "italic": True})
         if row.combo.currentFont().family() != "DejaVu Sans":
             self.skipTest("environnement : DejaVu Sans absente")
@@ -72,12 +72,12 @@ class FormControlsTest(unittest.TestCase):
         self.assertEqual(row.value(), ("DejaVu Sans", False, True))
 
     def test_font_row_defaults_and_signal(self):
-        row = FontRow()                          # réglages d'une ancienne version : rien d'enregistré
+        row = FontRow()                          # settings of an old version: nothing recorded
         self.assertEqual(row.settings(), {"font": TEXT_FONT, "bold": True, "italic": False})
         seen = []
         row.changed.connect(lambda: seen.append(1))
         row.bold.click()
-        row.set_settings({"font": TEXT_FONT})   # un seul signal pour les trois champs
+        row.set_settings({"font": TEXT_FONT})   # a single signal for the three fields
         self.assertEqual(len(seen), 2)
         self.assertTrue(row.bold.isChecked())
 
@@ -86,8 +86,8 @@ class FormControlsTest(unittest.TestCase):
         if row.combo.currentFont().family() != "Dancing Script":
             self.skipTest("environnement : Dancing Script absente")
         self.assertFalse(row.italic.isEnabled())
-        self.assertFalse(row.value()[2])                                # pas de faux italique
-        self.assertTrue(row.settings()["italic"])                       # le choix est gardé pour une autre police
+        self.assertFalse(row.value()[2])                                # no fake italic
+        self.assertTrue(row.settings()["italic"])                       # the choice is kept for another font
         row.combo.setCurrentFont(QFont("DejaVu Sans"))
         if row.combo.currentFont().family() == "DejaVu Sans":
             self.assertTrue(row.italic.isEnabled())
@@ -98,14 +98,14 @@ class FormControlsTest(unittest.TestCase):
         tabs = PlanAnd3DTabs(QLabel("plan"), QLabel("3d"), lambda: built.append(1))
         tabs.invalidate()
         tabs.invalidate()
-        self.assertEqual(built, [])                                     # plan affiché : rien de construit
+        self.assertEqual(built, [])                                     # plan shown: nothing built
         tabs.setCurrentIndex(1)
-        self.assertEqual(built, [1])                                    # à l'ouverture de l'onglet 3D
+        self.assertEqual(built, [1])                                    # when the 3D tab is opened
         tabs.setCurrentIndex(0)
         tabs.setCurrentIndex(1)
-        self.assertEqual(built, [1])                                    # rien n'a changé : pas refaite
+        self.assertEqual(built, [1])                                    # nothing changed: not redone
         tabs.invalidate()
-        self.assertEqual(built, [1, 1])                                 # 3D affichée : refaite tout de suite
+        self.assertEqual(built, [1, 1])                                 # 3D shown: redone right away
         self.assertTrue(tabs.showing_3d())
 
 

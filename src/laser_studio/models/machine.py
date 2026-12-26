@@ -21,13 +21,13 @@ class MachineConfig(SettingsModel):
         "max_speed": (float, 6000.0),
         "accel": (float, 500.0),
     }
-    # Réglage -> clé dans un profil machine enregistré.
+    # Setting -> key in a saved machine profile.
     PROFILE_KEYS = {"bed_w": "w", "bed_h": "h", "focal": "focal",
                     "max_speed": "max_speed", "accel": "accel"}
 
-    # Réglage -> clé dans un projet enregistré (le plateau seulement : le reste suit le profil machine).
+    # Setting -> key in a saved project (the bed only: the rest follows the machine profile).
     PROJECT_KEYS = {"bed_w": "machine_bed_w_mm", "bed_h": "machine_bed_h_mm"}
-    # Réglage -> clé des préférences machine (retrouvées au prochain démarrage, sans projet).
+    # Setting -> key of the machine preferences (restored at the next startup, without project).
     PREFERENCE_KEYS = {**PROJECT_KEYS, "focal": "machine_focal_mm"}
 
     def to_project(self):

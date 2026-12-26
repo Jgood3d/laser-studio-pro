@@ -7,7 +7,7 @@ import support  # noqa: F401
 
 try:
     from stencil_studio import server
-except ImportError:  # dépendances de Stencil Studio absentes
+except ImportError:  # Stencil Studio dependencies absent
     server = None
 
 
@@ -43,7 +43,7 @@ class ServerSecurityTests(unittest.TestCase):
         self.assertEqual(self.request("GET", "/api/langs")[0], 403)
         self.assertEqual(self.request("GET", "/api/langs", token="faux")[0], 403)
         self.assertEqual(self.request("GET", "/api/langs", token=server.TOKEN)[0], 200)
-        self.assertEqual(self.request("GET", f"/api/langs?t={server.TOKEN}")[0], 200)    # image : paramètre t
+        self.assertEqual(self.request("GET", f"/api/langs?t={server.TOKEN}")[0], 200)    # image: parameter t
 
     def test_writes_from_another_site_are_refused(self):
         self.assertEqual(self.request("POST", "/api/presets", body=b"{}")[0], 403)

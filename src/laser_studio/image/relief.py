@@ -23,11 +23,11 @@ import cv2
 import numpy as np
 from PIL import Image, ImageFilter
 
-# Nombre de couches permis (profondeur maximale = nombre de couches x passes par couche).
+# Allowed number of layers (maximum depth = number of layers x passes per layer).
 LEVELS_RANGE = (2, 64)
-# Bornes de la courbe de profondeur (gamma) : en dessous de 1 les creux s'adoucissent, au-dessus ils se creusent.
+# Bounds of the depth curve (gamma): below 1 the hollows soften, above they deepen.
 GAMMA_RANGE = (0.2, 5.0)
-# Au-delà de ce nombre de pixels, l'image est refusée : un tel relief produirait un G-Code démesuré.
+# Beyond this number of pixels, the image is refused: such a relief would produce a huge G-Code.
 MAX_PIXELS = 16_000_000
 
 
@@ -150,10 +150,10 @@ def to_levels_measured(gray, depths, *, invert=False, smoothing_px=0.0):
     return np.rint(passes).astype(np.uint8)
 
 
-# Taille maximale (pixels du plus grand côté) à laquelle le sujet d'une image est cherché : assez fin pour un contour
-# net, assez petit pour rester instantané.
+# Maximum size (pixels of the largest side) at which the subject of an image is searched: fine enough for a sharp
+# outline, small enough to stay instantaneous.
 SUBJECT_MAX_SIDE = 1000
-# Écart type local (niveaux de gris, sur 255) au-delà duquel un point appartient au sujet.
+# Local standard deviation (gray levels, out of 255) above which a point belongs to the subject.
 SUBJECT_TEXTURE = 3.0
 
 
@@ -183,9 +183,9 @@ def subject_mask(gray, tolerance=12):
     side = max(small.shape)
     close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * max(2, side // 80) + 1,) * 2)
     mask = _largest_filled(cv2.morphologyEx(detail, cv2.MORPH_CLOSE, close))
-    # La fenêtre de 9 points déborde de 4 points autour du bord réel : on la rogne pour retrouver le contour.
+    # The 9-point window overflows by 4 points around the real edge: we trim it to recover the outline.
     mask = cv2.erode(mask, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
-    if mask.mean() < 0.02:                                     # pas de détail : écart au fond du pourtour
+    if mask.mean() < 0.02:                                     # no detail: gap to the background of the border
         border = np.concatenate([small[0, :], small[-1, :], small[:, 0], small[:, -1]])
         apart = (np.abs(small.astype(np.float64) - float(np.median(border))) > tolerance).astype(np.uint8)
         close = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
@@ -303,7 +303,7 @@ def silhouette_outline(gray, width_mm, height_mm, margin_mm=0.0, tolerance=12, m
     epsilon = 0.05 * (px_per_mm_x + px_per_mm_y) / 2.0
     biggest = cv2.approxPolyDP(biggest, epsilon, True)[:, 0, :].astype(np.float64)
     xs = (biggest[:, 0] - pad + 0.5) / px_per_mm_x
-    ys = height_mm - (biggest[:, 1] - pad + 0.5) / px_per_mm_y          # l'image a Y vers le bas
+    ys = height_mm - (biggest[:, 1] - pad + 0.5) / px_per_mm_y          # the image has Y downwards
     points = list(zip(xs.tolist(), ys.tolist()))
     return points + [points[0]]
 

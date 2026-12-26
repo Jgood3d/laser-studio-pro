@@ -16,7 +16,7 @@ try:
     from laser_studio_plugins.tools.keychain import PLUGIN
     from laser_studio_plugins.tools.keychain import generator as kg
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 
@@ -26,7 +26,7 @@ class KeychainDialogTest(unittest.TestCase):
     def setUpClass(cls):
         cls.app = support.qapp()
         from laser_studio.ui.fonts import load_bundled_fonts
-        load_bundled_fonts()  # polices embarquées d'abord : le Rubik du système peut être illisible (Fedora)
+        load_bundled_fonts()  # embedded fonts first: the system Rubik can be unreadable (Fedora)
 
     def setUp(self):
         self.threads = []
@@ -54,12 +54,12 @@ class KeychainDialogTest(unittest.TestCase):
 
     def test_window_opens_before_the_preview_is_computed(self):
         dialog = self.open()
-        self.assertIsNone(dialog.preview.result)              # rien calculé dans le constructeur
+        self.assertIsNone(dialog.preview.result)              # nothing computed in the constructor
         self.assertTrue(dialog.preview_busy())
         self.wait(dialog)
         self.assertIsNotNone(dialog.preview.result)
         self.assertTrue(self.threads)
-        self.assertNotIn(threading.get_ident(), self.threads)  # calculé hors du fil de l'interface
+        self.assertNotIn(threading.get_ident(), self.threads)  # computed outside the UI thread
 
     def test_import_reuses_the_preview(self):
         dialog = self.open()
@@ -69,7 +69,7 @@ class KeychainDialogTest(unittest.TestCase):
         choice = PLUGIN.choice(dialog)
         self.assertIs(choice.result, shown)
         self.assertEqual(len(self.threads), count, "« Importer » ne recalcule pas")
-        dialog.rows.set_copies(0, 3)                           # planche : rangée dans l'aperçu, posée telle quelle
+        dialog.rows.set_copies(0, 3)                           # sheet: arranged in the preview, placed as is
         self.wait(dialog)
         plan = dialog.preview_plan()
         self.assertIsNotNone(plan)
@@ -82,7 +82,7 @@ class KeychainDialogTest(unittest.TestCase):
     def test_changed_settings_are_not_taken_from_an_old_preview(self):
         dialog = self.open()
         self.wait(dialog)
-        dialog.rows.setData(dialog.rows.index(0, 0), "Léo")    # aperçu pas encore recalculé
+        dialog.rows.setData(dialog.rows.index(0, 0), "Léo")    # preview not yet recomputed
         self.assertIsNone(PLUGIN.choice(dialog).result)
         self.wait(dialog)
         self.assertIsNotNone(PLUGIN.choice(dialog).result)
@@ -90,23 +90,23 @@ class KeychainDialogTest(unittest.TestCase):
     def test_error_disables_ok_and_keeps_no_result(self):
         dialog = self.open(text_height_mm=14.0)
         self.wait(dialog)
-        dialog.spin_hole_d.setValue(dialog.spin_ring_d.value())    # trou trop grand pour l'anneau
+        dialog.spin_hole_d.setValue(dialog.spin_ring_d.value())    # hole too big for the ring
         self.wait(dialog)
         self.assertIsNone(dialog.preview.result)
         self.assertTrue(dialog.preview.message)
         self.assertIsNone(PLUGIN.choice(dialog).result)
 
     def test_several_names_show_the_whole_sheet_computed_in_the_background(self):
-        dialog = self.open(text="Emma\nLéo")                   # préférences d'avant la liste : deux lignes
+        dialog = self.open(text="Emma\nLéo")                   # preferences from before the list: two lines
         dialog.rows.set_copies(1, 2)
         self.wait(dialog)
         pieces = dialog.preview.result.pieces
-        self.assertEqual(len(pieces), 3)                        # Emma, Léo × 2 : rangés comme à la pose
+        self.assertEqual(len(pieces), 3)                        # Emma, Léo × 2: arranged as at placement
         self.assertTrue(all(piece.text_contours for piece in pieces))
         self.assertNotIn(threading.get_ident(), self.threads)
         self.assertEqual(dialog.page_state.status, tr("keychain.list.status").format(n=3, w=400.0, h=300.0))
         count = len(self.threads)
-        dialog.table.selectRow(1)                               # autre ligne choisie : la planche ne change pas
+        dialog.table.selectRow(1)                               # another line selected: the sheet does not change
         self.wait(dialog)
         self.assertEqual(len(self.threads), count)
         self.assertIsNotNone(dialog.preview_plan())
@@ -130,7 +130,7 @@ class KeychainDialogTest(unittest.TestCase):
         self.wait(dialog)
         result = dialog.preview.result
         self.assertEqual(len(result.pieces), 2)
-        self.assertFalse(result.preview_image.isNull())         # affichée sans fichier temporaire
+        self.assertFalse(result.preview_image.isNull())         # shown without a temporary file
 
     def tmp(self):
         import tempfile
@@ -144,7 +144,7 @@ class KeychainDialogTest(unittest.TestCase):
         dialog.show()
         ki._MASK_CACHE[("photo",)] = {"image": object()}
         self.wait(dialog)
-        dialog.hide()                                          # fenêtre des générateurs fermée
+        dialog.hide()                                          # generators window closed
         self.assertEqual(len(ki._MASK_CACHE), 0)
 
     def test_one_label_for_joining_detached_parts(self):
@@ -158,7 +158,7 @@ class KeychainDialogTest(unittest.TestCase):
         try:
             dialog = self.open(text="Joyeux anniversaire Maman")
             self.assertTrue(dialog.preview_busy())
-            sip.delete(dialog)                                 # fermée et détruite pendant le calcul
+            sip.delete(dialog)                                 # closed and destroyed during the computation
             end = time.monotonic() + 10.0
             while any(t.name == "preview" for t in threading.enumerate()) and time.monotonic() < end:
                 self.app.processEvents()

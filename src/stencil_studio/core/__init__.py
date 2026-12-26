@@ -8,7 +8,7 @@ subject; this package exposes the names used by the API, the command line and th
     lowpoly · qr · colors (palette) · layers (multilayer) · pipeline (process) · render (previews)
     export (SVG, DXF)
 """
-from dataclasses import replace  # noqa: F401  (core.replace(params, …) : utilisé par l'API et les tests)
+from dataclasses import replace  # noqa: F401  (core.replace(params, …): used by the API and the tests)
 
 from .params import VERSION, Params, Result  # noqa: F401
 from .framing import to_rgb, frame_box, rot_maps, crop_resize, valid_mask, codes_from_rgb  # noqa: F401

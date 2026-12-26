@@ -13,7 +13,7 @@ from PyQt6.QtCore import QEvent, QObject
 
 from laser_studio.controllers.project import PROJECT_EXTENSION
 
-# Les anciens projets .json s'ouvrent aussi par la ligne de commande.
+# Old .json projects also open from the command line.
 PROJECT_SUFFIXES = (PROJECT_EXTENSION, ".json")
 
 

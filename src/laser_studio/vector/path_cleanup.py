@@ -8,9 +8,9 @@ import math
 from laser_studio.vector.bezier_nodes import Node, Subpath, can_close, set_kind
 from laser_studio.vector.path_edit import polyline
 
-SIMPLIFY_MM = 0.1          # écart toléré par défaut entre le tracé simplifié et l'original
-CLOSE_GAP_MM = 0.5         # bouts plus proches que cela : reliés par « Fermer les trous »
-SHARP_CORNER_DEG = 135.0   # sous cet angle, un coin reste un coin quand on simplifie une courbe
+SIMPLIFY_MM = 0.1          # default tolerated gap between the simplified path and the original
+CLOSE_GAP_MM = 0.5         # ends closer than this: linked by "Fermer les trous" (close gaps)
+SHARP_CORNER_DEG = 135.0   # below this angle, a corner stays a corner when simplifying a curve
 
 
 def _distance_to_segment(p, a, b):
@@ -73,7 +73,7 @@ def simplify(sub, tolerance=SIMPLIFY_MM):
     if len(points) < 3:
         return copy.deepcopy(sub)
     if sub.closed:
-        # Fermé : coupé en deux au point le plus loin du départ, pour que les deux moitiés aient un vrai bout.
+        # Closed: cut in two at the point farthest from the start, so that both halves have a real end.
         far = max(range(len(points)), key=lambda i: math.hypot(points[i][0] - points[0][0],
                                                                points[i][1] - points[0][1]))
         kept = _douglas_peucker(points[:far + 1], tolerance)[:-1] + _douglas_peucker(points[far:], tolerance)[:-1]
@@ -119,7 +119,7 @@ def reverse(sub):
     """
     nodes = [Node(n.x, n.y, n.handle_out, n.handle_in, n.kind) for n in reversed(sub.nodes)]
     if sub.closed and nodes:
-        nodes = nodes[-1:] + nodes[:-1]          # le départ reste le même nœud
+        nodes = nodes[-1:] + nodes[:-1]          # the start remains the same node
     return Subpath(nodes, sub.closed)
 
 
@@ -230,7 +230,7 @@ def merge_nodes(subpaths, a, b, point):
     merged = Subpath(nodes, closed)
     if closed and len(nodes) < 3 and all(merged.segment(i)[1] is None for i in range(2)):
         if not first.closed:
-            return None                            # deux droites qui se replieraient l'une sur l'autre
+            return None                            # two lines that would fold onto each other
         merged.closed = False
     return [merged if p == pa else s for p, s in enumerate(subpaths)], key
 
@@ -257,7 +257,7 @@ def close_gaps(subpaths, tolerance=CLOSE_GAP_MM):
     """
     done = [copy.deepcopy(s) for s in subpaths if s.closed or len(s.nodes) < 2]
     pieces = [copy.deepcopy(s) for s in subpaths if not s.closed and len(s.nodes) >= 2]
-    # Grille des bouts (cases de `tolerance`) : chaque bout trouve ses voisins sans parcourir tous les morceaux.
+    # Grid of the ends (cells of `tolerance`): each end finds its neighbors without going through all the pieces.
     cell = max(tolerance, 1e-6)
     grid = {}
 
@@ -287,7 +287,7 @@ def close_gaps(subpaths, tolerance=CLOSE_GAP_MM):
             continue
         used.add(start)
         chain = pieces[start]
-        for grow_end in (True, False):            # vers l'avant depuis la fin, puis vers l'arrière depuis le début
+        for grow_end in (True, False):            # forwards from the end, then backwards from the start
             while True:
                 found = partner(_ends(chain)[1 if grow_end else 0], used)
                 if found is None:
@@ -296,17 +296,17 @@ def close_gaps(subpaths, tolerance=CLOSE_GAP_MM):
                 used.add(index)
                 other = pieces[index]
                 if grow_end:
-                    tail = reverse(other) if at_end else other          # son bout touché vient en premier
+                    tail = reverse(other) if at_end else other          # its touched end comes first
                     chain.nodes[-1].handle_out = tail.nodes[0].handle_out
                     chain.nodes.extend(tail.nodes[1:])
                 else:
-                    head = other if at_end else reverse(other)          # son bout touché vient en dernier
+                    head = other if at_end else reverse(other)          # its touched end comes last
                     chain.nodes[0].handle_in = head.nodes[-1].handle_in
                     chain.nodes[:0] = head.nodes[:-1]
                 fixed += 1
         start_point, end_point = _ends(chain)
         if len(chain.nodes) >= 4 and _gap(start_point, end_point) <= tolerance:
-            last = chain.nodes.pop()               # le dernier nœud rejoint le premier (écart < tolérance)
+            last = chain.nodes.pop()               # the last node joins the first (gap < tolerance)
             chain.nodes[0].handle_in = last.handle_in
             chain.closed = True
             fixed += 1

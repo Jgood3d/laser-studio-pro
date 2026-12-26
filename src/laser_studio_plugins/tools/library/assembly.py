@@ -1,6 +1,6 @@
 """Setting common to the assembled models of the library (slots, tenons): the clearance of the slots, without Qt."""
 
-# Jeu des fentes commun aux modèles assemblés (fente = épaisseur du bois + jeu), réglable dans la fiche (« clearance »).
+# Slot clearance shared by the assembled models (slot = wood thickness + clearance), set in the sheet ("clearance").
 DEFAULT_CLEARANCE = 0.1
 
 

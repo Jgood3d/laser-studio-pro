@@ -18,10 +18,10 @@ import numpy as np
 
 from laser_studio.vector.bezier_nodes import Node, Subpath, point_at, sub_curve
 
-CURVE_SAMPLES = 24     # morceaux droits par courbe pour chercher les croisements
+CURVE_SAMPLES = 24     # straight pieces per curve to search for crossings
 _EPS = 1e-9
-_PAIRS_AT_ONCE = 2_000_000     # paires de segments calculées ensemble (mémoire)
-_SAME_U = 1e-6         # deux croisements plus proches que cela (en u) n'en font qu'un
+_PAIRS_AT_ONCE = 2_000_000     # pairs of segments computed together (memory)
+_SAME_U = 1e-6         # two crossings closer than this (in u) count as one
 MAX_EXTEND_MM = 2000.0
 
 
@@ -165,7 +165,7 @@ def crossings(sub, polylines):
     if others:
         i, _j, t, _s = _crossed(own, np.concatenate(others))
         found += (starts[i] + steps[i] * t).tolist()
-    i, j, t, s = _crossed(own, own)                     # le sous-tracé se recoupe : morceaux non voisins
+    i, j, t, s = _crossed(own, own)                     # the subpath crosses itself: non-adjacent pieces
     apart = j >= i + 2
     if sub.closed:
         apart &= ~((i == 0) & (j == len(parts) - 1))
@@ -289,7 +289,7 @@ def removed_piece(sub, u, cuts):
     return piece(sub, *bounds)
 
 
-CUT_GAP_MM = 0.02      # fente laissée par les ciseaux dans un contour fermé (voir break_at)
+CUT_GAP_MM = 0.02      # slit left by the scissors in a closed contour (see break_at)
 
 
 def break_at(sub, u):
@@ -329,7 +329,7 @@ def break_at(sub, u):
             return []
         opened.closed = False
         return [opened]
-    except Exception:  # sous-tracé dégénéré (segment nul…) : pas de coupe, le clic des Ciseaux ne fait rien
+    except Exception:  # degenerate subpath (zero segment…): no cut, the Scissors click does nothing
         return []
 
 
@@ -353,7 +353,7 @@ def break_mark(sub, u, length_mm=1.5):
         t = u - i
         segment = sub.segment(i)
         point = point_at(segment, t)
-        # Tangente approximée sur le segment (droite ou courbe)
+        # Approximate tangent on the segment (line or curve)
         a = point_at(segment, max(0.0, t - 0.02))
         b = point_at(segment, min(1.0, t + 0.02))
         tx, ty = b[0] - a[0], b[1] - a[1]
@@ -366,7 +366,7 @@ def break_mark(sub, u, length_mm=1.5):
         p0 = (point[0] - nx * half, point[1] - ny * half)
         p1 = (point[0] + nx * half, point[1] + ny * half)
         return Subpath([Node(*p0), Node(*p1)], closed=False)
-    except Exception:  # aperçu seulement : sans repère sur un sous-tracé dégénéré, rien n'est coupé
+    except Exception:  # preview only: without a marker on a degenerate subpath, nothing is cut
         return None
 
 
@@ -432,7 +432,7 @@ def extend(sub, at_end, polylines):
         return None
     tip = (last.x + direction[0] * distance, last.y + direction[1] * distance)
     if last.handle_in is None and before.handle_out is None:
-        last.x, last.y = tip                              # une droite : son bout avance
+        last.x, last.y = tip                              # a line: its end moves forward
     else:
         nodes.append(Node(*tip))
     if not at_end:
@@ -511,7 +511,7 @@ def fillet(sub, i, radius):
     if found is None:
         return None
     t1, t2, u, v, angle = found
-    k = 4.0 / 3.0 * math.tan((math.pi - angle) / 4) * radius      # poignées d'un arc de cercle
+    k = 4.0 / 3.0 * math.tan((math.pi - angle) / 4) * radius      # handles of a circular arc
     first = Node(*t1, handle_out=(t1[0] - u[0] * k, t1[1] - u[1] * k), kind="smooth")
     second = Node(*t2, handle_in=(t2[0] - v[0] * k, t2[1] - v[1] * k), kind="smooth")
     return _replace_node(sub, i, [first, second])
@@ -565,7 +565,7 @@ def bevel(sub, corners, distance, segments=1):
     for i in chosen:
         for j in ((i - 1) % n, (i + 1) % n):
             length = math.hypot(sub.nodes[j].x - sub.nodes[i].x, sub.nodes[j].y - sub.nodes[i].y)
-            distance = min(distance, 0.999 * (length / 2 if j in chosen else length))     # côté partagé par deux coins
+            distance = min(distance, 0.999 * (length / 2 if j in chosen else length))     # side shared by two corners
     if not chosen or distance <= 1e-5:
         return sub, sorted(chosen)
     nodes, added = [], []

@@ -37,7 +37,7 @@ from laser_studio.camera.storage import (  # noqa: E402
 
 class TargetLayoutTests(unittest.TestCase):
     def test_grid_3x3_covers_bed_with_margin(self):
-        # La marge va du bord du plateau au bord du tag : le centre est à marge + taille/2.
+        # The margin goes from the plate edge to the tag edge: the centre is at margin + size/2.
         targets = generate_apriltag_targets(300, 200, margin_mm=20, tag_size_mm=18, grid=(3, 3))
         self.assertEqual(len(targets), 9)
         xs = sorted({t.cx_mm for t in targets})
@@ -46,7 +46,7 @@ class TargetLayoutTests(unittest.TestCase):
         self.assertEqual(xs[-1], 271.0)
         self.assertEqual(ys[0], 29.0)
         self.assertEqual(ys[-1], 171.0)
-        # IDs uniques 0..8
+        # Unique IDs 0..8
         self.assertEqual(sorted(t.tag_id for t in targets), list(range(9)))
 
     def test_default_is_four_corner_tags_of_40mm(self):
@@ -55,7 +55,7 @@ class TargetLayoutTests(unittest.TestCase):
         self.assertEqual({t.size_mm for t in targets}, {40.0})
         self.assertEqual(sorted((t.cx_mm, t.cy_mm) for t in targets),
                          [(40.0, 40.0), (40.0, 360.0), (360.0, 40.0), (360.0, 360.0)])
-        # Le cadre du gabarit est de la taille du tag.
+        # The template frame is the size of the tag.
         self.assertEqual(tag_cut_side_mm(40.0), 40.0)
 
     def test_rejects_tiny_bed(self):
@@ -66,7 +66,7 @@ class TargetLayoutTests(unittest.TestCase):
 class HomographyTests(unittest.TestCase):
     def _synthetic_alignment(self):
         """Homographie connue : simple échelle + décalage (pas de perspective)."""
-        # pixel (u,v) → mm : x = u * 0.5, y = 200 - v * 0.5  (image 600×400 pour lit 300×200)
+        # pixel (u,v) → mm: x = u * 0.5, y = 200 - v * 0.5  (600×400 image for a 300×200 bed)
         targets = generate_apriltag_targets(300, 200, margin_mm=30, tag_size_mm=15, grid=(3, 3))
         detections = {}
         for t in targets:
@@ -97,7 +97,7 @@ class HomographyTests(unittest.TestCase):
 
 class StorageTests(unittest.TestCase):
     def setUp(self):
-        # Redirige le dossier cameras vers un temporaire
+        # Redirects the cameras folder to a temporary one
         self._tmpdir = tempfile.mkdtemp()
         import laser_studio.camera.storage as st
         self._orig = st.get_autosave_dir
@@ -106,7 +106,7 @@ class StorageTests(unittest.TestCase):
     def tearDown(self):
         import laser_studio.camera.storage as st
         st.get_autosave_dir = self._orig
-        # Nettoyage best-effort
+        # Best-effort cleanup
         for name in os.listdir(self._tmpdir):
             try:
                 os.remove(os.path.join(self._tmpdir, name))
@@ -218,7 +218,7 @@ class CornerAlignmentTests(unittest.TestCase):
         def area(polys):
             return sum((p[1][0] - p[0][0]) * (p[2][1] - p[0][1]) for p in polys)
 
-        self.assertAlmostEqual(area(tag) + area(outline), 50.0 ** 2, delta=0.01)   # carré avec anneau
+        self.assertAlmostEqual(area(tag) + area(outline), 50.0 ** 2, delta=0.01)   # square with ring
         xs = [x for p in outline for x, _y in p]
         self.assertAlmostEqual(max(xs) - min(xs), tag_engrave_footprint_mm(40.0, True), delta=0.01)
 
@@ -251,8 +251,8 @@ class ThicknessCompensationTests(unittest.TestCase):
         self.K = np.array([[900.0, 0, 640.0], [0, 900.0, 360.0], [0, 0, 1.0]])
         a = np.deg2rad(6.0)
         tilt = np.array([[1, 0, 0], [0, np.cos(a), -np.sin(a)], [0, np.sin(a), np.cos(a)]])
-        self.R = tilt @ np.diag([1.0, -1.0, -1.0])               # l'axe optique regarde vers le bas
-        self.C = np.array([240.0, 170.0, 600.0])                  # centre optique, en mm
+        self.R = tilt @ np.diag([1.0, -1.0, -1.0])               # the optical axis looks downwards
+        self.C = np.array([240.0, 170.0, 600.0])                  # optical centre, in mm
         self.t = -self.R @ self.C
 
     def _project(self, pts):
@@ -276,8 +276,8 @@ class ThicknessCompensationTests(unittest.TestCase):
         px = self._project(top).astype(np.float64)
         uncorrected = cv2.perspectiveTransform(px[None], al.homography)[0]
         corrected = cv2.perspectiveTransform(px[None], np.linalg.inv(plane_inverse_at_height(al, self.K, 15.0)))[0]
-        self.assertGreater(np.linalg.norm(uncorrected - top[:, :2], axis=1).max(), 3.0)   # la parallaxe existe
-        self.assertLess(np.linalg.norm(corrected - top[:, :2], axis=1).max(), 0.05)       # et elle est corrigée
+        self.assertGreater(np.linalg.norm(uncorrected - top[:, :2], axis=1).max(), 3.0)   # parallax exists
+        self.assertLess(np.linalg.norm(corrected - top[:, :2], axis=1).max(), 0.05)       # and it is corrected
 
     def test_zero_thickness_changes_nothing(self):
         al = self._alignment()
@@ -299,9 +299,9 @@ class ThicknessCompensationTests(unittest.TestCase):
         une pièce plus épaisse ou plus mince que cette matière est corrigée."""
         al = self._alignment(tag_height=10.0)
         self.assertAlmostEqual(camera_height_mm(al, self.K), 600.0, delta=3.0)
-        self.assertLess(self._max_error_at(al, 25.0), 0.05)      # plus épaisse que la matière des tags
-        self.assertLess(self._max_error_at(al, 4.0), 0.05)       # plus mince (plan sous les tags)
-        self.assertLess(self._max_error_at(al, 0.0), 0.05)       # directement sur le plateau
+        self.assertLess(self._max_error_at(al, 25.0), 0.05)      # thicker than the material of the tags
+        self.assertLess(self._max_error_at(al, 4.0), 0.05)       # thinner (plane below the tags)
+        self.assertLess(self._max_error_at(al, 0.0), 0.05)       # directly on the plate
 
     def test_thickness_equal_to_tag_height_changes_nothing(self):
         al = self._alignment(tag_height=10.0)
@@ -314,7 +314,7 @@ class ThicknessCompensationTests(unittest.TestCase):
         al = self._alignment(tag_height=10.0)
         self.assertEqual(WorkspaceAlignment.from_dict(al.to_dict()).tag_height_mm, 10.0)
         legacy = al.to_dict()
-        legacy.pop("tag_height_mm")          # profils enregistrés avant cette option
+        legacy.pop("tag_height_mm")          # profiles saved before this option
         self.assertEqual(WorkspaceAlignment.from_dict(legacy).tag_height_mm, 0.0)
 
 
@@ -328,7 +328,7 @@ class WarpOffsetTests(unittest.TestCase):
     def centre_of_square(self, offset):
         alignment = WorkspaceAlignment(homography=np.eye(3), inverse=np.eye(3), image_size=(100, 100))
         image = np.zeros((100, 100), np.uint8)
-        image[40:50, 30:40] = 255                           # carré à x 30..40, y_image 40..50
+        image[40:50, 30:40] = 255                           # square at x 30..40, y_image 40..50
         warped = warp_to_bed(image, alignment, 100, 100, px_per_mm=1.0, offset_mm=offset)
         rows, cols = np.nonzero(warped)
         return cols.mean(), rows.mean()
@@ -337,7 +337,7 @@ class WarpOffsetTests(unittest.TestCase):
         x0, y0 = self.centre_of_square((0.0, 0.0))
         x1, y1 = self.centre_of_square((5.0, 3.0))
         self.assertAlmostEqual(x1 - x0, 5.0, delta=0.6)
-        self.assertAlmostEqual(y0 - y1, 3.0, delta=0.6)          # la ligne d'image diminue quand on monte
+        self.assertAlmostEqual(y0 - y1, 3.0, delta=0.6)          # the image row decreases when going up
 
     def test_no_offset_changes_nothing(self):
         alignment = WorkspaceAlignment(homography=np.eye(3), inverse=np.eye(3), image_size=(100, 100))

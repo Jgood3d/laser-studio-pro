@@ -15,7 +15,7 @@ class TransformActions:
 
     def __init__(self, editor):
         self.editor = editor
-        self._last = [0.0, 0.0, 100.0, 0.0, 0.0, 0]    # dernières valeurs de « Transformer… »
+        self._last = [0.0, 0.0, 100.0, 0.0, 0.0, 0]    # last values of "Transformer…" (transform)
 
     def apply(self, objects, dx, dy, scale_pct, angle_deg, skew_deg):
         """`objects` scaled, skewed and rotated around their centre, then moved. Return the resulting objects (a
@@ -123,5 +123,5 @@ class TransformActions:
         factor = real / measured
         with editor.changing(objects):
             group_transform.scale_group(objects, factor, factor, group_transform.group_center(objects))
-        editor.canvas.measure.clear_labels()      # la mesure ne correspond plus au dessin
+        editor.canvas.measure.clear_labels()      # the measure no longer matches the drawing
         return True

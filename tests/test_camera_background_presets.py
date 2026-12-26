@@ -9,7 +9,7 @@ try:
     from job_fakes import memory_preferences
     from laser_studio.controllers.camera import CameraController
     from laser_studio.ui.dialogs.camera.background_settings import PRESET_MM, CameraBackgroundDialog
-except ImportError:  # PyQt6 ou OpenCV absent
+except ImportError:  # PyQt6 or OpenCV absent
     CameraController = None
 
 
@@ -56,10 +56,10 @@ class PresetDialogTests(unittest.TestCase):
         dialog = self.dialog(thickness=5.0, presets={5: (2.25, -1.7)})
         self.assertEqual(PRESET_MM, tuple(range(1, 21)))
         self.assertEqual(dialog.combo.count(), 20)
-        self.assertEqual(dialog.combo.itemText(0), "1 mm")                     # sans correction : l'épaisseur seule
+        self.assertEqual(dialog.combo.itemText(0), "1 mm")                     # without correction: the thickness alone
         self.assertIn("+2,25", dialog.combo.itemText(4))
         self.assertIn("-1,70", dialog.combo.itemText(4))
-        self.assertEqual(dialog.combo.currentIndex(), 4)                       # l'épaisseur affichée est sélectionnée
+        self.assertEqual(dialog.combo.currentIndex(), 4)                       # the displayed thickness is selected
 
     def test_choosing_a_thickness_loads_its_correction(self):
         dialog = self.dialog(thickness=3.0, presets={4: (1.0, 2.0), 5: (2.25, 1.7)})
@@ -108,7 +108,7 @@ class PresetDialogTests(unittest.TestCase):
         dialog.estimate_missing()
         presets = dialog.presets()
         self.assertEqual(presets[5], (2.25, 1.7))
-        self.assertEqual(presets[10], (9.0, 9.0))                         # déjà réglée : intacte
+        self.assertEqual(presets[10], (9.0, 9.0))                         # already set: intact
         self.assertEqual(presets[1], (0.45, 0.34))
         self.assertEqual(presets[20], (9.0, 6.8))
         self.assertEqual(len(presets), 20)

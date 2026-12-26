@@ -21,8 +21,8 @@ def request(ctx, saved):
     Returns:
         The arguments of the window: (layers, saved, job position or None, default sheet size).
     """
-    # Position du job actuelle : sans elle (None), la fenêtre n'affiche pas le champ. La feuille : celle où la
-    # planche sera rangée, montrée telle quelle dans l'aperçu.
+    # Current job position: without it (None), the window does not show the field. The sheet: the one where the
+    # layout will be arranged, shown as it is in the preview.
     return ctx.layers, saved, ctx.job_offset(), ctx.sheet_default()
 
 
@@ -44,11 +44,11 @@ def for_value(params, value):
     return single
 
 
-# Porte-clés déjà calculés pour un prénom (clé : prénom + réglages communs + police) : changer un prénom de la liste
-# ne recalcule que lui. Pas les images : leur fichier peut changer sous le même nom (image.py a son propre cache).
+# Keychains already computed for a name (key: name + shared settings + font): changing one name of the list
+# only recomputes that one. Not the images: their file may change under the same name (image.py has its own cache).
 _NAME_CACHE = OrderedDict()
-_NAME_CACHE_MAX = 300          # au-delà des MAX_COPIES (200) de la planche
-_NAME_LOCK = threading.Lock()  # fil de l'aperçu et fil de l'interface
+_NAME_CACHE_MAX = 300          # beyond the MAX_COPIES (200) of the sheet
+_NAME_LOCK = threading.Lock()  # preview thread and interface thread
 
 
 def clear_cache():
@@ -66,7 +66,7 @@ def _keychain(params, font):
         if key in _NAME_CACHE:
             _NAME_CACHE.move_to_end(key)
             return _NAME_CACHE[key]
-    result = keychain_generator.build_keychain(params, *font)   # hors du verrou : peut durer
+    result = keychain_generator.build_keychain(params, *font)   # outside the lock: may take long
     with _NAME_LOCK:
         _NAME_CACHE[key] = result
         while len(_NAME_CACHE) > _NAME_CACHE_MAX:
@@ -126,7 +126,7 @@ def build(ctx, choice):
         choice: choice of the window: `params`, `font`, layers, `sheet_entries` (board, or None) and
             `result` (preview, or None).
     """
-    from . import generator as keychain_generator   # à la première utilisation (polices)
+    from . import generator as keychain_generator   # on first use (fonts)
 
     entries = getattr(choice, "sheet_entries", None)
     if entries:
@@ -186,7 +186,7 @@ def place(ctx, result, choice):
     """
     raster_for = None
     if getattr(result, "engrave", "") == "raster" and getattr(result, "image_box", None):
-        # Chaque pièce (porte-clés seul, de lot ou de planche) porte son image : elle la suit partout.
+        # Each part (single keychain, batch or sheet) carries its image: it follows it everywhere.
         raster_for = piece_images(ctx, result.image_path, result.crop_px, result.image_box, choice.engrave_layer,
                                   algo=raster_algo(choice), brightness=getattr(result, "brightness", 0),
                                   contrast=getattr(result, "contrast", 0))
@@ -259,7 +259,7 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
         """Outer contour + hole(s) in ONE object (nesting keeps them together)."""
         if not base_contours:
             return
-        # Un seul SvgPathObject compound : la plaque et son anneau restent liés
+        # A single compound SvgPathObject: the plate and its ring stay linked
         obj = compound_path_object(
             base_contours, f"{tag_prefix}:plate", cut_layer_id, ox, oy
         )
@@ -296,11 +296,11 @@ def keychain_to_objects(result, cut_layer_id, engrave_layer_id, offset_x_mm=10.0
 
     pieces = getattr(result, "pieces", None) or []
     if pieces:
-        # Lot : chaque prénom a déjà ses coordonnées locales ; on applique seulement le décalage global
+        # Batch: each name already has its local coordinates; only the global offset is applied
         for res in pieces:
             _emit_one(res, offset_x_mm, offset_y_mm)
     else:
-        # Un seul prénom
+        # A single name
         _emit_one(result, offset_x_mm, offset_y_mm)
 
     return objects

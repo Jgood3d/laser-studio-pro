@@ -39,10 +39,10 @@ class GrblConfigPage(QWidget):
     """
 
     bidir_test_requested = pyqtSignal()
-    # Décalage des lignes retour, en mm.
+    # Offset of the return lines, in mm.
     scan_offset_changed = pyqtSignal(float)
-    # « Inclure $H » coché / décoché (à la main, ou d'office à la connexion
-    # d'un graveur sans homing) : à mémoriser dans le profil de la machine.
+    # "Inclure $H" ticked / unticked (by hand, or automatically on connection
+    # of an engraver without homing): to store in the machine profile.
     homing_changed = pyqtSignal(bool)
     read_settings_requested = pyqtSignal()
     send_settings_requested = pyqtSignal()
@@ -83,10 +83,10 @@ class GrblConfigPage(QWidget):
     def _build_fields(self):
         """Fields of the laser command, of the overscan and of the start and end G-Code."""
         self.laser_cmd_combo = QComboBox()
-        self.laser_cmd_combo.addItems([tr("layers.laser_m4"), tr("layers.laser_m3")])   # le texte commence par M4 / M3
+        self.laser_cmd_combo.addItems([tr("layers.laser_m4"), tr("layers.laser_m3")])   # the text starts with M4 / M3
         self.smax_spin = int_spin(1, 10000, 1000)
         self.homing_check = QCheckBox(tr("ui.grbl_homing"))
-        # Homing automatique au démarrage du job : activé d'office.
+        # Automatic homing at job start: enabled by default.
         self.homing_check.setChecked(True)
         self.homing_check.toggled.connect(self.homing_changed)
         self.overscan_check = QCheckBox(tr("ui.overscan_enabled"))
@@ -238,7 +238,7 @@ class GrblConfigPage(QWidget):
         self.grbl_settings_edit = box.text_edit
         return box
 
-    # -- affichage
+    # -- display
 
     def _show_overscan_value(self, mode):
         """Show the distance (fixed mode) or the percentage."""

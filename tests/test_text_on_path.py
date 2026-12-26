@@ -68,15 +68,15 @@ class PlacementTests(unittest.TestCase):
         left, mid, right = top.path_placements([4.0, 4.0, 4.0], pts)
         self.assertLess(left[0], mid[0])
         self.assertLess(mid[0], right[0])
-        self.assertGreater(left[2], 0)     # la lettre de gauche penche vers la gauche
+        self.assertGreater(left[2], 0)     # the left letter leans to the left
         self.assertLess(right[2], 0)
         for x, y, _r in (left, mid, right):
-            self.assertAlmostEqual(math.hypot(x, y), 20.0, delta=0.02)   # sur le cercle
+            self.assertAlmostEqual(math.hypot(x, y), 20.0, delta=0.02)   # on the circle
 
     def test_reverse_puts_the_text_on_the_other_side(self):
         pts = [(0.0, 0.0), (20.0, 0.0)]
         (x, y, rot), = top.path_placements([2.0], pts, reverse=True)
-        self.assertAlmostEqual(abs(rot), 180.0, places=6)    # à l'envers : lu de droite à gauche
+        self.assertAlmostEqual(abs(rot), 180.0, places=6)    # upside down: read from right to left
         self.assertAlmostEqual(x, 10.0, places=6)
 
     def test_center_fraction_moves_the_text_along_the_path(self):
@@ -100,7 +100,7 @@ class PlacementTests(unittest.TestCase):
     def test_closed_path_wraps_around(self):
         pts = top.orient_path(circle(5))
         length = top.path_length(pts)
-        placed = top.path_placements([length / 4.0] * 5, pts)     # 1,25 tour : la lettre 5 recouvre la 1re
+        placed = top.path_placements([length / 4.0] * 5, pts)     # 1.25 turns: letter 5 overlaps the 1st
         self.assertAlmostEqual(math.hypot(placed[4][0], placed[4][1]), 5.0, delta=0.02)
 
     def test_invalid_path_is_refused(self):
@@ -163,7 +163,7 @@ class SideTests(unittest.TestCase):
                 self.assertAlmostEqual(y, ey, delta=0.3, msg=side)
 
     def test_flat_side_straddling_start(self):
-        # Carré dont le départ est au milieu du côté droit : la série « droite » est à cheval sur 0.
+        # Square whose start is in the middle of the right side: the "right" run straddles 0.
         pts = [(10, 0), (10, -10), (-10, -10), (-10, 10), (10, 10), (10, 0)]
         pts = top.orient_path(pts)
         x, y = self._where(pts, "right")
@@ -210,11 +210,11 @@ class HandleAndSpreadTests(unittest.TestCase):
 
     def test_spacing_to_span(self):
         adv = [2.0, 2.0, 2.0, 2.0]
-        self.assertAlmostEqual(top.spacing_to_span(adv, 20.0), 4.0)             # 3 espaces entre 4 lettres
-        self.assertAlmostEqual(top.spacing_to_span(adv, 20.0, wrap=True), 3.0)  # 4 espaces (tour complet)
+        self.assertAlmostEqual(top.spacing_to_span(adv, 20.0), 4.0)             # 3 spaces between 4 letters
+        self.assertAlmostEqual(top.spacing_to_span(adv, 20.0, wrap=True), 3.0)  # 4 spaces (full turn)
         self.assertEqual(top.spacing_to_span([3.0], 20.0), 0.0)
         self.assertEqual(top.spacing_to_span([], 20.0), 0.0)
-        self.assertLess(top.spacing_to_span(adv, 5.0), 0.0)                     # texte trop long : resserre
+        self.assertLess(top.spacing_to_span(adv, 5.0), 0.0)                     # text too long: tightens
 
     def test_anchor_offset(self):
         self.assertEqual(top.anchor_offset_mm("above", 8.0), 0.0)
@@ -229,8 +229,8 @@ class HandleAndSpreadTests(unittest.TestCase):
         gap = top.anchor_offset_mm("below", 6.0)
         spots = top.path_placements([2.0, 2.0, 2.0], pts, f, 0.0, False, gap)
         x, y, rot = spots[1][:3]
-        self.assertAlmostEqual(abs(((rot + 180) % 360) - 180), 0.0, delta=1.0)   # à l'endroit
-        self.assertLess(math.hypot(x, y), 20.0 - 5.0)                            # à l'intérieur du cercle
+        self.assertAlmostEqual(abs(((rot + 180) % 360) - 180), 0.0, delta=1.0)   # upright
+        self.assertLess(math.hypot(x, y), 20.0 - 5.0)                            # inside the circle
 
 
 if __name__ == "__main__":

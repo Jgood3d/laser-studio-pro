@@ -11,7 +11,7 @@ from laser_studio.i18n import TRANSLATIONS
 from laser_studio.image.resolution import focal_to_lmm
 from laser_studio.models.settings import SettingsModel
 
-# Libellé enregistré par une ancienne version (texte affiché, dans n'importe quelle langue) -> code de l'origine.
+# Label saved by an old version (displayed text, in any language) -> origin code.
 _ORIGIN_LABEL_KEYS = {ORIGIN_BOTTOM_LEFT: "ui.origin_bottom_left", ORIGIN_CENTER: "ui.origin_center"}
 
 
@@ -52,7 +52,7 @@ class JobPlacement(SettingsModel):
         "optimize_path": (bool, True),
     }
     CHOICES = {"origin": (ORIGIN_BOTTOM_LEFT, ORIGIN_CENTER)}
-    # Réglage -> clé dans un projet enregistré.
+    # Setting -> key in a saved project.
     PROJECT_KEYS = {"width_mm": "w_mm", "height_mm": "h_mm", "origin": "origin_pos",
                     "offset_x": "offset_x", "offset_y": "offset_y", "lines_mm": "lmm"}
 

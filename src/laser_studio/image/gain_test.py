@@ -7,8 +7,8 @@ from PIL import Image, ImageDraw
 from laser_studio.image import separation as separation_engine
 from laser_studio.vector.font import VectorFont
 
-GAIN_TEST_GAINS = (0, 5, 10, 15, 20)              # valeurs de « Engraissement du point » (en %)
-GAIN_TEST_TONES = tuple(i / 10.0 for i in range(11))   # 0 % (verre intact) ... 100 % (verre dégagé)
+GAIN_TEST_GAINS = (0, 5, 10, 15, 20)              # values of "Engraissement du point" (dot gain) (in %)
+GAIN_TEST_TONES = tuple(i / 10.0 for i in range(11))   # 0% (glass intact) ... 100% (glass cleared)
 
 
 def build_gain_test_array(lines_per_mm, mirror=False, patch_mm=8.0, gap_mm=1.5, label_mm=7.0,
@@ -53,10 +53,10 @@ def build_gain_test_array(lines_per_mm, mirror=False, patch_mm=8.0, gap_mm=1.5, 
             coverage = float(separation_engine.compenser_gain_point(np.float32(tone), g / 100.0))
             coverage = min(max(coverage, 0.0), 1.0)
             gray = np.full((cell, cell), int(round(255 * (1.0 - coverage))), np.uint8)
-            bits = np.array(Image.fromarray(gray, "L").convert("1"))      # tramage Floyd-Steinberg
+            bits = np.array(Image.fromarray(gray, "L").convert("1"))      # Floyd-Steinberg dithering
             arr[y0:y0 + cell, x0:x0 + cell] = np.where(bits, 255, 0).astype(np.uint8)
 
-    # Valeurs du gain, à gauche de chaque ligne (police vectorielle 5x7, tracée avec PIL)
+    # Gain values, left of each line (5x7 vector font, drawn with PIL)
     canvas = Image.fromarray(arr, "L")
     draw = ImageDraw.Draw(canvas)
     text_h_px = min(cell, px(3.0))

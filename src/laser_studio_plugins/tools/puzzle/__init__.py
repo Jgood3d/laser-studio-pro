@@ -14,14 +14,14 @@ from .texts import TEXTS
 
 
 def _dialog(parent, layers, bed_w, bed_h, saved, target, picture=None):
-    from .dialog import PuzzleGeneratorDialog   # à la première ouverture
+    from .dialog import PuzzleGeneratorDialog   # on first opening
     return PuzzleGeneratorDialog(parent=parent, layers=layers, bed_w=bed_w, bed_h=bed_h, saved_settings=saved,
                                  target_image_rect=target, image_picture=picture)
 
 
 def _choice(d):
-    # « Importer » reprend le puzzle de l'aperçu s'il est à jour (même graine : c'est de toute façon le même) ; la
-    # photo choisie dans la fenêtre est posée avec la découpe.
+    # "Importer" (Import) reuses the preview's puzzle if up to date (same seed: it is the same anyway); the
+    # photo chosen in the window is placed with the cut.
     return SimpleNamespace(params=d.params(), cut_layer=d.cut_layer_id(), settings=d.settings(),
                            result=d.preview_result(), image_path=d.image_path())
 

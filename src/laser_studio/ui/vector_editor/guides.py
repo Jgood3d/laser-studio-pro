@@ -19,8 +19,8 @@ class GuideLines:
     def __init__(self, canvas):
         self.canvas = canvas
         self.lines = []
-        self.preview = None     # guide tiré d'une règle, pas encore posé : (orientation, mm)
-        self.dragged = None     # n° du guide déplacé à la souris
+        self.preview = None     # guide pulled from a ruler, not yet placed: (orientation, mm)
+        self.dragged = None     # n° of the guide moved with the mouse
         canvas.document.guides_changed.connect(self.redraw)
 
     def _line(self, guide, dashed=False):
@@ -94,7 +94,7 @@ class GuideLines:
                 return index
         return None
 
-    # -- glisser un guide posé
+    # -- drag a placed guide
 
     def press(self, event):
         """Start dragging the guide under the mouse; True if there is one.
@@ -141,7 +141,7 @@ class GuideLines:
             return False
         index, self.dragged = self.dragged, None
         if not self.on_plate(self.canvas.mapToScene(event.position().toPoint())):
-            self.canvas.document.remove_guide(index)            # rendu à la règle
+            self.canvas.document.remove_guide(index)            # given back to the ruler
         event.accept()
         return True
 

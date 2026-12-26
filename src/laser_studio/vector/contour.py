@@ -6,7 +6,7 @@ Functions common to the processing of cuts: holding tabs (`tabs.py`), kerf (`ker
 """
 import math
 
-# Écart (mm) sous lequel le dernier point d'un tracé est confondu avec le premier.
+# Gap (mm) under which the last point of a path is merged with the first.
 CLOSED_TOLERANCE_MM = 0.01
 
 
@@ -83,9 +83,9 @@ def _restart_on_edge(pts, i, t):
         The new closed contour.
     """
     start = lerp(pts[i], pts[i + 1], t)
-    body = pts[:-1]                                            # sommets sans le point de fermeture répété
+    body = pts[:-1]                                            # vertices without the repeated closing point
     rotated = [start] + [body[(i + 1 + k) % len(body)] for k in range(len(body))] + [start]
-    # Départ confondu avec un sommet (t proche de 0 ou de 1) : pas de point en double.
+    # Start merged with a vertex (t close to 0 or 1): no duplicate point.
     cleaned = [rotated[0]]
     for q in rotated[1:]:
         if math.hypot(q[0] - cleaned[-1][0], q[1] - cleaned[-1][1]) > 1e-9:

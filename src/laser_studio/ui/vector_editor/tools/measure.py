@@ -11,7 +11,7 @@ from laser_studio.i18n import tr
 from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, polar_target
 
-# Glissé minimal (pixels écran) pour qu'un relâchement termine la mesure.
+# Minimum drag (screen pixels) for a release to end the measure.
 DRAG_MIN_PX = 8
 
 
@@ -24,14 +24,14 @@ class MeasureTool(CanvasTool):
         self._pen = pen
         self.p1 = None
         self.preview = None
-        self.labels = []       # annotations persistantes jusqu'à nouvel outil
-        self.last_length = None  # longueur (mm) de la dernière mesure : « Mettre à l'échelle d'après la mesure »
-        self.text = None       # texte qui suit le trait pendant qu'on le tire
-        self.press_px = None   # position écran du premier appui (pour reconnaître un glissé)
-        self.fields = DimensionInput(["length", "angle"])   # longueur et angle tapés : le second point
+        self.labels = []       # annotations persisting until a new tool
+        self.last_length = None  # last measure (mm): "Mettre à l'échelle d'après la mesure" (scale)
+        self.text = None       # text that follows the stroke while it is being pulled
+        self.press_px = None   # screen position of the first press (to recognise a drag)
+        self.fields = DimensionInput(["length", "angle"])   # typed length and angle: the second point
         self.cursor = None
 
-    # -- contrat des outils (tools/base.py)
+    # -- tools contract (tools/base.py)
 
     def in_progress(self):
         """True if a first point has been set.
@@ -116,7 +116,7 @@ class MeasureTool(CanvasTool):
         self.labels = []
         self.last_length = None
 
-    # -- événements
+    # -- events
 
     def press(self, event):
         """Left click: first point, or end of the measure.

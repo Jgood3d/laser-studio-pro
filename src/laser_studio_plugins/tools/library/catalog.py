@@ -32,8 +32,8 @@ INFO_FILE = "info.json"
 README_NAMES = ("readme.txt", "README.txt", "readme.md", "README.md", "LISEZMOI.txt", "lisezmoi.txt")
 PREVIEW_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 
-# Licences permises pour un modèle ou un élément crédité (identifiant SPDX -> nom court, adresse du texte). La phrase
-# qui l'explique est traduite par l'application (clé « library.license_text.<identifiant> »).
+# Licenses allowed for a model or a credited element (SPDX identifier -> short name, address of the text). The
+# sentence explaining it is translated by the application ("library.license_text.<identifier>" key).
 LICENSES = {
     "CC0-1.0": ("CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
     "CC-BY-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
@@ -44,7 +44,7 @@ LICENSES = {
 }
 DEFAULT_LICENSE = "CC-BY-SA-4.0"
 
-# Sections de la fiche où se rangent les réglages d'un modèle paramétrique (champ « section » de info.json).
+# Sections of the sheet where the settings of a parametric model go ("section" field of info.json).
 SECTIONS = ("material", "dimensions", "decor", "names")
 SORT_RECENT = "recent"
 SORT_NAME = "name"
@@ -302,7 +302,7 @@ def _read_parameters(info, language):
     Returns:
         The pair (builder name, list of `LibraryParameter`).
     """
-    from .builders import BUILDERS   # à la lecture seulement : le catalogue ne dépend de rien d'autre
+    from .builders import BUILDERS   # on read only: the catalog depends on nothing else
     block = info.get("parametric")
     if not isinstance(block, dict) or block.get("builder") not in BUILDERS:
         return "", []
@@ -523,11 +523,11 @@ def library_roots():
     Returns:
         The list of real paths, possibly empty.
     """
-    from laser_studio.plugin_api import paths   # à la première ouverture
+    from laser_studio.plugin_api import paths   # on first opening
     roots = []
     for path in paths.resource_candidates(LIBRARY_DIRNAME):
-        # Seulement les dossiers resources/library (pas un dossier « library »
-        # quelconque à côté de l'exécutable, ni le dossier de ce plugin).
+        # Only the resources/library folders (not any "library" folder
+        # next to the executable, nor the folder of this plugin).
         if os.path.basename(os.path.dirname(path)) != paths.RESOURCES_DIRNAME:
             continue
         real = os.path.realpath(path)

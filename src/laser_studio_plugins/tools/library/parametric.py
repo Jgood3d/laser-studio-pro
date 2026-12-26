@@ -13,7 +13,7 @@ import tempfile
 from .builders import BUILDERS
 
 _TEMP_DIR = None
-_PATHS = {}            # (générateur, dimensions) -> SVG déjà écrit : le générateur n'est appelé qu'une fois
+_PATHS = {}            # (generator, dimensions) -> SVG already written: the generator is only called once
 
 
 def default_values(item):
@@ -50,8 +50,8 @@ def resolve_values(item, values=None):
         if parameter.choices:
             value = min(parameter.choices, key=lambda choice: abs(choice - value))
         else:
-            # Au pas du réglage, compté depuis le minimum : 3,25 prénoms ou « cartouches = 0,5 » n'arrivent jamais au
-            # générateur.
+            # At the setting step, counted from the minimum: 3.25 names or "cartouches = 0.5" never reach the
+            # generator.
             steps = round((value - parameter.minimum) / parameter.step)
             value = min(round(parameter.minimum + steps * parameter.step, 6), parameter.maximum)
         resolved[parameter.key] = value

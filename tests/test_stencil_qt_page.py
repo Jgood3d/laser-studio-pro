@@ -19,7 +19,7 @@ try:
     from PyQt6.QtWidgets import QApplication, QDialogButtonBox
 
     from stencil_studio.ui.qt import DEFAULT_SETTINGS, StencilPage
-except ImportError:          # OpenCV ou PyQt6 absents
+except ImportError:          # OpenCV or PyQt6 absent
     StencilPage = None
 
 IMAGE = os.path.join(REPO, "src", "stencil_studio", "exemple", "girl1.png")
@@ -68,22 +68,22 @@ class StencilPageTests(unittest.TestCase):
 
     def test_page_contract(self):
         page = self.page()
-        self.assertEqual(page.findChildren(QDialogButtonBox), [])         # ni OK ni Annuler dans la page
-        self.assertFalse(page.page_state.ready)                            # sans image : Importer grisé
-        self.assertEqual(page.settings()["values"], DEFAULT_SETTINGS)      # « Réinitialiser » revient à une page neuve
+        self.assertEqual(page.findChildren(QDialogButtonBox), [])         # neither OK nor Cancel in the page
+        self.assertFalse(page.page_state.ready)                            # without image: Import greyed out
+        self.assertEqual(page.settings()["values"], DEFAULT_SETTINGS)      # "Reset" goes back to a new page
         self.assertTrue(callable(page.reset_settings))
 
     def test_open_style_preview_quality_and_import(self):
         page = self.page()
         page.open_path(IMAGE)
         self.wait_preview(page)
-        self.assertEqual(page.state["style"], "portrait")                  # photo : style Portrait d'office
+        self.assertEqual(page.state["style"], "portrait")                  # photo: Portrait style by default
         self.assertTrue(page.page_state.ready)
         self.assertIn("Contours", page.page_state.status)
         alert = page.column.alerts["solidity"]
-        self.assertFalse(alert.isHidden())                                 # détails retirés, montrés et nommés
+        self.assertFalse(alert.isHidden())                                 # details removed, shown and named
         self.assertIn("orange", alert.label.text())
-        alert.button.click()                                               # « Les garder avec des ponts »
+        alert.button.click()                                               # "Keep them with tabs"
         self.assertEqual(page.state["min_island_mm2"], 0.0)
         accepted = []
         page.accepted.connect(lambda: accepted.append(page.export_path))
@@ -100,11 +100,11 @@ class StencilPageTests(unittest.TestCase):
         text = page.stats_label.text()
         for part in ("Contours :", "Ponts :", "Pièces supprimées :", "Seuil :", "Calculé à", f"v{core.VERSION}"):
             self.assertIn(part, text)
-        self.assertNotIn("Seuil", page.page_state.status)                  # le pied garde l'essentiel
+        self.assertNotIn("Seuil", page.page_state.status)                  # the footer keeps the essentials
         page.tabs.setCurrentIndex(2)
         page.render_views.setCurrentIndex(page.render_views.findData("box"))
         self.settle(page)
-        self.assertIn("Caisson", page.stats_label.text())                  # résumé du caisson
+        self.assertIn("Caisson", page.stats_label.text())                  # lightbox summary
 
     def test_rubrics_follow_the_rendering(self):
         page = self.page()
@@ -113,11 +113,11 @@ class StencilPageTests(unittest.TestCase):
         self.assertFalse(sections["solidity"].isHidden())
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("halftone"))
         self.assertEqual(page.state["output"], "halftone")
-        self.assertTrue(sections["solidity"].isHidden())                   # pas de ponts dans une trame
+        self.assertTrue(sections["solidity"].isHidden())                   # no tabs in a halftone
         self.assertFalse(sections["details"].isHidden())
         self.assertFalse(page.column.sections["render"].form.isRowVisible(page.style_buttons))
         self.wait_preview(page)
-        self.assertFalse(page.column.alerts["details"].isHidden())         # 0,5 mm entre trous : sur une chute
+        self.assertFalse(page.column.alerts["details"].isHidden())         # 0.5 mm between holes: on an offcut
         self.assertIn("Trous", page.page_state.status)
 
     def test_styles_of_the_other_renderings(self):
@@ -129,39 +129,39 @@ class StencilPageTests(unittest.TestCase):
             self.assertTrue(form.isRowVisible(buttons), mode)
             self.assertFalse(form.isRowVisible(page.style_buttons))
             self.assertTrue(all(not form.isRowVisible(b) for m, b in page.mode_styles.items() if m != mode))
-            buttons.setCurrentIndex(1)                                     # le style de la page web
+            buttons.setCurrentIndex(1)                                     # the web page style
             for key, value in page.spec.presets[mode].items():
                 self.assertEqual(page.state[key], value, (mode, key))
             self.assertEqual(page.state["style"], mode)
-            buttons.setCurrentIndex(0)                                     # « Standard » : réglages de départ
+            buttons.setCurrentIndex(0)                                     # "Standard": starting settings
             for key in page.spec.presets[mode]:
                 expected = mode if key == "output" else DEFAULT_SETTINGS[key]
                 self.assertEqual(page.state[key], expected, (mode, key))
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("halftone"))
         page.mode_styles["halftone"].setCurrentIndex(1)
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("lines"))
-        self.assertEqual(page.mode_styles["lines"].currentIndex(), 0)       # le style d'un autre rendu : Standard
+        self.assertEqual(page.mode_styles["lines"].currentIndex(), 0)       # the style of another rendering: Standard
 
     def test_column_is_short(self):
         page = self.page()
         self.app.processEvents()
-        self.assertLess(page.column.sizeHint().height(), 1000)            # page web : 2 714 px
+        self.assertLess(page.column.sizeHint().height(), 1000)            # web page: 2,714 px
 
     def test_search_in_the_settings(self):
         page = self.page()
         column = page.column
         shown = lambda key: column._rows[key][0].isRowVisible(column._rows[key][1])    # noqa: E731
         self.assertFalse(column.sections["advanced"].is_expanded())
-        page.search.setText("PONTS")                                       # sans tenir compte de la casse
+        page.search.setText("PONTS")                                       # case-insensitive
         self.assertTrue(shown("bridge_mm"))
         self.assertFalse(shown("size_mm"))
-        self.assertTrue(column.sections["render"].isHidden())              # rubrique sans réglage trouvé
-        page.search.setText("rotation")                                    # réglage avancé : sa rubrique s'ouvre
+        self.assertTrue(column.sections["render"].isHidden())              # section without a setting found
+        page.search.setText("rotation")                                    # advanced setting: its section opens
         self.assertTrue(shown("rot"))
         self.assertTrue(column.sections["advanced"].is_expanded())
-        self.assertFalse(page.settings()["expanded"]["advanced"])          # gardé : l'état d'avant la recherche
+        self.assertFalse(page.settings()["expanded"]["advanced"])          # kept: the state from before the search
         page.search.clear()
-        self.assertFalse(column.sections["advanced"].is_expanded())        # rendu tel qu'avant
+        self.assertFalse(column.sections["advanced"].is_expanded())        # rendered as before
         self.assertTrue(shown("size_mm"))
         self.assertFalse(column.sections["render"].isHidden())
 
@@ -173,19 +173,19 @@ class StencilPageTests(unittest.TestCase):
         self.assertFalse(header.text().endswith("\u2022"))
         column.widgets["size_mm"].setValue(150)
         self.assertFalse(reset.isHidden())
-        self.assertTrue(header.text().endswith("\u2022"))                 # « • » sur la rubrique
-        reset.click()                                                      # ↺ : valeur de départ
+        self.assertTrue(header.text().endswith("\u2022"))                 # "•" on the section
+        reset.click()                                                      # ↺: starting value
         self.assertEqual(page.state["size_mm"], DEFAULT_SETTINGS["size_mm"])
         self.assertEqual(column.value("size_mm"), DEFAULT_SETTINGS["size_mm"])
         self.assertTrue(reset.isHidden())
         self.assertEqual(header.text(), page.tr_("Shape and size"))
-        self.assertNotIn("img_mm", column.resets)                         # NO_RESET, comme la page
-        column.widgets["thicken_necks"].setChecked(False)                  # réglage propre à la version Qt
+        self.assertNotIn("img_mm", column.resets)                         # NO_RESET, like the page
+        column.widgets["thicken_necks"].setChecked(False)                  # setting specific to the Qt version
         self.assertFalse(column.resets["thicken_necks"].isHidden())
-        self.assertEqual(column.value("margin"), DEFAULT_SETTINGS["margin"])   # pourcentage en champ entier
-        column.widgets["threshold"].setValue(90)                           # seuil automatique : réglage grisé
+        self.assertEqual(column.value("margin"), DEFAULT_SETTINGS["margin"])   # percentage as an integer field
+        column.widgets["threshold"].setValue(90)                           # automatic threshold: setting greyed out
         self.assertFalse(column.resets["threshold"].isHidden())
-        self.assertFalse(column.resets["threshold"].isEnabled())           # son ↺ aussi
+        self.assertFalse(column.resets["threshold"].isEnabled())           # its ↺ too
 
     def test_saved_settings_come_back_and_bad_values_are_ignored(self):
         page = self.page()
@@ -193,13 +193,13 @@ class StencilPageTests(unittest.TestCase):
         page.column.widgets["size_mm"].setValue(150)
         page.column.sections["hang"].set_expanded(True)
         saved = page.settings()
-        saved["values"]["ring_mm"] = "large"                                # valeur d'une autre version : ignorée
+        saved["values"]["ring_mm"] = "large"                                # value from another version: ignored
         again = self.page(saved)
         self.assertEqual(again.state["size_mm"], 150)
         self.assertEqual(again.state["ring_mm"], DEFAULT_SETTINGS["ring_mm"])
         self.assertTrue(again.column.sections["hang"].is_expanded())
-        self.assertEqual(again.image_path, IMAGE)                          # l'image revient aussi
-        self.page({"values": {"output": "engrave"}, "image": 3})           # rendu absent de la page : pochoir
+        self.assertEqual(again.image_path, IMAGE)                          # the image comes back too
+        self.page({"values": {"output": "engrave"}, "image": 3})           # rendering absent from the page: stencil
 
     def test_reset_keeps_the_image(self):
         page = self.page()
@@ -217,11 +217,11 @@ class StencilPageTests(unittest.TestCase):
         view.wheelEvent(QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0), QPoint(0, 600),
                                     Qt.MouseButton.NoButton, Qt.KeyboardModifier.NoModifier,
                                     Qt.ScrollPhase.NoScrollPhase, False))
-        self.assertLess(view.frame()["w"], 1.0)                            # molette : cadre plus petit
+        self.assertLess(view.frame()["w"], 1.0)                            # wheel: smaller frame
         self.assertEqual(page.state["zoom"], round(view.frame()["w"], 2))
         paint = [page.tool_buttons.button(i) for i in (2, 3, 4)]
-        self.assertTrue(all(b.isHidden() for b in paint))                  # repères : seulement en isolant le sujet
-        page.tool_buttons.setCurrentIndex(1)                               # rectangle du sujet
+        self.assertTrue(all(b.isHidden() for b in paint))                  # markers: only when isolating the subject
+        page.tool_buttons.setCurrentIndex(1)                               # subject rectangle
         scale, ox, oy = view._view()
         for handler, (fx, fy) in ((view.mousePressEvent, (0.3, 0.15)), (view.mouseMoveEvent, (0.7, 0.6)),
                                   (view.mouseReleaseEvent, (0.7, 0.6))):
@@ -248,12 +248,12 @@ class StencilPageTests(unittest.TestCase):
         def wheel(dy, modifiers=Qt.KeyboardModifier.NoModifier):
             view.wheelEvent(QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0), QPoint(0, dy),
                                         Qt.MouseButton.NoButton, modifiers, Qt.ScrollPhase.NoScrollPhase, False))
-        wheel(600)                                                         # cadre plus petit que la photo
+        wheel(600)                                                         # frame smaller than the photo
         start, centre = view.frame()["cx"], QPointF(view.rect().center())
         self.mouse(view, [(view.mousePressEvent, centre), (view.mouseMoveEvent, centre + QPointF(40, 0)),
                           (view.mouseReleaseEvent, centre + QPointF(40, 0))])
-        self.assertGreater(view.frame()["cx"], start)                      # glissé vers la droite
-        wheel(-120, Qt.KeyboardModifier.AltModifier)                       # Alt + molette : rotation
+        self.assertGreater(view.frame()["cx"], start)                      # dragged to the right
+        wheel(-120, Qt.KeyboardModifier.AltModifier)                       # Alt + wheel: rotation
         self.assertEqual((page.state["rot"], page.column.value("rot")), (1.0, 1.0))
         page.column.widgets["rot"].setValue(0)
         page.column.widgets["shape"].setCurrentIndex(page.column.widgets["shape"].findData("rect"))
@@ -266,22 +266,22 @@ class StencilPageTests(unittest.TestCase):
         width_before = page.state["custom_w"]
         self.mouse(view, [(view.mousePressEvent, corner), (view.mouseMoveEvent, inside),
                           (view.mouseReleaseEvent, inside)])
-        self.assertLess(page.state["custom_w"], width_before)              # poignée du coin tirée vers l'intérieur
+        self.assertLess(page.state["custom_w"], width_before)              # corner handle pulled inwards
         self.assertEqual(page.column.value("custom_w"), page.state["custom_w"])
-        page.column.widgets["img_mm"].setValue(round(page.state["img_mm"] / 3))   # photo plus petite que le cadre
-        self.assertTrue(page.state["free"])                                # placement libre, marges vides
+        page.column.widgets["img_mm"].setValue(round(page.state["img_mm"] / 3))   # photo smaller than the frame
+        self.assertTrue(page.state["free"])                                # free placement, empty margins
 
     def test_legend_and_backlight(self):
         page = self.page()
         legend = page.stencil_pane.legend.text
         self.assertIn(page.tr_("bridges"), legend())
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("halftone"))
-        self.assertIn(page.tr_("holes"), legend())                         # trame : des trous, pas de ponts
+        self.assertIn(page.tr_("holes"), legend())                         # halftone: holes, no tabs
         self.assertNotIn(page.tr_("bridges"), legend())
         on = bool(page.state["backlight"])
         page.backlight_check.click()
         self.assertEqual(page.state["backlight"], not on)
-        self.assertEqual(page.light_combo.isHidden(), on)                  # couleur de la lumière : rétroéclairé
+        self.assertEqual(page.light_combo.isHidden(), on)                  # light colour: backlit
         page.reset_settings()
         self.assertEqual(page.backlight_check.isChecked(), bool(DEFAULT_SETTINGS["backlight"]))
 
@@ -302,7 +302,7 @@ class StencilPageTests(unittest.TestCase):
             page = dialog.page("stencil")
             page.open_path(IMAGE)
             self.wait_preview(page)
-            seen["auto"] = page.style_auto.isVisible()                   # « Style choisi d'après l'image »
+            seen["auto"] = page.style_auto.isVisible()                   # "Style chosen from the image"
             dialog.import_button.click()
         QTimer.singleShot(0, drive)
         key, choice = EditorForms(None).generators("stencil", {"stencil": (None,)})
@@ -322,7 +322,7 @@ class StencilPageTests(unittest.TestCase):
             self.assertEqual(request(None, None), (None, None))
             preferences.ui_preferences().set("stencil_qt/settings", '{"values": {"size_mm": 150}}')
             self.assertEqual(request(None, None), ({"values": {"size_mm": 150}}, None))
-            self.assertEqual(request(None, {"image": ""}), ({"image": ""}, None))      # les siens d'abord
+            self.assertEqual(request(None, {"image": ""}), ({"image": ""}, None))      # its own first
             preferences.ui_preferences().set("stencil_qt/settings", "{pas du json")
             self.assertEqual(request(None, None), (None, None))
 
@@ -331,19 +331,19 @@ class StencilPageTests(unittest.TestCase):
         page.open_path(IMAGE)
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("layers"))
         self.settle(page)
-        self.assertNotIn("ml_pin_skip", page.last_stats)              # bordure élargie pour les trous de repérage
+        self.assertNotIn("ml_pin_skip", page.last_stats)              # border widened for the registration holes
         self.assertGreater(page.last_stats["ml_pins"], 0)
         self.assertTrue(page.column.alerts["render"].isHidden())
         self.assertEqual(page.page_state.level, "")
-        self.assertTrue(page.column.sections["box"].isHidden())       # pas de caisson sur un empilement
+        self.assertTrue(page.column.sections["box"].isHidden())       # no lightbox on a stack
         page.accept()
         self.addCleanup(shutil.rmtree, os.path.dirname(page.export_path), True)
         with open(page.export_path, encoding="utf-8") as f:
             svg = f.read()
         for n in range(1, 5):
-            self.assertIn(f'<g id="LAYER_{n}"', svg)                  # un groupe, donc un calque, par plaque
+            self.assertIn(f'<g id="LAYER_{n}"', svg)                  # one group, therefore one layer, per plate
         page.tabs.setCurrentIndex(2)
-        page.render_views.setCurrentIndex(page.render_views.findData("assembled"))   # plaques empilées
+        page.render_views.setCurrentIndex(page.render_views.findData("assembled"))   # stacked plates
         self.settle(page)
         self.assertIsNotNone(page.render_view.image)
         self.assertTrue(page.render_views.button(page.render_views.findData("box")).isHidden())
@@ -356,10 +356,10 @@ class StencilPageTests(unittest.TestCase):
         self.settle(page)
         self.assertTrue(page.column.sections["details"].form.isRowVisible(page.colors_panel))
         page.colors_panel.request_picker(True, None)
-        self.assertEqual(page.tabs.currentIndex(), 0)                  # la photo, pour y cliquer
+        self.assertEqual(page.tabs.currentIndex(), 0)                  # the photo, to click on it
         view = page.source_view
         scale, ox, oy = view._view()
-        for fx, fy in ((0.5, 0.3), (0.9, 0.9)):          # gris moyen, puis presque noir
+        for fx, fy in ((0.5, 0.3), (0.9, 0.9)):          # mid grey, then almost black
             point = QPointF(ox + fx * view.iw * scale, oy + fy * view.ih * scale)
             self.mouse(view, [(view.mousePressEvent, point)])
         picks = page.state["ml_picks"].split(",")
@@ -367,8 +367,8 @@ class StencilPageTests(unittest.TestCase):
         self.assertTrue(all(len(c) == 7 and c.startswith("#") for c in picks))
         self.assertEqual(page._request(640, "result")["params"]["ml_picks"], page.state["ml_picks"])
         page.keyPressEvent(QKeyEvent(QKeyEvent.Type.KeyPress, Qt.Key.Key_Escape, Qt.KeyboardModifier.NoModifier))
-        self.assertFalse(view.picking)                                 # Échap arrête la pipette
-        self.assertTrue(page.isVisible())                              # sans fermer la page
+        self.assertFalse(view.picking)                                 # Escape stops the eyedropper
+        self.assertTrue(page.isVisible())                              # without closing the page
 
     def test_manual_bridge_added_moved_removed_and_undone(self):
         page = self.page()
@@ -390,18 +390,18 @@ class StencilPageTests(unittest.TestCase):
         page._commit_history()
         self.mouse(view, [(view.mousePressEvent, at(0.42, 0.5)), (view.mouseMoveEvent, at(0.42, 0.6)),
                           (view.mouseReleaseEvent, at(0.42, 0.6))])
-        self.assertEqual(view.bridges, [[0.4, 0.6, 0.45, 0.6]])        # glissé : déplacé
+        self.assertEqual(view.bridges, [[0.4, 0.6, 0.45, 0.6]])        # dragged: moved
         page._commit_history()
         page.undo()
         self.assertEqual(view.bridges, [[0.4, 0.5, 0.45, 0.5]])
         page.undo()
-        self.assertEqual(view.bridges, [])                             # « Annuler » retire le pont
+        self.assertEqual(view.bridges, [])                             # "Cancel" removes the tab
         page.redo()
         self.assertEqual(len(view.bridges), 1)
         self.mouse(view, [(view.mousePressEvent, at(0.42, 0.5)), (view.mouseReleaseEvent, at(0.42, 0.5))])
-        self.assertEqual(view.bridges, [])                             # clic dessus : retiré
+        self.assertEqual(view.bridges, [])                             # click on it: removed
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("halftone"))
-        self.assertIsNone(view.mode)                                   # pas de pont dans une trame
+        self.assertIsNone(view.mode)                                   # no tab in a halftone
         self.assertTrue(page.overlay_buttons["bridge"].isHidden())
 
     def test_low_poly_guides(self):
@@ -428,7 +428,7 @@ class StencilPageTests(unittest.TestCase):
         page.column.widgets["size_mm"].setValue(80)
         page.apply_preset("Grand")
         self.assertEqual((page.state["size_mm"], page.column.value("size_mm")), (150, 150))
-        again = StencilPage(language="fr", presets_path=page.presets.path)     # relus à l'ouverture suivante
+        again = StencilPage(language="fr", presets_path=page.presets.path)     # read back at the next opening
         self.addCleanup(again.deleteLater)
         self.assertEqual(again.preset_combo.findData("Grand"), 0)
         self.assertTrue(page.delete_preset("Grand"))
@@ -447,7 +447,7 @@ class StencilPageTests(unittest.TestCase):
         other = self.page()
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
-        data["Bizarre"] = 3                                                # pas des réglages : ignoré
+        data["Bizarre"] = 3                                                # not settings: ignored
         with open(path, "w", encoding="utf-8") as f:
             json.dump(data, f)
         self.assertTrue(other.read_presets(path))
@@ -455,15 +455,15 @@ class StencilPageTests(unittest.TestCase):
         self.assertEqual(other.preset_combo.findData("Grand"), 0)
         other.apply_preset("Grand")
         self.assertEqual(other.state["size_mm"], 150)
-        for content, message in (("[1, 2]", "aucun réglage enregistré"),          # pas des réglages
+        for content, message in (("[1, 2]", "aucun réglage enregistré"),          # not settings
                                  ("{pas du json", "Impossible de lire"),
                                  ('{"format": "laser-stencil-studio", "S": {}}', "Charger les réglages")):
             with open(path, "w", encoding="utf-8") as f:
                 f.write(content)
             self.assertFalse(other.read_presets(path))
             self.assertEqual(other.page_state.level, "error")
-            self.assertIn(message, other.page_state.status)                # dit pourquoi
-        self.assertEqual(sorted(other.presets.load()), ["Grand"])          # rien n'a changé
+            self.assertIn(message, other.page_state.status)                # says why
+        self.assertEqual(sorted(other.presets.load()), ["Grand"])          # nothing changed
 
     def test_settings_file_in_the_format_of_the_web_page(self):
         import json
@@ -482,8 +482,8 @@ class StencilPageTests(unittest.TestCase):
         other.open_path(IMAGE)
         self.assertTrue(other.apply_settings(data))
         self.assertEqual((other.state["size_mm"], other.column.value("size_mm")), (150, 150))
-        self.assertEqual(round(other.source_view.frame()["cx"], 2), 0.4)            # le cadre aussi
-        # Fichier de la page web : clés inconnues et valeurs d'un mauvais type ignorées, pas de cadre.
+        self.assertEqual(round(other.source_view.frame()["cx"], 2), 0.4)            # the frame too
+        # Web page file: unknown keys and values of a wrong type ignored, no frame.
         self.assertTrue(other.apply_settings({"format": "laser-stencil-studio",
                                               "S": {"output": "halftone", "dot_gamma": 1.8, "inconnu": 3,
                                                     "ring_mm": "large"}}))
@@ -504,8 +504,8 @@ class StencilPageTests(unittest.TestCase):
         other = self.page()
         other.open_path(IMAGE)
         self.assertTrue(other.open_settings(path))
-        self.assertEqual(other.source_view.subject_box, box)                 # aller-retour du rectangle du sujet
-        # Hors bornes : ramené dans les bornes ; choix inconnu : valeur de départ ; l'état égale le champ.
+        self.assertEqual(other.source_view.subject_box, box)                 # round trip of the subject rectangle
+        # Out of bounds: brought back within bounds; unknown choice: starting value; the state equals the field.
         self.assertTrue(other.apply_settings({"S": {"size_mm": 5000, "threshold": -3, "margin": 0.0349,
                                                     "shape": "triangle", "style": "inconnu"}}))
         state, column = other.state, other.column
@@ -515,17 +515,17 @@ class StencilPageTests(unittest.TestCase):
         for key in ("size_mm", "threshold", "margin", "shape"):
             self.assertEqual(state[key], column.value(key), key)
         for content, message in (("{pas du json", "Impossible de lire"),
-                                 ('{"Grand": {"size_mm": 150}}', "pas un fichier de réglages")):   # mes réglages
+                                 ('{"Grand": {"size_mm": 150}}', "pas un fichier de réglages")):   # my settings
             with open(path, "w", encoding="utf-8") as f:
                 f.write(content)
             self.assertFalse(other.open_settings(path))
             self.assertEqual(other.page_state.level, "error")
             self.assertIn(message, other.page_state.status)
         self.assertFalse(other.open_settings(os.path.join(folder, "absent.json")))
-        self.assertEqual(state["size_mm"], 400)                             # rien n'a changé
+        self.assertEqual(state["size_mm"], 400)                             # nothing changed
 
     def test_image_of_the_canvas(self):
-        self.assertFalse(self.page().canvas_button.isEnabled())       # pas d'image sur le canevas
+        self.assertFalse(self.page().canvas_button.isEnabled())       # no image on the canvas
         picture = QImage(300, 200, QImage.Format.Format_ARGB32_Premultiplied)
         picture.fill(QColor(90, 90, 90))
         page = self.page(canvas_picture=lambda max_px: picture)
@@ -533,7 +533,7 @@ class StencilPageTests(unittest.TestCase):
         page.canvas_button.click()
         self.assertTrue(page.service.session.has_image())
         self.assertEqual(page.service.session.img.size, (300, 200))
-        self.assertEqual(page.image_path, "")                          # rien à rouvrir la fois suivante
+        self.assertEqual(page.image_path, "")                          # nothing to reopen next time
         empty = self.page(canvas_picture=lambda max_px: None)
         empty.canvas_button.click()
         self.assertFalse(empty.service.session.has_image())
@@ -552,7 +552,7 @@ class StencilPageTests(unittest.TestCase):
         with open(pdf, "rb") as f:
             self.assertEqual(f.read(4), b"%PDF")
         for key, start in (("box_dxf", b"0\nSECTION"), ("flex_svg", b"<"), ("flex_dxf", b"0\nSECTION")):
-            path = os.path.join(folder, key)                             # enregistrés seuls, sans l'import
+            path = os.path.join(folder, key)                             # saved on their own, without the import
             self.assertTrue(page.write_file(key, path), key)
             with open(path, "rb") as f:
                 self.assertTrue(f.read().lstrip().startswith(start), key)
@@ -567,16 +567,16 @@ class StencilPageTests(unittest.TestCase):
         with open(page.export_path, encoding="utf-8") as f:
             svg = f.read()
         self.assertIn('<g id="CUT"', svg)
-        self.assertIn('<g id="front_', svg)                            # pièces du caisson
-        self.assertIn('<g id="test_1"', svg)                           # test de souplesse
-        self.assertNotIn("<text", svg)                                 # étiquettes : elles seraient découpées
+        self.assertIn('<g id="front_', svg)                            # lightbox pieces
+        self.assertIn('<g id="test_1"', svg)                           # flexibility test
+        self.assertNotIn("<text", svg)                                 # labels: they would be cut
         self.assertTrue(page.settings()["box_import"])
 
     def test_material_original_and_overlay_views(self):
         page = self.page()
         page.open_path(IMAGE)
         page.tabs.setCurrentIndex(2)
-        self.assertFalse(page.material_combo.isHidden())                   # vue Plaque : matière et lumière
+        self.assertFalse(page.material_combo.isHidden())                   # Plate view: material and light
         images = {}
         for view in ("render", "material", "original", "overlay"):
             page.render_view.clear()
@@ -585,12 +585,12 @@ class StencilPageTests(unittest.TestCase):
             self.assertIsNotNone(page.render_view.image, view)
             images[view] = page.render_view.image
             if view != "render":
-                self.assertTrue(page.material_combo.isHidden())            # rien à y choisir
+                self.assertTrue(page.material_combo.isHidden())            # nothing to choose there
                 self.assertTrue(page.backlight_check.isHidden())
         for view in ("material", "original", "overlay"):
-            self.assertNotEqual(images[view], images["render"], view)      # pas la plaque en bois
+            self.assertNotEqual(images[view], images["render"], view)      # not the wooden plate
         self.assertNotEqual(images["material"], images["original"])
-        self.assertNotEqual(images["overlay"], images["original"])         # le résultat par-dessus la photo
+        self.assertNotEqual(images["overlay"], images["original"])         # the result over the photo
         self.assertEqual(page.settings()["render_view"], "overlay")
 
     def test_hanging_loop_and_text_on_the_ring(self):
@@ -604,15 +604,15 @@ class StencilPageTests(unittest.TestCase):
         self.assertEqual(page.state["text_top"], "BONJOUR")
         self.assertTrue(page.last_stats.get("hang"))
         self.assertFalse(page.last_stats.get("text_ignored"))
-        self.assertGreater(page.last_stats["h_mm"], page.last_stats["w_mm"])     # l'accroche dépasse en haut
+        self.assertGreater(page.last_stats["h_mm"], page.last_stats["w_mm"])    # the hanging loop sticks out at the top
 
     def test_qr_code_needs_no_photo(self):
         page = self.page()
         column = page.column
         page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("qr"))
-        self.assertTrue(page.service.session.has_image())                  # page blanche, comme la page web
+        self.assertTrue(page.service.session.has_image())                  # white page, like the web page
         form, row = column._rows["qr_text"]
-        self.assertTrue(form.isRowVisible(row))                            # ses réglages tout de suite
+        self.assertTrue(form.isRowVisible(row))                            # its settings right away
         self.assertTrue(column.sections["solidity"].isHidden())
         self.wait_preview(page)
 
@@ -627,7 +627,7 @@ class StencilHelpersTests(unittest.TestCase):
                                          "subject_pct": 20.0, "text_scaled": True}, {}, None, {}, tr, "1")
         self.assertEqual(parts, ["Holes: 12", "Grid: 40 dots across", "Subject: 20.0 %", "Cut length: 980 mm",
                                  "Size: 100.0 x 80.0 mm", "v1"])
-        self.assertEqual(len(warnings), 2)                              # texte réduit, masque trop petit
+        self.assertEqual(len(warnings), 2)                              # reduced text, mask too small
         _warnings, parts = stats_message({"contours": 5, "linked": 2, "dropped": 1, "threshold": 127.6,
                                           "px": [800, 1200], "seconds": 0.4}, {}, None, {}, tr)
         self.assertIn("Threshold: 128", parts)
@@ -637,12 +637,12 @@ class StencilHelpersTests(unittest.TestCase):
     def test_colour_helpers_like_the_page(self):
         import numpy as np
         from stencil_studio.ui.qt.layer_colors import merge_picks, pick_color, picks_list
-        self.assertEqual(merge_picks(["#ff0000", "#fe0101", "#00ff00", "bad"]), ["#ff0000", "#00ff00"])   # proches
+        self.assertEqual(merge_picks(["#ff0000", "#fe0101", "#00ff00", "bad"]), ["#ff0000", "#00ff00"])   # close
         self.assertEqual(len(merge_picks([f"#{i:02x}0000" for i in range(0, 250, 40)] * 2)), 7)
         rgb = np.zeros((20, 20, 3), np.uint8)
         rgb[:, :10] = (200, 10, 10)
-        self.assertEqual(pick_color(rgb, 4, 10), "#c80a0a")              # médiane 7 × 7
-        self.assertIsNone(pick_color(rgb, 30, 10))                       # hors de la photo
+        self.assertEqual(pick_color(rgb, 4, 10), "#c80a0a")              # 7 × 7 median
+        self.assertIsNone(pick_color(rgb, 30, 10))                       # outside the photo
         self.assertEqual(picks_list("#ff0000, oups,#00FF00"), ["#ff0000", "#00FF00"])
 
 
@@ -664,15 +664,15 @@ class LayerColorsPanelTests(unittest.TestCase):
         return panel
 
     def test_seven_plates_fit_in_the_settings_column(self):
-        self.assertLess(self.make().minimumSizeHint().width(), 300)       # colonne de 340 px
+        self.assertLess(self.make().minimumSizeHint().width(), 300)       # 340 px column
 
     def test_an_arrow_moves_its_own_plate_once_per_preview(self):
         panel = self.make()
         orders = []
         panel.order_changed.connect(orders.append)
-        panel.arrows[1].click()                                            # ▶ sous la plaque 1
+        panel.arrows[1].click()                                            # ▶ under plate 1
         self.assertEqual(orders, ["1,0,2,3,4,5,6"])
-        self.assertFalse(any(arrow.isEnabled() for arrow in panel.arrows))  # jusqu'à la palette suivante
+        self.assertFalse(any(arrow.isEnabled() for arrow in panel.arrows))  # up to the next palette
 
 
 if __name__ == "__main__":

@@ -54,7 +54,7 @@ class PuzzleCutsOnceTests(unittest.TestCase):
         once = length(r.outline) + sum(length(e) for e in r.edges)
         per_piece = sum(length(p.cut) for p in r.pieces)
         self.assertLess(once, per_piece * 0.65)
-        # Chaque arête interne est comptée deux fois dans les pièces, une fois dans le tracé unique.
+        # Each inner edge is counted twice in the pieces, once in the single path.
         perimeter = 2 * (100.0 + 60.0)
         self.assertAlmostEqual(per_piece - perimeter, 2 * (once - perimeter), delta=0.5)
 
@@ -121,8 +121,8 @@ class OpenPathsAreNotClosedTests(unittest.TestCase):
 
     def test_contour_with_a_rounding_gap_is_still_closed(self):
         sq = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 1e-6)]
-        # Refermé : retour au point de départ ; (0, 1e-6) et (0, 0) sont le même point au millième près,
-        # ce déplacement nul n'est pas écrit (GRBL l'ignorerait).
+        # Closed: back to the start point; (0, 1e-6) and (0, 0) are the same point to the thousandth,
+        # this zero move is not written (GRBL would ignore it).
         paths = burn_paths(self.build([sq]))
         self.assertEqual((len(paths), paths[0][0], paths[0][-1]), (1, (0.0, 0.0), (0.0, 0.0)))
 

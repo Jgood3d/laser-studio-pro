@@ -5,7 +5,7 @@
 """
 from laser_studio.models import machine_state as ms
 
-# Sortes de pastille : chacune a son texte (i18n « badge.<sorte> ») et sa couleur (ui/app/header.py).
+# Kinds of badge: each has its text (i18n "badge.<kind>") and its color (ui/app/header.py).
 CONNECTED = "connected"
 ENGRAVING = "engraving"
 PAUSED = "paused"
@@ -16,7 +16,7 @@ HOMING = "homing"
 BUSY = "busy"
 KINDS = (CONNECTED, ENGRAVING, PAUSED, ALARM, UNRESPONSIVE, RECONNECTING, HOMING, BUSY)
 
-# États d'une gravure suivie (controllers/job_follow.py) montrés par la pastille.
+# States of a followed engraving (controllers/job_follow.py) shown by the badge.
 _FOLLOW_KINDS = {"starting": ENGRAVING, "running": ENGRAVING, "paused": PAUSED}
 
 

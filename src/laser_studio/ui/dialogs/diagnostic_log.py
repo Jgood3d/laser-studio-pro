@@ -48,7 +48,7 @@ class DiagnosticLogDialog(QDialog):
     def refresh(self):
         """Read the log again and show its end."""
         self.text.setPlainText(self.load_text())
-        # Dernières lignes visibles, lues depuis leur début (pas depuis la fin de la plus longue).
+        # Last lines visible, read from their start (not from the end of the longest one).
         cursor = self.text.textCursor()
         cursor.movePosition(QTextCursor.MoveOperation.End)
         cursor.movePosition(QTextCursor.MoveOperation.StartOfBlock)

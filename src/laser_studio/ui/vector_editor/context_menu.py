@@ -20,7 +20,7 @@ from laser_studio.ui.vector_editor.tools.sketch_edit import KEYS
 from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, path_cleanup, path_ops, text_follow
 
 
-# Touches des commandes des nœuds (tools/node_edit.py), montrées dans le menu et par la recherche d'action.
+# Keys of the node commands (tools/node_edit.py), shown in the menu and by the action search.
 NODE_KEYS = {"segment_delete": "Del", "segment_dissolve": "Ctrl+X", "segment_split": "Ctrl+R", "node_cut": "X",
              "node_dissolve": "Ctrl+X", "node_link": "F", "node_separate": "P"}
 
@@ -110,7 +110,7 @@ def build_context_menu(canvas, selected, click_mm):
     if canvas.objects:
         add_select_entries(menu, canvas, selected)
     if any(obj.is_locked() for obj in canvas.objects):
-        # Un objet verrouillé ne se clique plus : il se libère d'ici (ou du cadenas de la liste).
+        # A locked object is no longer clickable: it is freed from here (or from the padlock in the list).
         _connect(canvas, menu.addAction(tr("vector.unlock_all")), "unlock_all")
     menu.addSeparator()
     for key, name in (("ui.vector_zoom_in", "zoom_in"), ("ui.vector_zoom_out", "zoom_out"),
@@ -182,7 +182,7 @@ def build_merge_menu(canvas, menu=None):
     return menu
 
 
-# Menu du clic droit pendant l'édition d'un croquis : (commande, clé du libellé) ; None = séparateur.
+# Right click menu during sketch editing: (command, label key); None = separator.
 SKETCH_ENTRIES = (("sketch_horizontal", "sketch.horizontal"), ("sketch_vertical", "sketch.vertical"),
                   ("sketch_parallel", "sketch.parallel"), ("sketch_perpendicular", "sketch.perpendicular"),
                   ("sketch_equal", "sketch.equal"), ("sketch_midpoint", "sketch.midpoint"),
@@ -254,7 +254,7 @@ def add_short_entries(menu, canvas, selected):
     order = menu.addMenu(tr("vector.order_menu"))
     for name in ("raise_top", "raise", "lower", "lower_bottom"):
         _connect(canvas, order.addAction(with_shortcut(tr(f"vector.{name}"), name)), name)
-    # La ligne qui change avec l'objet.
+    # The line that changes with the object.
     if single is None:
         command("vector.group", "group")
     elif isinstance(single, GroupObject):
@@ -294,7 +294,7 @@ def add_selection_entries(menu, canvas, selected):
             action = layer_menu.addAction(layer_label(layer))
             action.triggered.connect(lambda _checked=False, lid=layer.id: canvas.layer_requested.emit(lid))
 
-    # Ce qui est propre à ces objets.
+    # What is specific to these objects.
     if single is not None and not isinstance(single, (RasterObject, GroupObject, SketchObject)):
         edit_nodes = menu.addAction(tr("vector.edit_nodes"))
         edit_nodes.setData("nodes")
@@ -320,17 +320,17 @@ def add_selection_entries(menu, canvas, selected):
     if n >= 2:
         command(menu.addAction(tr("vector.group_objects").format(n=n)), "group")
     if n >= 2 or isinstance(single, GroupObject):
-        # Opérations booléennes : grouper en combinant (ou changer l'opération d'un groupe), diviser, percer.
+        # Boolean operations: group while combining (or change the operation of a group), divide, pierce.
         combine = menu.addMenu(tr("objects.boolean_menu"))
         for operation in boolean_ops.OPERATIONS:
             label = tr(f"objects.op.{operation}")
             action = combine.addAction(with_shortcut(label, operation) if n >= 2 else label)
             action.setData(operation)
             if n >= 2 and operation in boolean_ops.BOOLEAN_OPERATIONS:
-                # Comme les boutons : un seul tracé ; Maj + clic, un groupe combiné modifiable.
+                # Like the buttons: a single path; Shift + click, an editable combined group.
                 action.triggered.connect(lambda _checked=False, op=operation: canvas.command_requested.emit(
                     op + "_group" if QApplication.keyboardModifiers() & Qt.KeyboardModifier.ShiftModifier else op))
-            else:                                         # Grouper, ou changer l'opération d'un groupe choisi seul
+            else:                                         # Group, or change the operation of a group chosen alone
                 action.triggered.connect(lambda _checked=False, op=operation: canvas.combine_requested.emit(op))
         if n >= 2:
             combine.addSeparator()
@@ -347,7 +347,7 @@ def add_selection_entries(menu, canvas, selected):
     if any(path_ops.can_cut_around(o) for o in objects):
         command(menu.addAction(tr("vector.cut_around")), "cut_around")
 
-    # Tracé : retouches et formes dérivées, seulement celles qui s'appliquent.
+    # Path: touch-ups and derived shapes, only those that apply.
     entries = []
     if any(path_ops.can_retouch(o) for o in objects):
         entries += [(with_shortcut(tr(f"vector.{name}"), name), name)

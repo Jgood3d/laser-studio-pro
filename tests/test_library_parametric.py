@@ -13,7 +13,7 @@ from laser_studio_plugins.tools.library.catalog import load_catalog   # noqa: E4
 
 try:
     from laser_studio.vector.svg_import import find_texts
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     find_texts = None
 
 MODEL = "support-bloc-note-stylo"
@@ -59,17 +59,17 @@ class NotepadHolderGeometryTests(unittest.TestCase):
         self.assertTrue(self.has_path(svg, "fond_contour"))
         self.assertTrue(self.has_path(svg, "dessus_bloc_note"))
         self.assertTrue(self.has_path(svg, "dessus_stylo"))
-        # Ouverture bloc-note : coin haut-gauche logique (marge) et coin bas-droit
+        # Notebook opening: logical top-left corner (margin) and bottom-right corner
         d_bloc = self.path_d(svg, "dessus_bloc_note")
         self.assertIn("14.8750", d_bloc)  # left edge
         self.assertIn("92.8750", d_bloc)  # right edge (78 + 14.875)
         self.assertIn("46.0000", d_bloc)  # top
         self.assertIn("124.0000", d_bloc)  # bottom
-        # Fente stylo
+        # Pen slot
         d_pen = self.path_d(svg, "dessus_stylo")
         self.assertIn("102.6250", d_pen)  # left of pen slot
         self.assertIn("115.1250", d_pen)  # right
-        # Contour : atteint 0 et 130 / 170
+        # Outline: reaches 0 and 130 / 170
         d_out = self.path_d(svg, "dessus_contour")
         self.assertIn("0.0000", d_out)
         self.assertIn("130.0000", d_out)
@@ -85,7 +85,7 @@ class NotepadHolderGeometryTests(unittest.TestCase):
             max(160.0 + 2 * bloc_note.NOTEPAD_PEN_END_MARGIN_MM, 90.0 + 2 * bloc_note.NOTEPAD_TEXT_ZONE_MM),
         ))
         d_out = self.path_d(svg, "dessus_contour")
-        # Sans courbe, le contour touche width (rectangle arrondi)
+        # Without a curve, the outline touches width (rounded rectangle)
         self.assertIn(f"{width:.4f}", d_out)
         self.assertIn(f"{height:.4f}", d_out)
         d_bloc = self.path_d(svg, "dessus_bloc_note")
@@ -115,7 +115,7 @@ class NotepadHolderGeometryTests(unittest.TestCase):
             self.path_d(flat, "dessus_contour"),
             self.path_d(curved, "dessus_contour"),
         )
-        # Courbes → commandes cubiques
+        # Curves → cubic commands
         self.assertIn(" C ", self.path_d(curved, "dessus_contour"))
 
 
@@ -173,7 +173,7 @@ class ParametricCatalogTests(unittest.TestCase):
         self.assertNotEqual(path, item.svg_path)
         self.assertTrue(os.path.isfile(path))
         with open(path, encoding="utf-8") as f:
-            self.assertIn("M 20.8750 46.0000 L 98.8750", f.read())  # coins arrondis, bloc_w=90
+            self.assertIn("M 20.8750 46.0000 L 98.8750", f.read())  # rounded corners, bloc_w=90
         self.assertEqual(parametric.svg_path(item, {"bloc_w": 90}), path)
         self.assertNotEqual(parametric.svg_path(item, {"bloc_w": 91}), path)
 
@@ -256,7 +256,7 @@ class NotepadHolderImportTests(unittest.TestCase):
             return max(o.world_path().boundingRect().right() for o in cut)
 
         default_width = width(None)
-        self.assertAlmostEqual(width({"bloc_w": 100.0}), default_width + 44.0, 3)    # 2 plaques : + 22 mm chacune
+        self.assertAlmostEqual(width({"bloc_w": 100.0}), default_width + 44.0, 3)    # 2 plates: + 22 mm each
 
 
 @unittest.skipIf(import_svg is None, "PyQt6 manquant")
@@ -307,7 +307,7 @@ class NotepadHolderDialogTests(unittest.TestCase):
         dialog.grid.setCurrentRow(0)
         dialog.show_details()
         dialog.details._param_spins["pen_w"].setValue(15.0)
-        dialog.accept()                                         # « Importer » depuis la fiche
+        dialog.accept()                                         # "Import" from the card
         item, _variants, _texts = dialog.chosen()
         self.assertTrue(item.key.endswith(MODEL))
         self.assertEqual(dialog.chosen_params()["pen_w"], 15.0)
@@ -318,7 +318,7 @@ class NotepadHolderDialogTests(unittest.TestCase):
         self.addCleanup(dialog.deleteLater)
         dialog.search_edit.setText("bloc-note")
         dialog.grid.setCurrentRow(0)
-        dialog.accept()                                         # « Importer » du pied de la fenêtre des générateurs
+        dialog.accept()                                         # "Import" of the generators window footer
         self.assertEqual(dialog.chosen_params(), {})
 
 

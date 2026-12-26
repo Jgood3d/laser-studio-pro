@@ -33,11 +33,11 @@ try:
                                                      svg_tree_counts)
     import xml.etree.ElementTree as ET
     from job_fakes import FakeDialogs
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     import_svg_tree = None
 
-# Une plaque noire avec un titre blanc ; un groupe de découpe caché (rouge) ; un groupe de variantes dont une
-# seule est visible ; un trait vert de marquage.
+# A black plate with a white title; a hidden cut group (red); a group of variants of which only
+# one is visible; a green marking line.
 MEDAL = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
   width="60mm" height="40mm" viewBox="0 0 60 40">
   <g inkscape:groupmode="layer" id="layer1" inkscape:label="Découpe" style="display:none">
@@ -96,17 +96,17 @@ class CascadeTests(unittest.TestCase):
         rect = group[0]
         group_style = computed_style(group, {}, sheet)
         style = computed_style(rect, group_style, sheet)
-        self.assertEqual(style["fill"], "blue")              # inherit : celui du groupe
-        self.assertEqual(style["stroke"], "red")             # !important de la feuille l'emporte
+        self.assertEqual(style["fill"], "blue")              # inherit: that of the group
+        self.assertEqual(style["stroke"], "red")             # the sheet's !important wins
         self.assertEqual(style["stroke-width"], "3")
-        self.assertNotIn("opacity", style)                   # ne s'hérite pas
+        self.assertNotIn("opacity", style)                   # is not inherited
         self.assertNotIn("display", style)
 
     def test_viewbox_keeps_proportions(self):
         root = ET.fromstring('<svg xmlns="http://www.w3.org/2000/svg" width="100mm" height="50mm" '
                              'viewBox="0 0 10 10"/>')
         point = _document_transform(root).map(QPointF(10, 10))
-        self.assertAlmostEqual(point.x(), 75.0)              # xMidYMid meet : 5 mm/unité, centré
+        self.assertAlmostEqual(point.x(), 75.0)              # xMidYMid meet: 5 mm/unit, centred
         self.assertAlmostEqual(point.y(), 50.0)
         root.set("preserveAspectRatio", "none")
         point = _document_transform(root).map(QPointF(10, 10))
@@ -131,14 +131,14 @@ class TreeImportTests(unittest.TestCase):
         self.assertTrue(all(isinstance(o, GroupObject) for o in self.objects))
         gravure = self.objects[1]
         self.assertEqual([getattr(c, "name", "") for c in gravure.children], ["Bandeau", ""])
-        self.assertEqual([c.layer_id for c in gravure.children], ["E", "M"])     # noir, vert
+        self.assertEqual([c.layer_id for c in gravure.children], ["E", "M"])     # black, green
         result = self.objects[2].children[0]
         self.assertEqual(result.name, "Résultat")
 
     def test_hidden_elements_are_ignored_but_remember_their_layer(self):
         cut = self.objects[0]
         self.assertTrue(cut.is_ignored())
-        self.assertEqual(cut.children[0].saved_layer_id, "C")                  # rouge : découpe
+        self.assertEqual(cut.children[0].saved_layer_id, "C")                  # red: cut
         one, two = self.objects[2].children[0].children
         self.assertFalse(one.is_ignored())
         self.assertTrue(two.is_ignored())
@@ -149,10 +149,10 @@ class TreeImportTests(unittest.TestCase):
         banner = self.objects[1].children[0]
         self.assertEqual((banner.operation, banner.layer_id), (boolean_ops.DIFFERENCE, "E"))
         plain, title = banner.children
-        self.assertLess(area(banner), area(plain) - 20.0)                     # les lettres sont en creux
+        self.assertLess(area(banner), area(plain) - 20.0)                     # the letters are hollowed out
         self.assertIsInstance(title, TextObject)
         self.assertEqual((title.text, title.name), ("ABC", "Titre"))
-        # Titre de 8 px de haut environ, centré sur le bandeau (x 5..55 décalé de 1 mm par le calque).
+        # Title about 8 px high, centred on the banner (x 5..55 shifted by 1 mm by the layer).
         box = title.world_path().boundingRect()
         self.assertAlmostEqual(box.center().x(), 30.0, delta=1.0)
         self.assertTrue(4.0 < box.height() < 8.5)
@@ -164,7 +164,7 @@ class TreeImportTests(unittest.TestCase):
                     '<text x="2" y="15" style="font-size:12px;fill:none;stroke:red">AB</text></svg>')
         self.addCleanup(os.remove, path)
         text = import_svg_tree(path, LAYERS.get, bed_h_mm=100.0)[0]
-        self.assertEqual((text.layer_id, text.is_ignored()), ("C", False))       # lettres à découper
+        self.assertEqual((text.layer_id, text.is_ignored()), ("C", False))       # letters to cut
 
     def test_rotated_text_stays_editable_and_upright_sized(self):
         handle, path = tempfile.mkstemp(suffix=".svg")
@@ -174,26 +174,26 @@ class TreeImportTests(unittest.TestCase):
                     'fill:black">Prénom</text></svg>')
         self.addCleanup(os.remove, path)
         flat = import_svg_tree(path, LAYERS.get, bed_h_mm=50.0)[0]
-        self.assertEqual(flat.rotation_deg, 270.0)                        # pivoté, et toujours un texte
+        self.assertEqual(flat.rotation_deg, 270.0)                        # rotated, and still a text
         box = flat.world_path().boundingRect()
-        self.assertGreater(box.height(), 2 * box.width())                 # dans la longueur, pas couché
-        self.assertAlmostEqual(box.center().y(), 25.0, delta=1.0)         # centré là où le SVG le met
-        self.assertTrue(4.0 < box.width() < 8.5)                          # taille du texte, pas de sa boîte
+        self.assertGreater(box.height(), 2 * box.width())                 # lengthwise, not lying down
+        self.assertAlmostEqual(box.center().y(), 25.0, delta=1.0)         # centred where the SVG puts it
+        self.assertTrue(4.0 < box.width() < 8.5)                          # size of the text, not of its box
 
     def test_counts(self):
         layers = LayersModel()
         objects = import_svg_tree(self.path, lambda role: layers.layer_for_role(role).id, 100.0)
         counts = svg_tree_counts(objects, layers)
-        self.assertEqual((counts["count"], counts["hidden"]), (6, 2))             # le titre blanc creuse le bandeau
+        self.assertEqual((counts["count"], counts["hidden"]), (6, 2))             # the white title hollows the banner
 
     def test_engraving_keeps_each_object(self):
         layers = LayersModel()
         engrave = layers.layer_for_role(ROLE_ENGRAVE).id
         objects = import_svg_tree(self.path, lambda role: layers.layer_for_role(role).id, 100.0)
         data = extract_vector_layer_data(objects, layers, optimize_path=False)
-        self.assertEqual(len(data[engrave]["polygon_groups"]), 2)                # bandeau creusé et « 1 »
+        self.assertEqual(len(data[engrave]["polygon_groups"]), 2)                # hollowed banner and "1"
         cut = layers.layer_for_role(ROLE_CUT).id
-        self.assertEqual(data[cut]["polygon_groups"], [])                          # découpe cachée
+        self.assertEqual(data[cut]["polygon_groups"], [])                          # hidden cut
 
 
 SPEC = """<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
@@ -229,7 +229,7 @@ class SpecTests(unittest.TestCase):
 
     @staticmethod
     def box(obj):
-        rect = obj.world_path().boundingRect()      # repère éditeur : Y vers le haut, bed_h = 100
+        rect = obj.world_path().boundingRect()      # editor frame: Y upwards, bed_h = 100
         return (round(rect.left(), 2), round(100 - rect.bottom(), 2), round(rect.width(), 2),
                 round(rect.height(), 2))
 
@@ -245,8 +245,8 @@ class SpecTests(unittest.TestCase):
 
     def test_fill_rules(self):
         nonzero, evenodd = self.objects[2], self.objects[3]
-        self.assertTrue(nonzero.world_path().contains(QPointF(15, 100 - 35)))     # nonzero : centre plein
-        self.assertFalse(evenodd.world_path().contains(QPointF(55, 100 - 35)))    # evenodd : centre vide
+        self.assertTrue(nonzero.world_path().contains(QPointF(15, 100 - 35)))     # nonzero: solid centre
+        self.assertFalse(evenodd.world_path().contains(QPointF(55, 100 - 35)))    # evenodd: empty centre
 
     def test_nonzero_keeps_the_curves_when_both_rules_agree(self):
         def curves(path):
@@ -256,22 +256,22 @@ class SpecTests(unittest.TestCase):
         ring.addEllipse(0, 0, 40, 40)
         hole = QPainterPath()
         hole.addEllipse(10, 10, 20, 20)
-        ring.addPath(hole.toReversed())                     # trou en sens inverse, comme Inkscape
+        ring.addPath(hole.toReversed())                     # hole in the opposite direction, like Inkscape
         kept = even_odd_equivalent(ring, "nonzero")
-        self.assertEqual(kept.elementCount(), ring.elementCount())   # pas aplatie en petites droites
+        self.assertEqual(kept.elementCount(), ring.elementCount())   # not flattened into small straight lines
         self.assertGreater(curves(kept), 0)
         self.assertFalse(kept.contains(QPointF(20, 20)))
         same_way = QPainterPath()
         same_way.addEllipse(0, 0, 40, 40)
-        same_way.addEllipse(10, 10, 20, 20)                 # même sens : nonzero remplit le trou
+        same_way.addEllipse(10, 10, 20, 20)                 # same direction: nonzero fills the hole
         self.assertTrue(even_odd_equivalent(same_way, "nonzero").contains(QPointF(20, 20)))
 
     def test_use_symbol_switch_and_nested_svg(self):
         circle, symbol, switch, nested = self.objects[4:8]
-        self.assertEqual(circle.children[0].layer_id, "C")                        # rouge du <circle> référencé
+        self.assertEqual(circle.children[0].layer_id, "C")                        # red of the referenced <circle>
         self.assertEqual(self.box(circle), (78.0, 78.0, 4.0, 4.0))
-        self.assertEqual(self.box(symbol), (60.0, 60.0, 20.0, 20.0))              # viewBox du <symbol>
-        self.assertEqual(self.box(switch), (0.0, 90.0, 5.0, 5.0))                 # premier enfant seulement
+        self.assertEqual(self.box(symbol), (60.0, 60.0, 20.0, 20.0))              # viewBox of the <symbol>
+        self.assertEqual(self.box(switch), (0.0, 90.0, 5.0, 5.0))                 # first child only
         self.assertEqual(self.box(nested), (40.0, 80.0, 10.0, 10.0))
 
     def test_transparent_fill_is_not_imported(self):
@@ -290,7 +290,7 @@ def area(obj):
     painter.fillPath(path, QColor("white"))
     painter.end()
     data = np.frombuffer(image.constBits().asstring(image.sizeInBytes()), dtype=np.uint8)
-    # Chaque ligne est complétée par des octets que Qt n'initialise pas : seuls les pixels comptent.
+    # Each row is padded with bytes that Qt does not initialise: only the pixels matter.
     pixels = data.reshape(image.height(), image.bytesPerLine())[:, :image.width()]
     return float((pixels > 127).sum()) / 100.0
 
@@ -317,7 +317,7 @@ class FidelityTests(unittest.TestCase):
                           '<tspan x="10" dy="1.2em"> </tspan><tspan x="10" dy="1.2em">HH</tspan></text>')[0].children
         tops = [self.top_mm(o) for o in lines]
         self.assertAlmostEqual(tops[1] - tops[0], 12.0, delta=0.1)
-        self.assertAlmostEqual(tops[2] - tops[1], 24.0, delta=0.1)           # la ligne vide compte
+        self.assertAlmostEqual(tops[2] - tops[1], 24.0, delta=0.1)           # the empty line counts
 
     def test_dy_of_the_text_itself(self):
         plain, moved = (self.load(f'<text x="10" y="20" font-size="10"{dy}>H</text>')[0]
@@ -365,7 +365,7 @@ class FidelityTests(unittest.TestCase):
     def test_stroke_that_overlaps_itself_stays_light_and_exact(self):
         cross = self.load('<path d="M1 1 L9 9 M9 1 L1 9 M5 1 C9 3 9 7 5 9" fill="none" stroke="black"/>', 10)[0]
         self.assertLess(cross.world_path().elementCount(), 300)
-        # Même surface que le même dessin dix fois plus grand.
+        # Same area as the same drawing ten times bigger.
         big = self.load('<path d="M10 10 L90 90 M90 10 L10 90 M50 10 C90 30 90 70 50 90" fill="none" '
                         'stroke="black" stroke-width="10"/>')[0]
         self.assertAlmostEqual(area(cross), area(big), delta=3.0)
@@ -388,14 +388,14 @@ class FidelityTests(unittest.TestCase):
 
     def test_white_that_hollows_nothing(self):
         sheet, black = self.load('<rect width="90" height="90" fill="white"/><rect width="20" height="20"/>')
-        self.assertTrue(sheet.is_ignored())                                  # fond blanc de la page
+        self.assertTrue(sheet.is_ignored())                                  # white background of the page
         self.assertNotIsInstance(black, GroupObject)
         shiny = self.load('<rect width="20" height="20"/><rect width="9" height="9" fill="white" opacity="0.2"/>')
-        self.assertNotIsInstance(shiny[0], GroupObject)                      # un reflet
+        self.assertNotIsInstance(shiny[0], GroupObject)                      # a highlight
         hidden = self.load('<rect width="20" height="20"/><rect width="9" height="9" fill="white" display="none"/>')
         self.assertNotIsInstance(hidden[0], GroupObject)
         covered = self.load('<rect x="5" y="5" width="20" height="20"/><rect width="50" height="50" fill="white"/>')
-        self.assertTrue(covered[0].is_ignored())                             # plus rien ne se voit
+        self.assertTrue(covered[0].is_ignored())                             # nothing is visible any more
 
     def test_what_cannot_be_read_is_counted(self):
         skipped = Counter()
@@ -423,8 +423,8 @@ class PaintRegionTests(unittest.TestCase):
         dot.addEllipse(QPointF(20, 20), 3, 3)
         region = boolean_ops.paint_region([(big, False), (small, True), (dot, False)])
         self.assertTrue(region.contains(QPointF(5, 5)))
-        self.assertFalse(region.contains(QPointF(12, 12)))     # effacé par le blanc
-        self.assertTrue(region.contains(QPointF(20, 20)))      # regravé par-dessus
+        self.assertFalse(region.contains(QPointF(12, 12)))     # erased by the white
+        self.assertTrue(region.contains(QPointF(20, 20)))      # engraved again on top
         self.assertTrue(boolean_ops.paint_region([(small, True)]).isEmpty())
 
 
@@ -448,7 +448,7 @@ class ImportButtonTests(unittest.TestCase):
         editor = VectorEditorController(document, canvas, layers, MachineConfig(), dialogs)
         editor.importer.import_file(path)
         self.assertEqual([o.name for o in document.objects], ["Découpe", "Gravure", "Personnalisation"])
-        self.assertTrue(canvas.item_for(document.objects[0]).inactive)            # calque caché : ignoré
+        self.assertTrue(canvas.item_for(document.objects[0]).inactive)            # hidden layer: ignored
         self.assertFalse(canvas.item_for(document.objects[1]).inactive)
         self.assertNotIn(IGNORED_LAYER_ID, {o.layer_id for o in document.objects[1:]})
 
@@ -502,7 +502,7 @@ class SpecTwoTests(unittest.TestCase):
 
     @staticmethod
     def at(obj, x, y):
-        return obj.world_path().contains(QPointF(x, 100 - y))       # coordonnées SVG (Y vers le bas)
+        return obj.world_path().contains(QPointF(x, 100 - y))       # SVG coordinates (Y downwards)
 
     @staticmethod
     def box(obj):
@@ -512,10 +512,10 @@ class SpecTwoTests(unittest.TestCase):
     def test_clip_path(self):
         clipped, line = self.objects[0], self.objects[1]
         self.assertTrue(self.at(clipped, 20, 20))
-        self.assertFalse(self.at(clipped, 3, 3))                              # coin hors du disque
+        self.assertFalse(self.at(clipped, 3, 3))                              # corner outside the disc
         self.assertEqual(self.box(clipped), [10.0, 10.0, 20.0, 20.0])
         self.assertEqual(line.layer_id, "C")
-        self.assertAlmostEqual(self.box(line)[2], 20.0, delta=0.2)          # découpe gardée dans le disque
+        self.assertAlmostEqual(self.box(line)[2], 20.0, delta=0.2)          # cut kept inside the disc
 
     def test_clip_path_in_bounding_box_units(self):
         self.assertEqual(self.box(self.objects[2]), [0.0, 50.0, 10.0, 10.0])
@@ -523,15 +523,15 @@ class SpecTwoTests(unittest.TestCase):
     def test_mask(self):
         masked = self.objects[3]
         self.assertTrue(self.at(masked, 62, 2))
-        self.assertFalse(self.at(masked, 80, 20))                             # noir du masque : caché
+        self.assertFalse(self.at(masked, 80, 20))                             # black of the mask: hidden
 
     def test_dashes(self):
         dash = self.objects[4]
         polygons = dash.world_path().toSubpathPolygons()
-        self.assertEqual(len(polygons), 3)                                   # 30 mm en 5 plein / 5 vide
+        self.assertEqual(len(polygons), 3)                                   # 30 mm in 5 solid / 5 empty
 
     def test_units_and_percentages(self):
-        # 1 mm = 96 / 25,4 unités ; le viewBox fait 1 unité = 1 mm : 5mm -> 18,9 unités = 18,9 mm.
+        # 1 mm = 96 / 25.4 units; the viewBox makes 1 unit = 1 mm: 5mm -> 18.9 units = 18.9 mm.
         self.assertEqual(self.box(self.objects[5]), [18.9, 0.0, 37.8, 50.0])
 
     def test_css_transform(self):
@@ -601,7 +601,7 @@ class BoxDecorTests(unittest.TestCase):
         objects = decor_to_objects(BoxDecor(face="front", kind="svg", svg_path=path), panel, "E", 100.0, 0, 0)
         self.assertEqual(len(objects), 1)
         box = objects[0].world_path().boundingRect()
-        # Les deux carrés, le second décalé de 20 mm par son groupe ; ni <defs>, ni le carré caché.
+        # The two squares, the second shifted by 20 mm by its group; neither <defs> nor the hidden square.
         self.assertEqual((round(box.width(), 2), round(box.height(), 2)), (30.0, 10.0))
         self.assertAlmostEqual(box.center().x(), 50.0, places=2)
         self.assertEqual(objects[0].layer_id, "E")

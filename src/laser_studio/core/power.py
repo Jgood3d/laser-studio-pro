@@ -30,7 +30,7 @@ class SleepInhibitor(Protocol):
 
 
 # ---------------------------------------------------------------------------
-# Linux : logind Inhibit via D-Bus, sinon systemd-inhibit
+# Linux: logind Inhibit via D-Bus, otherwise systemd-inhibit
 # ---------------------------------------------------------------------------
 
 class _LinuxDBusInhibitor:
@@ -84,7 +84,7 @@ class _LinuxDBusInhibitor:
             reply = iface.call("Inhibit", "Laser Studio Pro", reason)
             if reply.type() == QDBusMessage.MessageType.ReplyMessage and reply.arguments():
                 return int(reply.arguments()[0])
-        except Exception:  # ScreenSaver absent ou D-Bus en échec : pas d'inhibition écran
+        except Exception:  # ScreenSaver missing or D-Bus failing: no screen inhibition
             return None
         return None
 
@@ -107,7 +107,7 @@ class _LinuxDBusInhibitor:
                 )
                 if iface.isValid():
                     iface.call("UnInhibit", self._screensaver_cookie)
-            except Exception:  # UnInhibit best-effort : le descripteur sleep est déjà fermé
+            except Exception:  # best-effort UnInhibit: the sleep descriptor is already closed
                 pass
             self._screensaver_cookie = None
 
@@ -115,11 +115,11 @@ class _LinuxDBusInhibitor:
 def _linux_inhibit(reason: str, keep_display: bool) -> SleepInhibitor:
     try:
         return _LinuxDBusInhibitor(reason, keep_display)
-    except Exception:  # D-Bus / logind indisponible : essayer systemd-inhibit
+    except Exception:  # D-Bus / logind unavailable: try systemd-inhibit
         pass
     try:
         return LinuxSystemdInhibitor(reason, "Laser Studio Pro", keep_display)
-    except Exception:  # systemd-inhibit absent ou échec : pas de blocage
+    except Exception:  # systemd-inhibit missing or failing: no block
         pass
     return NullInhibitor()
 
@@ -145,12 +145,12 @@ def inhibit_sleep(reason: str = "Gravure en cours", keep_display: bool = False) 
             return MacInhibitor(keep_display)
         if platform.startswith("linux"):
             return _linux_inhibit(reason, keep_display)
-    except Exception:  # API système indisponible : la gravure continue sans blocage
+    except Exception:  # system API unavailable: the engraving continues without blocking sleep
         pass
     return NullInhibitor()
 
 
-# Point d'extension pour les tests : remplacer la fabrique.
+# Extension point for tests: replace the factory.
 _factory = inhibit_sleep
 
 

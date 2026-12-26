@@ -41,11 +41,11 @@ def sharpen_image(img, amount, lines_per_mm=None):
                                               percent=int(round(amount * 3)), threshold=0))
 
 
-# -- Effet bande dessinée (à la manière du filtre « Bande dessinée » de GIMP / gegl:cartoon) ---------------
+# -- Cartoon effect (like GIMP's "Cartoon" filter / gegl:cartoon) -------------------------------------------
 
-CARTOON_RADIUS_MAX_MM = 5.0      # rayon du masque, en mm sur la pièce gravée
-CARTOON_BLACK_DEFAULT = 20       # pourcentage de noir par défaut
-# Rayon du flou « détail » (mm) : la valeur du pixel, débarrassée du grain.
+CARTOON_RADIUS_MAX_MM = 5.0      # mask radius, in mm on the engraved part
+CARTOON_BLACK_DEFAULT = 20       # default percentage of black
+# Radius of the "detail" blur (mm): the pixel value, rid of the grain.
 _CARTOON_DETAIL_MM = 0.1
 
 
@@ -67,7 +67,7 @@ def cartoon_filter(arr, radius_px, black_percent, detail_px=1.0):
     Returns:
         The new float32 array.
     """
-    from scipy.ndimage import gaussian_filter     # importé ici : scipy n'est chargé qu'à la première utilisation
+    from scipy.ndimage import gaussian_filter     # imported here: scipy is only loaded on first use
 
     arr = np.asarray(arr, dtype=np.float32)
     black = max(0.0, min(float(black_percent), 100.0)) / 100.0
@@ -76,11 +76,11 @@ def cartoon_filter(arr, radius_px, black_percent, detail_px=1.0):
     detail = gaussian_filter(arr, sigma=max(float(detail_px), 0.5) / 2.0)
     local = gaussian_filter(arr, sigma=max(float(radius_px), float(detail_px)) / 2.0)
     darker = np.zeros_like(arr)
-    np.divide(local - detail, local, out=darker, where=local > 1e-6)       # 1 − pixel / voisinage
+    np.divide(local - detail, local, out=darker, where=local > 1e-6)       # 1 − pixel / neighborhood
     darker = np.clip(darker, 0.0, 1.0)
     ramp = float(np.quantile(darker, 1.0 - black))
     if ramp <= 0.0:
-        # Moins de `black_percent` % de pixels plus sombres que leur voisinage : seuls ceux-là noircissent.
+        # Less than `black_percent` % of pixels darker than their neighborhood: only those turn black.
         return np.where(darker > 0, 0.0, arr).astype(np.float32)
     factor = 1.0 - np.minimum(darker, ramp) / ramp
     return (arr * factor).astype(np.float32)
@@ -111,12 +111,12 @@ def cartoon_detail_px(lines_per_mm):
     return max(_CARTOON_DETAIL_MM * float(lines_per_mm or 0), 0.5)
 
 
-# -- Effet fusain : traits gras et estompés, comme un dessin au fusain ----------------------------------------
+# -- Charcoal effect: thick, smudged lines, like a charcoal drawing -----------------------------------------
 
-CHARCOAL_RADIUS_MAX_MM = 5.0     # rayon du trait, en mm sur la pièce gravée
-CHARCOAL_BLACK_DEFAULT = 60      # noirceur par défaut (%)
-CHARCOAL_SMUDGE_DEFAULT = 30     # estompage par défaut (%)
-# Plus la noirceur monte, plus l'exposant qui fonce les demi-teintes du trait est grand (1 à 5).
+CHARCOAL_RADIUS_MAX_MM = 5.0     # line radius, in mm on the engraved part
+CHARCOAL_BLACK_DEFAULT = 60      # default darkness (%)
+CHARCOAL_SMUDGE_DEFAULT = 30     # default smudging (%)
+# The higher the darkness, the larger the exponent that darkens the line's midtones (1 to 5).
 _CHARCOAL_POWER_PER_PERCENT = 0.04
 
 
@@ -138,7 +138,7 @@ def charcoal_filter(arr, radius_px, black_percent, smudge_percent, tone_px=1.0):
     Returns:
         The new float32 array.
     """
-    from scipy.ndimage import gaussian_filter     # importé ici : scipy n'est chargé qu'à la première utilisation
+    from scipy.ndimage import gaussian_filter     # imported here: scipy is only loaded on first use
 
     arr = np.asarray(arr, dtype=np.float32)
     if radius_px <= 0 or arr.size == 0:

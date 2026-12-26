@@ -12,7 +12,7 @@ try:
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.materials import MaterialsModel
     from laser_studio.ui.binding import bind
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     MachineConfig = None
 
 LOGGER = "laser_studio.gravure.modeles"
@@ -27,7 +27,7 @@ class SettingsModelTests(unittest.TestCase):
         self.assertEqual(machine.bed_w, 300.0)
         self.assertEqual(machine.update(bed_w="400", bed_h=200.0), {"bed_w": 400.0})
         self.assertEqual(received, [{"bed_w": 400.0}])
-        self.assertEqual(machine.update(bed_w=400), {})          # rien de nouveau : pas de signal
+        self.assertEqual(machine.update(bed_w=400), {})          # nothing new: no signal
         self.assertEqual(len(received), 1)
 
     def test_invalid_value_is_ignored_and_unknown_name_refused(self):
@@ -66,7 +66,7 @@ class SettingsModelTests(unittest.TestCase):
     def test_old_profile_without_limits_gets_the_defaults(self):
         machine = MachineConfig()
         machine.update(max_speed=9000, bed_w=500)
-        machine.apply_profile({"h": 250})                   # ni largeur, ni vitesse
+        machine.apply_profile({"h": 250})                   # neither width nor speed
         self.assertEqual((machine.bed_w, machine.bed_h, machine.max_speed), (500.0, 250.0, 6000.0))
 
 
@@ -82,7 +82,7 @@ class BindingTests(unittest.TestCase):
         spin.setRange(1, 5000)
         self.addCleanup(spin.deleteLater)
         bind(spin, machine, "bed_w")
-        self.assertEqual(spin.value(), 300.0)               # le champ prend la valeur du modèle
+        self.assertEqual(spin.value(), 300.0)               # the field takes the model's value
         machine.update(bed_w=420)
         self.assertEqual(spin.value(), 420.0)
         spin.setValue(250)
@@ -97,7 +97,7 @@ class BindingTests(unittest.TestCase):
         bind(spin, machine, "focal")
         heard = []
         spin.valueChanged.connect(heard.append)
-        machine.update(focal=0.2)                            # ex. profil machine choisi
+        machine.update(focal=0.2)                            # e.g. machine profile chosen
         self.assertEqual(heard, [0.2])
 
     def test_checkbox_combo_and_text(self):
@@ -139,7 +139,7 @@ class MaterialsModelTests(unittest.TestCase):
     def test_store_replaces_or_adds_and_says_if_something_changed(self):
         model, events = self.make()
         material = model.get("Bois")
-        self.assertFalse(model.store("Bois", material))      # identique : rien
+        self.assertFalse(model.store("Bois", material))      # identical: nothing
         changed = dict(material, sp_e=1234)
         with self.assertLogs(LOGGER, "INFO"):
             self.assertTrue(model.store("Bois", changed))

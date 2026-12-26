@@ -3,8 +3,8 @@
 from PyQt6.QtCore import QEvent, QPoint, QSize, Qt
 from PyQt6.QtWidgets import QSplitter, QToolBar, QWidget
 
-# Espace laissé entre la barre et le bord de la zone. En haut, il laisse
-# visibles le titre du cadre ou la barre d'onglets de la zone.
+# Space left between the bar and the edge of the area. At the top, it leaves
+# the frame title or the tab bar of the area visible.
 DEFAULT_TOP_MARGIN = 26
 DEFAULT_MARGIN = 8
 

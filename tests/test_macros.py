@@ -9,7 +9,7 @@ import support  # noqa: F401
 try:
     import yaml  # noqa: F401
     from laser_common.grbl.macros import Macro, MacroError, dump_macros, fires_laser, load_macros
-except ImportError:  # PyYAML manquant
+except ImportError:  # PyYAML missing
     load_macros = None
 
 try:
@@ -68,9 +68,9 @@ class MacroFileTests(unittest.TestCase):
         self.assertFalse(fires_laser(["M3 S0", "G1 X10"]))
         self.assertTrue(fires_laser(["M3 S10"]))
         self.assertTrue(fires_laser(["m4 s5 ; dynamique"]))
-        self.assertTrue(fires_laser(["S200", "M3"]))                  # puissance modale
+        self.assertTrue(fires_laser(["S200", "M3"]))                  # modal power
         self.assertFalse(fires_laser(["S200", "M5", "G0 X1"]))
-        self.assertFalse(fires_laser(["; M3 S100"]))                  # commentaire
+        self.assertFalse(fires_laser(["; M3 S100"]))                  # comment
         self.assertFalse(fires_laser(["(M3 S100) G0 X1"]))
 
 
@@ -117,7 +117,7 @@ class MacroControllerTests(unittest.TestCase):
         self.assertEqual(self.dialogs.kinds(), ["confirm_default_no"])
         self.assertEqual(self.engraver.sent, [])
         self.dialogs.answer = True
-        self.assertTrue(self.ctrl.run(1))                               # laser ET case cochée : une seule question
+        self.assertTrue(self.ctrl.run(1))                               # laser AND box ticked: a single question
         self.assertEqual(self.dialogs.kinds(), ["confirm_default_no", "confirm_default_no"])
         self.assertEqual(self.engraver.sent, [["S10", "M3"]])
 
@@ -130,7 +130,7 @@ class MacroControllerTests(unittest.TestCase):
     def test_never_during_a_job_nor_disconnected(self):
         self.engraver.streaming = True
         self.assertFalse(self.ctrl.run(0))
-        self.assertEqual(self.engraver.asked, ["macro"])               # la table de l'état du graveur décide
+        self.assertEqual(self.engraver.asked, ["macro"])               # the engraver state table decides
         self.engraver.streaming = False
         self.engraver.connected = False
         self.assertFalse(self.ctrl.run(0))
@@ -145,9 +145,9 @@ class MacroControllerTests(unittest.TestCase):
     def test_manage_saves_the_new_list(self):
         changed = []
         self.model.changed.connect(lambda: changed.append(True))
-        macros, profiles, _read, _write = self.ctrl.editor_args()          # remplit l'éditeur
+        macros, profiles, _read, _write = self.ctrl.editor_args()          # fills the editor
         self.assertEqual((len(macros), profiles), (3, ["Atomstack A5"]))
-        self.assertTrue(self.ctrl.save([Macro("Seule", ("G0 X0 Y0",))]))   # « Enregistrer » de la page
+        self.assertTrue(self.ctrl.save([Macro("Seule", ("G0 X0 Y0",))]))   # "Save" of the page
         self.assertEqual((changed, [m.name for m in MacrosModel(self.path).macros]), ([True], ["Seule"]))
 
     def test_unreadable_file_is_kept_until_new_macros_are_saved(self):
@@ -157,7 +157,7 @@ class MacroControllerTests(unittest.TestCase):
         self.assertEqual((model.macros, model.load_error.code), ([], "yaml"))
         self.assertIn("YAML", macro_error_text(model.load_error))
         with open(self.path, encoding="utf-8") as f:
-            self.assertEqual(f.read(), "macros: [")                     # pas écrasé à la lecture
+            self.assertEqual(f.read(), "macros: [")                     # not overwritten on read
 
     def test_import_export(self):
         out = os.path.join(self.dir.name, "export.yaml")

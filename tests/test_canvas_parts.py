@@ -19,14 +19,14 @@ try:
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.ui.vector_editor.document_items import DocumentItems
     from laser_studio.ui.vector_editor.item import VectorGraphicsItem
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     DocumentItems = None
 
 
 class WorkAreaTests(unittest.TestCase):
     def test_machine_and_scene_frames(self):
-        area = WorkArea(300.0, 200.0)                          # 4 px par mm, Y machine vers le haut
-        self.assertEqual(area.to_scene(0, 0), (0.0, 800.0))     # origine : coin bas-gauche
+        area = WorkArea(300.0, 200.0)                          # 4 px per mm, machine Y upwards
+        self.assertEqual(area.to_scene(0, 0), (0.0, 800.0))     # origin: bottom-left corner
         self.assertEqual(area.to_scene(10, 5), (40.0, 780.0))
         self.assertEqual(area.to_mm(*area.to_scene(123.5, -7.25)), (123.5, -7.25))
         self.assertEqual((area.width_px, area.height_px), (1200.0, 800.0))
@@ -35,15 +35,15 @@ class WorkAreaTests(unittest.TestCase):
         self.assertEqual([grid_step(s) for s in (30, 50, 120, 300, 900, 1500)], [5, 5, 10, 20, 50, 100])
         grid = WorkArea(300.0, 200.0).grid()
         self.assertEqual(grid.step, 20)
-        self.assertEqual((grid.major_x[0], grid.major_x[-1], len(grid.major_x)), (0.0, 300.0, 16))   # bords compris
+        self.assertEqual((grid.major_x[0], grid.major_x[-1], len(grid.major_x)), (0.0, 300.0, 16))   # edges included
         self.assertEqual(len(grid.major_y), 11)
-        self.assertEqual((grid.minor_x[0], grid.minor_x[-1]), (5.0, 295.0))     # bords exclus
+        self.assertEqual((grid.minor_x[0], grid.minor_x[-1]), (5.0, 295.0))     # edges excluded
         self.assertNotIn(300.0, grid.minor_x)
 
     def test_fit_scale(self):
         self.assertAlmostEqual(fit_scale(100, 50, 900, 700, margin=60, max_scale=99), 7.8)
-        self.assertEqual(fit_scale(1, 1, 900, 700, margin=60, max_scale=6.0), 6.0)       # petit objet : plafond
-        self.assertIsNone(fit_scale(100, 100, 100, 700, margin=60))                      # fenêtre pas affichée
+        self.assertEqual(fit_scale(1, 1, 900, 700, margin=60, max_scale=6.0), 6.0)       # small object: cap
+        self.assertIsNone(fit_scale(100, 100, 100, 700, margin=60))                      # window not shown
 
 
 @unittest.skipIf(DocumentItems is None, "PyQt6 non importable ici")
@@ -58,7 +58,7 @@ class DocumentItemsTests(unittest.TestCase):
         self.layers = LayersModel()
         self.document = VectorDocument()
         self.scene = QGraphicsScene()
-        geometry = SimpleNamespace(px_per_mm=4.0, work_h_mm=100.0)     # ce que lit VectorGraphicsItem
+        geometry = SimpleNamespace(px_per_mm=4.0, work_h_mm=100.0)     # what VectorGraphicsItem reads
         self.items = DocumentItems(self.document, self.scene,
                                    lambda obj: VectorGraphicsItem(obj, self.layers, geometry))
 
@@ -72,12 +72,12 @@ class DocumentItemsTests(unittest.TestCase):
         for obj in (a, b):
             self.document.add(obj)
         self.assertEqual([item.obj for item in self.items.all()], [a, b])
-        self.assertEqual([self.items.item_for(o).zValue() for o in (a, b)], [0, 1])   # le dernier au-dessus
+        self.assertEqual([self.items.item_for(o).zValue() for o in (a, b)], [0, 1])   # the last one on top
         self.assertIs(self.items.item_for(a).scene(), self.scene)
         self.document.push_snapshot()
         self.document.remove(a)
         self.assertIsNone(self.items.item_for(a))
-        self.document.undo()                                        # remise à zéro : de nouveaux éléments
+        self.document.undo()                                        # reset: new items
         self.assertEqual(len(self.items.all()), 2)
         self.assertEqual(len([i for i in self.scene.items() if isinstance(i, VectorGraphicsItem)]), 2)
 
@@ -88,7 +88,7 @@ class DocumentItemsTests(unittest.TestCase):
         signals = []
         self.scene.selectionChanged.connect(lambda: signals.append(True))
         self.assertEqual(self.items.select([c, a]), [a, c])
-        self.assertEqual(signals, [])                                # l'appelant prévient une seule fois
+        self.assertEqual(signals, [])                                # the caller notifies only once
         self.assertEqual({item.obj for item in self.items.selected()}, {a, c})
         self.items.select([b])
         self.assertEqual(self.items.selected_object()[1], b)
@@ -114,7 +114,7 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_D, control)), "duplicate")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Z, control)), "undo")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Delete)), "delete")
-        self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_G)))            # G seul : rien
+        self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_G)))            # G alone: nothing
 
     def test_transform_keys(self):
         shift = Qt.KeyboardModifier.ShiftModifier
@@ -133,7 +133,7 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Asterisk, alt, "*")), "intersection")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Dead_Circumflex, alt)), "exclusion")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Slash, alt, "/")), "divide")
-        self.assertEqual(shortcuts.zoom_direction(self.key(Qt.Key.Key_Minus, alt, "-")), 0)   # pas un zoom
+        self.assertEqual(shortcuts.zoom_direction(self.key(Qt.Key.Key_Minus, alt, "-")), 0)   # not a zoom
         self.assertEqual(shortcuts.tool_key(self.key(Qt.Key.Key_K, text="k")), "trim")
         control = Qt.KeyboardModifier.ControlModifier
         control_alt = control | alt
@@ -141,7 +141,7 @@ class ShortcutsTests(unittest.TestCase):
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_V, control, "v")), "paste")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Left, control_alt)), "align_left")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_C, control_alt, "c")), "align_center")
-        self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_Left, alt)))    # Alt + flèche : petit pas
+        self.assertIsNone(shortcuts.key_command(self.key(Qt.Key.Key_Left, alt)))    # Alt + arrow: small step
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_Home)), "raise_top")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_PageDown)), "lower")
         self.assertEqual(shortcuts.key_command(self.key(Qt.Key.Key_I, Qt.KeyboardModifier.ControlModifier, "i")),
@@ -157,13 +157,13 @@ class ShortcutsTests(unittest.TestCase):
         self.assertIsNone(shortcuts.arrow_nudge(self.key(Qt.Key.Key_A)))
 
     def test_buttons_show_their_shortcut(self):
-        # Le raccourci est affiché dans l'infobulle du bouton, d'après la même table que le clavier.
+        # The shortcut is shown in the button's tooltip, from the same table as the keyboard.
         from laser_studio.i18n import tr
         self.assertEqual(shortcuts.command_shortcut("group"), "Ctrl+G")
-        self.assertEqual(shortcuts.command_shortcut("delete"), tr("keys.delete"))      # « Suppr », pas « Del »
+        self.assertEqual(shortcuts.command_shortcut("delete"), tr("keys.delete"))      # "Suppr", not "Del"
         self.assertEqual(shortcuts.with_shortcut("Supprimer", "delete"), f"Supprimer ({tr('keys.delete')})")
-        self.assertEqual(shortcuts.with_shortcut("Annuler (Ctrl+Z)", "undo"), "Annuler (Ctrl+Z)")   # pas deux fois
-        self.assertEqual(shortcuts.with_shortcut("Exploser", "explode"), "Exploser")              # sans raccourci
+        self.assertEqual(shortcuts.with_shortcut("Annuler (Ctrl+Z)", "undo"), "Annuler (Ctrl+Z)")   # not twice
+        self.assertEqual(shortcuts.with_shortcut("Exploser", "explode"), "Exploser")              # without shortcut
         self.assertEqual(shortcuts.with_shortcut("Fond caméra", None), "Fond caméra")
 
 
@@ -174,8 +174,8 @@ class CanvasTests(unittest.TestCase):
         cls.app = support.qapp()
 
     def test_objects_stay_on_the_bed_when_it_changes_size(self):
-        # Bug : le Y d'écran d'un objet dépend de la hauteur du plateau ; un plateau agrandi laissait les objets
-        # dessinés à l'ancienne place jusqu'au prochain redessin.
+        # Bug: the screen Y of an object depends on the plate height; a resized plate left the objects
+        # drawn at their old position until the next redraw.
         layers = LayersModel()
         canvas = VectorCanvasView(layers)
         self.addCleanup(canvas.deleteLater)
@@ -193,7 +193,7 @@ class CanvasTests(unittest.TestCase):
         canvas.set_work_area(400.0, 400.0)
         canvas.resize(1200, 900)
         canvas.show()
-        QTest.qWait(300)                                       # cadrage différé (ViewNavigator)
+        QTest.qWait(300)                                       # deferred fit (ViewNavigator)
         shown = canvas.mapFromScene(canvas.grid.bounds()).boundingRect()
         self.assertGreater(shown.height(), canvas.viewport().height() * 0.8)
 
@@ -204,15 +204,15 @@ class CanvasTests(unittest.TestCase):
         canvas.resize(1200, 900)
         canvas.show()
         from PyQt6.QtTest import QTest
-        QTest.qWait(300)                                       # cadrage différé (ViewNavigator)
-        mouse = QPointF(300, 250)                              # loin du centre de la vue
+        QTest.qWait(300)                                       # deferred fit (ViewNavigator)
+        mouse = QPointF(300, 250)                              # far from the centre of the view
         under_mouse = canvas.mapToScene(mouse.toPoint())
         scale = canvas.transform().m11()
         for _ in range(3):
             canvas.navigation.wheel(120, mouse)
         self.assertAlmostEqual(canvas.transform().m11(), scale * 1.15 ** 3, places=3)
         after = canvas.mapToScene(mouse.toPoint())
-        self.assertAlmostEqual(after.x(), under_mouse.x(), delta=1.0)    # même point sous la souris
+        self.assertAlmostEqual(after.x(), under_mouse.x(), delta=1.0)    # same point under the mouse
         self.assertAlmostEqual(after.y(), under_mouse.y(), delta=1.0)
 
     def test_arrow_keys_ask_to_nudge_the_selection(self):
@@ -222,7 +222,7 @@ class CanvasTests(unittest.TestCase):
         nudges = []
         canvas.nudge_requested.connect(lambda *args: nudges.append(args))
         canvas.keyPressEvent(QKeyEvent(QEvent.Type.KeyPress, Qt.Key.Key_Left, Qt.KeyboardModifier.NoModifier))
-        self.assertEqual(nudges, [])                               # rien de sélectionné : la vue défile
+        self.assertEqual(nudges, [])                               # nothing selected: the view scrolls
         obj = ShapeObject(layer_id=layers.layers[0].id)
         canvas.add_object(obj)
         canvas.select_objects([obj])

@@ -34,7 +34,7 @@ class AppMenusTests(unittest.TestCase):
         cls.actions = AppActions()
         cls.menu_bar = AppMenuBar(cls.actions)
         cls.toolbar = AppToolBar(cls.actions)
-        # Barre par défaut, pas celle personnalisée dans les préférences de la machine qui lance les tests.
+        # Default bar, not the one customised in the preferences of the machine running the tests.
         from laser_studio.ui.app.menu.toolbar_config import DEFAULT_ACTIONS
         cls.toolbar.rebuild(list(DEFAULT_ACTIONS))
 
@@ -80,7 +80,7 @@ class AppMenusTests(unittest.TestCase):
                 self.assertEqual(len(set(letters)), len(letters), letters)
 
     def test_bottom_panel_action_has_ctrl_j(self):
-        # Plus de menu Affichage : Ctrl+J est une action de la fenêtre.
+        # No more View menu: Ctrl+J is a window action.
         from laser_studio.ui.app.menu import AppActions
         a = AppActions()
         self.assertTrue(a.bottom_panel.isCheckable())
@@ -90,8 +90,8 @@ class AppMenusTests(unittest.TestCase):
         self.assertEqual(toggled, [(True,)])
 
     def test_fullscreen_sits_just_before_kofi(self):
-        # Barre personnalisable (#190) : ses icônes, les widgets fixes (Générer, spacer), le plein écran ajouté de
-        # lui-même, et enfin ko-fi.
+        # Customisable bar (#190): its icons, the fixed widgets (Generate, spacer), full screen added by
+        # itself, and finally ko-fi.
         from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeButton
         entries = self.toolbar.actions()
         self.assertIn(self.actions.fullscreen, entries)
@@ -124,7 +124,7 @@ class AppMenusTests(unittest.TestCase):
     def test_job_queue_in_job_menu(self):
         a = self.actions
         self.assertIn(a.job_queue, self.menu_bar.job_menu.actions())
-        # Vue caméra en direct : suivre la gravure, dans le menu Job et plus dans Outils.
+        # Live camera view: follow the engraving, in the Job menu and no longer in Tools.
         self.assertIn(a.camera_live, self.menu_bar.job_menu.actions())
         self.assertNotIn(a.camera_live, self.menu_bar.tools_menu.actions())
         self.assertEqual(a.job_queue.text(), self.tr("menu.view.job_queue"))
@@ -135,7 +135,7 @@ class AppMenusTests(unittest.TestCase):
     def test_save_gcode_submenu_is_enabled_after_generation(self):
         from laser_studio.ui.app.menu import AppActions, AppMenuBar
         a = AppActions()
-        menu_bar = AppMenuBar(a)                         # gardé : sinon ses menus sont détruits
+        menu_bar = AppMenuBar(a)                         # kept: otherwise its menus are destroyed
         submenu = menu_bar.file_menu.gcode_export_menu
         self.assertEqual(submenu.title(), self.tr("menu.file.save_gcode"))
         self.assertEqual(self.texts(submenu), [".gcode", ".nc", ".gc"])
@@ -151,11 +151,11 @@ class AppMenusTests(unittest.TestCase):
     def test_export_vector_submenu_offers_svg_and_dxf_at_any_time(self):
         from laser_studio.ui.app.menu import AppActions, AppMenuBar
         a = AppActions()
-        menu_bar = AppMenuBar(a)                         # gardé : sinon ses menus sont détruits
+        menu_bar = AppMenuBar(a)                         # kept: otherwise its menus are destroyed
         submenu = menu_bar.file_menu.vector_export_menu
         self.assertEqual(submenu.title(), self.tr("menu.file.export_vector"))
         self.assertEqual(self.texts(submenu), ["SVG…", "DXF…"])
-        self.assertTrue(all(x.isEnabled() for x in submenu.actions()))     # rien à générer d'abord
+        self.assertTrue(all(x.isEnabled() for x in submenu.actions()))     # nothing to generate first
         received = self.record(a.vector_export_requested)
         for action in submenu.actions():
             action.trigger()
@@ -163,7 +163,7 @@ class AppMenusTests(unittest.TestCase):
 
     def test_settings_and_tools_entries_are_in_their_menu(self):
         tr = self.tr
-        # Plus de menu Paramètres : « Paramètres… » (une seule fenêtre) dans Fichier, juste avant « Quitter ».
+        # No more Settings menu: "Settings…" (a single window) in File, just before "Quit".
         titles = [action.text() for action in self.menu_bar.actions()]
         self.assertNotIn(tr("menu.settings"), titles)
         self.assertEqual(self.menu_bar.file_menu.actions()[-2:], [self.actions.machine_params_window,
@@ -177,27 +177,27 @@ class AppMenusTests(unittest.TestCase):
                          [tr("menu.tools.library"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
                           tr("menu.tools.ornament"), tr("menu.tools.keychain"), tr("menu.tools.coaster"),
                           tr("menu.tools.garland"), tr("menu.tools.stencil")])
-        # Historique des gravures : menu Fichier ; macros : fenêtre Paramètres.
+        # Engraving history: File menu; macros: Settings window.
         self.assertIn(self.actions.history, self.menu_bar.file_menu.actions())
 
     def test_toolbar_reuses_the_menu_actions(self):
-        # Mêmes QAction que le menu pour les boutons présents par défaut (#190) : la barre réduite.
-        # Réglages de la caméra et outils vectoriels sont au catalogue, pas dans DEFAULT_ACTIONS.
+        # Same QActions as the menu for the buttons present by default (#190): the reduced bar.
+        # Camera settings and vector tools are in the catalogue, not in DEFAULT_ACTIONS.
         a = self.actions
         in_toolbar = set(self.toolbar.actions())
         for action in (a.open_project, a.estimate, a.camera_live, a.fullscreen):
             self.assertIn(action, in_toolbar, action.text())
         self.assertNotIn(a.quit, in_toolbar)
         self.assertNotIn(a.camera, in_toolbar)
-        # Ce qui quitte la barre reste dans les menus.
+        # What leaves the bar stays in the menus.
         for menu, action in ((self.menu_bar.file_menu, a.quit), (self.menu_bar.file_menu, a.machine_params_window),
                              (self.menu_bar.job_menu, a.estimate), (self.menu_bar.job_menu, a.job_queue)):
             self.assertIn(action, menu.actions(), action.text())
-        # Barre allégée : les outils de l'éditeur vectoriel restent dans le menu et dans l'éditeur.
+        # Lightened bar: the vector editor tools stay in the menu and in the editor.
         self.assertFalse(set(a.vector_tool_actions) & in_toolbar)
         tools = self.menu_bar.tools_menu.actions()
         self.assertFalse(any(x.isSeparator() for x in tools))
-        # Les générateurs (bibliothèque comprise) dans le sous-menu Générateurs, l'import juste avant.
+        # The generators (library included) in the Generators submenu, the import just before.
         self.assertIn(a.vector_import, tools)
         generators = self.menu_bar.tools_menu.generators_menu
         self.assertIn(generators.menuAction(), tools)
@@ -211,14 +211,14 @@ class AppMenusTests(unittest.TestCase):
         entries = [x for x in self.toolbar.actions() if not x.isSeparator()]
         self.assertLess(entries.index(a.open_project), entries.index(a.estimate))
         self.assertLess(entries.index(a.estimate), entries.index(a.fullscreen))
-        # Actions sur l'image : barre flottante des aperçus d'image.
+        # Image actions: floating bar of the image previews.
         for action in (a.image_rotate_left, a.image_rotate_right, a.image_delete):
             self.assertNotIn(action, entries, action.text())
-        self.assertNotIn(a.gcode_import, entries)          # passé dans le menu Fichier
-        # Plus de « Générer le G-Code » : « Graver » calcule seul ; le calcul reste dans le menu Job (F5).
+        self.assertNotIn(a.gcode_import, entries)          # moved to the File menu
+        # No more "Generate G-Code": "Engrave" computes by itself; the computation stays in the Job menu (F5).
         self.assertEqual([type(b).__name__ for b in self.toolbar.findChildren(QPushButton)], ["BuyMeACoffeeButton"])
         self.assertIn(a.job_actions[0], self.menu_bar.job_menu.actions())
-        # La connexion au graveur est passée dans le panneau machine.
+        # The connection to the engraver moved into the machine panel.
         self.assertFalse(hasattr(self.toolbar, "ports_combo"))
 
     def test_long_toolbar_puts_the_rest_under_more(self):
@@ -234,7 +234,7 @@ class AppMenusTests(unittest.TestCase):
             more = [w for w in self.toolbar.findChildren(QToolButton) if w.text() == "…"]
             self.assertEqual(len(more), 1)
             on_bar = [x for x in self.toolbar.actions() if not x.isSeparator()]
-            self.assertIn(a.test_matrix_window, on_bar)                       # la 5ᵉ icône
+            self.assertIn(a.test_matrix_window, on_bar)                       # the 5th icon
             self.assertEqual(len(set(on_bar) & {a.quit, a.save_project, a.open_project, a.machine_params_window,
                                                 a.test_matrix_window}), VISIBLE_ACTIONS)
             self.assertEqual(more[0].menu().actions(), [a.separation_tab, a.png2svg_tab])
@@ -244,7 +244,7 @@ class AppMenusTests(unittest.TestCase):
 
     def test_image_actions_are_disabled_until_an_image_is_shown(self):
         from laser_studio.ui.app.menu import AppActions
-        a = AppActions()                                 # instance neuve : état de départ
+        a = AppActions()                                 # fresh instance: starting state
         for action in a.image_actions:
             self.assertFalse(action.isEnabled(), action.text())
         a.set_image_actions_enabled(True)
@@ -287,16 +287,16 @@ class AppMenusTests(unittest.TestCase):
 class MenuStructureTests(unittest.TestCase):
     def test_image_buttons_are_in_the_editor_only(self):
         src = ui_source()
-        # (la boîte de saisie d'un texte, dans l'éditeur vectoriel, a ses propres cases miroir)
+        # (the text input dialog, in the vector editor, has its own mirror boxes)
         editor = os.path.join("ui", "vector_editor")
         image_src = "\n".join(read(name) for name in ui_files() if not name.startswith(editor))
         self.assertNotIn("chk_mirror", image_src)
-        # Annuler / refaire d'une image : raccourcis du panneau, branchés sur l'annulation du canevas.
+        # Undo / redo of an image: panel shortcuts, connected to the canvas undo.
         self.assertIn("self._shortcut(QKeySequence.StandardKey.Undo, self.undo_requested)", src)
         self.assertIn("panel.undo_requested.connect(controller.document.undo)", src)
-        self.assertNotIn('QPushButton(tr("img.reset"))', src)      # seul celui de la barre d'outils reste
-        self.assertNotIn("MachineProfilesPage", src)            # fenêtre Matériaux et connexion supprimée
-        for key in ("gcode.estimate", "gcode.import"):   # plus dans la colonne de gauche
+        self.assertNotIn('QPushButton(tr("img.reset"))', src)      # only that of the toolbar remains
+        self.assertNotIn("MachineProfilesPage", src)            # Materials window and connection removed
+        for key in ("gcode.estimate", "gcode.import"):   # no longer in the left column
             self.assertEqual(src.count(f'tr("{key}")'), 1, key)
 
     def test_separation_vectorization_and_relief_tabs_are_hidden_at_startup(self):
@@ -304,7 +304,7 @@ class MenuStructureTests(unittest.TestCase):
         self.assertIn("for tab in (self.tab_separation, self.tab_png2svg, self.tab_relief):\n"
                       "            self.main_tabs_view.setTabVisible(self.main_tabs_view.indexOf(tab), False)", src)
         self.assertIn("self.tabs.set_closable((self.tab_separation, self.tab_png2svg, self.tab_relief))", src)
-        self.assertNotIn("tabs.addTab(self.tab_previews", src)       # « Graver une image » : retiré
+        self.assertNotIn("tabs.addTab(self.tab_previews", src)       # "Engrave an image": removed
 
     def test_no_tab_toolbar_left(self):
         """Plus de bandeau d'outils dans les onglets : tout est dans les barres flottantes."""
@@ -313,7 +313,7 @@ class MenuStructureTests(unittest.TestCase):
         self.assertEqual(src.count("._fullscreen_control"), 0)
 
     def test_one_fullscreen_button_for_every_tab(self):
-        # Un seul « Plein écran », dans la barre principale à côté de ko-fi, pour l'onglet affiché.
+        # A single "Full screen", in the main bar next to ko-fi, for the displayed tab.
         src = read(os.path.join("ui", "app", "main_window.py"))
         tabs = read(os.path.join("ui", "app", "tabs.py"))
         body = tabs[tabs.index("def toggle_current_fullscreen"):]
@@ -321,7 +321,7 @@ class MenuStructureTests(unittest.TestCase):
         for call in ("self.open_vector_editor_fullscreen()", 'tr("png2svg.fullscreen_title")',
                      "self.open_fullscreen("):
             self.assertIn(call, body)
-        self.assertEqual(src.count("fullscreen_requested.connect"), 1)     # plus de bouton par onglet
+        self.assertEqual(src.count("fullscreen_requested.connect"), 1)     # no more button per tab
         self.assertIn("actions.fullscreen_requested.connect(self.tabs.toggle_current_fullscreen)", src)
 
     def test_preview_options_are_in_the_2d_side_panel(self):
@@ -329,8 +329,8 @@ class MenuStructureTests(unittest.TestCase):
         tab = read(os.path.join("ui", "tabs", "preview_2d", "tab.py"))
         self.assertIn("for check in (self.flip_check, self.negative_check, self.hide_rapid_check):\n"
                       "            form.addRow(check)", tab)
-        # Les options d'affichage sont lues par l'onglet lui-même ; « Optimiser le chemin » est lié au placement,
-        # lu par le job.
+        # The display options are read by the tab itself; "Optimise the path" is linked to the placement,
+        # read by the job.
         self.assertIn('bind(self.tab_vector_2d.optimize_path_check, self.placement, "optimize_path")', src)
         self.assertIn("optimize_path=self.placement.optimize_path",
                       read(os.path.join("controllers", "job.py")))
@@ -351,7 +351,7 @@ class MenuStructureTests(unittest.TestCase):
     def test_machine_panel_scrolls_instead_of_being_crushed(self):
         src = ui_source()
         self.assertIn("center_bottom_scroll.setWidget(self.machine_panel)", src)
-        # La zone défilante est l'onglet « Graveur » du panneau du bas.
+        # The scroll area is the "Engraver" tab of the bottom panel.
         self.assertIn('("machine", tr("panel.machine"), center_bottom_scroll)', src)
         self.assertIn("self.center_v_splitter.addWidget(self.bottom_panel)", src)
 
@@ -359,7 +359,7 @@ class MenuStructureTests(unittest.TestCase):
         self.assertNotIn("SentGcodeLog()", read(os.path.join("ui", "tabs", "job_queue", "tab.py")))
         self.assertIn("self.text_edit.setReadOnly(True)",
                       read(os.path.join("ui", "machine", "sent_gcode", "log.py")))
-        # Un seul lanceur d'envoi (direct et file) : chaque ligne envoyée s'ajoute au suivi.
+        # A single send launcher (direct and queue): each line sent is added to the follow-up.
         self.assertIn("c.stream_lines_sent.connect(panel.sent_gcode_log.append_lines)",
                       read(os.path.join("ui", "app", "job_display.py")))
         self.assertIn("self.streamer.lines_sent.connect(self.stream_lines_sent)",
@@ -368,7 +368,7 @@ class MenuStructureTests(unittest.TestCase):
         self.assertIn("start_stream=engraver.start_stream", ui_source())
 
     def test_import_button_is_the_shared_import_button(self):
-        # « Charger Image » et « Importer SVG / DXF » : le même gros bouton (ui.utils.import_button).
+        # "Load Image" and "Import SVG / DXF": the same big button (ui.utils.import_button).
         src = ui_source()
         self.assertIn('import_button(tr("ui.vector_import_drop")', src)
 
@@ -397,10 +397,10 @@ class MenuStructureTests(unittest.TestCase):
 
     def test_other_tabs_are_still_there(self):
         src = ui_source()
-        # Origine et décalage : cadre « Position du job », dans l'onglet « Graver » ; Calques : onglet central.
+        # Origin and offset: "Job position" frame, in the "Engrave" tab; Layers: central tab.
         self.assertIn("layout.addWidget(self.job_position_box)", src)
         self.assertIn('layout.addRow(tr("dim.origin"), self.origin_combo)', src)
-        self.assertIn('bind(combo, placement, "origin", to_widget=combo.findData', src)   # code, pas le libellé
+        self.assertIn('bind(combo, placement, "origin", to_widget=combo.findData', src)   # code, not the label
         for widget in ("self.offset_x_spin", "self.offset_y_spin"):
             self.assertRegex(src, rf"layout\.addRow\(tr\(\"[a-z_.]+\"\), {re.escape(widget)}\)")
         self.assertNotIn('tr("tab.dimensions")', src)
@@ -425,7 +425,7 @@ class ShowWindowTests(unittest.TestCase):
         self.pages = types.SimpleNamespace(machine_params=object(), grbl=object(), test_matrix=object())
 
     def make(self, settings_pages=None, main_tabs=None, vector_tab=None):
-        # Sans fenêtre : le contrôleur reçoit ce dont il se sert.
+        # Without a window: the controller receives what it uses.
         if settings_pages is None:
             settings_pages = {"machine_params": (self.pages.machine_params, "tab.machine_params"),
                               "grbl": (self.pages.grbl, "tab.grbl_config")}
@@ -445,8 +445,8 @@ class ShowWindowTests(unittest.TestCase):
             self.fronted += 1
 
     def test_machine_and_grbl_share_one_settings_window(self):
-        # « Paramètres du graveur » et « Configuration GRBL » : une fenêtre « Paramètres », la liste des
-        # catégories à gauche, ouverte sur la page demandée.
+        # "Engraver settings" and "GRBL configuration": one "Settings" window, the list of
+        # categories on the left, opened on the requested page.
         obj = self.make()
         obj.forms = mock.Mock()
         obj.show_settings_window("grbl")
@@ -486,18 +486,18 @@ class ShowWindowTests(unittest.TestCase):
         obj = self.make(main_tabs={"tab_separation": separation})
         obj.show_main_tab("tab_separation")
         obj.tabs.show.assert_called_once_with(separation)
-        obj.show_main_tab("tab_inconnu")                       # ignoré
+        obj.show_main_tab("tab_inconnu")                       # ignored
         self.assertEqual(obj.tabs.show.call_count, 1)
 
     def test_dithering_algorithm_is_remembered(self):
         from laser_studio.controllers import image_object_actions as module
         stored = memory_preferences(self)["UIConfig"].values
-        self.assertEqual(module.remembered_algorithm(), "Floyd-Steinberg")     # rien de mémorisé : défaut
+        self.assertEqual(module.remembered_algorithm(), "Floyd-Steinberg")     # nothing remembered: default
         stored[module.ALGORITHM_SETTING] = "Atkinson"
         self.assertEqual(module.remembered_algorithm(), "Atkinson")
-        stored[module.ALGORITHM_SETTING] = "Algorithme disparu"                 # plus dans la liste : ignoré
+        stored[module.ALGORITHM_SETTING] = "Algorithme disparu"                 # no longer in the list: ignored
         self.assertEqual(module.remembered_algorithm(), "Floyd-Steinberg")
-        # Choix dans la liste de l'image ou dans la comparaison : mémorisé (ImageObjectActions.choose_algorithm).
+        # Choice in the image list or in the comparison: remembered (ImageObjectActions.choose_algorithm).
         self.assertIn("algo.activated.connect(lambda index: images.choose_algorithm(algo.itemData(index)))",
                       read(os.path.join("ui", "vector_editor", "builder.py")))
         self.assertIn("dialog.algorithm_chosen.connect(on_choose)",
@@ -522,7 +522,7 @@ class ImageToolbarActionsTests(unittest.TestCase):
         self.image.has_image.return_value = False
         self.sep.has_image.return_value = False
         self.converter.image_path = None
-        # Comme main_window : chaque onglet d'image s'inscrit.
+        # Like main_window: each image tab registers itself.
         self.actions.add(self.previews, has_image=self.image.has_image,
                          rotate=lambda cw: (self.image.rotate_right if cw else self.image.rotate_left)(),
                          clear=self.image.clear, confirm_clear=False)
@@ -542,7 +542,7 @@ class ImageToolbarActionsTests(unittest.TestCase):
             self.assert_enabled(tab, False)
         self.image.has_image.return_value = True
         self.assert_enabled(self.previews, True)
-        self.assert_enabled(self.separation, False)          # l'image d'un autre onglet ne compte pas
+        self.assert_enabled(self.separation, False)          # the image of another tab does not count
         self.assert_enabled(object(), False)
         self.sep.has_image.return_value = True
         self.assert_enabled(self.separation, True)
@@ -558,16 +558,16 @@ class ImageToolbarActionsTests(unittest.TestCase):
         self.converter.rotate_image.assert_called_once_with(90)
         self.current = self.separation
         self.actions.rotate(True)
-        self.sep.rotate_image.assert_called_once_with(-90)     # PIL : positif = antihoraire
+        self.sep.rotate_image.assert_called_once_with(-90)     # PIL: positive = anticlockwise
         self.current = object()
-        self.actions.rotate(True)                              # onglet sans image : rien
+        self.actions.rotate(True)                              # tab without image: nothing
         self.image.rotate_left.assert_not_called()
 
     def test_delete_asks_first_except_where_the_tab_asks_itself(self):
         self.current = self.previews
         self.actions.delete()
         self.image.clear.assert_called_once()
-        self.assertEqual(self.dialogs.kinds(), [])             # ImageController.clear demande lui-même
+        self.assertEqual(self.dialogs.kinds(), [])             # ImageController.clear asks for itself
         self.current = self.separation
         self.dialogs.answer = False
         self.actions.delete()
@@ -587,7 +587,7 @@ class MainTabsTests(unittest.TestCase):
         except ImportError:
             self.skipTest("PyQt6 non importable ici")
         self.view = mock.Mock()
-        self.view.indexOf.return_value = -1                    # pas de croix à poser pendant les tests
+        self.view.indexOf.return_value = -1                    # no close button to place during the tests
         self.vector_editor, self.png2svg = object(), object()
         self.preview_splitter = mock.Mock()
         self.tabs = self.mod.MainTabs(
@@ -599,9 +599,9 @@ class MainTabsTests(unittest.TestCase):
         tab = mock.Mock()
         self.view.indexOf.return_value = 3
         self.tabs.show(tab)
-        self.view.setTabVisible.assert_called_once_with(3, True)    # masqué au démarrage
+        self.view.setTabVisible.assert_called_once_with(3, True)    # hidden at startup
         self.view.setCurrentWidget.assert_called_once_with(tab)
-        self.view.indexOf.return_value = -1                    # onglet ouvert en plein écran
+        self.view.indexOf.return_value = -1                    # tab opened full screen
         self.tabs.show(tab)
         tab.window().raise_.assert_called_once()
 
@@ -618,7 +618,7 @@ class MainTabsTests(unittest.TestCase):
 
     def test_preview_2d_splitter_position_is_remembered(self):
         stored = memory_preferences(self)["UIConfig"].values
-        self.preview_splitter.sizes.return_value = [900, 0]  # statistiques repliées : gardé
+        self.preview_splitter.sizes.return_value = [900, 0]  # statistics folded: kept
         self.tabs.splitter.sizes.return_value = [600, 200]
         self.tabs.save_splitter_sizes()
         self.assertEqual(stored["preview_2d_side_sizes"], [900, 0])
@@ -628,7 +628,7 @@ class MainTabsTests(unittest.TestCase):
         self.tabs.splitter.setSizes.assert_called_once_with([600, 200])
 
 
-# --- SettingsWindow avec de faux widgets Qt ---------------------------------------------------
+# --- SettingsWindow with fake Qt widgets ---------------------------------------------------
 class FakeQt:
     store = {}
 
@@ -667,9 +667,9 @@ class FakeQt:
 
 
 def load_window_module():
-    importlib.import_module("laser_studio.core.preferences")    # le vrai module, avant les faux widgets
+    importlib.import_module("laser_studio.core.preferences")    # the real module, before the fake widgets
     fake_core = types.ModuleType("PyQt6.QtCore")
-    fake_core.QSize = fake_core.Qt = None              # importés par ui/widgets/screen_fit, sans écran ici
+    fake_core.QSize = fake_core.Qt = None              # imported by ui/widgets/screen_fit, without a screen here
     fake_widgets = types.ModuleType("PyQt6.QtWidgets")
     fake_widgets.QDialog = FakeQt.QDialog
     fake_widgets.QScrollArea = FakeQt.QScrollArea
@@ -693,7 +693,7 @@ class SettingsWindowTests(unittest.TestCase):
         self.assertTrue(w.scroll.resizable)
         self.assertIn("setModal", w.calls)
         self.assertIn("setWindowTitle", w.calls)
-        self.assertIn("resize", w.calls)            # repli sans écran : taille par défaut
+        self.assertIn("resize", w.calls)            # fallback without a screen: default size
 
     def test_an_already_scrollable_page_is_not_wrapped_twice(self):
         page = FakeQt.QScrollArea()
@@ -702,14 +702,14 @@ class SettingsWindowTests(unittest.TestCase):
 
     def test_geometry_is_saved_on_close_and_restored_next_time(self):
         w = self.sw.SettingsWindow(None, "t", object(), "grbl")
-        self.assertIsNone(w.restored)               # rien de mémorisé la première fois
+        self.assertIsNone(w.restored)               # nothing remembered the first time
         w._geo = b"geo-utilisateur"
         w.closeEvent(object())
         self.assertEqual(FakeQt.store["settings_window/grbl/geometry"], b"geo-utilisateur")
         w2 = self.sw.SettingsWindow(None, "t", object(), "grbl")
         self.assertEqual(w2.restored, b"geo-utilisateur")
         other = self.sw.SettingsWindow(None, "t", object(), "machine")
-        self.assertIsNone(other.restored)           # clé propre à chaque fenêtre
+        self.assertIsNone(other.restored)           # a key specific to each window
 
     def test_done_also_saves_the_geometry(self):
         w = self.sw.SettingsWindow(None, "t", object(), "machine")

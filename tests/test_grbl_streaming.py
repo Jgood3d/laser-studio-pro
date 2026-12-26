@@ -32,8 +32,8 @@ class CharacterCountingTests(unittest.TestCase):
         return sent
 
     def test_lines_are_sent_while_they_fit_in_the_buffer(self):
-        stream = CharacterCountingStream(["G1X10"] * 30, buffer_size=20)    # 6 octets par ligne
-        self.assertEqual(len(self.send_all_possible(stream)), 3)            # 18 < 20 ; 24 ne tient plus
+        stream = CharacterCountingStream(["G1X10"] * 30, buffer_size=20)    # 6 bytes per line
+        self.assertEqual(len(self.send_all_possible(stream)), 3)            # 18 < 20; 24 no longer fits
         self.assertEqual((stream.pending, stream.occupancy), (3, 18))
         self.assertTrue(stream.acknowledge())
         self.assertEqual(len(self.send_all_possible(stream)), 1)
@@ -69,26 +69,26 @@ class ResumeTests(unittest.TestCase):
     def test_resumes_with_the_state_of_the_stopped_line(self):
         from laser_common.grbl.streaming import resume_gcode
         text, line, total = resume_gcode(self.JOB, 6, planner_blocks=0)
-        self.assertEqual((line, total), (7, 10))                  # commentaire écarté, comme à l'envoi
+        self.assertEqual((line, total), (7, 10))                  # comment discarded, as when sending
         self.assertEqual(text.split("\n"), ["G21", "M5", "G90", "G0 X20.000 Y5.000", "M4 S300", "G1 F1500",
                                             "G1 X25 S500", "G1 Y8", "M5", "G0 X0 Y0"])
 
     def test_restarts_before_the_blocks_grbl_had_planned(self):
-        # Les blocs acquittés mais encore dans le planificateur de GRBL sont perdus à l'arrêt.
+        # Blocks acknowledged but still in GRBL's planner are lost on stop.
         from laser_common.grbl.streaming import resume_gcode
         self.assertEqual(resume_gcode(self.JOB, 9, planner_blocks=2)[1], 8)
-        self.assertEqual(resume_gcode(self.JOB, 3)[1], 1)          # tout au début : le job entier
+        self.assertEqual(resume_gcode(self.JOB, 3)[1], 1)          # right at the start: the whole job
         self.assertIsNone(resume_gcode(self.JOB, 99, planner_blocks=0))
 
     def test_known_stop_position_resumes_on_the_stroke_in_progress(self):
         from laser_common.grbl.streaming import resume_gcode
         job = "".join(f"G1 X{i} Y0 S100 F1000\n" for i in range(40))
         text, line, _total = resume_gcode(job, 30, head=(27.4, 0.0))
-        self.assertEqual(line, 29)                                  # le trait X27 -> X28, en cours à l'arrêt
+        self.assertEqual(line, 29)                                  # the X27 -> X28 line, in progress on stop
         self.assertEqual(text.split("\n")[3:6], ["G0 X27.400 Y0.000", "G1 F1000", "G1 X28 Y0 S100 F1000"])
-        self.assertEqual(resume_gcode(job, 30, head=(27.4, 3.0))[1], 16)      # sur aucun trait : 15 lignes avant
+        self.assertEqual(resume_gcode(job, 30, head=(27.4, 3.0))[1], 16)      # on no line: 15 lines before
         relative = "G91\n" + "G1 X1 S100 F1000\n" * 40
-        self.assertEqual(resume_gcode(relative, 30, head=(27.4, 0.0))[1], 16)  # relatif : repli sûr
+        self.assertEqual(resume_gcode(relative, 30, head=(27.4, 0.0))[1], 16)  # relative: safe fallback
 
     def test_relative_moves_and_laser_off(self):
         from laser_common.grbl.streaming import resume_gcode

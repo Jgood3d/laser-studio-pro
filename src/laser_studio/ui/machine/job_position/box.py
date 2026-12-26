@@ -6,7 +6,7 @@ from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT, ORIGIN_CENTER
 from laser_studio.i18n import tr
 from laser_studio.ui.binding import bind
 
-# Code de chaque choix, dans l'ordre de la liste, et sa clé de traduction.
+# Code of each choice, in list order, and its translation key.
 ORIGIN_CHOICES = (
     (ORIGIN_BOTTOM_LEFT, "ui.origin_bottom_left"),
     (ORIGIN_CENTER, "ui.origin_center"),

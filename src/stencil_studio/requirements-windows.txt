@@ -1,9 +1,9 @@
-# Laser Stencil Studio : utilisation seule — Windows
-# Installation : py -m pip install -r requirements-windows.txt
+# Laser Stencil Studio: standalone use — Windows
+# Installation: py -m pip install -r requirements-windows.txt
 numpy>=1.26
 opencv-python>=4.8
 Pillow>=10.0
 scipy>=1.11
 
-# Optionnel : détection du sujet par IA (modèle de 4,5 Mo téléchargé au premier usage). Sans lui, méthode classique.
+# Optional: AI subject detection (4.5 MB model downloaded on first use). Without it, classic method.
 onnxruntime>=1.17

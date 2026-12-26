@@ -18,15 +18,15 @@ try:
     from laser_studio.ui.fonts import TEXT_FONT, load_bundled_fonts
     from laser_studio_plugins.tools.garland import generator as gg
     from laser_studio_plugins.tools.garland import layout as gl
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     gg = None
 
-# Les 40 prénoms courants de l'étude.
+# The 40 common first names of the study.
 COMMON_NAMES = ("Aaron", "Adam", "Agathe", "Alba", "Alice", "Ambre", "Anna", "Arthur", "Chloé", "Ethan", "Gabin",
                 "Gabriel", "Hugo", "Inès", "Iris", "Jade", "Jules", "Julia", "Juliette", "Léa", "Léna", "Léo", "Liam",
                 "Lina", "Lou", "Louis", "Louise", "Lucas", "Maël", "Mia", "Mohamed", "Nathan", "Noah", "Paul",
                 "Raphaël", "Romy", "Rose", "Sacha", "Tom", "Zoé")
-# Les 8 réglages de socle du prénom à poser : (socle, un mot = une pièce, barre).
+# The 8 base settings of the first name to stand: (base, one word = one piece, bar).
 STAND_SETTINGS = (("none", True, True), ("none", False, True), ("cross", True, True), ("cross", False, True),
                   ("base", True, True), ("base", False, True), ("base", False, False), ("notch", False, True))
 
@@ -51,7 +51,7 @@ class GarlandFabricationTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = support.qapp()
         load_bundled_fonts()
-        plugin_loader.tool_plugins()                                  # textes des outils
+        plugin_loader.tool_plugins()                                  # tool texts
         if gg._glyph("E", gg._font(TEXT_FONT, True, False)).isEmpty():
             raise unittest.SkipTest("environnement : police Rubik du système illisible, chargée avant la nôtre")
 
@@ -69,7 +69,7 @@ class GarlandFabricationTests(unittest.TestCase):
                 self.assertFalse(paths[i].intersects(paths[j]),
                                  f"{case} : « {result.pieces[i].label} » touche « {result.pieces[j].label} »")
 
-    # -- lot 0 : rien ne tombe
+    # -- lot 0: nothing falls out
 
     def test_the_40_common_names_lose_nothing(self):
         for name in COMMON_NAMES:
@@ -86,9 +86,9 @@ class GarlandFabricationTests(unittest.TestCase):
     def test_unticking_link_removes_the_bridges(self):
         word = next(p for p in self.build(mode="stand", text="Jean-Baptiste", bridge_parts=False).pieces
                     if p.kind == "word")
-        self.assertGreater(pieces_count(word), 1)                     # le tiret flotte : la case « Relier » décide
+        self.assertGreater(pieces_count(word), 1)                     # the hyphen floats: the "Join" box decides
 
-    # -- lot 0 : rien ne se touche
+    # -- lot 0: nothing touches
 
     def test_neighbour_ears_never_overlap(self):
         cases = ((dict(text="Maximilien", text_height_mm=20.0), False), (dict(text="jij", text_height_mm=20.0), False),
@@ -106,12 +106,12 @@ class GarlandFabricationTests(unittest.TestCase):
         self.assertEqual(len(holes), 1)
 
     def test_wide_letters_keep_their_spacing(self):
-        # Oreilles dans la largeur de la lettre : l'écart ne change pas.
+        # Ears within the letter width: the gap does not change.
         result = self.build(text="MW", text_height_mm=50.0)
         (_a0, _b0, a1, _c0), (b0, _b1, _b2, _b3) = (gl.bounds_of(p.cut) for p in result.pieces)
         self.assertAlmostEqual(b0 - a1, 4.0, delta=0.05)
 
-    # -- lot 0 : parois
+    # -- lot 0: walls
 
     def test_inside_holes_keep_at_least_min_wall(self):
         for d, wall, height in ((2.0, 1.5, 20.0), (2.0, 1.5, 50.0), (4.0, 2.5, 50.0), (8.0, 2.5, 50.0)):
@@ -134,10 +134,10 @@ class GarlandFabricationTests(unittest.TestCase):
             piece = self.build(text="H", holes=0, decor="dots", decor_layout="pattern", decor_mode=mode,
                                decor_size_mm=5.0, decor_gap_mm=gap).pieces[0]
             return len(piece.cut) if mode == "cut" else len(piece.engrave)
-        self.assertEqual(drawings(0.5, "cut"), drawings(gl.MIN_WALL_MM, "cut"))      # 0,5 relevé à 1,6
-        self.assertGreater(drawings(0.5, "engrave"), drawings(gl.MIN_WALL_MM, "engrave"))   # gravé : permis
+        self.assertEqual(drawings(0.5, "cut"), drawings(gl.MIN_WALL_MM, "cut"))      # 0.5 raised to 1.6
+        self.assertGreater(drawings(0.5, "engrave"), drawings(gl.MIN_WALL_MM, "engrave"))   # engraved: allowed
 
-    # -- lot 1 : messages
+    # -- lot 1: messages
 
     def test_missing_characters_are_reported(self):
         result = self.build(text="Léo 🎄")
@@ -150,7 +150,7 @@ class GarlandFabricationTests(unittest.TestCase):
         self.assertIn("🎄", generator_error_text("garland", caught.exception))
 
     def test_unreadable_font_says_so(self):
-        for cached in (gg._letter_body, gg._cap_height):         # lettres en cache : la police illisible est simulée
+        for cached in (gg._letter_body, gg._cap_height):         # letters in cache: the unreadable font is simulated
             cached.cache_clear()
             self.addCleanup(cached.cache_clear)
         with mock.patch.object(gg, "_glyph", return_value=QPainterPath()), \
@@ -169,7 +169,7 @@ class GarlandFabricationTests(unittest.TestCase):
 
     def test_unknown_warning_is_shown_as_is(self):
         self.assertEqual(gg.warning_text("inconnu:x"), "inconnu:x")
-        self.assertNotIn("{letter}", gg.warning_text("no_hole:"))         # lettre vide : le texte, rempli
+        self.assertNotIn("{letter}", gg.warning_text("no_hole:"))         # empty letter: the text, filled
 
     def test_every_error_code_has_a_text(self):
         for code in ("font_unreadable", "missing_only", "brightness", "contrast"):

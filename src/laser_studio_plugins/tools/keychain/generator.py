@@ -35,10 +35,10 @@ Polygon = list[Point]
 
 RING_POSITIONS = ("Gauche", "Droite", "Haut", "Aucun")
 
-SETTINGS_VERSION = 2           # 2 : « Hauteur du texte » = hauteur des majuscules (avant : du prénom entier)
+SETTINGS_VERSION = 2           # 2: "Hauteur du texte" (Text height) = capital height (before: of the whole name)
 FLATTEN_SCALE = 20.0
-# La plaque est calculée sur une image, comme le porte-clés image (0,05 mm par pixel). Au-delà de ce nombre de pixels
-# (pièce plus grande qu'un plateau, 40 000 mm²), la résolution baisse pour garder la mémoire raisonnable.
+# The plate is computed on an image, like the image keychain (0.05 mm per pixel). Beyond this number of pixels
+# (part larger than a bed, 40,000 mm²), the resolution drops to keep memory reasonable.
 MAX_PIXELS = 16_000_000
 
 class KeychainError(ValueError):
@@ -68,18 +68,18 @@ class KeychainParams:
         glue_letters: bool = False,
         image=None,
     ):
-        # Porte-clés d'après une image (image.ImageKeychainParams) : remplace le prénom
+        # Keychain from an image (image.ImageKeychainParams): replaces the name
         self.image = image
         self.text = text or ""
         self.text_height_mm = float(text_height_mm)
-        self.letter_spacing = float(letter_spacing)  # en % (100 = normal)
+        self.letter_spacing = float(letter_spacing)  # in % (100 = normal)
         self.margin_mm = float(margin_mm)
         self.ring_position = ring_position
         self.ring_outer_d = float(ring_outer_d)
         self.ring_hole_d = float(ring_hole_d)
         self.ring_overlap_mm = float(ring_overlap_mm)
         self.bridge_isolated = bool(bridge_isolated)
-        # Lettres à coller : plaque gravée du prénom + lettres découpées à part. Exclusif avec « 2 couches »
+        # Letters to glue: plate engraved with the name + letters cut separately. Exclusive with "2 couches" (2 layers)
         self.glue_letters = bool(glue_letters)
         self.two_layers = bool(two_layers) and not self.glue_letters
 
@@ -107,10 +107,10 @@ class KeychainResult:
         self.height = height
         self.two_layers = bool(two_layers)
         self.glue_letters = bool(glue_letters)
-        # Pièce de droite (couche dessus) — mode 2 couches ; lettres à coller : `top_text_contours` seul
+        # Right part (top layer) — 2-layer mode; letters to glue: `top_text_contours` only
         self.top_base_contours = top_base_contours or []
         self.top_text_contours = top_text_contours or []
-        # Lot : une entrée par prénom (chacune est un KeychainResult "simple")
+        # Batch: one entry per name (each one is a "simple" KeychainResult)
         self.pieces = pieces or []
 
 
@@ -155,7 +155,7 @@ def migrate_settings(saved: dict | None, default_font: str) -> dict:
             if block.height() > 0:
                 out["text_height_mm"] = round(min(max(float(out["text_height_mm"]) / block.height(), 4.0), 150.0), 2)
         except (TypeError, ValueError):
-            out.pop("text_height_mm")          # valeur illisible : celle par défaut
+            out.pop("text_height_mm")          # unreadable value: the default one
     out["settings_version"] = SETTINGS_VERSION
     return out
 
@@ -198,7 +198,7 @@ def _plate_mask(text_path: QPainterPath, params: KeychainParams) -> tuple[np.nda
     w_mm, h_mm = r.width() + 2 * pad, r.height() + 2 * pad
     ppm = min(PX_PER_MM, math.sqrt(MAX_PIXELS / (w_mm * h_mm)))
     w, h = int(math.ceil(w_mm * ppm)), int(math.ceil(h_mm * ppm))
-    x0, top = r.left() - pad, r.bottom() + pad                 # Y vers le haut : le haut de l'image est le y max
+    x0, top = r.left() - pad, r.bottom() + pad                 # Y upwards: the top of the image is the max y
 
     img = QImage(w, h, QImage.Format.Format_Grayscale8)
     img.fill(0)
@@ -210,9 +210,9 @@ def _plate_mask(text_path: QPainterPath, params: KeychainParams) -> tuple[np.nda
     bits.setsize(img.sizeInBytes())
     text_mask = np.frombuffer(bits, np.uint8).reshape(h, img.bytesPerLine())[:, :w].copy()
 
-    # Un pixel est allumé si son centre est dans la lettre : + 0,5 px rend la bordure centrée sur la vraie distance
+    # A pixel is on if its centre is in the letter: + 0.5 px centres the border on the true distance
     base = fill_voids(grow(text_mask, params.margin_mm * ppm + 0.5))
-    if params.bridge_isolated:                                 # point du i, accent, lettre ou mot trop écarté
+    if params.bridge_isolated:                                 # dot of the i, accent, letter or word too far apart
         base = fill_voids(bridge_islands(base, int(round(max(2.0, params.margin_mm * 1.2) * ppm))))
     if ring:
         weld_ring(base, params.ring_position, params.ring_outer_d / 2.0 * ppm, params.ring_hole_d / 2.0 * ppm,
@@ -229,7 +229,7 @@ def _build_keychain_core(
     """Core of the generation for ONE name."""
     _validate(params)
 
-    # Hauteur du texte = hauteur des majuscules (règle commune des outils à texte) : le tracé est déjà en mm
+    # Text height = capital height (common rule of the text tools): the path is already in mm
     raw_text = text_path(params.text, family, params.text_height_mm, bold, italic, params.letter_spacing)
     if raw_text.isEmpty():
         raise KeychainError("empty_text")
@@ -247,7 +247,7 @@ def _build_keychain_core(
     xs = [x for c in base_contours for x, _ in c]
     ys = [y for c in base_contours for _, y in c]
     dx, dy = -min(xs), -min(ys)
-    base_contours = _offset_polys(base_contours, dx, dy)     # contour extérieur d'abord (le plus grand)
+    base_contours = _offset_polys(base_contours, dx, dy)     # outer outline first (the largest)
     text_contours = _path_to_polygons(placed, dx, dy)
     plate_w, plate_h = max(xs) - min(xs), max(ys) - min(ys)
 
@@ -264,7 +264,7 @@ def _build_keychain_core(
         total_width = plate_w * 2 + gap
         total_height = plate_h
     elif params.glue_letters:
-        # Gauche : la plaque, prénom gravé (placement). Droite : les lettres seules, découpées, à coller dessus.
+        # Left: the plate, engraved name (placement). Right: the letters alone, cut out, to glue on it.
         gap = 5.0
         top_text_contours = _offset_polys(text_contours, plate_w + gap)
         total_width = plate_w * 2 + gap
@@ -333,7 +333,7 @@ def build_keychain(
         )
         return _build_keychain_core(single, family, bold, italic)
 
-    # Plusieurs noms
+    # Several names
     results: list[KeychainResult] = []
     for name in names:
         single = KeychainParams(
@@ -392,7 +392,7 @@ def build_keychain(
         all_top_base.extend(_offset_polys(res.top_base_contours, ox, oy))
         all_top_text.extend(_offset_polys(res.top_text_contours, ox, oy))
 
-        # Copie décalée pour l'import : chaque pièce garde sa position dans la grille
+        # Offset copy for import: each part keeps its position in the grid
         placed_pieces.append(KeychainResult(
             base_contours=_offset_polys(res.base_contours, ox, oy),
             text_contours=_offset_polys(res.text_contours, ox, oy),

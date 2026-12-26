@@ -10,14 +10,14 @@ from laser_studio.i18n import tr
 from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.widgets.font_combo import FontComboBox
 
-SPIN_WIDTH = 104             # champ à droite d'un curseur (px)
-MODIFIED_MARK = "  \u2022"   # après le titre d'une section dont un réglage est modifié
+SPIN_WIDTH = 104             # field to the right of a slider (px)
+MODIFIED_MARK = "  \u2022"   # after the title of a section with a modified setting
 
 
 class Section(QWidget):
     """Clickable title (arrow) above a form `form`; folded, only the title row remains."""
 
-    toggled = pyqtSignal(bool)                  # True : dépliée
+    toggled = pyqtSignal(bool)                  # True: unfolded
 
     def __init__(self, title, expanded=True, parent=None):
         super().__init__(parent)
@@ -104,7 +104,7 @@ class ChoiceButtons(QWidget):
             data: value returned by currentData().
             tip: tooltip.
         """
-        button = QPushButton()                  # QPushButton : le thème colore celui qui est coché
+        button = QPushButton()                  # QPushButton: the theme colours the checked one
         button.setText(text)
         button.setToolTip(tip)
         button.setCheckable(True)
@@ -190,7 +190,7 @@ def with_slider(spin, scale=10):
     slider.setRange(round(spin.minimum() * scale), round(spin.maximum() * scale))
     slider.setValue(round(spin.value() * scale))
     slider.setMinimumWidth(80)
-    # Pas de boucle : un setValue à la même valeur n'émet rien. Un QSpinBox (entiers) refuse un float.
+    # No loop: a setValue to the same value emits nothing. A QSpinBox (integers) refuses a float.
     integer = isinstance(spin, QSpinBox)
     slider.valueChanged.connect(lambda v: spin.setValue(round(v / scale) if integer else v / scale))
     spin.valueChanged.connect(lambda v: slider.setValue(round(v * scale)))
@@ -199,7 +199,7 @@ def with_slider(spin, scale=10):
     layout.setContentsMargins(0, 0, 0, 0)
     layout.addWidget(slider, 1)
     layout.addWidget(spin)
-    spin.setFixedWidth(SPIN_WIDTH)              # curseurs de même longueur d'une ligne à l'autre
+    spin.setFixedWidth(SPIN_WIDTH)              # sliders of the same length from one row to the next
     return row
 
 

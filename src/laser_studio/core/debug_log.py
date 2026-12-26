@@ -21,7 +21,7 @@ from laser_studio.core.paths import get_autosave_dir
 LOGGER_NAME = "laser_studio.gravure"
 LOG_FILENAME = "gravure_debug.log"
 
-# Ligne de G-Code plausible : commande G/M/S/F/T/X/Y/Z…, réglage $, ou caractère temps réel.
+# Plausible G-Code line: G/M/S/F/T/X/Y/Z… command, $ setting, or real-time character.
 _GCODE_LINE_RE = re.compile(r'^(?:[GMSFTXYZIJKPNR][-+\d.]|\$|[?!~])', re.IGNORECASE)
 
 
@@ -34,7 +34,7 @@ def get_logger():
     return exchange_logger(LOGGER_NAME)
 
 
-# Lignes gardées en mémoire pour la fenêtre du journal : une longue séance reste lisible et légère.
+# Lines kept in memory for the log window: a long session stays readable and light.
 MEMORY_LINES = 3000
 _FORMAT = logging.Formatter("%(asctime)s.%(msecs)03d [%(threadName)s] %(levelname)s %(message)s", "%H:%M:%S")
 
@@ -55,7 +55,7 @@ class MemoryLogHandler(logging.Handler):
         """
         try:
             self.lines.append(self.format(record))
-        except Exception:   # un message mal formé ne doit pas faire tomber l'appelant
+        except Exception:   # a malformed message must not bring down the caller
             self.handleError(record)
 
     def text(self):
@@ -64,7 +64,7 @@ class MemoryLogHandler(logging.Handler):
         Returns:
             The log text.
         """
-        with self.lock:     # le port série écrit depuis d'autres fils pendant la lecture
+        with self.lock:     # the serial port writes from other threads during the reading
             return "\n".join(self.lines)
 
 
@@ -105,7 +105,7 @@ def startup_report():
     Returns:
         The lines of the report.
     """
-    # Importés ici : PyQt6 et la version ne servent qu'au rapport, pas aux outils sans interface.
+    # Imported here: PyQt6 and the version are only used by the report, not by the tools without interface.
     from PyQt6.QtCore import PYQT_VERSION_STR, QT_VERSION_STR, QLocale
     from laser_studio.core.version import APP_VERSION
     from laser_studio.core.paths import get_app_dir

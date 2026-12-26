@@ -12,7 +12,7 @@ try:
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.app.job_display import set_homing_available
     from job_fakes import FakeDialogs
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     EngraverController = None
 
 
@@ -74,7 +74,7 @@ class GrblHomingSettingTests(unittest.TestCase):
             f.dialogs = FakeDialogs()
         engraver = EngraverController(MachineConnection(usb=_USB(response)), GrblConfig(), f.dialogs,
                                       set_homing_available=f._set_homing_available)
-        engraver.log.connect(f.txt_console.append)         # messages : barre d'état (log_message)
+        engraver.log.connect(f.txt_console.append)         # messages: status bar (log_message)
         engraver.check_grbl_settings()
         f.warnings = [title for kind, title, _text in f.dialogs.calls if kind == "warning"]
         return f
@@ -85,7 +85,7 @@ class GrblHomingSettingTests(unittest.TestCase):
             self.assertFalse(check.checked)
             self.assertFalse(check.enabled)
             self.assertTrue(check.tooltip)
-        self.assertEqual(len(f.txt_console.lines), 2)       # case décochée + mode laser ($32)
+        self.assertEqual(len(f.txt_console.lines), 2)       # box unticked + laser mode ($32)
 
     def test_homing_enabled_or_unknown_keeps_the_default(self):
         for response in ("$22=1\n$32=1\nok", "$22=abc\n$32=1\nok", "Pas de réponse"):
@@ -103,7 +103,7 @@ class GrblHomingSettingTests(unittest.TestCase):
 
     def test_unknown_after_homing_off_keeps_it_disabled(self):
         f = self.connect_with("$22=0\n$32=1\nok")
-        self.connect_with("Pas de réponse", f)                # pas de réponse : on ne sait rien de plus
+        self.connect_with("Pas de réponse", f)                # no reply: we know nothing more
         self.assertFalse(f.chk_homing.enabled)
 
     def test_parse_grbl_settings(self):
@@ -113,7 +113,7 @@ class GrblHomingSettingTests(unittest.TestCase):
     def test_homing_off_shows_the_message_once(self):
         f = self.connect_with("$22=0\n$32=1\nok")
         self.assertEqual(f.warnings, [tr("laser.homing_unsupported_title")])
-        self.connect_with("$22=0\n$32=1\nok", f)          # reconnexion : déjà décoché
+        self.connect_with("$22=0\n$32=1\nok", f)          # reconnection: already unticked
         self.assertEqual(len(f.warnings), 1)
 
     def test_missing_22_means_homing_unsupported(self):
@@ -126,7 +126,7 @@ class GrblHomingSettingTests(unittest.TestCase):
 
     def test_missing_32_warns_about_laser_mode_and_keeps_homing(self):
         f = self.connect_with("$22=1\nok")
-        self.assertEqual(len(f.txt_console.lines), 1)       # « $32 introuvable »
+        self.assertEqual(len(f.txt_console.lines), 1)       # "$32 not found"
         self.assertEqual(f.warnings, [tr("laser.grbl_mode_missing_title")])
         self.assertTrue(f.chk_homing.checked)
         self.assertTrue(f.chk_homing.enabled)

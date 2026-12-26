@@ -13,18 +13,18 @@ from PyQt6.QtGui import QPainterPath, QPainterPathStroker, QTransform
 
 from laser_studio.vector import bezier_nodes, bezier_path
 
-GROUP = "group"                  # simple groupe : chaque objet garde son remplissage et son calque
-UNION = "union"                  # la surface couverte par au moins un objet
-DIFFERENCE = "difference"        # l'objet du dessous moins ceux du dessus
-INTERSECTION = "intersection"    # la surface commune à tous les objets
-EXCLUSION = "exclusion"          # la surface couverte par un nombre impair d'objets
+GROUP = "group"                  # plain group: each object keeps its fill and layer
+UNION = "union"                  # the area covered by at least one object
+DIFFERENCE = "difference"        # the bottom object minus those above
+INTERSECTION = "intersection"    # the area common to all objects
+EXCLUSION = "exclusion"          # the area covered by an odd number of objects
 OPERATIONS = (GROUP, UNION, DIFFERENCE, INTERSECTION, EXCLUSION)
 BOOLEAN_OPERATIONS = OPERATIONS[1:]
 
-# Qt aplatit les courbes des opérations booléennes avec une tolérance d'environ une unité : en mm, un
-# cercle de 5 mm s'écarterait de 0,1 mm. Les tracés sont donc combinés à cette échelle, puis ramenés en mm.
+# Qt flattens the curves of boolean operations with a tolerance of about one unit: in mm, a
+# 5 mm circle would deviate by 0.1 mm. Paths are therefore combined at this scale, then brought back to mm.
 BOOLEAN_SCALE = 100.0
-# Courbes des objets combinés au-delà desquelles elles ne sont plus retrouvées dans le résultat (temps de calcul).
+# Curves of the combined objects beyond which they are no longer recovered in the result (computation time).
 MAX_CURVES = 2000
 
 
@@ -111,7 +111,7 @@ def _with_curves(result, sources, factor):
     """
     curves = [seg for path in sources for sub in bezier_path.path_to_subpaths(_scaled(path, factor), kinds=False)
               for seg in (sub.segment(i) for i in range(sub.segment_count())) if seg[1] is not None]
-    # shortcut: au-delà de MAX_CURVES (gros textes), les courbes ne sont pas retrouvées ; à revoir si c'est lent.
+    # shortcut: beyond MAX_CURVES (big texts), curves are not recovered; to revisit if it is slow.
     if not curves or len(curves) > MAX_CURVES:
         return result
     subpaths = bezier_nodes.restore_curves(bezier_path.path_to_subpaths(result, kinds=False), curves)
@@ -193,7 +193,7 @@ def islands(path):
     pieces = {i: [i] for i, d in enumerate(depth) if d % 2 == 0}
     for i, d in enumerate(depth):
         if d % 2:
-            # Le trou va au contour extérieur qui le contient d'un niveau au-dessus.
+            # The hole goes to the outer contour containing it one level above.
             owner = next((j for j in pieces if depth[j] == d - 1 and inside(polygons[i], polygons[j])), None)
             if owner is not None:
                 pieces[owner].append(i)
@@ -224,7 +224,7 @@ def stencil_bridges(path, width):
     for i, poly in enumerate(polygons):
         owners = [other for j, other in enumerate(polygons)
                   if j != i and other.containsPoint(poly[0], Qt.FillRule.OddEvenFill)]
-        if len(owners) % 2:                    # profondeur impaire : un trou, donc un îlot dedans
+        if len(owners) % 2:                    # odd depth: a hole, hence an island inside
             box, outer = poly.boundingRect(), min(owners, key=lambda o: o.boundingRect().height()).boundingRect()
             bars.addRect(box.center().x() - width / 2, outer.top() - 1, width, outer.height() + 2)
     if bars.isEmpty():

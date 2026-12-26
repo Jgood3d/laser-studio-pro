@@ -3,9 +3,9 @@ i18n/translations.py.
 """
 
 TEXTS = {
-    # --- Menu Fichier ---
-    # Titres de la barre de menus : « & » devant la lettre d'Alt + lettre (soulignée par Qt), jamais la même lettre
-    # deux fois dans une langue (tests/test_settings_windows.py). Ailleurs, retirer le « & » (search_entries.clean).
+    # --- File menu ---
+    # Menu bar titles: "&" before the letter of Alt + letter (underlined by Qt), never the same letter
+    # twice in one language (tests/test_settings_windows.py). Elsewhere, remove the "&" (search_entries.clean).
     "menu.file": {"fr": "&Fichier", "en": "&File", "de": "&Datei", "es": "&Archivo"},
     "menu.file.save_project": {
         "fr": "Enregistrer le projet", "en": "Save Project",
@@ -36,7 +36,7 @@ TEXTS = {
         "de": "Vektorzeichnung exportieren", "es": "Exportar el dibujo vectorial",
     },
 
-    # --- Menu Affichage ---
+    # --- View menu ---
     "menu.view": {"fr": "Affichage", "en": "View", "de": "Ansicht", "es": "Vista"},
     "menu.view.bottom_panel": {"fr": "Panneau du bas", "en": "Bottom panel", "de": "Unteres Feld",
                                "es": "Panel inferior"},
@@ -54,10 +54,10 @@ TEXTS = {
         "es": "Plegar / desplegar el panel (Ctrl+J)",
     },
 
-    # --- Menus Paramètres et Outils ---
+    # --- Settings and Tools menus ---
     "menu.settings": {"fr": "Paramètres", "en": "Settings", "de": "Einstellungen", "es": "Ajustes"},
     "menu.tools": {"fr": "&Outils", "en": "&Tools", "de": "&Werkzeuge", "es": "&Herramientas"},
-    # --- Import des exports de Stencil Studio (controllers/stencil_import.py) ---
+    # --- Import of Stencil Studio exports (controllers/stencil_import.py) ---
     "stencil.imported": {
         "fr": "Stencil Studio : « {name} » importé.", "en": "Stencil Studio: “{name}” imported.",
         "de": "Stencil Studio: „{name}“ importiert.", "es": "Stencil Studio: «{name}» importado.",
@@ -202,7 +202,7 @@ TEXTS = {
         "es": "Barra de herramientas",
     },
 
-    # --- Menu Langue ---
+    # --- Language menu ---
     "settings.appearance": {"fr": "Langue et thème", "en": "Language and theme", "de": "Sprache und Design",
                             "es": "Idioma y tema"},
     "settings.language_hint": {
@@ -211,7 +211,7 @@ TEXTS = {
         "de": "Wird beim nächsten Start der Anwendung übernommen.",
         "es": "Se aplica la próxima vez que se inicie la aplicación.",
     },
-    # --- Alimentation (mise en veille) ---
+    # --- Power (sleep) ---
     "settings.power": {
         "fr": "Alimentation",
         "en": "Power",
@@ -313,7 +313,7 @@ TEXTS = {
               "este cambio se aplique a toda la interfaz.",
     },
 
-    # --- Menu Aide ---
+    # --- Help menu ---
     "menu.job": {"fr": "&Job", "en": "&Job", "de": "&Job", "es": "&Trabajo"},
     "menu.job.generate": {"fr": "Générer le G-Code", "en": "Generate G-Code", "de": "G-Code erzeugen",
                           "es": "Generar el G-Code"},
@@ -356,7 +356,7 @@ TEXTS = {
     "menu.help.about": {"fr": "À propos et soutien…", "en": "About and support…",
                         "de": "Über und Unterstützung…", "es": "Acerca de y apoyo…"},
 
-    # --- Onglets du panneau de réglages ---
+    # --- Tabs of the settings panel ---
     "tab.machine_params": {
         "fr": "Paramètres du graveur", "en": "Engraver Settings",
         "de": "Lasergravierer-Einstellungen", "es": "Ajustes del grabador",
@@ -384,7 +384,7 @@ TEXTS = {
         "es": "Generar prueba de ida y vuelta",
     },
 
-        # --- Interface principale ---
+        # --- Main interface ---
     "dialog.about.license": {
         "fr": "Logiciel libre, sous licence GNU GPL v3.",
         "en": "Free software, under the GNU GPL v3 license.",
@@ -491,7 +491,7 @@ TEXTS = {
         "es": "Software de control GRBL para grabadoras/cortadoras láser<br>"
               "Grabado de imágenes, corte/grabado vectorial y capas multiuso.",
     },
-    # --- Projets ---
+    # --- Projects ---
     "project.save_title": {
         "fr": "Enregistrer le projet laser",
         "en": "Save laser project",
@@ -902,7 +902,7 @@ TEXTS = {
         "es": "Cancelar",
     },
 
-    # --- Caméra (alignement plateau) ---
+    # --- Camera (bed alignment) ---
     "menu.tools.camera_live": {
         "fr": "Vue caméra en direct…",
         "en": "Live camera view…",
@@ -919,7 +919,7 @@ TEXTS = {
                        "es": "Acercar (Ctrl++)"},
     "ui.zoom_out_tip": {"fr": "Zoom arrière (Ctrl+-)", "en": "Zoom out (Ctrl+-)", "de": "Verkleinern (Strg+-)",
                         "es": "Alejar (Ctrl+-)"},
-    # --- Durées (i18n/durations.py) ---
+    # --- Durations (i18n/durations.py) ---
     "time.seconds": {"fr": "{s} s", "en": "{s} s", "de": "{s} s", "es": "{s} s"},
     "time.minutes": {"fr": "{m} min {s:02d} s", "en": "{m} min {s:02d} s", "de": "{m} min {s:02d} s",
                      "es": "{m} min {s:02d} s"},
@@ -946,7 +946,7 @@ TEXTS = {
     "menu.help.search": {
         "fr": "Rechercher une action…", "en": "Find an action…", "de": "Aktion suchen…", "es": "Buscar una acción…",
     },
-    # --- Recherche d'une action (F3) ---
+    # --- Action search (F3) ---
     "search.placeholder": {
         "fr": "Nom d'une action ou d'un réglage", "en": "Name of an action or a setting",
         "de": "Name einer Aktion oder Einstellung", "es": "Nombre de una acción o de un ajuste",
@@ -977,7 +977,7 @@ TEXTS = {
     "search.refused": {
         "fr": "« {name} » : {reason}", "en": "“{name}”: {reason}", "de": "„{name}“: {reason}", "es": "«{name}»: {reason}",
     },
-    # Mots de sens voisin : groupes séparés par « | ». Un mot tapé trouve aussi les actions nommées avec les autres.
+    # Words of close meaning: groups separated by "|". A typed word also finds the actions named with the others.
     "search.synonyms": {
         "fr": "lancer démarrer graver envoyer laser | couper découper trancher ciseaux diviser | supprimer effacer "
               "enlever retirer | annuler défaire | refaire rétablir | générer calculer créer | connecter brancher port "

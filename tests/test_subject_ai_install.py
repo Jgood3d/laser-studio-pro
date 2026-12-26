@@ -20,7 +20,7 @@ def _os_release(content):
 class InstallCommandTest(unittest.TestCase):
     def setUp(self):
         self.files = []
-        # Python du système, appli non compilée.
+        # System Python, application not compiled.
         patcher = mock.patch.multiple(sys, prefix="/usr", base_prefix="/usr", create=True)
         patcher.start()
         self.addCleanup(patcher.stop)

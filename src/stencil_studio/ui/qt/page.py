@@ -59,35 +59,35 @@ from .settings_column import QT_ITEMS, SettingsColumn
 from .source_view import SourceView
 from .stats import stats_message
 
-# Rendus proposés, dans cet ordre (la gravure de photo reste dans la page web : l'onglet image de LSP la fait mieux).
+# Renderings offered, in this order (photo engraving stays in the web page: the LSP image tab does it better).
 MODES = ("stencil", "halftone", "lines", "lowpoly", "layers", "qr")
-# Styles du pochoir en boutons ; « » : réglages de départ. Les autres rendus ont leur style de la page web
-# (spec.presets_for), sous les mêmes boutons.
+# Stencil styles as buttons; "": initial settings. The other renderings have their web page style
+# (spec.presets_for), under the same buttons.
 STENCIL_STYLES = ("", "portrait", "lineart", "cartoon", "silhouette")
 STYLE_LABELS = {"": "Standard", "portrait": "Portrait", "lineart": "Line art", "cartoon": "Cartoon",
                 "silhouette": "Silhouette"}
-# Outils de la photo : (outil, libellé, seulement en isolant le sujet).
+# Photo tools: (tool, label, only when isolating the subject).
 TOOLS = (("move", "Move frame", False), ("box", "Subject box", False), ("fg", "Subject (green)", True),
          ("bg", "Background (red)", True), ("erase", "Eraser", True))
 FRAME_KEYS = ("shape", "aspect", "custom_w", "custom_h", "size_mm", "rot", "free", "zoom")
-GESTURE_PX = 640                  # résolution de l'aperçu pendant un geste
-REST_PX = 1200                    # au repos, et à l'import (celle de la page web)
+GESTURE_PX = 640                  # preview resolution during a gesture
+REST_PX = 1200                    # at rest, and on import (that of the web page)
 HISTORY_DELAY_MS = 450
-REFINE_MS = 250                   # après un aperçu de geste : 1 200 px dès que la souris est relâchée
+REFINE_MS = 250                   # after a gesture preview: 1,200 px as soon as the mouse is released
 TABS = ("photo", "stencil", "render")
-THIN_WEB_MM = 0.8                 # trame, lignes : en dessous, matière entre deux trous à essayer sur une chute
+THIN_WEB_MM = 0.8                 # screen, lines: below this, material between two holes to be tried on a scrap
 BRIDGE_RGB = (230, 40, 40)
 IMAGE_FILTER = "Images (*.png *.jpg *.jpeg *.bmp *.webp *.tif *.tiff)"
-BRIDGE_MODES = ("stencil", "qr", "lowpoly")      # rendus où l'on pose des ponts manuels (comme la page web)
-# Vues de l'onglet Rendu : (vue du calcul, libellé). « box » : pas pour le relief en couches. Matière, original et
-# superposition (photo sous le résultat) : pour vérifier le calcul, comme les vues de la page web.
+BRIDGE_MODES = ("stencil", "qr", "lowpoly")      # renderings where manual bridges are placed (like the web page)
+# Views of the Rendering tab: (computation view, label). "box": not for the layered relief. Material, original and
+# overlay (photo under the result): to check the computation, like the views of the web page.
 RENDER_VIEWS = (("render", "Plate"), ("assembled", "Assembled"), ("box", "Box"), ("material", "Material"),
                 ("original", "Original"), ("overlay", "Overlay"))
-LOOK_VIEWS = ("render", "assembled")             # vues où la matière et la lumière choisies se voient
-CANVAS_PX = 2400                  # image du canevas : grand côté (celui de la copie de travail du calcul)
+LOOK_VIEWS = ("render", "assembled")             # views where the chosen material and light show
+CANVAS_PX = 2400                  # canvas image: long side (that of the computation's working copy)
 PRESETS_FILE = "stencil_presets.json"
-# Fichiers du caisson enregistrés seuls (menu « Exporter » de la page web) : (clé du fichier rendu par le calcul,
-# libellé, demande « what », suffixe du nom, filtre).
+# Lightbox files saved alone (web page "Exporter" (Export) menu): (key of the file returned by the computation,
+# label, "what" request, name suffix, filter).
 BOX_FILES = (("box_svg", "Export box (SVG)", "box", "_box.svg", "SVG (*.svg)"),
              ("box_dxf", "Export box (DXF)", "box", "_box.dxf", "DXF (*.dxf)"),
              ("flex_svg", "Flexibility test (SVG)", "flextest", "_flex_test.svg", "SVG (*.svg)"),
@@ -180,7 +180,7 @@ class StencilPage(QDialog):
         self.tabs.currentChanged.connect(self._tab_changed)
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 4, 0, 0)
-        # Statistiques complètes du dernier calcul sous les onglets (le pied n'en garde que l'essentiel).
+        # Full statistics of the last computation under the tabs (the footer only keeps the essentials).
         self.stats_label = QLabel()
         self.stats_label.setForegroundRole(QPalette.ColorRole.PlaceholderText)
         self.stats_label.setWordWrap(True)
@@ -256,7 +256,7 @@ class StencilPage(QDialog):
         self.style_buttons.currentIndexChanged.connect(
             lambda _i: self.apply_style(self.style_buttons.currentData()))
         form.addRow(self.tr_("Style"), self.style_buttons)
-        # Autres rendus : leur style prédéfini de la page web (« Partir d'un style »), ou « Standard ».
+        # Other renderings: their preset style of the web page ("Partir d'un style", Start from style) or "Standard".
         preset_labels = dict(self.spec.item("preset")["opts"])
         self.mode_styles = {}
         for mode in MODES[1:]:
@@ -429,7 +429,7 @@ class StencilPage(QDialog):
         self.render_pane.set_legend([])
         return self.render_pane
 
-    # -- contrat de page
+    # -- page contract
 
     def settings(self):
         """Settings kept for the next opening.
@@ -478,7 +478,7 @@ class StencilPage(QDialog):
             if self.flex_check.isChecked():
                 params = core.Params.from_dict(req["params"])
                 svgs.append(lightbox.flex_test_svg(lightbox.make_flex_test(params)))
-        except Exception as error:      # calcul en échec : message dans le pied, la page reste ouverte
+        except Exception as error:      # failed computation: message in the footer, the page stays open
             self.page_state.update(ready=False, status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return
         finally:
@@ -557,7 +557,7 @@ class StencilPage(QDialog):
         """
         try:
             self.service.load_image(data, name)
-        except Exception as error:      # fichier illisible : message, la page reste utilisable
+        except Exception as error:      # unreadable file: message, the page stays usable
             self.page_state.update(ready=False, status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return
         session = self.service.session
@@ -576,7 +576,7 @@ class StencilPage(QDialog):
         self.history.reset(self._snapshot())
         self._history_buttons()
         if self.tabs.currentIndex() == 0 and auto_style:
-            self.tabs.setCurrentIndex(TABS.index("stencil"))      # le résultat d'abord ; la photo à un clic
+            self.tabs.setCurrentIndex(TABS.index("stencil"))      # the result first; the photo one click away
         self.worker.run_now()
 
     def _no_image(self):
@@ -602,7 +602,7 @@ class StencilPage(QDialog):
                 self.open_path(url.toLocalFile())
                 break
 
-    # -- réglages
+    # -- settings
 
     def _changed(self, key, value, from_view=False):
         """A setting changed (column, buttons, mouse on the photo)."""
@@ -614,7 +614,7 @@ class StencilPage(QDialog):
             self.source_view.set_frame({**self.source_view.frame(), "w": float(value)})
         elif key == "img_mm" and self.source_view.iw:
             width = frame_model.width_for_image_mm(self.state, self.source_view.iw, self.source_view.ih, value)
-            if width > 1 and not self.state.get("free"):     # image plus petite que le cadre : marges vides
+            if width > 1 and not self.state.get("free"):     # image smaller than the frame: empty margins
                 self.state["free"] = True
                 self.column.set_value("free", True)
             self.source_view.set_frame({**self.source_view.frame(), "w": width})
@@ -629,7 +629,7 @@ class StencilPage(QDialog):
         if key in FRAME_KEYS and key != "zoom":
             self.source_view.refresh_frame()
         if key == "output" and value == "qr" and not self.service.session.has_image():
-            self._blank_image()                         # puis les lignes du code QR, comme pour les autres rendus
+            self._blank_image()                         # then the QR code lines, as for the other renderings
         self._sync_zoom()
         self._refresh()
         self.schedule()
@@ -710,7 +710,7 @@ class StencilPage(QDialog):
         if not isolate and self.source_view.tool in ("fg", "bg", "erase"):
             self.tool_buttons.setCurrentIndex(0)
             self.source_view.tool = "move"
-        if mode == "layers":                                    # le caisson se fait sur une plaque, pas un empilement
+        if mode == "layers":                                    # the lightbox is made on a plate, not a stack
             self.column.sections["box"].setVisible(False)
         self._render_tools()
         index = self.render_views.findData("box")
@@ -748,7 +748,7 @@ class StencilPage(QDialog):
         self._legend()
         self.schedule()
 
-    # -- cadre, sujet, visage
+    # -- frame, subject, face
 
     def _sync_zoom(self):
         """`zoom` (frame width) and `img_mm` (width of the photo on the plate) from the frame."""
@@ -826,7 +826,7 @@ class StencilPage(QDialog):
         if self.state.get("isolate"):
             self.schedule()
 
-    # -- annuler / refaire
+    # -- undo / redo
 
     def _snapshot(self):
         view = self.stencil_view
@@ -865,7 +865,7 @@ class StencilPage(QDialog):
             self.worker.schedule()
         self._history_buttons()
 
-    # -- aperçu (arrière-plan)
+    # -- preview (background)
 
     def schedule(self, *_args):
         """Ask for a new preview after a short delay, and record the history step."""
@@ -931,7 +931,7 @@ class StencilPage(QDialog):
         else:
             self._show_stats(self.last_stats)
 
-    # -- état, alertes
+    # -- status, alerts
 
     def _show_stats(self, stats):
         tr = self.tr_
@@ -984,7 +984,7 @@ class StencilPage(QDialog):
         """Small details are no longer removed: they are linked by bridges when possible."""
         self._changed("min_island_mm2", 0.0, from_view=True)
 
-    # -- relief en couches : pipette et plaques (repris de feat/stencil)
+    # -- layered relief: eyedropper and plates (taken from feat/stencil)
 
     def _refresh_colors(self):
         """Eyedropper and plates: only for the layered relief split by colour.
@@ -995,7 +995,7 @@ class StencilPage(QDialog):
         self.column.sections["details"].form.setRowVisible(self.colors_panel, on)
         panel = self.colors_panel
         if not on:
-            if panel.picking:                                  # hors de ce mode : pipette arrêtée
+            if panel.picking:                                  # outside this mode: eyedropper stopped
                 self._picker_requested(False, None)
             self._colors_shown = None
             return
@@ -1060,7 +1060,7 @@ class StencilPage(QDialog):
             return
         super().keyPressEvent(event)
 
-    # -- ponts manuels et guides du low poly (tracés sur le pochoir)
+    # -- manual bridges and low poly guides (drawn on the stencil)
 
     def set_overlay_mode(self, mode):
         """Start manual bridges or guides (`setMode` of the page); the same button stops it.
@@ -1109,7 +1109,7 @@ class StencilPage(QDialog):
         self.stencil_view.guides = {"pts": [], "edges": []}
         self._overlay_edited()
 
-    # -- image du canevas
+    # -- canvas image
 
     def open_canvas_image(self):
         """Load the image placed on the canvas of the editor, like the puzzle does: flattened on a white background."""
@@ -1118,7 +1118,7 @@ class StencilPage(QDialog):
             self.page_state.update(status=self.tr_("No image on the canvas."), level="")
             return
         flat = QImage(picture.size(), QImage.Format.Format_RGB32)
-        flat.fill(Qt.GlobalColor.white)                       # hors de l'image (coins d'une image tournée) : blanc
+        flat.fill(Qt.GlobalColor.white)                       # outside the image (corners of a rotated image): white
         painter = QPainter(flat)
         painter.drawImage(0, 0, picture)
         painter.end()
@@ -1127,10 +1127,10 @@ class StencilPage(QDialog):
         flat.save(buffer, "PNG")
         self.load_image(bytes(buffer.data()), "canvas.png")
         if self.service.session.has_image():
-            self.image_path = ""                               # rien à rouvrir : l'image n'est pas un fichier
+            self.image_path = ""                               # nothing to reopen: the image is not a file
             self.image_label.setText(f"{self.tr_('Canvas image')}\n{flat.width()} × {flat.height()} px")
 
-    # -- caisson lumineux : fichiers enregistrés seuls (diffuseur en PDF, pièces, test de souplesse)
+    # -- lightbox: files saved alone (diffuser as PDF, parts, flexibility test)
 
     def save_file(self, key):
         """Ask where to save a file of the light box, then write it (see `write_file`).
@@ -1167,7 +1167,7 @@ class StencilPage(QDialog):
             if content:
                 with open(path, "wb") as f:
                     f.write(content if isinstance(content, bytes) else content.encode("utf-8"))
-        except Exception as error:      # calcul ou écriture en échec : message dans le pied
+        except Exception as error:      # failed computation or write: message in the footer
             self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return False
         finally:
@@ -1185,7 +1185,7 @@ class StencilPage(QDialog):
             self.page_state.update(status=self.tr_("Saved: {name}", name=name), level="")
         return True
 
-    # -- mes réglages enregistrés
+    # -- my saved settings
 
     def _fill_presets(self, select=None):
         self.preset_combo.clear()
@@ -1209,7 +1209,7 @@ class StencilPage(QDialog):
         presets[name] = {k: v for k, v in self.state.items() if k not in self.spec.preset_skip}
         try:
             self.presets.save(presets)
-        except OSError as error:        # dossier en lecture seule, disque plein : message, rien n'est perdu
+        except OSError as error:        # read-only folder, full disk: message, nothing is lost
             self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return False
         self._fill_presets(select=name)
@@ -1297,17 +1297,17 @@ class StencilPage(QDialog):
         """
         try:
             names = self.presets.import_from(path)
-        except PresetsFileError as error:               # un autre genre de fichier : lequel ouvrir à la place
+        except PresetsFileError as error:               # another kind of file: which one to open instead
             self.page_state.update(status=self.tr_(str(error)), level="error")
             return False
-        except (OSError, ValueError) as error:          # fichier illisible : rien n'est changé
+        except (OSError, ValueError) as error:          # unreadable file: nothing changed
             self.page_state.update(status=self.tr_("Cannot read this file: {msg}", msg=str(error)), level="error")
             return False
         self._fill_presets(select=names[0] if len(names) == 1 else None)
         self.page_state.update(status=self.tr_("Saved: {name}", name=", ".join(names)), level="")
         return True
 
-    # -- fichier de réglages (au format de la page web : « Enregistrer les réglages », « Charger les réglages »)
+    # -- settings file (web page format: "Enregistrer les réglages" (Save), "Charger les réglages" (Load))
 
     def save_settings(self):
         """Ask where to save the settings file, then write it (see `write_settings`)."""
@@ -1330,7 +1330,7 @@ class StencilPage(QDialog):
         try:
             write_settings_file(path, self.state, self.source_view.frame(), self.source_view.subject_box,
                                 get_current_language())
-        except OSError as error:        # dossier en lecture seule, disque plein : message dans le pied
+        except OSError as error:        # read-only folder, full disk: message in the footer
             self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return False
         self.page_state.update(status=self.tr_("Saved: {name}", name=os.path.basename(path)), level="")

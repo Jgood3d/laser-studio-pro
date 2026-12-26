@@ -10,7 +10,7 @@ import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
@@ -18,12 +18,12 @@ except ImportError:  # PyQt6 manquant
 class UnsavedProjectTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.tmp = tempfile.mkdtemp()               # préférences isolées : rien chez l'utilisateur
+        cls.tmp = tempfile.mkdtemp()               # isolated preferences: nothing at the user's place
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": cls.tmp, "XDG_DATA_HOME": cls.tmp}):
             from laser_studio.ui.app import main_window
             cls.app = support.qapp()
             from job_fakes import start_memory_preferences
-            start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
+            start_memory_preferences(cls)           # nothing written to the user's settings
             cls.win = main_window.FullLaserStudio()
 
     def setUp(self):
@@ -104,7 +104,7 @@ class UnsavedProjectTests(unittest.TestCase):
                         self.project.open_path(self.other)
                     self.app.processEvents()
                     self.dialogs.calls.clear()
-                    self.dialogs.answer = None                          # une question de trop arrêterait tout
+                    self.dialogs.answer = None                          # one question too many would stop everything
                     self.assertTrue(leave())
                     self.assertNotIn("ask_save", self.dialogs.kinds())
 
@@ -159,12 +159,12 @@ class UnsavedProjectTests(unittest.TestCase):
         self.add()
         self.document.add_guide("h", 12)
         self.document.set_parameters({"a": "3"})
-        w.placement.update(origin="center", offset_x=12, offset_y=7)      # profil : bas gauche
+        w.placement.update(origin="center", offset_x=12, offset_y=7)      # profile: bottom left
         w.relief.settings.update(speed=777)
         w.vector_canvas.select_objects(self.document.objects[:1])
         self.assertTrue(w.vector_canvas.nodes.enter())
         w.job.generated.emit("G1 X10 S100", 1, 10.0, 60.0)
-        worker = w.job.worker = mock.Mock()                             # génération pas encore finie
+        worker = w.job.worker = mock.Mock()                             # generation not finished yet
         w.job.running = "drawing"
         self.assertTrue(w.tab_console_gcode.gcode())
         self.assertTrue(self.project.new())
@@ -198,7 +198,7 @@ class UnsavedProjectTests(unittest.TestCase):
         with open(self.other, encoding="utf-8") as f, \
                 open(os.path.join(self.tmp, "laser_studio_pro_autosave.json"), "w", encoding="utf-8") as autosave:
             autosave.write(f.read())
-        self.dialogs.answer = True                                      # Oui : récupérer
+        self.dialogs.answer = True                                      # Yes: recover
         self.project.offer_autosave_recovery()
 
     def test_a_generation_that_just_ended_does_not_come_back(self):
@@ -267,7 +267,7 @@ class UnsavedProjectTests(unittest.TestCase):
                 time.sleep(0.005)
             self.assertTrue(condition())
 
-        connection.pause_status_poll()                               # comme « Envoyer au laser »
+        connection.pause_status_poll()                               # like "Send to laser"
         self.win.engraver.start_stream(gcode, finished.append)
         sent = lambda: b"".join(data for data in received if data != b"?").count(b"\n")         # noqa: E731
         wait(lambda: sent() > 20)
@@ -280,9 +280,9 @@ class UnsavedProjectTests(unittest.TestCase):
         wait(lambda: finished)
         self.assertEqual(finished, [True])
         stream = b"".join(data for data in received if data != b"?").decode().split("\n")
-        expected = [line.replace(" ", "") for line in lines]                                  # envoyées sans espaces
-        self.assertEqual([line for line in stream if line in expected], expected)              # tout, dans l'ordre
-        self.assertFalse(any("\x18" in line or "!" in line for line in stream))                 # ni arrêt ni pause
+        expected = [line.replace(" ", "") for line in lines]                                  # sent without spaces
+        self.assertEqual([line for line in stream if line in expected], expected)              # everything, in order
+        self.assertFalse(any("\x18" in line or "!" in line for line in stream))                 # neither stop nor pause
 
     def test_new_closes_an_open_group_and_a_sketch(self):
         from laser_studio.models.vector_objects import GroupObject, ShapeObject

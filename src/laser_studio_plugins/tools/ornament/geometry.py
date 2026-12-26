@@ -32,18 +32,18 @@ from .motifs import (
 Point = tuple[float, float]
 Polygon = list[Point]
 
-# Le contour du prénom (region.text_path) a des majuscules de TEXT_CAP_REF unités : « Taille du prénom » réglée à
-# la main est la hauteur des majuscules en mm, comme dans les autres outils à texte.
+# The name outline (region.text_path) has capitals of TEXT_CAP_REF units: "Taille du prénom" (Name size) set by
+# hand is the capital height in mm, as in the other text tools.
 TEXT_CAP_REF = 100.0
 HANGERS = ("Anneau", "Bouchon", "Capuchon", "Aucun")
-RADIAL_MOTIFS = ("Flocons", "Étoiles")                       # symétriques : une pointe vers l'anneau
-UPRIGHT_MOTIFS = tuple(UPRIGHT_BUILDERS)                    # ont un haut et un bas
-GARLAND_MOTIFS = ("Guirlande",)                            # un fil d'ampoules d'un côté à l'autre du haut
+RADIAL_MOTIFS = ("Flocons", "Étoiles")                       # symmetrical: one tip towards the ring
+UPRIGHT_MOTIFS = tuple(UPRIGHT_BUILDERS)                    # have a top and a bottom
+GARLAND_MOTIFS = ("Guirlande",)                            # a string of bulbs from one side to the other at the top
 MOTIFS = ("Flocons", "Étoiles", "Sapins", "Père Noël", "Bonhomme de neige", "Cadeaux", "Lune", "Houx", "Bougie",
           "Cloche", "Guirlande", "Aucun")
 FLAKE_LAYOUTS = ("Suspendus", "Haut et bas", "Haut", "Bas")
 FLAKE_STYLES = ("Classique", "Dentelle", "Étoile")
-# Styles proposés selon le motif.
+# Styles offered according to the pattern.
 MOTIF_STYLES = {
     "Flocons": FLAKE_STYLES,
     "Étoiles": STAR_STYLES,
@@ -57,27 +57,27 @@ MOTIF_STYLES = {
     "Cloche": ("Classique",),
     "Guirlande": ("Classique",),
 }
-# Taille proposée par défaut selon le motif (mm).
+# Size offered by default according to the pattern (mm).
 MOTIF_DEFAULT_SIZE = {"Flocons": 16.0, "Étoiles": 12.0, "Sapins": 20.0, "Père Noël": 26.0,
                       "Bonhomme de neige": 24.0, "Cadeaux": 18.0, "Lune": 16.0, "Houx": 18.0, "Bougie": 22.0,
                       "Cloche": 18.0, "Guirlande": 10.0}
-NAME_MODES = ("Découpé", "Gravé")        # Découpé : lettres soudées à l'anneau ; Gravé : lettres gravées sur une bande
-FILLS = ("Aucun",) + FILL_KINDS          # remplissages à motif des zones au-dessus et au-dessous du prénom
+NAME_MODES = ("Découpé", "Gravé")        # Cut: letters welded to the ring; engraved: letters engraved on a band
+FILLS = ("Aucun",) + FILL_KINDS          # pattern fills of the areas above and below the name
 FILL_ZONES = ("Haut et bas", "Haut", "Bas")
 CROWNS = ("Aucune", "Bois de renne")
-SUPPORTS = ("Barre", "Bandeau", "Aucun")  # Bandeau : une barre sous le prénom ET une au niveau du haut des lettres
+SUPPORTS = ("Barre", "Bandeau", "Aucun")  # "Bandeau" (Band): a bar under the name AND one at the top of the letters
 
-# Précision des cercles : l'écart à un vrai cercle reste sous 0,03 mm jusqu'à 400 mm de diamètre.
+# Circle precision: the gap to a true circle stays below 0.03 mm up to 400 mm in diameter.
 CIRCLE_POINTS = 180
-# Largeur de matière minimale d'un flocon ou d'une suspente que le laser tient sans casser (mm).
+# Minimum material width of a snowflake or a hanger that the laser holds without breaking (mm).
 MIN_STEM_MM = 1.2
-# Suspente d'un motif (le fil qui le relie à l'anneau) : largeur automatique, plus large que la tige d'un flocon.
+# Hanger of a pattern (the thread linking it to the ring): automatic width, wider than the stem of a snowflake.
 STEM_AUTO_MIN_MM = 2.0
 STEM_AUTO_RATIO = 0.12
-# Paroi autour du trou de la ficelle : jamais sous 1,8 mm, et 3 % du diamètre sur une grande boule (plus lourde).
+# Wall around the string hole: never under 1.8 mm, and 3 % of the diameter on a large ornament (heavier).
 HOLE_WALL_MIN_MM = 1.8
 HOLE_WALL_RATIO = 0.03
-# Lettres trop petites pour tenir (découpées) ou pour se lire (gravées) : hauteur des majuscules, en mm.
+# Letters too small to hold (cut) or to be read (engraved): capital height, in mm.
 SMALL_CUT_LETTERS_MM = 4.0
 SMALL_ENGRAVED_LETTERS_MM = 3.0
 
@@ -127,35 +127,35 @@ class OrnamentParams:
         self.hanger = hanger
         self.hole_diameter = float(hole_diameter)
         self.name = name or ""
-        # Hauteur du prénom en mm ; 0 = automatique (le prénom remplit la largeur de la boule).
+        # Height of the name in mm; 0 = automatic (the name fills the width of the ornament).
         self.name_size = float(name_size)
-        # Décalage vertical du prénom en mm (positif = vers le haut) ; None = selon la disposition.
+        # Vertical offset of the name in mm (positive = upwards); None = according to the layout.
         self.name_offset = None if name_offset is None else float(name_offset)
         self.support = support
         self.bar_thickness = float(bar_thickness)
         self.motif = motif
         self.flake_layout = flake_layout
-        # None = le premier style du motif (« Classique » pour les flocons, « 5 branches » pour les étoiles…).
+        # None = the first style of the pattern ("Classique" for snowflakes, "5 branches" for stars…).
         self.flake_style = flake_style if flake_style is not None else MOTIF_STYLES.get(motif, ("Classique",))[0]
         self.flake_count = int(flake_count)
         self.flake_size = float(flake_size)
-        # Écart du motif à l'anneau, en mm, vers le centre de la boule : positif = les motifs du haut ou suspendus
-        # descendent (la suspente ou la tige s'allonge), ceux du bas montent ; négatif = ils se rapprochent de
-        # l'anneau. Une tige garde toujours le contact avec l'anneau.
+        # Gap from the pattern to the ring, in mm, towards the centre of the ornament: positive = the top or hanging
+        # patterns go down (the hanger or stem gets longer), the bottom ones go up; negative = they get closer to
+        # the ring. A stem always keeps contact with the ring.
         self.motif_drop = float(motif_drop)
-        # Largeur de la suspente en mm ; 0 = automatique (selon la taille du motif).
+        # Hanger width in mm; 0 = automatic (according to the pattern size).
         self.stem_width = float(stem_width)
         self.seed = int(seed)
-        # Gravé : le prénom est gravé sur une bande pleine qui traverse la boule (la bande est découpée avec la boule).
+        # Engraved: the name is engraved on a solid band crossing the ornament (the band is cut with the ornament).
         self.name_mode = name_mode
-        # Hauteur de la bande en mm ; 0 = automatique. Cadre : un filet gravé tout autour du prénom, dans la bande.
+        # Band height in mm; 0 = automatic. Frame: a fillet engraved all around the name, in the band.
         self.band_height = float(band_height)
         self.band_frame = bool(band_frame)
         self.crown = crown
         self.fill = fill
         self.fill_zone = fill_zone
         self.fill_pitch = float(fill_pitch)
-        # Prénom découpé : relier par des ponts les morceaux détachés (point d'un i, accent, tréma, trait d'union).
+        # Cut name: link detached pieces with bridges (dot of an i, accent, diaeresis, hyphen).
         self.bridge = bool(bridge)
 
 
@@ -180,9 +180,9 @@ class TextPlacement:
         self.scale = scale
         self.tx = tx
         self.ty = ty
-        self.center_y = center_y  # hauteur du milieu du prénom
-        self.width = width    # largeur du prénom en mm
-        self.height = height  # hauteur du prénom en mm (jambages compris)
+        self.center_y = center_y  # height of the middle of the name
+        self.width = width    # name width in mm
+        self.height = height  # name height in mm (descenders included)
 
     @property
     def baseline(self):
@@ -206,23 +206,23 @@ class OrnamentGeometry:
         self.voids: list[Polygon] = []
         self.solids: list[Polygon] = []
         self.holes: list[Polygon] = []
-        self.cuts: list[Polygon] = []   # découpes dans les motifs (visage, yeux…), retirées des formes pleines
-        self.late: list[Polygon] = []   # formes pleines ajoutées après ces découpes (moustache, nez)
+        self.cuts: list[Polygon] = []   # cuts in the patterns (face, eyes…), removed from the solid shapes
+        self.late: list[Polygon] = []   # solid shapes added after these cuts (moustache, nose)
         self.flakes: list[Flake] = []
         self.text: TextPlacement | None = None
-        self.bar: Polygon | None = None      # barre à la ligne de base
-        self.top_bar: Polygon | None = None  # barre du haut (support « Bandeau »)
+        self.bar: Polygon | None = None      # bar on the baseline
+        self.top_bar: Polygon | None = None  # top bar ("Bandeau" (Band) support)
         self.hole_center: Point | None = None
-        # Limites verticales des motifs : bord bas de ceux du haut, bord haut de ceux du bas (None = aucun). Le prénom
-        # se place entre les deux.
+        # Vertical limits of the patterns: bottom edge of the top ones, top edge of the bottom ones (None = none).
+        # The name goes between the two.
         self.upper_edge: float | None = None
         self.lower_edge: float | None = None
-        self.engrave_text = False   # le prénom est gravé (sur la bande) au lieu d'être découpé
-        self.band: Polygon | None = None            # bande pleine du prénom gravé
-        self.band_span: tuple[float, float] | None = None  # (bas, haut) de la bande
-        self.frame: list[Polygon] = []                 # filet gravé autour du prénom (contour extérieur puis intérieur)
-        self.name_block: tuple[float, float] | None = None  # (bas, haut) de la zone du prénom
-        # Remplissages : [(barres, zone de découpe rectangulaire)] ; ils sont rognés à la zone puis soudés.
+        self.engrave_text = False   # the name is engraved (on the band) instead of cut
+        self.band: Polygon | None = None            # solid band of the engraved name
+        self.band_span: tuple[float, float] | None = None  # (bottom, top) of the band
+        self.frame: list[Polygon] = []                 # fillet engraved around the name (outer then inner outline)
+        self.name_block: tuple[float, float] | None = None  # (bottom, top) of the name area
+        # Fills: [(bars, rectangular cut area)]; they are trimmed to the area then welded.
         self.fills: list[tuple[list[Polygon], Polygon]] = []
         self.bounds = (-radius, -radius, radius, radius)
 
@@ -238,7 +238,7 @@ class OrnamentGeometry:
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Formes de base
+# Basic shapes
 # ---------------------------------------------------------------------------------------------------------
 
 def circle_polygon(cx, cy, r, n=CIRCLE_POINTS) -> Polygon:
@@ -277,9 +277,9 @@ def _rotate(points: Sequence[Point], degrees, cx=0.0, cy=0.0) -> Polygon:
     return [(cx + x * ca - y * sa, cy + x * sa + y * ca) for x, y in points]
 
 
-# Demi-profil d'un bras de flocon, du pied (x_v, w) à la pointe (1, 0), en unités de rayon : liste de (x, hauteur
-# au-dessus de l'axe du bras). Les pointes latérales (« branches ») restent sous la bissectrice entre deux bras,
-# avec de la marge : jamais de contact, même quand la tige est épaissie sur un petit flocon.
+# Half-profile of a snowflake arm, from the foot (x_v, w) to the tip (1, 0), in radius units: list of (x, height
+# above the arm axis). The side tips ("branches") stay below the bisector between two arms,
+# with some margin: never any contact, even when the stem is thickened on a small snowflake.
 _TAN30 = math.tan(math.radians(30.0))
 
 
@@ -305,7 +305,7 @@ def _spike(x, length, w, lean=0.13):
 
 
 def _arm_profile(style, w):
-    xv = w * math.sqrt(3.0)  # là où le bord du bras croise la bissectrice à 30° du bras voisin
+    xv = w * math.sqrt(3.0)  # where the arm edge crosses the 30° bisector of the neighbouring arm
     if style == "Étoile":
         w = w * 1.7
         return [(w * math.sqrt(3.0), w), (1.0, 0.0)]
@@ -344,9 +344,9 @@ def snowflake_polygon(cx, cy, radius, rotation=0.0, style="Classique") -> Polygo
         raise OrnamentError("flake_size", value=radius)
     w = max(0.075, (MIN_STEM_MM / 2.0) / radius)
     upper = _arm_profile(style, w)
-    lower = [(x, -y) for x, y in upper[:-1]]  # côté bas, du pied vers la pointe (la pointe n'est pas dupliquée)
+    lower = [(x, -y) for x, y in upper[:-1]]  # bottom side, from the foot to the tip (the tip is not duplicated)
     arm = lower + [upper[-1]] + list(reversed(upper[1:-1]))
-    # Le pied haut (upper[0]) d'un bras est le pied bas (lower[0]) du suivant : on ne le répète pas.
+    # The top foot (upper[0]) of an arm is the bottom foot (lower[0]) of the next one: it is not repeated.
     pts: Polygon = []
     for k in range(6):
         pts += _rotate([(x * radius, y * radius) for x, y in arm], rotation + 60.0 * k)
@@ -393,7 +393,7 @@ def is_simple(points: Sequence[Point]) -> bool:
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Accroche
+# Hanging loop
 # ---------------------------------------------------------------------------------------------------------
 
 def hole_wall(params):
@@ -414,13 +414,13 @@ def _hanger_shapes(params, radius):
     if params.hanger == "Aucun":
         return [], None
     hole_r = params.hole_diameter / 2.0
-    ring_r = hole_r + hole_wall(params)  # rayon extérieur de la petite boucle
+    ring_r = hole_r + hole_wall(params)  # outer radius of the small loop
     shapes: list[Polygon] = []
     if params.hanger in ("Bouchon", "Capuchon"):
         wide = params.hanger == "Capuchon"
         cap_w = max(params.diameter * (0.24 if wide else 0.18), 2 * ring_r + 2.0)
         cap_h = params.diameter * (0.08 if wide else 0.10)
-        c = 1.5  # chanfrein des coins du bouchon
+        c = 1.5  # chamfer of the plug corners
         y0, y1 = radius - 2.0, radius + cap_h
         shapes.append([(-cap_w / 2, y0), (cap_w / 2, y0), (cap_w / 2, y1 - c), (cap_w / 2 - c, y1),
                        (-cap_w / 2 + c, y1), (-cap_w / 2, y1 - c)])
@@ -447,7 +447,7 @@ def _cap_slots(params, radius) -> list[Polygon]:
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Motifs
+# Patterns
 # ---------------------------------------------------------------------------------------------------------
 
 def _note_edge(geo, upper=None, lower=None):
@@ -538,7 +538,7 @@ def _stem_shapes(x0, y0, x1, y1, w, r_in=None, r_out=None):
     nx, ny = -uy, ux
 
     half = w / 2.0
-    rm = None                       # côté anneau : arc au milieu de la bande de l'anneau
+    rm = None                       # ring side: arc in the middle of the ring band
     if r_in is not None and r_out is not None and r_out > r_in:
         rm = (r_in + r_out) / 2.0
 
@@ -566,7 +566,7 @@ def _stem_shapes(x0, y0, x1, y1, w, r_in=None, r_out=None):
     n = max(math.hypot(end_l[0] - x0, end_l[1] - y0), math.hypot(end_r[0] - x0, end_r[1] - y0)) if rm else n
 
     narrow = min(w, MIN_STEM_MM)
-    neck = min(2.5 * (w - narrow) / 2.0, 0.6 * n)   # longueur du resserrement
+    neck = min(2.5 * (w - narrow) / 2.0, 0.6 * n)   # length of the narrowing
     left, right = [], []
     steps = 10 if neck > 1e-6 and w - narrow > 1e-6 else 0
     for i in range(steps + 1):
@@ -598,19 +598,19 @@ def _hanging_flakes(params, geo, rng):
     x_max = min(0.58 * r_in, 0.5 * (n - 1) * (size + 3.0)) if n > 1 else 0.0
     for i in range(n):
         x = 0.0 if n == 1 else -x_max + 2 * x_max * i / (n - 1)
-        top = math.sqrt(max(r_in * r_in - x * x, 0.0))  # bord intérieur de l'anneau à cet x
-        # Plus long au milieu, plus court sur les côtés : la ligne des flocons suit la courbure.
+        top = math.sqrt(max(r_in * r_in - x * x, 0.0))  # inner edge of the ring at this x
+        # Longer in the middle, shorter on the sides: the line of snowflakes follows the curvature.
         centrality = 1.0 - (abs(x) / x_max if x_max > 0 else 0.0)
         base_hang = size * (0.30 + 0.40 * centrality) + 1.0
-        extra = max(params.motif_drop, 1.0 - base_hang)   # il reste toujours 1 mm de suspente
-        # Le décalage demandé ne doit pas faire sortir le flocon du disque : on le réduit jusqu'à ce qu'il rentre.
+        extra = max(params.motif_drop, 1.0 - base_hang)   # at least 1 mm of hanger always remains
+        # The requested offset must not push the snowflake out of the disc: it is reduced until it fits.
         while extra > 0.0 and math.hypot(x, top - (base_hang + extra) - 2 * a) > geo.radius - 0.8:
             extra = max(extra - 0.2, 0.0)
         hang = base_hang + extra
         cy = top - hang - a
         geo.flakes.append(Flake(x, cy, a, 90.0, _radial_polygon(params, i, x, cy, a, 90.0)))
-        # La suspente s'enfonce dans le flocon (ancrage) et de 1 mm dans l'anneau, où elle s'évase.
-        # Ancrage : dans le corps du motif (son centre) pour une pointe effilée, sinon juste sous la pointe.
+        # The hanger sinks into the snowflake (anchoring) and 1 mm into the ring, where it flares.
+        # Anchoring: in the body of the pattern (its centre) for a tapered tip, otherwise just below the tip.
         anchor = cy if _pointed(params) else cy + a - _stem_embed(size)
         geo.solids += _stem_shapes(x, anchor, x, top + 1.0, stem, r_in, geo.radius)
         _note_edge(geo, upper=cy - a)
@@ -620,23 +620,23 @@ def _ring_flakes(params, geo, rng, top, bottom):
     """Flakes placed against the ring, at the top and/or bottom, as on the "Daniela" bauble."""
     n, size, r_in = params.flake_count, params.flake_size, geo.inner_radius
     a = size / 2.0
-    # Un bras du flocon pointe vers l'anneau et s'y enfonce de 2 mm : le flocon est soudé à l'anneau.
+    # One arm of the snowflake points to the ring and sinks 2 mm into it: the snowflake is welded to the ring.
     rho = r_in + 2.0 - a
     step = max(math.degrees((size + 2.5) / max(rho, 1.0)), 28.0)
     for side, enabled in ((+1, top), (-1, bottom)):
         if not enabled:
             continue
         base = 90.0 if side > 0 else 270.0
-        # En bas, on décale un peu les flocons pour qu'ils ne soient pas le miroir exact de ceux du haut.
+        # At the bottom, the snowflakes are shifted a little so they are not the exact mirror of the top ones.
         shift = 0.0 if side > 0 else step / 2.0 * (1 if n % 2 == 0 else 0)
         for i in range(n):
             ang = base + shift + (i - (n - 1) / 2.0) * step * (-1 if side < 0 else 1)
             ca, sa = math.cos(math.radians(ang)), math.sin(math.radians(ang))
-            # Décalage vers le centre (réglage « descendre ») : au plus jusqu'à laisser 1 mm au centre de la boule.
+            # Offset towards the centre ("descendre" (move down) setting): at most leaving 1 mm at the ornament centre.
             move = min(max(params.motif_drop, -2.0), max(rho - a - 1.0, 0.0))
             r_flake = rho - move
             cx, cy = r_flake * ca, r_flake * sa
-            # le bras (qui s'enfonce de 2 mm) ne touche plus l'anneau : une tige radiale relie le flocon à l'anneau
+            # the arm (which sinks 2 mm) no longer touches the ring: a radial stem links the snowflake to the ring
             if move > 1.7:
                 geo.solids += _stem_shapes(cx, cy, (r_in + 1.0) * ca, (r_in + 1.0) * sa, _stem_width(params, size),
                                            r_in, geo.radius)
@@ -687,8 +687,8 @@ def _upright_motifs(params, geo):
             top = math.sqrt(max(r_in * r_in - x * x, 0.0))
             centrality = 1.0 - (abs(x) / x_max if x_max > 0 else 0.0)
             base_hang = size * (0.30 + 0.40 * centrality) + 1.0
-            # Réglage « descendre » : la suspente s'allonge (ou se raccourcit, mais il en reste toujours 1 mm) ; le
-            # décalage est réduit jusqu'à ce que le motif reste dans le disque. Sans réglage, rien ne change.
+            # "descendre" (move down) setting: the hanger gets longer (or shorter, but 1 mm always remains); the
+            # offset is reduced until the pattern stays in the disc. Without a setting, nothing changes.
             extra = max(drop, 1.0 - base_hang)
             while True:
                 hang = base_hang + extra
@@ -731,7 +731,7 @@ def _upright_motifs(params, geo):
 
     while True:
         placement = make_placement(base, a_top, a_bot)
-        # Plus loin du centre, la base plate d'un motif large sortirait du disque : on borne l'écart des motifs.
+        # Farther from the centre, the flat base of a wide pattern would leave the disc: the pattern gap is bounded.
         x_lim = 0.0
         while x_lim + 0.5 < r_in and inside(placement(x_lim + 0.5, +1)) and inside(placement(x_lim + 0.5, -1)):
             x_lim += 0.5
@@ -749,8 +749,8 @@ def _upright_motifs(params, geo):
         for i in range(n):
             x = (i - (n - 1) / 2.0) * step_x
             placed = placement(x, side)
-            # Réglage « descendre » : le motif s'écarte de l'anneau vers le centre (les motifs du bas montent). Il
-            # reste dans le disque ; une tige entre le motif et l'anneau garde le contact quand il ne le touche plus.
+            # "descendre" (move down): the pattern moves from the ring towards the centre (bottom patterns go up).
+            # It stays in the disc; a stem between the pattern and the ring keeps contact when it no longer touches it.
             move = drop
             while move != 0.0:
                 moved = placed.transformed(0.0, 0.0, -move * side)
@@ -796,7 +796,7 @@ def _garland(params, geo):
     def slope(x):
         return 2.0 * sag * x / (xe * xe)
 
-    # Ruban du fil : points décalés de chaque côté de la courbe, perpendiculairement à elle.
+    # Thread ribbon: points offset on each side of the curve, perpendicular to it.
     steps = 48
     left, right = [], []
     for i in range(steps + 1):
@@ -812,14 +812,14 @@ def _garland(params, geo):
     reach = 0.74 * xe
     for i in range(n):
         x = 0.0 if n == 1 else -reach + 2.0 * reach * i / (n - 1)
-        # La douille remonte de 0,8 mm dans l'épaisseur du fil : l'ampoule est soudée.
+        # The socket goes 0.8 mm up into the thickness of the thread: the bulb is welded.
         placed = bulb.transformed(0.0, x, y_at(x) - string_w / 2.0 + 0.8 - a_top)
         _add_shape(geo, placed, x, (placed.ymin + placed.ymax) / 2.0, size / 2.0, 0.0)
         _note_edge(geo, upper=placed.ymin)
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Prénom
+# Name
 # ---------------------------------------------------------------------------------------------------------
 
 def _auto_name_offset(params, radius):
@@ -847,7 +847,7 @@ def place_text(params, geo, bounds):
     if params.name_offset is not None:
         offset = params.name_offset
     elif geo.upper_edge is not None or geo.lower_edge is not None:
-        # Le prénom occupe la bande libre entre les motifs du haut et ceux du bas.
+        # The name takes the free strip between the top patterns and the bottom ones.
         gap = 2.0
         hi = geo.upper_edge - gap if geo.upper_edge is not None else 0.85 * r_in
         lo = geo.lower_edge + gap if geo.lower_edge is not None else -0.85 * r_in
@@ -856,12 +856,12 @@ def place_text(params, geo, bounds):
     else:
         offset = _auto_name_offset(params, radius)
     if params.name_size > 0:
-        scale = params.name_size / TEXT_CAP_REF        # taille du prénom = hauteur des majuscules
+        scale = params.name_size / TEXT_CAP_REF        # name size = capital height
     else:
         chord = 2.0 * math.sqrt(max(r_in * r_in - offset * offset, 0.0))
         max_h = 0.34 * params.diameter if band is None else min(band, 0.34 * params.diameter)
         scale = min((chord + params.ring_width) / tw, max_h / th)
-    # Jamais plus large que le disque extérieur à la hauteur du prénom.
+    # Never wider than the outer disc at the height of the name.
     outer_chord = 2.0 * math.sqrt(max(radius * radius - offset * offset, 0.0)) - 1.0
     scale = min(scale, outer_chord / tw)
     return TextPlacement(scale, -scale * (x0 + x1) / 2.0, offset - scale * (y0 + y1) / 2.0, tw * scale, th * scale,
@@ -908,7 +908,7 @@ def _place_name_in_band(params, geo, bounds, span):
     c, bh = (lo + hi) / 2.0, hi - lo
     pad = max(1.5, 0.12 * bh)
     target = params.name_size * th / TEXT_CAP_REF if params.name_size > 0 else bh - 2.0 * pad
-    # Largeur disponible : celle du disque intérieur au bord de la bande le plus éloigné du centre, moins une marge.
+    # Available width: that of the inner disc at the band edge farthest from the centre, minus a margin.
     far = max(abs(lo), abs(hi))
     avail = 2.0 * math.sqrt(max(geo.inner_radius ** 2 - far ** 2, 0.0)) - 2.0 * 2.0
     scale = min(target / th, max(avail, 1.0) / tw)
@@ -926,7 +926,7 @@ def _band_frame(geo, span, line=0.6, inset=1.2) -> list[Polygon]:
     if half < 6.0:
         return []
     r = min(3.0, (y1 - y0) / 2.0)
-    rounded_rect = plate_shapes.rounded_rect           # polygone fermé : le dernier point (le premier) retiré
+    rounded_rect = plate_shapes.rounded_rect           # closed polygon: the last point (the first one) removed
     return [rounded_rect(-half, y0, 2 * half, y1 - y0, r)[:-1],
             rounded_rect(-half + line, y0 + line, 2 * (half - line), y1 - y0 - 2 * line, max(r - line, 0.2))[:-1]]
 
@@ -938,7 +938,7 @@ def _add_fills(params, geo):
     lo, hi = geo.name_block
     radius = geo.radius
     box_x = (-radius - 2.0, radius + 2.0)
-    overlap = 0.8  # les barres mordent un peu dans la bande, pour y être soudées
+    overlap = 0.8  # the bars bite a little into the band, to be welded there
     zones = []
     if params.fill_zone in ("Haut", "Haut et bas"):
         zones.append((hi - overlap, radius + 1.0))
@@ -952,7 +952,7 @@ def _add_fills(params, geo):
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Assemblage
+# Assembly
 # ---------------------------------------------------------------------------------------------------------
 
 def validate(params):
@@ -1064,11 +1064,11 @@ def build_ornament(params, text_bounds=None) -> OrnamentGeometry:
             geo.name_block = (t.center_y - t.height / 2.0, t.center_y + t.height / 2.0)
             if params.support in ("Barre", "Bandeau"):
                 thick = params.bar_thickness
-                # La barre est à cheval sur la ligne de base : 70 % au-dessus, là où les lettres la croisent.
+                # The bar straddles the baseline: 70 % above, where the letters cross it.
                 geo.bar = rect_polygon(-radius, t.baseline - 0.3 * thick, radius, t.baseline + 0.7 * thick)
                 geo.solids.append(geo.bar)
                 if params.support == "Bandeau":
-                    # Bandeau : une seconde barre au sommet du prénom, à cheval sur la ligne du haut des lettres.
+                    # "Bandeau" (Band): a second bar at the top of the name, astride the line of the letter tops.
                     top = t.center_y + t.height / 2.0
                     geo.top_bar = rect_polygon(-radius, top - 0.7 * thick, radius, top + 0.3 * thick)
                     geo.solids.append(geo.top_bar)

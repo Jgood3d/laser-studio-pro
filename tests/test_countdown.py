@@ -14,7 +14,7 @@ try:
     from PyQt6.QtCore import QTimer
     from PyQt6.QtWidgets import QApplication, QDialog
     from laser_studio.ui.dialogs.countdown import CountdownDialog
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     CountdownDialog = None
 
 
@@ -25,14 +25,14 @@ class SoundsTests(unittest.TestCase):
             self.assertEqual(w.getnframes(), int(sounds.RATE * 0.2))
             frames = w.readframes(w.getnframes())
         samples = [int.from_bytes(frames[i:i + 2], "little", signed=True) for i in range(0, len(frames), 2)]
-        self.assertEqual(samples[0], 0)                                  # attaque progressive : pas de clic
-        self.assertLess(max(abs(s) for s in samples), 32767 * 0.4)        # volume modéré
-        self.assertLess(abs(samples[-1]), max(abs(s) for s in samples) / 50)   # le son s'éteint
+        self.assertEqual(samples[0], 0)                                  # gradual attack: no click
+        self.assertLess(max(abs(s) for s in samples), 32767 * 0.4)        # moderate volume
+        self.assertLess(abs(samples[-1]), max(abs(s) for s in samples) / 50)   # the sound fades out
 
     def test_play_says_when_no_player_is_available(self):
         with mock.patch.object(sounds.sys, "platform", "linux"), \
                 mock.patch.object(sounds.shutil, "which", return_value=None):
-            self.assertFalse(sounds.play(sounds.TICK))                   # l'appelant fera un bip système
+            self.assertFalse(sounds.play(sounds.TICK))                   # the caller will make a system beep
         with mock.patch.object(sounds.sys, "platform", "linux"), \
                 mock.patch.object(sounds.shutil, "which", return_value="/usr/bin/aplay"), \
                 mock.patch.object(sounds.subprocess, "Popen") as popen:
@@ -76,16 +76,16 @@ class CountdownDialogTests(unittest.TestCase):
         played = []
         dialog = fast(CountdownDialog(5, play=lambda name: played.append(name) or True))
         self.addCleanup(dialog.deleteLater)
-        QTimer.singleShot(5, dialog.reject)                              # Annuler (ou Échap), tout de suite
+        QTimer.singleShot(5, dialog.reject)                              # Cancel (or Escape), right away
         self.assertEqual(dialog.exec(), QDialog.DialogCode.Rejected)
-        self.assertEqual(played, [sounds.TICK])                          # pas de son de départ
+        self.assertEqual(played, [sounds.TICK])                          # no start sound
 
     def test_system_beep_without_audio_player(self):
         dialog = fast(CountdownDialog(1, play=lambda name: False))
         self.addCleanup(dialog.deleteLater)
         with mock.patch.object(QApplication, "beep") as beep:
             dialog.exec()
-        self.assertEqual(beep.call_count, 2)                             # le « tic » et le départ
+        self.assertEqual(beep.call_count, 2)                             # the "tick" and the start
 
 
 class QueueCountdownTests(unittest.TestCase):
@@ -96,7 +96,7 @@ class QueueCountdownTests(unittest.TestCase):
             self.skipTest("controllers.job_queue non importable ici")
         src = pathlib.Path(job_queue.__file__).read_text(encoding="utf-8")
         start = src[src.index('log.info("File : annulée à la confirmation")'):src.index("self._run_next()")]
-        self.assertIn("if not engraver.countdown():", start)            # après la confirmation, avant le 1er job
+        self.assertIn("if not engraver.countdown():", start)            # after the confirmation, before the 1st job
 
 
 if __name__ == "__main__":

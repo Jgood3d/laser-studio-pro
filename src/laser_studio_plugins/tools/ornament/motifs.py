@@ -17,14 +17,14 @@ from collections.abc import Sequence
 
 from laser_studio.plugin_api import plate_shapes
 
-# Communs avec la guirlande (vector/plate_shapes.py) ; aussi lus ici : om.star_polygon, om.point_in_polygon.
+# Shared with the garland (vector/plate_shapes.py); also read here: om.star_polygon, om.point_in_polygon.
 circle, star_polygon = plate_shapes.circle, plate_shapes.star_polygon
 point_in_polygon = plate_shapes.point_in_polygon
 
 Point = tuple[float, float]
 Polygon = list[Point]
 
-# Plus petite largeur de matière ou de trou que le laser tient proprement (mm). Un détail plus fin est omis.
+# Smallest material or hole width the laser holds cleanly (mm). A finer detail is omitted.
 MIN_DETAIL_MM = 1.2
 
 STAR_STYLES = ("5 branches", "4 branches", "8 branches", "Mixte")
@@ -145,7 +145,7 @@ class MotifShape:
     def _scan(self, start, stop, steps=400):
         for i in range(steps + 1):
             y = start + (stop - start) * i / steps
-            if self.contains(1e-6, y):  # à peine décalé de l'axe : un sommet exactement sur l'axe fausserait le test
+            if self.contains(1e-6, y):  # barely offset from the axis: a vertex exactly on the axis would skew the test
                 return y
         return (self.ymax + self.ymin) / 2.0
 
@@ -170,7 +170,7 @@ class MotifShape:
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Sapin
+# Fir tree
 # ---------------------------------------------------------------------------------------------------------
 
 def tree_shape(h, style="Classique") -> MotifShape:
@@ -193,15 +193,15 @@ def tree_shape(h, style="Classique") -> MotifShape:
     for k in range(tiers - 1, -1, -1):
         right.append((widths[k] / 2.0, bottoms[k]))
         if k > 0:
-            # Le bord de l'étage du dessous repart un peu en retrait du coin de l'étage du dessus.
+            # The edge of the lower tier starts again slightly inward from the corner of the upper tier.
             right.append((widths[k] / 2.0 - 0.18 * widths[k], bottoms[k]))
     right += [(trunk_w / 2.0, trunk_h), (trunk_w / 2.0, 0.0)]
-    left = [(-x, y) for x, y in reversed(right)][:-1]  # sans le sommet, déjà dans `right`
+    left = [(-x, y) for x, y in reversed(right)][:-1]  # without the top, already in `right`
     return MotifShape([right + left])
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Père Noël (tête)
+# Santa Claus (head)
 # ---------------------------------------------------------------------------------------------------------
 
 def _smooth_closed(points, iterations=2):
@@ -241,11 +241,11 @@ def santa_shape(h) -> MotifShape:
         The `MotifShape`.
     """
     s = h
-    # Bonnet : le sommet est sur l'axe (là s'attache la suspente), la pointe retombe vers la droite.
+    # Hat: the top is on the axis (where the hanger attaches), the tip falls to the right.
     hat_ctrl = [(-0.29, 0.62), (-0.27, 0.78), (-0.17, 0.90), (-0.02, 0.96), (0.15, 0.95), (0.29, 0.90), (0.37, 0.82),
                 (0.31, 0.80), (0.24, 0.80), (0.27, 0.70), (0.29, 0.62)]
     hat = _smooth_closed([(x * s, y * s) for x, y in hat_ctrl], 2)
-    pompom = circle(0.375 * s, 0.80 * s, 0.075 * s, 32)          # posé à cheval sur la pointe du bonnet
+    pompom = circle(0.375 * s, 0.80 * s, 0.075 * s, 32)          # set astride the tip of the hat
     brim = _capsule(-0.37 * s, 0.555 * s, 0.37 * s, 0.675 * s)
     beard_ctrl = [(-0.36, 0.60), (-0.40, 0.46), (-0.37, 0.31), (-0.29, 0.17), (-0.20, 0.06), (-0.10, 0.0),
                   (-0.03, 0.05), (0.03, 0.05), (0.10, 0.0), (0.20, 0.06), (0.29, 0.17), (0.37, 0.31), (0.40, 0.46),
@@ -256,7 +256,7 @@ def santa_shape(h) -> MotifShape:
     late: list[Polygon] = []
     if 0.11 * s >= MIN_DETAIL_MM and 0.07 * s >= MIN_DETAIL_MM:
         cuts.append(ellipse(0.0, 0.505 * s, 0.215 * s, 0.085 * s))
-        # Moustache : deux boucles qui se chevauchent au centre, soudées à la barbe sous le visage, puis le nez.
+        # Moustache: two loops overlapping at the centre, welded to the beard under the face, then the nose.
         late.append(ellipse(-0.10 * s, 0.425 * s, 0.13 * s, 0.055 * s))
         late.append(ellipse(0.10 * s, 0.425 * s, 0.13 * s, 0.055 * s))
         late.append(circle(0.0, 0.485 * s, 0.05 * s, 24))
@@ -264,7 +264,7 @@ def santa_shape(h) -> MotifShape:
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Bonhomme de neige
+# Snowman
 # ---------------------------------------------------------------------------------------------------------
 
 def snowman_shape(h) -> MotifShape:
@@ -283,7 +283,7 @@ def snowman_shape(h) -> MotifShape:
     hat_brim = rect(-0.20 * s, 0.82 * s, 0.20 * s, 0.86 * s)
     hat_top = rect(-0.11 * s, 0.85 * s, 0.11 * s, 1.0 * s)
     cuts: list[Polygon] = []
-    dot = 0.026 * s  # rayon d'un œil ou d'un bouton
+    dot = 0.026 * s  # radius of an eye or a button
     if 2 * dot >= MIN_DETAIL_MM:
         cuts += [circle(-0.07 * s, 0.69 * s, dot, 24), circle(0.07 * s, 0.69 * s, dot, 24),
                  circle(0.0, 0.34 * s, dot, 24), circle(0.0, 0.22 * s, dot, 24)]
@@ -291,7 +291,7 @@ def snowman_shape(h) -> MotifShape:
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Cadeau
+# Present
 # ---------------------------------------------------------------------------------------------------------
 
 def gift_shape(h) -> MotifShape:
@@ -307,8 +307,8 @@ def gift_shape(h) -> MotifShape:
     s = h
     box = rect(-0.42 * s, 0.0, 0.42 * s, 0.57 * s)
     lid = rect(-0.46 * s, 0.56 * s, 0.46 * s, 0.72 * s)
-    # Deux boucles écartées : un creux (~0,10 h) reste entre elles au-dessus du nœud, pour y loger la tige de la
-    # suspente sans qu'elle recouvre les boucles. Le nœud les chevauche, elles sont soudées.
+    # Two spread loops: a hollow (~0.10 h) remains between them above the knot, to take the stem of the
+    # hanger without it covering the loops. The knot overlaps them, they are welded.
     loop_l = circle(-0.17 * s, 0.80 * s, 0.12 * s)
     loop_r = circle(0.17 * s, 0.80 * s, 0.12 * s)
     knot = circle(0.0, 0.76 * s, 0.075 * s)
@@ -321,7 +321,7 @@ def gift_shape(h) -> MotifShape:
 
 
 # ---------------------------------------------------------------------------------------------------------
-# Croissant de lune, houx, bougie, cloche
+# Crescent moon, holly, candle, bell
 # ---------------------------------------------------------------------------------------------------------
 
 def _arc(cx, cy, r, a0, a1, n=40):
@@ -341,14 +341,14 @@ def moon_shape(h) -> MotifShape:
     """
     big = h / 2.0
     inner, dx = 0.82 * big, 0.42 * big
-    # Les deux cercles se coupent en x = (R² - r² + dx²) / (2 dx).
+    # The two circles cross at x = (R² - r² + dx²) / (2 dx).
     x_cut = (big * big - inner * inner + dx * dx) / (2.0 * dx)
     y_cut = math.sqrt(max(big * big - x_cut * x_cut, 0.0))
     a_out = math.degrees(math.atan2(y_cut, x_cut))
     a_in = math.degrees(math.atan2(y_cut, x_cut - dx))
-    outer_arc = _arc(0.0, big, big, a_out, 360.0 - a_out)        # grand arc, par la gauche
-    # Le petit arc s'arrête 5° avant les pointes : elles sont émoussées au lieu de finir en lame de 0 mm.
-    inner_arc = _arc(dx, big, inner, 360.0 - a_in + 5.0, a_in - 5.0)  # petit arc, retour par la gauche
+    outer_arc = _arc(0.0, big, big, a_out, 360.0 - a_out)        # large arc, by the left
+    # The small arc stops 5° before the tips: they are blunted instead of ending in a 0 mm blade.
+    inner_arc = _arc(dx, big, inner, 360.0 - a_in + 5.0, a_in - 5.0)  # small arc, back by the left
     return MotifShape([outer_arc + inner_arc])
 
 
@@ -359,7 +359,7 @@ def _holly_leaf(length, width, lobes=3) -> Polygon:
     for i in range(n + 1):
         t = i / n
         envelope = math.sin(math.pi * t) ** 0.75
-        teeth = 0.62 + 0.38 * (1.0 - abs(math.sin(lobes * math.pi * t)))   # pointes vives, creux arrondis
+        teeth = 0.62 + 0.38 * (1.0 - abs(math.sin(lobes * math.pi * t)))   # sharp tips, rounded hollows
         side.append((width / 2.0 * envelope * teeth, length * t))
     return [(-x, y) for x, y in side] + [(x, y) for x, y in reversed(side[1:-1])]
 
@@ -386,7 +386,7 @@ def holly_shape(h, style="Trio") -> MotifShape:
     r = 0.095 * h
     berries = [circle(-0.8 * r, 0.10 * h, r), circle(0.8 * r, 0.10 * h, r), circle(0.0, 0.10 * h + 1.1 * r, r)]
     shape = MotifShape(leaves + berries)
-    # Le bas des baies est le point le plus bas : on remet le pied en y = 0.
+    # The bottom of the berries is the lowest point: the foot is put back at y = 0.
     low = min(p[1] for poly in shape.solids for p in poly)
     return shape.transformed(0.0, 0.0, -low)
 
@@ -433,18 +433,18 @@ def candle_shape(h) -> MotifShape:
     body = rect(-body_w / 2.0, dish_h - 0.5, body_w / 2.0, 0.68 * s)
     flame_r = 0.075 * s
     cy = 0.74 * s
-    flame = [(0.0, 0.97 * s)]                                    # pointe
-    # rond de la goutte : du côté droit au côté gauche, par le bas
+    flame = [(0.0, 0.97 * s)]                                    # tip
+    # round of the drop: from the right side to the left side, along the bottom
     for i in range(1, 24):
         a = math.radians(35.0 - 250.0 * i / 23)
         flame.append((flame_r * 1.15 * math.cos(a), cy + flame_r * math.sin(a)))
     cuts: list[Polygon] = []
-    # Évidement de la flamme : il laisse au moins MIN_DETAIL_MM de paroi tout autour (le col de la flamme), sinon il
-    # est rétréci, et omis s'il devient plus étroit que le laser ne sait le découper.
+    # Hollowing of the flame: it leaves at least MIN_DETAIL_MM of wall all around (the neck of the flame), otherwise it
+    # is shrunk, and omitted if it gets narrower than the laser can cut.
     rx = 0.42 * flame_r
     while 2 * rx >= MIN_DETAIL_MM:
         hollow = ellipse(0.0, cy + 0.12 * flame_r, rx, rx * 0.55 / 0.42, 24)
-        if _min_gap(hollow, flame, above=0.68 * s) >= MIN_DETAIL_MM:     # sous 0,68 h : le corps
+        if _min_gap(hollow, flame, above=0.68 * s) >= MIN_DETAIL_MM:     # below 0.68 h: the body
             cuts.append(hollow)
             break
         rx *= 0.9
@@ -476,10 +476,10 @@ def bell_shape(h) -> MotifShape:
     half = _chaikin([(x * s, (y * 0.9 + 0.05) * s) for x, y in half], 2)
     right = half + [(0.0, half[-1][1])]
     body = right + [(-x, y) for x, y in reversed(right[1:-1])]
-    # Le bouton s'enfonce dans le haut du dôme (sommet à 0,842 h) : sans chevauchement il flotterait au-dessus.
+    # The button sinks into the top of the dome (apex at 0.842 h): without overlap it would float above.
     knob = circle(0.0, 0.875 * s, 0.055 * s, 24)
     clapper = circle(0.0, 0.07 * s, 0.075 * s, 32)
-    # Une tige relie le battant à l'intérieur de la cloche : sans elle, il ne toucherait le rebord que d'un point.
+    # A stem links the clapper to the inside of the bell: without it, it would only touch the rim at one point.
     stem_w = max(MIN_DETAIL_MM, 0.06 * s)
     stem = rect(-stem_w / 2.0, 0.07 * s, stem_w / 2.0, 0.24 * s)
     return MotifShape([body, knob, clapper, stem])

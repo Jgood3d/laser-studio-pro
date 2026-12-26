@@ -5,19 +5,19 @@ Generator of the library (see builders.py), without Qt.
 
 from .cadre_eclaire import _cadre_poly
 
-# --- Boîte lumineuse à ruban LED (assemblage à doigts, texte découpé dans le dessus) ---------------------------
+# --- LED strip light box (finger joints, text cut into the top) ---------------------------------------------
 
 BOITE_LED_DEFAULTS = {"thickness": 3.0, "length": 150.0, "width": 50.0, "height": 30.0, "cable": 6.0}
-# Largeur visée d'un doigt : 2,5 épaisseurs de bois, au moins 6 mm.
+# Target width of a finger: 2.5 wood thicknesses, at least 6 mm.
 BOITE_LED_FINGER_FACTOR = 2.5
 BOITE_LED_MIN_FINGER_MM = 6.0
-# Écart entre deux pièces sur la planche et marge de la planche (mm).
+# Gap between two parts on the sheet and sheet margin (mm).
 _LED_GAP, _LED_MARGIN = 8.0, 6.0
-# Marge laissée de chaque côté du trou de câble, jusqu'aux doigts (mm).
+# Margin left on each side of the cable hole, up to the fingers (mm).
 _LED_CABLE_MARGIN = 4.0
-# Texte rouge dans le calque Cut : l'import en fait un texte de découpe (contour des lettres), toujours modifiable.
-# Les lettres fermées (a, e, o, p, d, b, g, q, 0, 4, 6, 8, 9) perdraient leur centre : l'import y laisse des ponts de
-# pochoir (`data-stencil-bridge` : largeur en fraction de la taille du texte, `-min` : minimum en mm).
+# Red text in the Cut layer: import makes it a cut text (letter outlines), still editable.
+# Closed letters (a, e, o, p, d, b, g, q, 0, 4, 6, 8, 9) would lose their centre: import leaves stencil
+# bridges there (`data-stencil-bridge`: width as a fraction of the text size, `-min`: minimum in mm).
 BOITE_LED_BRIDGE_RATIO = 0.06
 BOITE_LED_BRIDGE_MIN_MM = 1.2
 _LED_TEXT_STYLE = ("font-weight:bold;font-size:{size:.1f}px;line-height:1.25;font-family:'Rubik';"

@@ -70,11 +70,11 @@ class VectorFont:
             if char in VectorFont.FONT_5X7:
                 segments = VectorFont.FONT_5X7[char]
                 for x1, y1, x2, y2 in segments:
-                    # Le glyphe garde toujours la même orientation, qu'il
-                    # soit empilé horizontalement ou verticalement — seul le
-                    # point d'ancrage (curr_x/curr_y) avance différemment
-                    # entre les caractères (voir plus bas). Une inversion du
-                    # signe ici retournerait chaque caractère à l'envers.
+                    # The glyph always keeps the same orientation, whether it
+                    # is stacked horizontally or vertically; only the
+                    # anchor point (curr_x/curr_y) advances differently
+                    # between characters (see below). Reversing the
+                    # sign here would turn each character upside down.
                     px1 = curr_x + (x1 * scale)
                     py1 = curr_y + (y1 * scale)
                     px2 = curr_x + (x2 * scale)

@@ -25,14 +25,14 @@ from laser_studio.ui.tabs.preview_2d.job_stats_panel import JobStatsPanel
 from laser_studio.ui.utils import palette_icon, zoom_shortcuts
 from laser_studio.ui.widgets.side_drawer import SideDrawer
 
-# Écart entre la poignée du séparateur et les cadres de la colonne de droite.
+# Gap between the splitter handle and the frames of the right column.
 SIDE_PANEL_LEFT_MARGIN = 6
-BURN_COLOR = "#ff1a1a"     # traits déjà gravés pendant un job
-# Simulation (bouton « Simuler ») : le parcours rejoué en SIMULATION_SECONDS, une image toutes les
-# SIMULATION_TICK_MS, quelle que soit la taille du job.
+BURN_COLOR = "#ff1a1a"     # strokes already engraved during a job
+# Simulation ("Simuler" (simulate) button): the path replayed in SIMULATION_SECONDS, one frame every
+# SIMULATION_TICK_MS, whatever the job size.
 SIMULATION_SECONDS = 15
-# Durées proposées (secondes) par le bouton de vitesse : la plus lente laisse le temps de suivre l'ordre de coupe
-# (une pièce qui se détache avant la fin des autres contours).
+# Durations offered (seconds) by the speed button: the slowest leaves time to follow the cut order
+# (a part that comes loose before the end of the other outlines).
 SIMULATION_DURATIONS = (15, 45, 120)
 SIMULATION_TICK_MS = 30
 RAPID_PEN_COLOR = "#555555"
@@ -49,7 +49,7 @@ class _SideScroll(QScrollArea):
         self.setWidgetResizable(True)
         self.setFrameShape(QScrollArea.Shape.NoFrame)
         self.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.viewport().setProperty("role", "sidebar")    # même fond que la colonne
+        self.viewport().setProperty("role", "sidebar")    # same background as the column
 
     def minimumSizeHint(self):
         width = self.widget().minimumSizeHint().width() + self.verticalScrollBar().sizeHint().width()
@@ -78,31 +78,31 @@ class Preview2DTab(QWidget):
     top of the right column; None (follow-up tab of an engraving): neither this frame nor "Generation".
     """
 
-    # Une option d'affichage a changé (inverser, négatif, déplacements
-    # rapides) : l'aperçu est à redessiner.
+    # A display option changed (invert, negative, rapid
+    # moves): the preview is to be redrawn.
     display_options_changed = pyqtSignal()
-    # Clic sur l'aperçu, en mm dans le repère du lit.
+    # Click on the preview, in mm in the bed frame.
     plot_clicked = pyqtSignal(float, float)
-    # Message pour la console (partie de l'aperçu impossible à dessiner).
+    # Message for the console (part of the preview impossible to draw).
     log = pyqtSignal(str)
 
     def __init__(self, job_position_box, parent=None, launch_box=None):
         super().__init__(parent)
         self.job_position_box = job_position_box
-        self.launch_box = launch_box        # bloc de lancement (LaunchBox), en tête de la colonne ; None : suivi
-        # Suivi de la gravure du G-Code affiché, et son tracé rouge.
+        self.launch_box = launch_box        # launch block (LaunchBox), at the top of the column; None: follow-up
+        # Follow-up of the engraving of the displayed G-Code, and its red trace.
         self.burn = BurnTracker()
         self.burn_overlay = None
-        # Plateau de la machine (largeur, profondeur en mm), dessiné sous le job (set_bed) ; la vue est cadrée
-        # dessus tant qu'aucun G-Code n'est affiché.
+        # Machine bed (width, depth in mm), drawn under the job (set_bed); the view is framed
+        # on it as long as no G-Code is shown.
         self._bed = None
         self._bed_item = None
         self._showing_gcode = False
         self.job_stats_panel = JobStatsPanel()
         self._create_options()
         self.side_panel = self._side_panel()
-        # Comme l'éditeur vectoriel : le graphique, une barre verticale (loupes) contre
-        # la colonne de droite (options d'affichage, position du job, statistiques).
+        # Like the vector editor: the plot, a vertical bar (magnifiers) against
+        # the right column (display options, job position, statistics).
         self.zoom_in_action = self._zoom_action("zoom-in", "ui.zoom_in_tip", self.zoom_in)
         self.zoom_out_action = self._zoom_action("zoom-out", "ui.zoom_out_tip", self.zoom_out)
         zoom_shortcuts(self, self.zoom_in, self.zoom_out)
@@ -111,7 +111,7 @@ class Preview2DTab(QWidget):
         self.options_toolbar.setIconSize(QSize(20, 20))
         self.options_toolbar.addAction(self.zoom_in_action)
         self.options_toolbar.addAction(self.zoom_out_action)
-        # Simulation : rejoue le parcours du laser (traits gravés dans l'ordre du G-Code) avant de lancer.
+        # Simulation: replays the laser path (strokes engraved in G-Code order) before starting.
         play_icon = palette_icon("media-playback-start", self.palette())
         self.simulate_action = QAction(play_icon, tr("preview.simulate_tip"), self)
         self.simulate_action.setCheckable(True)
@@ -135,12 +135,12 @@ class Preview2DTab(QWidget):
         self.splitter = QSplitter(Qt.Orientation.Horizontal)
         self.splitter.addWidget(plot_area)
         self.side_scroll = _SideScroll(self.side_panel)
-        # Graver (pas le suivi d'une gravure) : colonne repliable en tiroir (Ctrl+B), l'aperçu prend la largeur.
+        # "Graver" (not an engraving follow-up): column collapsible as a drawer (Ctrl+B), the preview takes the width.
         self.side_drawer = SideDrawer(self.side_scroll, "engrave") if job_position_box is not None else None
         self.splitter.addWidget(self.side_drawer or self.side_scroll)
-        # Colonne de droite aussi étroite que possible : Qt la ramène à sa
-        # largeur minimale. Elle garde sa largeur quand la fenêtre change de
-        # taille ; le séparateur reste réglable.
+        # Right column as narrow as possible: Qt brings it to its
+        # minimum width. It keeps its width when the window changes
+        # size; the splitter stays adjustable.
         self.splitter.setStretchFactor(0, 1)
         self.splitter.setStretchFactor(1, 0)
         self.splitter.setSizes([100000, 1])
@@ -149,7 +149,7 @@ class Preview2DTab(QWidget):
 
     # -- zoom
 
-    # Facteur d'un clic sur les loupes (ou Ctrl++ / Ctrl+-), comme dans les autres vues.
+    # Factor of a click on the magnifiers (or Ctrl++ / Ctrl+-), as in the other views.
     BUTTON_ZOOM_STEP = 1.25
 
     def changeEvent(self, event):
@@ -158,7 +158,7 @@ class Preview2DTab(QWidget):
         Args:
             event: Qt change event.
         """
-        if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
+        if event.type() == QEvent.Type.PaletteChange:      # theme changed on the fly
             self.plot_widget.setBackground(theme_color("canvas", "#111111"))
             self._label_axes()
             self._color_empty_state()
@@ -193,27 +193,27 @@ class Preview2DTab(QWidget):
     def _side_panel(self):
         """Launch block, display options, job position on the bed, generation, then job statistics."""
         panel = QWidget()
-        panel.setProperty("role", "sidebar")              # panneau latéral (thèmes modernes)
+        panel.setProperty("role", "sidebar")              # side panel (modern themes)
         display = QGroupBox(tr("preview.display_box"))
         form = QFormLayout(display)
         form.addRow(self.material_label, self.material_value)
         for check in (self.flip_check, self.negative_check, self.hide_rapid_check):
             form.addRow(check)
-        # Légende de l'aperçu dessiné : ici plutôt que sur le plateau, où elle cachait le dessin et se coupait.
+        # Legend of the drawn preview: here rather than on the bed, where it hid the drawing and got cut.
         self.legend_label = QLabel()
         self.legend_label.setWordWrap(True)
         self.legend_label.setVisible(False)
         form.addRow(self.legend_label)
-        # « Optimiser le chemin » change le G-Code généré, pas l'affichage : cadre à part.
+        # "Optimiser le chemin" (optimise path) changes the generated G-Code, not the display: separate frame.
         generation = QGroupBox(tr("preview.generation_box"))
         QFormLayout(generation).addRow(self.optimize_path_check)
         layout = QVBoxLayout(panel)
-        # Marge à gauche : les cadres ne touchent pas la poignée du séparateur.
+        # Left margin: the frames do not touch the splitter handle.
         layout.setContentsMargins(SIDE_PANEL_LEFT_MARGIN, 0, 0, 0)
         if self.launch_box is not None:
             layout.addWidget(self.launch_box)
         layout.addWidget(display)
-        if self.job_position_box is not None:      # None : onglet de suivi d'une gravure, rien à préparer
+        if self.job_position_box is not None:      # None: follow-up tab of an engraving, nothing to prepare
             layout.addWidget(self.job_position_box)
             layout.addWidget(generation)
         layout.addWidget(self.job_stats_panel)
@@ -223,7 +223,7 @@ class Preview2DTab(QWidget):
     def _create_options(self):
         """Options of the preview, shown in the "Display" frame of the right column."""
         self.material_label = QLabel(tr("preview.material_label"))
-        # Profil matériau, choisi dans « Préparer » ou « Configurer » : ici, une indication seulement (show_material).
+        # Material profile, chosen in "Préparer" or "Configurer": here, an indication only (show_material).
         self._material_look = PREVIEW_MATERIALS[DEFAULT_PREVIEW_MATERIAL]
         self.material_value = QLabel()
         self.material_value.setToolTip(tr("preview.material_tip"))
@@ -231,9 +231,9 @@ class Preview2DTab(QWidget):
         self.flip_check = self._option(
             "preview.flip", "preview.flip_tip", checked=False
         )
-        # Décochée : aperçu réaliste (brûlure de la matière choisie sur les zones gravées).
-        # Cochée, elle inverse zones gravées et non gravées : une gravure de texte en réserve
-        # semblait alors inversée.
+        # Unticked: realistic preview (burn of the chosen material on the engraved areas).
+        # Ticked, it inverts engraved and non engraved areas: a text engraved in reserve
+        # then seemed inverted.
         self.negative_check = self._option(
             "preview.negative", "preview.negative_tip", checked=False
         )
@@ -319,7 +319,7 @@ class Preview2DTab(QWidget):
         self._bed_item.setZValue(-10)
         self.plot_widget.addItem(self._bed_item, ignoreBounds=True)
 
-    # -- événements
+    # -- events
 
     def _on_clicked(self, event):
         """Convert the click position to mm, in the bed reference."""
@@ -327,7 +327,7 @@ class Preview2DTab(QWidget):
         pos = view_box.mapSceneToView(event.scenePos())
         self.plot_clicked.emit(pos.x(), pos.y())
 
-    # -- options d'affichage
+    # -- display options
 
     def material_preset(self):
         """Colours of the displayed material: {"material_rgb", "burn_rgb"} (background, burn).
@@ -354,7 +354,7 @@ class Preview2DTab(QWidget):
     def _negative(self):
         return self.negative_check.isChecked()
 
-    # -- position de la tête
+    # -- head position
 
     def set_head_position(self, x, y):
         """Place the red dot of the head (work position: LaserUSBController.update_last_status removes the G92/G54
@@ -376,7 +376,7 @@ class Preview2DTab(QWidget):
         """No more known position (engraver disconnected): the dot disappears."""
         self.position_marker.setData([], [])
 
-    # -- suivi de la gravure en direct
+    # -- live engraving follow-up
 
     def _simulate(self, running):
         """"Simulate" button: replays the engraved strokes in the order of the G-Code, in SIMULATION_SECONDS, on the
@@ -466,7 +466,7 @@ class Preview2DTab(QWidget):
         xs, ys = self.burn.points()
         self.burn_overlay.setData(xs, ys, connect="finite")
 
-    # -- dessin de l'aperçu
+    # -- preview drawing
 
     def clear_gcode(self):
         """No more G-Code ("New", opened project): the empty bed, as at startup."""
@@ -490,7 +490,7 @@ class Preview2DTab(QWidget):
         self.stop_simulation()
         plot = self.plot_widget
         plot.clear()
-        self._bed_item = None                          # retiré par clear() : redessiné ci-dessous
+        self._bed_item = None                          # removed by clear(): redrawn below
         self._showing_gcode = True
         self._draw_bed()
         preview = parse_preview_cached(gcode_text, layer_colors)
@@ -499,17 +499,17 @@ class Preview2DTab(QWidget):
 
         self.legend_label.setText(self._legend(preview, raster_keys))
         self.legend_label.setVisible(True)
-        # plot.clear() a aussi retiré le point de la tête : on le remet, sans
-        # qu'il compte dans le cadrage automatique de la vue.
+        # plot.clear() also removed the head dot: we put it back, without
+        # it counting in the automatic framing of the view.
         plot.addItem(self.position_marker, ignoreBounds=True)
         self.burn = BurnTracker(preview.burn_line_idx, preview.burn_segments)
         self.burn_overlay = pg.PlotDataItem(pen=pg.mkPen(color=BURN_COLOR, width=2.2), connect="finite")
-        self.burn_overlay.setZValue(900)                # au-dessus des tracés, sous le point de la tête
+        self.burn_overlay.setZValue(900)                # above the paths, under the head dot
         plot.addItem(self.burn_overlay, ignoreBounds=True)
 
-        # Fond de matière : à l'intérieur des découpes (la pièce telle qu'elle sortira), les
-        # zones non gravées de la gravure restant alors transparentes ; sans découpe, sous tout
-        # le job. En négatif, toujours sous tout le job (vue inversée, opaque).
+        # Material background: inside the cuts (the part as it will come out), the
+        # non engraved areas of the engraving then staying transparent; without cut, under the whole
+        # job. In negative, always under the whole job (inverted view, opaque).
         material_inside_cut = False
         if raster_groups:
             if not self._negative():
@@ -526,12 +526,12 @@ class Preview2DTab(QWidget):
         if len(preview.rapid[0]) and not hide_rapid:
             plot.plot(*preview.rapid, pen=rapid_pen, connect="finite")
         if len(preview.travel[0]) and not hide_rapid:
-            # G1 à puissance nulle : un déplacement, pas de la gravure — même style que le G0.
+            # G1 at zero power: a move, not engraving — same style as G0.
             plot.plot(*preview.travel, pen=rapid_pen, connect="finite")
         if len(preview.overscan[0]):
-            # Sur une matrice de test tramée, des centaines de lignes de surbalayage se
-            # superposent en barres rouges pleines qui cachent les bords des cases :
-            # on les affiche plus fines et translucides pour garder l'image lisible.
+            # On a dithered test matrix, hundreds of overscan lines
+            # pile up into solid red bars that hide the edges of the cells:
+            # we show them thinner and translucent to keep the image readable.
             matrix_as_image = any(g.kind == KIND_MATRIX for g in raster_groups)
             ov_pen = (pg.mkPen(color=(255, 51, 85, 80), width=1, style=Qt.PenStyle.DashLine)
                       if matrix_as_image
@@ -572,7 +572,7 @@ class Preview2DTab(QWidget):
         if len(preview.travel[0]):
             rows += (f'<div><span style="color:#888888">■</span> '
                      f'{tr("gen.legend_g1_travel").format(n=len(preview.travel[0]) // 3)}</div>')
-        # Pastille des images = couleurs du preset matière (fond + brûlure).
+        # Swatch of images = colours of the material preset (background + burn).
         preset = self.material_preset()
         mat_hex = "#{:02x}{:02x}{:02x}".format(*preset["material_rgb"])
         burn_hex = "#{:02x}{:02x}{:02x}".format(*preset["burn_rgb"])
@@ -603,14 +603,14 @@ class Preview2DTab(QWidget):
         if not contours:
             return False
         path = QPainterPath()
-        path.setFillRule(Qt.FillRule.OddEvenFill)       # contour plein, trous vides
+        path.setFillRule(Qt.FillRule.OddEvenFill)       # solid outline, empty holes
         for chain in contours:
             path.addPolygon(QPolygonF([QPointF(x, y) for x, y in chain]))
             path.closeSubpath()
         item = QGraphicsPathItem(path)
         item.setBrush(QColor(*self.material_preset()["material_rgb"]))
         item.setPen(pg.mkPen(None))
-        item.setZValue(-60)                             # sous la gravure (-50)
+        item.setZValue(-60)                             # under the engraving (-50)
         self.plot_widget.addItem(item)
         return True
 
@@ -630,20 +630,20 @@ class Preview2DTab(QWidget):
         background = pg.ImageItem(np.array([[rgb]], dtype=np.uint8))
         background.setLevels([0, 255])
         background.setRect(QRectF(*rect))
-        background.setZValue(-60)                       # sous la gravure (-50)
+        background.setZValue(-60)                       # under the engraving (-50)
         self.plot_widget.addItem(background)
 
     def _draw_raster(self, group, transparent_unburned):
         """Rebuilt image of the engraving of a group, under the paths."""
         try:
             preset = self.material_preset()
-            # Image, matrice de test et G-Code importé sans repère : couleur de brûlure de la
-            # matière ; un calque : teinté de sa couleur.
+            # Image, test matrix and G-Code imported without markers: burn colour of the
+            # material; a layer: tinted with its colour.
             if group.kind in (KIND_RASTER, KIND_RELIEF, KIND_MATRIX, KIND_UNKNOWN):
                 burn_rgb = preset["burn_rgb"]
             else:
                 burn_rgb = pg.mkColor(group.color).getRgb()[:3]
-            # Matrice de test : faibles puissances relevées pour que chaque case reste visible.
+            # Test matrix: low powers raised so that each cell stays visible.
             gamma = 0.5 if group.kind == KIND_MATRIX else 1.0
             result = raster_image(group.strokes, preset["material_rgb"], burn_rgb, gamma=gamma,
                                   negative=self._negative(), transparent_unburned=transparent_unburned,
@@ -652,12 +652,12 @@ class Preview2DTab(QWidget):
                 return
             pixels, rect = result
             image_item = pg.ImageItem(pixels)
-            # Rendus déjà à l'échelle 0-255 : pas d'étirement automatique du contraste.
+            # Renderings already at the 0-255 scale: no automatic contrast stretch.
             image_item.setLevels([0, 255])
             image_item.setRect(QRectF(*rect))
             image_item.setZValue(-50)
-            # Vue d'ensemble : pyqtgraph moyenne les pixels au lieu d'en prendre un sur N
-            # (sinon un tramage fin devient un bruit gris illisible tant qu'on n'a pas zoomé).
+            # Overview: pyqtgraph averages the pixels instead of taking one out of N
+            # (otherwise a fine dithering becomes an unreadable grey noise as long as we have not zoomed).
             image_item.setAutoDownsample(True)
             self.plot_widget.addItem(image_item)
         except Exception as e:

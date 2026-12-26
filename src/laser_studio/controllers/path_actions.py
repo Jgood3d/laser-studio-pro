@@ -17,9 +17,9 @@ from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S
 
 STROKE_WIDTH_MM = 1.0
 STENCIL_BRIDGE_MM = 1.5
-# Pas de Ctrl+) et Ctrl+( : le contour grandit ou rétrécit d'autant à chaque appui.
+# Step of Ctrl+) and Ctrl+(: the contour grows or shrinks by this much at each press.
 OUTLINE_STEP_MM = 1.0
-# « Découper autour… » : marge de départ (mm) et forme choisie pour une image.
+# "Découper autour…" (cut around): starting margin (mm) and shape chosen for an image.
 CUT_AROUND_MARGIN_MM = 2.0
 CUT_SILHOUETTE, CUT_RECTANGLE = "silhouette", "rectangle"
 
@@ -35,7 +35,7 @@ class PathActions:
         self._bridge_mm = STENCIL_BRIDGE_MM
         self._cut_margin = CUT_AROUND_MARGIN_MM
         self._cut_shape = CUT_SILHOUETTE
-        self._last_outline_time = -1e9        # appuis rapprochés sur Ctrl+) : une seule étape d'annulation
+        self._last_outline_time = -1e9        # close presses on Ctrl+): a single undo step
 
     def _targets(self):
         return [obj for obj in self.editor.selected_objects() if path_ops.can_retouch(obj)]
@@ -169,7 +169,7 @@ class PathActions:
         self._offset = (distance, copies)
         created = []
         for obj in objects:
-            # Un texte reçoit une base, comme un porte-clés : un seul contour autour des lettres, trous bouchés.
+            # A text gets a base, like a keychain: a single contour around the letters, holes filled.
             outer = isinstance(obj, TextObject) and distance > 0
             for k in range(1, copies + 1):
                 shifted = path_ops.offset_object(obj, distance * k, outer)
@@ -204,7 +204,7 @@ class PathActions:
         if any(isinstance(obj, RasterObject) for obj in objects):
             choices = [(CUT_SILHOUETTE, tr("vector.cut_around_silhouette")),
                        (CUT_RECTANGLE, tr("vector.cut_around_rectangle"))]
-            choices.sort(key=lambda choice: choice[0] != self._cut_shape)        # la dernière forme en premier
+            choices.sort(key=lambda choice: choice[0] != self._cut_shape)        # the last shape first
             shape = editor.dialogs.choose(tr("vector.cut_around_title"), tr("vector.cut_around_shape"), choices)
             if shape is None:
                 return []
@@ -244,7 +244,7 @@ class PathActions:
         silhouette = image_outline.silhouette_local(obj) if shape == CUT_SILHOUETTE else None
         if silhouette is not None:
             return path_ops.offset_path(obj.world_transform().map(silhouette), margin, outer=True), True
-        frame = obj.local_path().boundingRect().adjusted(-margin, -margin, margin, margin)       # coins francs
+        frame = obj.local_path().boundingRect().adjusted(-margin, -margin, margin, margin)       # sharp corners
         rectangle = QPainterPath()
         rectangle.addRect(frame)
         return obj.world_transform().map(rectangle), shape != CUT_SILHOUETTE
@@ -308,9 +308,9 @@ class PathActions:
             if contour is None:
                 document.add(shape)
                 while document.objects.index(shape) > document.objects.index(source) and document.move([shape], -1):
-                    pass                                  # sous l'objet : il reste cliquable
+                    pass                                  # under the object: it stays clickable
                 contour = shape
-            else:                                         # même objet : son nom, son calque, ses réglages restent
+            else:                                         # same object: its name, layer, settings remain
                 contour.__dict__.update({name: value for name, value in shape.__dict__.items()
                                          if name not in ("id", "name", "layer_id")})
                 changed.append(contour)

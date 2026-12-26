@@ -38,7 +38,7 @@ def discover(package_name, plugin_type):
         name = f"{package_name}.{module.name}"
         try:
             plugin = importlib.import_module(name).PLUGIN
-        except Exception:      # un plugin cassé, quelle que soit l'erreur, ne doit pas bloquer le démarrage
+        except Exception:      # a broken plugin, whatever the error, must not block startup
             log.exception("Plugin %s écarté : chargement impossible", name)
             continue
         if not isinstance(plugin, plugin_type):

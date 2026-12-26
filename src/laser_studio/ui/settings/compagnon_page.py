@@ -36,22 +36,22 @@ class CompagnonPage(QWidget):
     """
 
     refresh_requested = pyqtSignal()
-    check_requested = pyqtSignal(str)                      # adresse saisie ou choisie
-    pair_requested = pyqtSignal(str, int, str, str)        # hôte, port, empreinte vérifiée, code
-    forget_requested = pyqtSignal(str)                     # identifiant du Compagnon
-    power_requested = pyqtSignal(str, str)                 # identifiant du Compagnon, « reboot » ou « poweroff »
+    check_requested = pyqtSignal(str)                      # typed or chosen address
+    pair_requested = pyqtSignal(str, int, str, str)        # host, port, verified fingerprint, code
+    forget_requested = pyqtSignal(str)                     # identifier of the Compagnon
+    power_requested = pyqtSignal(str, str)                 # identifier of the Compagnon, "reboot" or "poweroff"
 
     def __init__(self, controller=None, parent=None):
         super().__init__(parent)
-        self._target = None                                # (hôte, port, empreinte) vérifiés
-        self._discovery = False                            # recherche sur le réseau possible
+        self._target = None                                # verified (host, port, fingerprint)
+        self._discovery = False                            # network search possible
 
         intro = QLabel(tr("compagnon.intro"))
         intro.setWordWrap(True)
 
         known_box = QGroupBox(tr("compagnon.known_box"))
         self.known_list = QListWidget()
-        self.known_list.setMaximumHeight(110)        # la place va à l'aide de l'appairage
+        self.known_list.setMaximumHeight(110)        # the room goes to the pairing help
         self.forget_button = QPushButton(tr("compagnon.forget"))
         self.forget_button.clicked.connect(self._forget_selected)
         self.reboot_button = QPushButton(tr("compagnon.reboot"))
@@ -150,7 +150,7 @@ class CompagnonPage(QWidget):
         if self._discovery and self.refresh_button.isEnabled():
             self.refresh_requested.emit()
 
-    # --- ce que le contrôleur affiche
+    # --- what the controller displays
 
     def set_known(self, compagnons):
         """Fill the list of paired Compagnons.
@@ -226,7 +226,7 @@ class CompagnonPage(QWidget):
         self.address_edit.clear()
         self._show_target(None)
 
-    # --- actions de l'utilisateur
+    # --- user actions
 
     def _choose_discovered(self, item):
         self.address_edit.setText(item.data(Qt.ItemDataRole.UserRole))
@@ -258,7 +258,7 @@ class CompagnonPage(QWidget):
         if compagnon_id:
             self.power_requested.emit(compagnon_id, action)
 
-    # --- état des champs
+    # --- state of the fields
 
     def _show_target(self, target):
         """Fingerprint and code only appear once the certificate has been read: one does not type a code for a

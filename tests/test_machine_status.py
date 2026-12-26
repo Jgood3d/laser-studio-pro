@@ -7,7 +7,7 @@ import support  # noqa: F401
 try:
     from laser_studio.ui.machine.status import AxisPositionRow, MachineStateView
     from laser_studio.i18n import tr
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     MachineStateView = None
 
 
@@ -30,13 +30,13 @@ class MachineStatusTests(unittest.TestCase):
     def test_state_is_coloured(self):
         view = self.make(MachineStateView)
         view.set_state("Idle")
-        self.assertEqual(view.state_label.text(), tr("ui.dro_state").format(value=tr("grbl_state.Idle")))  # « Prêt »
-        view.set_state("Tool")                          # état inconnu : son nom GRBL
+        self.assertEqual(view.state_label.text(), tr("ui.dro_state").format(value=tr("grbl_state.Idle")))  # "Ready"
+        view.set_state("Tool")                          # unknown state: its GRBL name
         self.assertEqual(view.state_label.text(), tr("ui.dro_state").format(value="Tool"))
         view.set_state("Idle")
         self.assertIn("#2ecc71", view.state_label.styleSheet())
         view.set_state(None)
-        self.assertIn("#cccccc", view.state_label.styleSheet())   # plus la couleur d'avant
+        self.assertIn("#cccccc", view.state_label.styleSheet())   # no longer the previous colour
 
     def test_unlock_button_only_in_alarm(self):
         view = self.make(MachineStateView)
@@ -46,7 +46,7 @@ class MachineStatusTests(unittest.TestCase):
         self.assertFalse(view.unlock_button.isHidden())
         view.unlock_button.click()
         self.assertEqual(received, [True])
-        view.set_state("Idle")                          # jamais de déverrouillage automatique
+        view.set_state("Idle")                          # never automatic unlocking
         self.assertTrue(view.unlock_button.isHidden())
 
     def test_position_with_three_decimals(self):

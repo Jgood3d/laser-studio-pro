@@ -23,11 +23,11 @@ import numpy as np
 from laser_studio.vector.order import nesting_depths
 from laser_studio.vector.contour import closed_points, is_closed
 
-# Longueur maximale d'un coude, en multiples du décalage : au-delà (angle très aigu), le sommet est biseauté.
+# Maximum length of an elbow, in multiples of the offset: beyond (very sharp angle), the vertex is beveled.
 MITER_LIMIT = 2.0
 
-# Au-delà de ce nombre de points, la recherche de boucles (quadratique) est sautée : on ne vérifie alors que
-# le sens et l'aire.
+# Beyond this number of points, the loop search (quadratic) is skipped: only the direction and area
+# are then checked.
 MAX_POINTS_FOR_LOOP_CHECK = 1500
 
 _EPS = 1e-9
@@ -57,7 +57,7 @@ def _has_loop(pts):
     if n < 4:
         return False
     p = np.asarray(pts, dtype=float)
-    q = np.roll(p, -1, axis=0)                       # fin de chaque côté
+    q = np.roll(p, -1, axis=0)                       # end of each side
     ax, ay = p[:, 0][:, None], p[:, 1][:, None]
     bx, by = q[:, 0][:, None], q[:, 1][:, None]
     cx, cy = p[:, 0][None, :], p[:, 1][None, :]
@@ -69,7 +69,7 @@ def _has_loop(pts):
     crossing = (d1 * d2 < 0) & (d3 * d4 < 0)
     idx = np.arange(n)
     gap = np.abs(idx[:, None] - idx[None, :])
-    neighbours = (gap <= 1) | (gap == n - 1)         # côtés qui se touchent par un sommet
+    neighbours = (gap <= 1) | (gap == n - 1)         # sides touching at a vertex
     return bool(np.any(crossing & ~neighbours))
 
 
@@ -96,7 +96,7 @@ def offset_polygon(poly, distance):
         return None
     orient = 1.0 if area > 0 else -1.0
 
-    # Normale sortante unitaire de chaque côté i (de pts[i] à pts[i + 1]).
+    # Unit outward normal of each side i (from pts[i] to pts[i + 1]).
     normals = []
     for i in range(n):
         x0, y0 = pts[i]
@@ -107,21 +107,21 @@ def offset_polygon(poly, distance):
         normals.append((orient * (y1 - y0) / length, -orient * (x1 - x0) / length))
 
     out = []
-    first_of, last_of = [], []                       # points de `out` créés pour chaque sommet
+    first_of, last_of = [], []                       # points of `out` created for each vertex
     for i in range(n):
         first_of.append(len(out))
-        n0 = normals[i - 1]                          # côté qui arrive au sommet
-        n1 = normals[i]                              # côté qui en repart
+        n0 = normals[i - 1]                          # side arriving at the vertex
+        n1 = normals[i]                              # side leaving it
         x, y = pts[i]
         dot = n0[0] * n1[0] + n0[1] * n1[1]
         x_prev, y_prev = pts[i - 1]
         x_next, y_next = pts[(i + 1) % n]
         cross = (x - x_prev) * (y_next - y) - (y - y_prev) * (x_next - x)
         convex = cross * orient > _EPS
-        opens_up = convex == (distance > 0)          # les côtés décalés s'écartent : il faut les relier
-        if 1.0 + dot < 1e-6:                         # demi-tour : pointe de largeur nulle
+        opens_up = convex == (distance > 0)          # the offset sides move apart: they must be linked
+        if 1.0 + dot < 1e-6:                         # U-turn: zero-width spike
             return None
-        miter = math.sqrt(2.0 / (1.0 + dot))         # longueur du coude / décalage
+        miter = math.sqrt(2.0 / (1.0 + dot))         # elbow length / offset
         if opens_up and miter > MITER_LIMIT:
             out.append((x + n0[0] * distance, y + n0[1] * distance))
             out.append((x + n1[0] * distance, y + n1[1] * distance))
@@ -130,8 +130,8 @@ def offset_polygon(poly, distance):
             out.append((x + (n0[0] + n1[0]) * k, y + (n0[1] + n1[1]) * k))
         last_of.append(len(out) - 1)
 
-    # Un côté décalé doit garder le sens de son côté d'origine : s'il est retourné, le détail s'est effondré
-    # (carré plus petit que le décalage, mur plus fin que lui) et le résultat serait une figure inversée.
+    # An offset side must keep the direction of its original side: if it is reversed, the detail collapsed
+    # (square smaller than the offset, wall thinner than it) and the result would be an inverted figure.
     for i in range(n):
         sx, sy = out[last_of[i]]
         ex, ey = out[first_of[(i + 1) % n]]
@@ -141,7 +141,7 @@ def offset_polygon(poly, distance):
             return None
 
     new_area = signed_area(out)
-    # Même sens de parcours ; l'aire grandit en grossissant et diminue en rétrécissant.
+    # Same travel direction; the area grows when enlarging and shrinks when reducing.
     if new_area * orient <= _EPS:
         return None
     if (distance > 0 and abs(new_area) <= abs(area)) or (distance < 0 and abs(new_area) >= abs(area)):

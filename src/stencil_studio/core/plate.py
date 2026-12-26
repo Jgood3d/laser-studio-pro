@@ -15,7 +15,7 @@ GENERIC_SHAPES = ("oval", "rrect", "heart", "star", "tree")
 
 def _poly_unit(shape):
     """Normalised outline (0..1 on both axes) of a decorative shape."""
-    if shape == "tree":   # sapin : trois étages et un tronc, pointe en haut
+    if shape == "tree":   # fir tree: three tiers and a trunk, tip at the top
         half = [(0.5, 0.0), (0.70, 0.30), (0.60, 0.30), (0.82, 0.58), (0.70, 0.58), (0.96, 0.86), (0.58, 0.86), (0.58, 1.0)]
         pts = np.array(half + [(1.0 - x, y) for x, y in half[::-1]], float)
         return pts
@@ -23,7 +23,7 @@ def _poly_unit(shape):
         t = np.linspace(0, 2 * np.pi, 400, endpoint=False)
         x = 16 * np.sin(t) ** 3
         y = -(13 * np.cos(t) - 5 * np.cos(2 * t) - 2 * np.cos(3 * t) - np.cos(4 * t))
-    else:  # star : 5 branches, pointe en haut
+    else:  # star: 5 branches, tip at the top
         k = np.arange(10)
         a = -np.pi / 2 + k * np.pi / 5
         r = np.where(k % 2 == 0, 1.0, 0.42)
@@ -159,7 +159,7 @@ def _ring_path(inside, ring_px, clockwise):
     sig = max(2.0, ring_px * 0.5)
     c = np.stack([ndi.gaussian_filter1d(c[:, i], sig, mode="wrap") for i in (0, 1)], 1)
     x, y = c[:, 0], c[:, 1]
-    area = 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))   # > 0 : sens horaire à l'écran
+    area = 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y))   # > 0: clockwise on screen
     if (area > 0) != bool(clockwise):
         c = c[::-1]
     return c
@@ -219,7 +219,7 @@ def _text_mask(inside, txt, where, p, ppm, ring_px):
         if nr < 1e-6:
             continue
         tv = tv / nr
-        uv = np.array([tv[1], -tv[0]])           # « haut » de la lettre
+        uv = np.array([tv[1], -tv[0]])           # "top" of the letter
         P = pos(q)
         bb = font.getbbox(ch, anchor="ls")
         pad = 2 * SS
@@ -343,7 +343,7 @@ def decorate(plate, inside, p, ppm, ring_mm):
     sh = np.array([l, t], np.float32)
     for C, hp in spots:
         cv2.fillPoly(tab, [np.round((hp + sh) * 16).astype(np.int32)], 1, shift=4)
-    if p.shape == "none":  # pas d'anneau : on relie l'œillet à la matière la plus proche
+    if p.shape == "none":  # no ring: the eyelet is linked to the closest material
         base = plate > 0
         if base.any() and (tab > 0).any():
             dist, (iy, ix) = ndi.distance_transform_edt(~base, return_indices=True)
@@ -409,8 +409,8 @@ def add_bridges(mat, anchor, bridge_mm, px_per_mm, min_island_mm2=3.0, max_bridg
             mat[np.isin(lab, small)] = 0
             dropped += len(small)
             continue
-        # Distance d'OpenCV (5 à 10 fois plus rapide que celle de SciPy) ; `near` : étiquette du pixel de la pièce
-        # principale le plus proche, rendue en coordonnées par `lut`.
+        # OpenCV distance (5 to 10 times faster than SciPy's); `near`: label of the pixel of the closest
+        # main part, turned into coordinates by `lut`.
         src = (lab != main).astype(np.uint8)
         dist, near = cv2.distanceTransformWithLabels(src, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
         zy, zx = np.nonzero(src == 0)
@@ -418,12 +418,12 @@ def add_bridges(mat, anchor, bridge_mm, px_per_mm, min_island_mm2=3.0, max_bridg
         lut[near[zy, zx]] = np.stack([zx, zy], 1)
         mins = np.atleast_1d(np.asarray(ndi.minimum(dist, lab, index=idx)))
         reach = [(float(m), i) for i, m in zip(idx, mins) if m <= max_dist]
-        if not reach:  # plus rien d'atteignable : on supprime le reste
+        if not reach:  # nothing reachable left: the rest is removed
             mat[np.isin(lab, idx)] = 0
             dropped += len(idx)
             break
         reach.sort()
-        for _, i in reach:      # tous les îlots atteignables à ce tour, du plus proche au plus lointain
+        for _, i in reach:      # all the islands reachable in this round, from nearest to farthest
             ys, xs = np.nonzero(lab == i)
             j = int(np.argmin(dist[ys, xs]))
             y, x = int(ys[j]), int(xs[j])

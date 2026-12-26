@@ -10,7 +10,7 @@ TEXTS = {
         "de": "Stencil Studio",
         "es": "Stencil Studio",
     },
-    # La version web garde « Stencil Studio » (menu.tools.stencil_studio) : celle-ci se distingue dans le menu.
+    # The web version keeps "Stencil Studio" (menu.tools.stencil_studio): this one stands apart in the menu.
     "menu.tools.stencil": {
         "fr": "Stencil Studio (nouvelle version)…",
         "en": "Stencil Studio (new version)…",

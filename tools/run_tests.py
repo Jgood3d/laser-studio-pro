@@ -26,7 +26,7 @@ from multiprocessing import get_context
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ALLOWED_PREFIX = "environnement : "
 TESTS = os.path.join(ROOT, "tests")
-MAX_DEFAULT_JOBS = 8     # chaque processus charge Qt (quelques centaines de Mo) : la mémoire reste bornée
+MAX_DEFAULT_JOBS = 8     # each process loads Qt (a few hundred MB): memory stays bounded
 
 
 def load_fonts_first():
@@ -38,9 +38,9 @@ def load_fonts_first():
         from PyQt6.QtWidgets import QApplication
         from laser_studio.ui.app.qt_messages import install_qt_message_filters
         from laser_studio.ui.fonts import load_bundled_fonts
-    except ImportError:          # sans PyQt6, les tests de Qt s'ignorent d'eux-mêmes
+    except ImportError:          # without PyQt6, the Qt tests skip themselves
         return None
-    install_qt_message_filters()     # mêmes messages de Qt écartés que dans l'application
+    install_qt_message_filters()     # same Qt messages discarded as in the application
     no_sleep_blocking()
     app = QApplication.instance() or QApplication([])
     load_bundled_fonts()
@@ -56,7 +56,7 @@ def no_sleep_blocking():
     power.set_inhibit_factory(lambda reason, keep_display=False: NullInhibitor())
     try:
         from laser_compagnon import jobs
-    except ImportError:          # dépendances du Compagnon absentes : ses tests s'ignorent
+    except ImportError:          # Compagnon dependencies absent: its tests are skipped
         return
     jobs.inhibit_sleep = lambda *args, **kwargs: NullInhibitor()
 
@@ -67,11 +67,11 @@ class _Result(unittest.TextTestResult):
 
     def stopTest(self, test):
         super().stopTest(test)
-        from PyQt6.QtCore import Qt               # Qt est déjà chargé par load_fonts_first
+        from PyQt6.QtCore import Qt               # Qt is already loaded by load_fonts_first
         from PyQt6.QtTest import QTest
         from PyQt6.QtWidgets import QApplication, QWidget
         if QApplication.keyboardModifiers() != Qt.KeyboardModifier.NoModifier:
-            QTest.keyRelease(QWidget(), Qt.Key.Key_Control)   # l'état suit le dernier événement clavier
+            QTest.keyRelease(QWidget(), Qt.Key.Key_Control)   # the state follows the last keyboard event
 
 
 def _worker_init(tmp_root):
@@ -132,7 +132,7 @@ def _pool_round(names, jobs, tmp_root):
                 results[result[0]] = result
                 todo.discard(result[0])
         except BrokenProcessPool:
-            running = _running(tmp_root) & todo or set(todo)     # sans repère : plantage au démarrage, tout compte
+            running = _running(tmp_root) & todo or set(todo)     # without a marker: crash at startup, everything counts
             crashed |= running
             todo -= running
         finally:
@@ -160,7 +160,7 @@ def run_parallel(jobs):
             if again[name][2] or again[name][3]:
                 broken.append(name)
                 print(f"\n===== {name}\n{again[name][5]}", flush=True)
-            elif first is None:      # arrêté avec le processus d'un autre, ou plantage qui ne se reproduit pas
+            elif first is None:      # stopped along with another one's process, or a crash that does not reproduce
                 print(f"\n===== {name} : en cours lors d'un plantage, passe seul", flush=True)
             else:
                 unstable.append(name)
@@ -176,7 +176,7 @@ def run_parallel(jobs):
 
 
 def run_serial():
-    app = load_fonts_first()     # noqa: F841 (gardée jusqu'à la fin des tests)
+    app = load_fonts_first()     # noqa: F841 (kept until the end of the tests)
     suite = unittest.defaultTestLoader.discover(TESTS, top_level_dir=TESTS)
     result = unittest.TextTestRunner(resultclass=_Result).run(suite)
     return result.wasSuccessful(), [(test.id(), reason) for test, reason in result.skipped]

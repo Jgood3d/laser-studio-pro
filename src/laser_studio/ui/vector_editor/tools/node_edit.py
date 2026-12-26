@@ -35,22 +35,22 @@ from laser_studio.vector.snap_targets import END, SnapTargets
 NODE_COLOR = QColor("#ffcc00")
 SELECTED_COLOR = QColor("#2a7fff")
 CONTROL_COLOR = QColor("#2a7fff")
-PREVIEW_COLOR = QColor("#ffffff")  # nœuds à ajouter par Diviser le segment
+PREVIEW_COLOR = QColor("#ffffff")  # nodes to add by "Diviser le segment" (divide segment)
 MAX_SPLIT_NODES = 50
 CONTROL_LINE = QColor(42, 127, 255, 170)
 OUTLINE_COLOR = QColor("#222222")
-NODE_PX = 10.0              # diamètre à l'écran d'un point de nœud
-CONTROL_PX = 8.0            # … d'une poignée de courbe
-HIT_PX = 8.0                # distance de clic à l'écran
-SEGMENT_PX = 4.0            # épaisseur à l'écran d'un segment choisi
+NODE_PX = 10.0              # on-screen diameter of a node point
+CONTROL_PX = 8.0            # … of a curve handle
+HIT_PX = 8.0                # on-screen click distance
+SEGMENT_PX = 4.0            # on-screen thickness of a chosen segment
 GESTURE_KEYS = {Qt.Key.Key_G: "move", Qt.Key.Key_S: "scale", Qt.Key.Key_R: "rotate", Qt.Key.Key_B: "bevel"}
-PROPORTIONAL_RADIUS_MM = 10.0   # rayon de départ du déplacement proportionnel (molette pendant le geste)
+PROPORTIONAL_RADIUS_MM = 10.0   # starting radius of the proportional move (wheel during the gesture)
 
 
 def _dot_pen(color, size):
     pen = QPen(color, size)
-    pen.setCosmetic(True)                       # taille constante à l'écran, quel que soit le zoom
-    pen.setCapStyle(Qt.PenCapStyle.RoundCap)    # un point rond
+    pen.setCosmetic(True)                       # constant size on screen, whatever the zoom
+    pen.setCapStyle(Qt.PenCapStyle.RoundCap)    # a round dot
     return pen
 
 
@@ -62,15 +62,15 @@ class NodeOverlay(QGraphicsItem):
     def __init__(self, parent):
         super().__init__(parent)
         self.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
-        self.nodes = QPolygonF()        # nœuds non choisis
-        self.chosen = QPolygonF()       # nœuds choisis
-        self.handles = QPolygonF()      # poignées de courbe montrées
-        self.lines = []                 # [QLineF] nœud -> poignée
-        self.segments = QPainterPath()  # segments choisis, surlignés
-        self.preview = QPolygonF()      # nœuds à ajouter (Diviser le segment, avant Entrée)
-        self.circle = None              # (centre, rayon) du déplacement proportionnel en cours
+        self.nodes = QPolygonF()        # unchosen nodes
+        self.chosen = QPolygonF()       # chosen nodes
+        self.handles = QPolygonF()      # curve handles shown
+        self.lines = []                 # [QLineF] node -> handle
+        self.segments = QPainterPath()  # chosen segments, highlighted
+        self.preview = QPolygonF()      # nodes to add (Divide segment, before Enter)
+        self.circle = None              # (centre, radius) of the proportional move in progress
         self._rect = QRectF()
-        self.zoom = None                # zoom de la vue au dernier calcul du cadre
+        self.zoom = None                # view zoom at the last computation of the frame
 
     def update_points(self):
         """Frame recomputed (points changed or zoom changed). Qt requires prepareGeometryChange before any change of
@@ -85,7 +85,7 @@ class NodeOverlay(QGraphicsItem):
         if self.circle is not None:
             center, radius = self.circle
             rect = rect.united(QRectF(center.x() - radius, center.y() - radius, 2 * radius, 2 * radius))
-        # Les points débordent de leur centre de NODE_PX à l'écran : marge au zoom de la vue.
+        # The points overflow their centre by NODE_PX on screen: margin at the view zoom.
         views = self.scene().views() if self.scene() is not None else []
         self.zoom = abs(views[0].transform().m11()) if views else 1.0
         m = (NODE_PX + 2) / max(self.zoom, 0.01)
@@ -136,30 +136,30 @@ class NodeEditor:
     def __init__(self, canvas):
         self.canvas = canvas
         self.active = False
-        self.waiting = False        # outil choisi sans tracé : le prochain tracé cliqué passe en édition
+        self.waiting = False        # tool chosen without a path: the next clicked path goes into editing
         self.target_item = None
-        self.overlay = None         # NodeOverlay : points des nœuds et poignées
-        self.controls = []          # (sous-tracé, nœud, côté) des poignées de courbe montrées
-        self.subpaths = []          # list[bezier_nodes.Subpath] en coordonnées locales objet (mm)
-        self._sub_paths = []        # QPainterPath de chaque sous-tracé (mm), recalculés seulement s'ils changent
-        self.selected = set()       # {(sous-tracé, nœud)} choisis
-        self.selected_segments = set()  # {(sous-tracé, segment)} choisis ; leurs deux nœuds sont dans `selected`
-        self.rubber = None          # (point de départ scène, cadre) pendant le cadre de choix
-        self.drag_index = None      # (sous-tracé, nœud) pendant un drag
-        self.drag_offset = (0.0, 0.0)   # souris - nœud saisi au clic (mm) : rien ne saute au premier mouvement
-        self.drag_control = None    # (sous-tracé, nœud, "in" | "out") pendant le glisser d'une poignée
+        self.overlay = None         # NodeOverlay: node points and handles
+        self.controls = []          # (subpath, node, side) of the curve handles shown
+        self.subpaths = []          # list[bezier_nodes.Subpath] in object local coordinates (mm)
+        self._sub_paths = []        # QPainterPath of each subpath (mm), recomputed only if they change
+        self.selected = set()       # {(subpath, node)} chosen
+        self.selected_segments = set()  # {(subpath, segment)} chosen; their two nodes are in `selected`
+        self.rubber = None          # (scene starting point, frame) during the selection box
+        self.drag_index = None      # (subpath, node) during a drag
+        self.drag_offset = (0.0, 0.0)   # mouse - node grabbed by click (mm): nothing jumps on the first move
+        self.drag_control = None    # (subpath, node, "in" | "out") while dragging a handle
         self.drag_pushed_undo = False
-        self.drag_start = None      # position scène du nœud saisi au clic (Maj : axe de départ)
-        self.drag_targets = None    # SnapTargets du glisser : les autres objets et les nœuds qui ne bougent pas
+        self.drag_start = None      # scene position of the node grabbed by click (Shift: starting axis)
+        self.drag_targets = None    # SnapTargets of the drag: the other objects and the nodes that do not move
         self._last_nudge_time = 0.0
-        self.split_count = 0        # Diviser le segment en cours : nœuds à ajouter dans chaque segment choisi
-        self.gesture = None         # NodeGesture lancé au clavier (G, S, R, B), jusqu'à sa validation
-        self.proportional = False   # O : les nœuds voisins suivent G, S et R, jusqu'à la sortie des nœuds
+        self.split_count = 0        # Divide segment in progress: nodes to add in each chosen segment
+        self.gesture = None         # NodeGesture started from the keyboard (G, S, R, B), until validated
+        self.proportional = False   # O: neighbour nodes follow G, S and R, until leaving the nodes
         self.proportional_radius = PROPORTIONAL_RADIUS_MM
-        self.hover = None           # dernière position de la souris (scène) : L et Ctrl+R visent dessous
-        self.notice = None          # clé du texte qui explique pourquoi la dernière touche n'a rien fait
-        self._order = []            # les deux nœuds choisis, dans l'ordre où ils l'ont été (M : premier, dernier)
-        # Émis pendant le dessin de la vue : le cadre change juste après, pas au milieu du dessin.
+        self.hover = None           # last mouse position (scene): L and Ctrl+R aim below it
+        self.notice = None          # key of the text that explains why the last key did nothing
+        self._order = []            # the two chosen nodes, in the order in which they were (M: first, last)
+        # Emitted during view drawing: the frame changes just after, not in the middle of drawing.
         canvas.document.objects_reset.connect(self._document_reset)
         canvas.view_changed.connect(lambda: QTimer.singleShot(0, self._view_changed))
 
@@ -169,7 +169,7 @@ class NodeEditor:
         try:
             if overlay is not None and overlay.zoom != abs(self.canvas.transform().m11()):
                 overlay.update_points()
-        except RuntimeError:                    # supprimé avec l'ancien élément du tracé
+        except RuntimeError:                    # deleted with the old path item
             self.overlay = None
 
     def _document_reset(self):
@@ -206,17 +206,17 @@ class NodeEditor:
             if path is None:
                 return False
         self._leave()
-        if path is not None:                    # forme, texte : son tracé prend sa place (rendue par _leave)
+        if path is not None:                    # shape, text: its path takes its place (restored by _leave)
             canvas.document.convert(obj, path)
             item = canvas.item_for(path)
         self.active = True
         self.target_item = item
         canvas.scene_obj.clearSelection()
         item.setSelected(True)
-        # Désactive le déplacement de l'objet pendant l'édition de nœuds
+        # Disables moving the object during node editing
         item.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIsMovable, False)
-        # Nœuds en coords locales (avec scale_x/y déjà appliqué via local_path) ; gardés pendant toute l'édition,
-        # avec leur type (dur, doux, symétrique), que le tracé ne garde pas.
+        # Nodes in local coords (with scale_x/y already applied through local_path); kept during the whole editing,
+        # with their type (sharp, smooth, symmetric), which the path does not keep.
         self.subpaths = bezier_path.path_to_subpaths(item.obj.local_path())
         self._sub_paths = []
         self.rebuild_handles()
@@ -253,7 +253,7 @@ class NodeEditor:
         self.notice = None
         try:
             self.cancel_gesture()
-        except RuntimeError:                    # élément du tracé déjà supprimé (annulation, projet ouvert)
+        except RuntimeError:                    # path item already deleted (undo, project opened)
             pass
         was_selected = False
         if self.target_item is not None:
@@ -271,8 +271,8 @@ class NodeEditor:
         original = self.canvas.document.restore_converted()
         if original is not None and was_selected:
             self.canvas.item_for(original).setSelected(True)
-        self.active = False                     # après : l'outil Nœuds ne reprend pas l'objet rendu
-        self._last_nudge_time = float("-inf")   # les flèches de la prochaine édition prennent leur étape d'annulation
+        self.active = False                     # after: the Nodes tool does not take the restored object again
+        self._last_nudge_time = float("-inf")   # the arrows of the next editing take their undo step
         self._end_rubber()
         self.drag_index = None
         self.drag_control = None
@@ -286,7 +286,7 @@ class NodeEditor:
     def _remove(self, items):
         for h in items:
             try:
-                if h.scene() is not None:       # None : retiré avec l'élément du tracé
+                if h.scene() is not None:       # None: removed with the path item
                     self.canvas.scene_obj.removeItem(h)
             except RuntimeError:
                 pass
@@ -311,7 +311,7 @@ class NodeEditor:
         if item is None:
             return local_pt
         s = self.canvas.px_per_mm
-        # Même pipeline que VectorGraphicsItem.refresh : scale mm->px puis transform item
+        # Same pipeline as VectorGraphicsItem.refresh: mm->px scale then item transform
         return item.mapToScene(QPointF(local_pt.x() * s, local_pt.y() * s))
 
     def scene_to_local(self, scene_pt: QPointF):
@@ -373,7 +373,7 @@ class NodeEditor:
             return
         try:
             stale = self.overlay is None or self.overlay.parentItem() is not item
-        except RuntimeError:                    # supprimé avec l'ancien élément du tracé
+        except RuntimeError:                    # deleted with the old path item
             self.overlay, stale = None, True
         if stale:
             self.clear_handles()
@@ -391,7 +391,7 @@ class NodeEditor:
         Returns:
             The list of (subpath, node, side) of the handles to show.
         """
-        shown = {}                  # dict : sans doublon, dans l'ordre
+        shown = {}                  # dict: without duplicates, in order
         for pi, vi in sorted(self.selected):
             sub = self.subpaths[pi]
             n = len(sub.nodes)
@@ -482,7 +482,7 @@ class NodeEditor:
             return
         self._store_subpaths()
         self.rebuild_handles()
-        self.canvas.document.notify_changed([item.obj])     # G-Code à régénérer, liste, vue laser
+        self.canvas.document.notify_changed([item.obj])     # G-Code to regenerate, list, laser view
 
     def hit_handle(self, scene_pos):
         """(subpath, node) of the node point under `scene_pos`, or None.
@@ -540,7 +540,7 @@ class NodeEditor:
             for i in range(sub.segment_count()):
                 segment = sub.segment(i)
                 points = [p for p in segment if p is not None]
-                # La courbe reste dans l'enveloppe de ses points de contrôle : on écarte vite les segments loin.
+                # The curve stays within the envelope of its control points: far segments are quickly discarded.
                 if (x < min(p[0] for p in points) - max_dist or x > max(p[0] for p in points) + max_dist
                         or y < min(p[1] for p in points) - max_dist or y > max(p[1] for p in points) + max_dist):
                     continue
@@ -568,14 +568,14 @@ class NodeEditor:
         self.drag_index = None
         self.selected = set()
         dead = set()
-        # Du dernier au premier : les indices qui restent à traiter ne bougent pas.
+        # From last to first: the indices left to process do not move.
         for pi, vi in sorted(targets, reverse=True):
             if pi not in dead and not bezier_nodes.delete_node(self.subpaths[pi], vi):
                 dead.add(pi)
                 self.subpaths.pop(pi)
         if not self.subpaths:
-            # Plus rien : supprimer l'objet
-            canvas.document.remove(self.target_item.obj)     # avant de sortir : son groupe se refermerait avec lui
+            # Nothing left: delete the object
+            canvas.document.remove(self.target_item.obj)     # before leaving: its group would close with it
             self.exit()
             return True
         self.apply_subpaths()
@@ -620,7 +620,7 @@ class NodeEditor:
         self.selected_segments = set()
         return self.delete_selected_node()
 
-    # -- Diviser le segment : la molette choisit le nombre de nœuds ajoutés, Entrée valide, Échap annule
+    # -- Divide segment: the wheel chooses the number of added nodes, Enter validates, Esc cancels
 
     def start_split(self):
         """Start dividing the selected segments; False if there are none.
@@ -674,7 +674,7 @@ class NodeEditor:
         if not n:
             return False
         self.split_count = 0
-        keys = [key for key in sorted(self.selected_segments, reverse=True)   # du dernier : les indices tiennent
+        keys = [key for key in sorted(self.selected_segments, reverse=True)   # from the last: the indices hold
                 if key[0] < len(self.subpaths) and key[1] < self.subpaths[key[0]].segment_count()]
         if not keys:
             self.rebuild_controls()
@@ -683,10 +683,10 @@ class NodeEditor:
         added = {}
         for pi, i in keys:
             index, new = i, []
-            for k in range(n, 0, -1):            # le reste du segment coupé à 1/(k+1) : n parts égales du départ
+            for k in range(n, 0, -1):            # the rest of the segment cut at 1/(k+1): n equal parts of the start
                 index = bezier_nodes.split_segment(self.subpaths[pi], index, 1.0 / (k + 1))
                 new.append(index)
-            # Les nœuds ajoutés plus loin dans ce sous-tracé décalent ceux déjà notés.
+            # The nodes added further in this subpath shift those already recorded.
             added = {(p, v + n if p == pi and v > i else v) for p, v in added} | {(pi, v) for v in new}
         self.selected, self.selected_segments = added, set()
         self.apply_subpaths()
@@ -710,13 +710,13 @@ class NodeEditor:
                          for piece in bezier_nodes.delete_segments(sub, by_subpath.get(pi, ()))]
         self.selected, self.selected_segments = set(), set()
         if not self.subpaths:
-            canvas.document.remove(self.target_item.obj)     # avant de sortir : son groupe se refermerait avec lui
+            canvas.document.remove(self.target_item.obj)     # before leaving: its group would close with it
             self.exit()
             return True
         self.apply_subpaths()
         return True
 
-    # -- touches de Blender : gestes (tools/node_gesture.py), supprimer, dissoudre, fusionner
+    # -- Blender keys: gestures (tools/node_gesture.py), delete, dissolve, merge
 
     def hint(self):
         """Hint under the canvas, according to the gesture in progress.
@@ -749,7 +749,7 @@ class NodeEditor:
         self.notice = None
         if self.gesture is not None:
             self.gesture.key(event)
-            return True                         # rien d'autre ne doit changer le tracé pendant le geste
+            return True                         # nothing else must change the path during the gesture
         key, modified = event.key(), event.modifiers() & ~Qt.KeyboardModifier.KeypadModifier
         action = {Qt.KeyboardModifier.NoModifier: self._plain_action,
                   Qt.KeyboardModifier.ControlModifier: self._control_action}.get(modified, lambda _key: None)(key)
@@ -917,7 +917,7 @@ class NodeEditor:
         if gesture is not None and gesture.kind != "bevel" and not gesture.spreads():
             self.rebuild_controls()
         else:
-            self.rebuild_handles()              # biseau, déplacement proportionnel : d'autres nœuds changent
+            self.rebuild_handles()              # chamfer, proportional move: other nodes change
 
     def _end_gesture(self):
         """The path goes back to its start; return the finished gesture."""
@@ -925,7 +925,7 @@ class NodeEditor:
         self.drag_targets = None
         self.canvas.snap.hide()
         gesture.restore()
-        if gesture.before is not None:          # E : le nœud ajouté disparaît aussi
+        if gesture.before is not None:          # E: the added node disappears too
             self.subpaths, self.selected, self.selected_segments = gesture.before
             self._store_subpaths()
             self.rebuild_handles()
@@ -954,7 +954,7 @@ class NodeEditor:
             return False
         result = {pi: self.subpaths[pi] for pi in self.gesture.start}
         selected, segments = self.selected, self.selected_segments
-        gesture = self._end_gesture()           # l'étape d'annulation garde le tracé de départ
+        gesture = self._end_gesture()           # the undo step keeps the starting path
         if result != gesture.start:
             self.canvas.push_undo_snapshot()
             for pi, sub in result.items():
@@ -1088,7 +1088,7 @@ class NodeEditor:
         self.selected = {(pi, vi) for pi, sub in enumerate(self.subpaths) for vi in range(len(sub.nodes))}
         self.rebuild_handles()
 
-    # -- barre des nœuds (commandes node_cusp, node_smooth…, VectorEditorController)
+    # -- node bar (commands node_cusp, node_smooth…, VectorEditorController)
 
     def set_node_kind(self, kind):
         """Type of the chosen nodes: "cusp", "smooth", "symmetric" or "auto". False without chosen node.
@@ -1167,7 +1167,7 @@ class NodeEditor:
         self.apply_subpaths()
         return True
 
-    # -- événements (mode nœuds actif)
+    # -- events (node mode active)
 
     def leaves_on_click(self, event):
         """Click on another object, away from the nodes, handles and segments of the edited path (and without
@@ -1181,7 +1181,7 @@ class NodeEditor:
             True if this click ends node editing.
         """
         if self.gesture is not None:
-            return False                        # le clic pose les nœuds du geste
+            return False                        # the click places the gesture's nodes
         point = event.position().toPoint()
         item = self.canvas.object_at(point)
         if item is None or item is self.target_item:
@@ -1201,13 +1201,13 @@ class NodeEditor:
         scene_pos = self.canvas.mapToScene(event.position().toPoint())
         shift = bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
         self.notice = None
-        if self.gesture is not None:            # le clic pose les nœuds là
+        if self.gesture is not None:            # the click places the nodes there
             self.gesture.move(scene_pos, shift)
             self.commit_gesture()
             event.accept()
             return
         if self.split_count:
-            self.cancel_split()                 # un clic ailleurs abandonne la division
+            self.cancel_split()                 # a click elsewhere abandons the division
         control = self.hit_control(scene_pos)
         if control is not None:
             self.drag_control = control
@@ -1334,7 +1334,7 @@ class NodeEditor:
         if self.drag_control is not None:
             pi, vi, side = self.drag_control
             if modifiers.alt(event):
-                self.subpaths[pi].nodes[vi].kind = "cusp"      # Alt : la poignée bouge seule
+                self.subpaths[pi].nodes[vi].kind = "cusp"      # Alt: the handle moves alone
             bezier_nodes.move_handle(self.subpaths[pi], vi, side, local.x(), local.y())
         else:
             pi, vi = self.drag_index
@@ -1357,7 +1357,7 @@ class NodeEditor:
                 bezier_nodes.move_node(self.subpaths[mi], mv, node.x + dx, node.y + dy)
         item = self.target_item
         if item is not None and isinstance(item.obj, SvgPathObject):
-            # Mise à jour légère : seuls les sous-tracés touchés, les nœuds choisis et les poignées.
+            # Light update: only the touched subpaths, chosen nodes and handles.
             touched = {self.drag_control[0]} if self.drag_control is not None else {mi for mi, _mv in moved}
             self._store_subpaths(touched)
             self.rebuild_controls()
@@ -1373,7 +1373,7 @@ class NodeEditor:
         if self.rubber is not None:
             rect = self.rubber[1].rect()
             self._end_rubber()
-            # Le cadre ramené dans le repère local (il peut y être tourné) : un seul passage de repère.
+            # The frame brought back into the local frame (it can be rotated there): a single change of frame.
             frame = QPolygonF([self.scene_to_local(corner) for corner in
                                (rect.topLeft(), rect.topRight(), rect.bottomRight(), rect.bottomLeft())])
             box = frame.boundingRect()
@@ -1413,7 +1413,7 @@ class NodeEditor:
             return False
         pi, segment, t = hit
         self.canvas.push_undo_snapshot()
-        index = bezier_nodes.split_segment(self.subpaths[pi], segment, t)     # la courbe garde sa forme
+        index = bezier_nodes.split_segment(self.subpaths[pi], segment, t)     # the curve keeps its shape
         self.selected = {(pi, index)}
         self.apply_subpaths()
         event.accept()

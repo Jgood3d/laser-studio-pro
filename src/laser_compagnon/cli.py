@@ -53,39 +53,39 @@ def _announce(announcer):
 
 
 def _serve(args, config):
-    from laser_compagnon.app import create_app, shutdown     # import local : APIFlask n'est utile qu'à « serve »
+    from laser_compagnon.app import create_app, shutdown     # local import: APIFlask is only useful for "serve"
     logging.basicConfig(level=logging.INFO, format="%(levelname)s %(name)s : %(message)s")
-    # Journal du service dans data_dir/logs, téléchargeable par GET /logs (en plus de journalctl).
+    # Service log in data_dir/logs, downloadable through GET /logs (in addition to journalctl).
     logs_dir = os.path.join(config["data_dir"], "logs")
     os.makedirs(logs_dir, mode=0o700, exist_ok=True)
     handler = logging.handlers.RotatingFileHandler(os.path.join(logs_dir, "compagnon.log"), maxBytes=1_000_000,
                                                    backupCount=3, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(name)s : %(message)s"))
     logging.getLogger().addHandler(handler)
-    for output in logging.getLogger().handlers:      # tous les modules du service, bibliothèques comprises
+    for output in logging.getLogger().handlers:      # all the service modules, libraries included
         output.addFilter(hide_in_record)
     cert, key = _cert_paths(args, config)
     if ensure_certificate(cert, key):
         print(f"Certificat HTTPS créé : {cert}")
     sha256 = fingerprint(cert)
-    context = server_context(cert, key)             # vérifie aussi que certificat et clé vont ensemble
+    context = server_context(cert, key)             # also checks that certificate and key go together
     app = create_app(config, cert_sha256=sha256)
     announcer = Announcer(app.config["COMPAGNON_ID"], config["name"], config["port"])
     print(f"Empreinte du certificat (SHA-256) : {sha256}", flush=True)
     try:
-        from laser_compagnon.server import run_gunicorn     # import local : Gunicorn n'existe pas sous Windows
+        from laser_compagnon.server import run_gunicorn     # local import: Gunicorn does not exist on Windows
     except ImportError:
         run_gunicorn = None
     if run_gunicorn is not None:
         run_gunicorn(app, args.host, config["port"], cert, key, announce=lambda: _announce(announcer),
                      on_exit=announcer.stop, on_worker_exit=lambda: shutdown(app))
         return 0
-    # shortcut: sans Gunicorn (Windows), serveur de développement de Flask ; prévoir un serveur WSGI avec TLS
-    # (cheroot…) avec l'installateur Windows.
-    atexit.register(shutdown, app)                  # gravures arrêtées, liaisons série fermées à l'arrêt
+    # shortcut: without Gunicorn (Windows), Flask development server; plan a WSGI server with TLS
+    # (cheroot…) with the Windows installer.
+    atexit.register(shutdown, app)                  # engravings stopped, serial links closed on exit
     if _announce(announcer):
         atexit.register(announcer.stop)
-    # Arrêt par SIGTERM : sortie normale, pour que les actions atexit s'exécutent.
+    # Stop by SIGTERM: normal exit, so that atexit actions run.
     signal.signal(signal.SIGTERM, lambda *_: sys.exit(0))
     app.run(host=args.host, port=config["port"], ssl_context=context)
     return 0
@@ -101,7 +101,7 @@ def _fingerprint(args, config):
 
 def _pair(args, config):
     cert, key = _cert_paths(args, config)
-    ensure_certificate(cert, key)                    # même certificat que celui que servira « serve »
+    ensure_certificate(cert, key)                    # same certificate as the one "serve" will serve
     code, expires = AuthStore(config["data_dir"]).new_pairing_code("admin" if args.admin else "operator")
     until = datetime.datetime.fromtimestamp(expires).strftime("%H:%M:%S")
     print(f"Code d'appairage : {code}")

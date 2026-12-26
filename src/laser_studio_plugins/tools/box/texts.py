@@ -855,7 +855,7 @@ TEXTS = {
         "de": "Box-Generator…",
         "es": "Generador de cajas…",
     },
-    # --- Import DXF et générateur de boîte ---
+    # --- DXF import and box generator ---
     "ui.vector_box_generator": {
         "fr": "📦 Générateur de boîte",
         "en": "📦 Box generator",

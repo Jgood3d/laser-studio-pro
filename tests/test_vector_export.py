@@ -29,7 +29,7 @@ def circle(cx, cy, r):
 
 def sample_layers():
     return [
-        ex.ExportLayer("Gravure", "#0a84ff", True, [[rect(10, 20, 30, 40), rect(15, 25, 20, 30)]]),   # avec un trou
+        ex.ExportLayer("Gravure", "#0a84ff", True, [[rect(10, 20, 30, 40), rect(15, 25, 20, 30)]]),   # with a hole
         ex.ExportLayer("Découpe", "#ff3b30", False, [[circle(50, 50, 10)], [[("M", 0, 0), ("L", 5, 0)]]]),
     ]
 
@@ -39,7 +39,7 @@ def sample_tree():
     trait ouvert hors groupe."""
     return [
         ex.ExportGroup("Plaque", [
-            ex.ExportShape("#0a84ff", True, [rect(10, 20, 30, 40), rect(15, 25, 20, 30)]),       # avec un trou
+            ex.ExportShape("#0a84ff", True, [rect(10, 20, 30, 40), rect(15, 25, 20, 30)]),       # with a hole
             ex.ExportGroup("", [ex.ExportShape("#ff3b30", False, [circle(50, 50, 10)])]),
         ]),
         ex.ExportShape("#ff3b30", False, [[("M", 0, 0), ("L", 5, 0)]]),
@@ -62,11 +62,11 @@ class SvgTests(unittest.TestCase):
         self.assertEqual([child.tag for child in self.root], [f"{SVG}g", f"{SVG}path"])
         self.assertEqual([child.tag for child in self.group], [f"{SVG}path", f"{SVG}g"])
         self.assertEqual(self.group.get(f"{INK}label"), "Plaque")
-        self.assertIsNone(self.group.find(f"{SVG}g").get(f"{INK}label"))       # groupe sans nom
+        self.assertIsNone(self.group.find(f"{SVG}g").get(f"{INK}label"))       # group without a name
         self.assertFalse([g for g in self.root.iter(f"{SVG}g") if g.get(f"{INK}groupmode")])
 
     def test_y_axis_is_flipped_for_svg(self):
-        # Le plateau a l'origine en bas à gauche ; le SVG en haut à gauche : y' = 200 - y.
+        # The plate has its origin at the bottom left; SVG at the top left: y' = 200 - y.
         self.assertTrue(self.engraved.get("d").startswith("M10 180 L30 180 L30 160 L10 160 Z"))
 
     def test_holes_stay_in_the_same_path_with_evenodd(self):
@@ -113,19 +113,19 @@ class DxfTests(unittest.TestCase):
 
     def test_read_back_by_the_lsp_importer(self):
         _text, drawing = self.read(join=False)
-        self.assertEqual(drawing.scale_to_mm, 1.0)   # unités en mm
-        self.assertEqual(len(drawing.paths), 4)      # contour + trou, cercle, trait
+        self.assertEqual(drawing.scale_to_mm, 1.0)   # units in mm
+        self.assertEqual(len(drawing.paths), 4)      # outline + hole, circle, line
         outer = next(p for p in drawing.paths
                      if len(p.points) == 4 and p.layer == "Gravure" and p.points[0] == (10, 20))
         self.assertTrue(outer.closed)
         self.assertEqual(sorted(outer.points), [(10, 20), (10, 40), (30, 20), (30, 40)])
 
     def test_no_y_flip(self):
-        # Même repère que le plateau de LSP : Y vers le haut, comme le DXF.
+        # Same frame as the LSP plate: Y upwards, like DXF.
         _text, drawing = self.read(join=False)
         xmin, ymin, xmax, ymax = drawing.bounds()
         self.assertAlmostEqual(ymin, 0)
-        self.assertAlmostEqual(ymax, 60, places=2)   # haut du cercle : 50 + 10
+        self.assertAlmostEqual(ymax, 60, places=2)   # top of the circle: 50 + 10
 
     def test_circle_is_flattened_within_tolerance(self):
         _text, drawing = self.read(join=False)
@@ -142,7 +142,7 @@ class DxfTests(unittest.TestCase):
     def test_layers_are_named_in_ascii(self):
         text, drawing = self.read()
         self.assertEqual(set(drawing.layers), {"Gravure", "Decoupe"})
-        text.encode("ascii")   # R12 : rien de non ASCII dans le fichier
+        text.encode("ascii")   # R12: nothing non-ASCII in the file
 
     def test_header_is_r12_in_millimetres(self):
         text, _drawing = self.read()
@@ -160,10 +160,10 @@ class DxfTests(unittest.TestCase):
             self.assertFalse(set('<>/\\":;?*|=`,') & set(name))
 
     def test_aci_color_is_nearest(self):
-        self.assertEqual(ex.aci_color("#ff3b30"), 1)    # rouge
-        self.assertEqual(ex.aci_color("#34c759"), 3)    # vert
-        self.assertEqual(ex.aci_color("#0a84ff"), 5)    # bleu
-        self.assertEqual(ex.aci_color("#101010"), 7)    # sombre
+        self.assertEqual(ex.aci_color("#ff3b30"), 1)    # red
+        self.assertEqual(ex.aci_color("#34c759"), 3)    # green
+        self.assertEqual(ex.aci_color("#0a84ff"), 5)    # blue
+        self.assertEqual(ex.aci_color("#101010"), 7)    # dark
 
     def test_degenerate_subpaths_are_skipped(self):
         layer = ex.ExportLayer("x", shapes=[[[("M", 1, 1)], [("M", 2, 2), ("L", 2, 2)], rect(0, 0, 4, 4)]])

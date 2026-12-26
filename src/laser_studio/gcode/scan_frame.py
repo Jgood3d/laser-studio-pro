@@ -117,7 +117,7 @@ def rotate_to_scan(arr, angle, x0, y0, w_mm, h_mm, nearest, fill):
     frame = ScanFrame(angle, cx, cy)
     u0, v0 = cx - out_w * sx / 2.0, cy - out_h * sy / 2.0
     v_top = v0 + out_h * sy
-    # pixel de sortie (i, j) -> (u, v) de balayage -> machine -> pixel de l'image d'origine (col, ligne).
+    # output pixel (i, j) -> scan (u, v) -> machine -> pixel of the original image (col, row).
     a1 = np.array([[sx, 0.0, u0 + 0.5 * sx], [0.0, -sy, v_top - 0.5 * sy], [0.0, 0.0, 1.0]])
     ca, sa = math.cos(a), math.sin(a)
     a2 = np.array([[ca, -sa, cx - ca * cx + sa * cy], [sa, ca, cy - sa * cx - ca * cy], [0.0, 0.0, 1.0]])

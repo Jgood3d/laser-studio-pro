@@ -8,7 +8,7 @@ from laser_studio.plugin_api import get_current_language, raster_algo, tr, ui_pr
 from . import parametric
 from .catalog import library_roots, load_catalog
 
-# Clé de UIConfig : taille des vignettes de la bibliothèque (px).
+# UIConfig key: size of the library thumbnails (px).
 ICON_SIZE_SETTING = "library_icon_size"
 ICON_SIZE_DEFAULT = 160
 
@@ -44,7 +44,7 @@ def preload(roots=library_roots):
     Args:
         roots: function giving the folders of the library.
     """
-    from .thumbnails import thumbnail   # Qt : chargé ici, pas à la découverte des outils
+    from .thumbnails import thumbnail   # Qt: loaded here, not at tool discovery
 
     for category in load_catalog(roots(), get_current_language()):
         for item in category.items:
@@ -63,7 +63,7 @@ def build(ctx, choice):
     Returns:
         The added objects, empty on error.
     """
-    from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt : chargé au premier import
+    from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt: loaded at the first import
 
     try:
         svg_path = parametric.svg_path(choice.item, getattr(choice, "params", None))

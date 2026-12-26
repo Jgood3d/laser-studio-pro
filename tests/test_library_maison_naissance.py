@@ -7,7 +7,7 @@ from test_library import LIBRARY, import_svg, read_model, roles, box   # noqa: E
 
 try:
     from laser_studio.vector.svg_import import find_variant_groups, find_texts
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     find_variant_groups = None
 
 
@@ -15,7 +15,7 @@ def model(category, name):
     return os.path.join(LIBRARY, category, name, name + ".svg")
 
 
-# modèle : (groupe d'options, options, champs de texte)
+# model: (option group, options, text fields)
 MODELS = {
     model("maison", "plaque-porte-chambre-enfant"): ("Motif", ["Étoiles", "Lune", "Nuage", "Cœur"], ["Prénom"]),
     model("maison", "numero-de-maison"): ("Forme", ["Rectangle arrondi", "Ovale", "Octogone"],
@@ -41,7 +41,7 @@ class HomeAndBirthModelsTests(unittest.TestCase):
             (group,) = find_variant_groups(path)
             self.assertEqual((group.key, [o[0] for o in group.options], group.default),
                              (group_key, options, options[0]), path)
-            for option in options:   # le prénom est proposé quelle que soit l'option
+            for option in options:   # the first name is offered whatever the option
                 keys = [f.key for f in find_texts(path, {group_key: option})]
                 self.assertEqual(keys, fields, (path, option))
 

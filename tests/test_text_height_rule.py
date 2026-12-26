@@ -26,7 +26,7 @@ class CommonRuleTest(unittest.TestCase):
 
     def test_lines_go_down_and_are_centered(self):
         rect = text_path("Hé\nH", FONT, 10.0).boundingRect()
-        self.assertLess(rect.top(), -5.0)              # 2e ligne sous la ligne de base de la 1re (Y vers le haut)
+        self.assertLess(rect.top(), -5.0)              # 2nd line below the baseline of the 1st (Y upwards)
         self.assertAlmostEqual(rect.center().x(), 0.0, delta=0.5)
 
     def test_returned_paths_are_copies(self):
@@ -49,11 +49,11 @@ class CoasterConversionTest(unittest.TestCase):
         from laser_studio_plugins.tools.coaster.generator import SETTINGS_VERSION, migrate_settings
         old = {"text_height_mm": 12.0, "font": FONT, "bold": True, "italic": False, "text": "H"}
         new = migrate_settings(old, FONT)
-        # Avant : police de 12 mm, donc un « H » de 12 × (hauteur du H / taille de police)
+        # Before: 12 mm font, so an "H" of 12 × (H height / font size)
         self.assertAlmostEqual(new["text_height_mm"], 12.0 * cap_height_ratio(FONT, True, False), delta=0.06)
         self.assertEqual(new["settings_version"], SETTINGS_VERSION)
-        self.assertEqual(migrate_settings(new, FONT), new)                 # une seule fois
-        self.assertEqual(migrate_settings({}, FONT), {})                   # page neuve : rien à convertir
+        self.assertEqual(migrate_settings(new, FONT), new)                 # only once
+        self.assertEqual(migrate_settings({}, FONT), {})                   # new page: nothing to convert
 
 
 class KeychainConversionTest(unittest.TestCase):
@@ -64,7 +64,7 @@ class KeychainConversionTest(unittest.TestCase):
         old = {"names": [["Hugo", 1], ["Léa", 2]], "text": "Hugo\nLéa", "text_height_mm": 14.0, "font": FONT,
                "bold": True, "italic": False, "letter_spacing": 100.0}
         new = migrate_settings(old, FONT)
-        self.assertNotEqual(new["text_height_mm"], 14.0)             # « g » : majuscules plus petites que le prénom
+        self.assertNotEqual(new["text_height_mm"], 14.0)             # "g": capitals smaller than the first name
         r = build_keychain(KeychainParams(text="Hugo", text_height_mm=new["text_height_mm"]), FONT, True, False)
         self.assertAlmostEqual(_height(r.text_contours), 14.0, delta=0.1)
         self.assertEqual(migrate_settings(new, FONT), new)

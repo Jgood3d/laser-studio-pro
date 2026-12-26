@@ -59,8 +59,8 @@ def _numpy_to_qpixmap(bgr: np.ndarray, max_w: int = 520) -> QPixmap:
 class WorkspaceAlignmentWizard(QDialog):
     """Pixel → mm alignment wizard through AprilTags."""
 
-    # Le portique cache des tags différents selon sa position : on capture 2 à 3 fois en le déplaçant entre
-    # deux captures, et on fusionne les tags vus.
+    # The gantry hides different tags depending on its position: we capture 2 to 3 times, moving it between
+    # two captures, and merge the tags seen.
     MIN_CAPTURES = 2
     MAX_CAPTURES = 3
 
@@ -72,7 +72,7 @@ class WorkspaceAlignmentWizard(QDialog):
         self._targets: list[AlignmentTarget] = []
         self._cap: CameraCapture | None = None
         self._last_frame: np.ndarray | None = None
-        self._captures: list[dict] = []                 # une entrée par capture : {tag_id: coins}
+        self._captures: list[dict] = []                 # one entry per capture: {tag_id: corners}
         self._img_size: tuple | None = None
         self._preview_timer = QTimer(self)
         self._preview_timer.timeout.connect(self._update_preview)
@@ -107,7 +107,7 @@ class WorkspaceAlignmentWizard(QDialog):
         lay.addWidget(intro)
 
         form = QFormLayout()
-        saved = getattr(self._ctrl, "align_tag_params", None) or {}   # derniers réglages de cette session
+        saved = getattr(self._ctrl, "align_tag_params", None) or {}   # last settings of this session
         self.spin_margin = double_spin(2.0, 80.0, saved.get("margin", 20.0), suffix=" mm")
         form.addRow(tr("camera.align_wizard.margin"), self.spin_margin)
 
@@ -120,12 +120,12 @@ class WorkspaceAlignmentWizard(QDialog):
         self.spin_rows = int_spin(2, 5, saved.get("rows", 2))
         form.addRow(tr("camera.align_wizard.rows"), self.spin_rows)
 
-        # 0 = tags imprimés à plat sur le plateau ; sinon l'épaisseur de la matière sur laquelle ils sont gravés.
+        # 0 = tags printed flat on the bed; otherwise the thickness of the material they are engraved on.
         self.spin_tag_height = double_spin(0.0, 100.0, saved.get("tag_height", 0.0), decimals=1, suffix=" mm")
         self.spin_tag_height.setToolTip(tr("camera.align_wizard.tag_height_tip"))
         form.addRow(tr("camera.align_wizard.tag_height"), self.spin_tag_height)
 
-        # Plus la résolution est haute, plus les cases du tag font de pixels : c'est ce qui décide de la détection.
+        # The higher the resolution, the more pixels the tag squares get: this is what decides detection.
         self.combo_res = QComboBox()
         self.combo_res.addItem(tr("camera.align_wizard.res_auto"), (0, 0))
         for rw, rh in ((640, 480), (1280, 720), (1920, 1080)):
@@ -145,20 +145,20 @@ class WorkspaceAlignmentWizard(QDialog):
         for wdg in (self.spin_margin, self.spin_tag, self.spin_cols, self.spin_rows):
             wdg.valueChanged.connect(self._update_target_summary)
 
-        # Les vrais AprilTags à graver : placés dans l'éditeur vectoriel, aux positions du plateau.
-        # Ce qu'on grave : le tag (cases noires) ou son contour (tag en négatif, pour le bois et les matières sombres).
+        # The real AprilTags to engrave: placed in the vector editor, at the bed positions.
+        # What we engrave: the tag (black squares) or its outline (negative tag, for wood and dark materials).
         self.combo_engrave = QComboBox()
         self.combo_engrave.addItem(tr("camera.align_wizard.engrave_tag"), "tag")
         self.combo_engrave.addItem(tr("camera.align_wizard.engrave_outline"), "outline")
         self.combo_engrave.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
-        self.combo_engrave.setMinimumContentsLength(24)       # le texte long ne fixe pas la largeur de la fenêtre
+        self.combo_engrave.setMinimumContentsLength(24)       # the long text does not set the window width
         self.combo_engrave.setToolTip(tr("camera.align_wizard.engrave_tip"))
         lay.addWidget(self.combo_engrave)
         self.btn_add_tags = QPushButton(tr("camera.align_wizard.add_tags"))
         self.btn_add_tags.clicked.connect(self._add_tags_to_editor)
         lay.addWidget(self.btn_add_tags)
 
-        # Ou les imprimer, à leur taille réelle, pour les découper et les poser sur le plateau.
+        # Or print them, at their real size, to cut them out and put them on the bed.
         self.btn_print_tags = QPushButton(tr("camera.print.tags_button"))
         self.btn_print_tags.clicked.connect(self._print_tags)
         lay.addWidget(self.btn_print_tags)
@@ -235,7 +235,7 @@ class WorkspaceAlignmentWizard(QDialog):
                 grid=(self.spin_cols.value(), self.spin_rows.value()),
             )
             self._targets = targets
-            # Mémorisés pour rouvrir l'assistant avec les mêmes positions que celles qu'on a gravées.
+            # Stored to reopen the wizard with the same positions as the ones engraved.
             self._ctrl.align_tag_params = {
                 "margin": self.spin_margin.value(), "tag": self.spin_tag.value(),
                 "cols": self.spin_cols.value(), "rows": self.spin_rows.value(),
@@ -323,7 +323,7 @@ class WorkspaceAlignmentWizard(QDialog):
 
     def _open_camera(self) -> bool:
         try:
-            self._cap = self._ctrl.open_capture()          # webcam locale ou caméra d'un Compagnon
+            self._cap = self._ctrl.open_capture()          # local webcam or a Compagnon's camera
             if not self._cap.open():
                 raise RuntimeError("open failed")
         except Exception as e:
@@ -347,7 +347,7 @@ class WorkspaceAlignmentWizard(QDialog):
         expected = [t.tag_id for t in self._targets]
         found = detect_apriltag_corners(und, expected_ids=expected)
         display = und.copy()
-        for quad in merge_detections(self._captures).values():   # déjà collectés : en bleu, sous les détections
+        for quad in merge_detections(self._captures).values():   # already collected: in blue, under the detections
             cv2.polylines(display, [np.round(quad).astype(np.int32)], True, (255, 160, 40), 1)
         for tid, quad in found.items():
             cv2.polylines(display, [np.round(quad).astype(np.int32)], True, (0, 255, 0), 2)
@@ -375,7 +375,7 @@ class WorkspaceAlignmentWizard(QDialog):
             return
         try:
             display = self._process_frame(frame)
-        except Exception:   # à chaque image : l'image brute est montrée plutôt que rien
+        except Exception:   # on every frame: the raw image is shown rather than nothing
             display = frame
         self._preview.setPixmap(_numpy_to_qpixmap(display))
 
@@ -405,14 +405,14 @@ class WorkspaceAlignmentWizard(QDialog):
             return
         und = undistort(frame, self._ctrl.profile.lens)
         found = detect_apriltag_corners(und, expected_ids=[t.tag_id for t in self._targets])
-        if found:                                   # une capture sans aucun tag ne compte pas
+        if found:                                   # a capture without any tag does not count
             self._captures.append(found)
             self._img_size = (und.shape[1], und.shape[0])
             self._last_frame = frame
         self._update_captures_status()
         try:
             display = self._process_frame(frame)
-        except Exception:   # à chaque image : l'image brute est montrée plutôt que rien
+        except Exception:   # on every frame: the raw image is shown rather than nothing
             display = frame
         self._preview.setPixmap(_numpy_to_qpixmap(display))
 

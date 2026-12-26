@@ -79,7 +79,7 @@ class ExportAdapterTests(unittest.TestCase):
         sub = subpaths[0]
         self.assertEqual(sub[0], ("M", 10.0, 20.0))
         self.assertTrue(all(seg[0] in ("M", "L") for seg in sub))
-        self.assertEqual(sub[-1][1:], sub[0][1:])    # revient au point de départ : fermé
+        self.assertEqual(sub[-1][1:], sub[0][1:])    # comes back to the start point: closed
 
     def test_ellipse_keeps_its_curves_with_six_numbers_each(self):
         sub = ve.path_to_subpaths(ellipse_path(0, 0, 20, 10))[0]
@@ -100,7 +100,7 @@ class ExportAdapterTests(unittest.TestCase):
         self.assertEqual([len(layer.shapes) for layer in layers], [2, 1])
         self.assertTrue(layers[0].filled)
         self.assertFalse(layers[1].filled)
-        # Le bleu du calque Gravure serait relu en découpe : il sort en noir ; le rouge de la découpe est gardé.
+        # The blue of the Engrave layer would be read back as a cut: it comes out black; the cut red is kept.
         self.assertEqual([layer.color for layer in layers], ["#000000", "#ff3b30"])
         self.assertEqual(skipped, 0)
 
@@ -120,7 +120,7 @@ class ExportAdapterTests(unittest.TestCase):
 
     def test_export_writes_a_readable_svg(self):
         folder = tempfile.mkdtemp()
-        target = os.path.join(folder, "essai")      # sans extension : ajoutée par l'export
+        target = os.path.join(folder, "essai")      # without extension: added by the export
         editor = SimpleNamespace(
             document=SimpleNamespace(
                 closed_objects=lambda: [FakeObject([("c", rect_path(10, 20, 30, 40))], rasters=1)]),
@@ -129,12 +129,12 @@ class ExportAdapterTests(unittest.TestCase):
         self.assertEqual(path, target + ".svg")
         root = ET.parse(path).getroot()
         self.assertEqual(root.get("width"), "300mm")
-        self.assertEqual(root.find(f"{SVG}title").text, "essai")      # le nom du fichier
-        self.assertEqual(len(root.findall(f"{SVG}g")), 0)          # un objet seul : pas de groupe ni de calque
+        self.assertEqual(root.find(f"{SVG}title").text, "essai")      # the file name
+        self.assertEqual(len(root.findall(f"{SVG}g")), 0)          # a single object: no group nor layer
         self.assertEqual(len(root.findall(f"{SVG}path")), 1)
         kinds = [call[0] for call in editor.dialogs.calls]
         self.assertEqual(kinds, ["save_file", "notify"])
-        # L'image raster laissée de côté est signalée.
+        # The raster image left aside is reported.
         self.assertIn(tr("vector.export_rasters_skipped").format(n=1), editor.dialogs.calls[-1][1])
 
     def test_empty_drawing_says_so_and_asks_nothing(self):
@@ -172,13 +172,13 @@ class SvgRoundTripTests(unittest.TestCase):
                              ShapeObject("Rectangle", 10, 10, layer_id="c", x_mm=30, y_mm=10), inner,
                              RasterObject(width_mm=10, height_mm=10, layer_id="g", x_mm=50, y_mm=30)],
                             name="Plaque & co")
-        plate.x_mm += 5                                     # groupe déplacé après le groupement
+        plate.x_mm += 5                                     # group moved since grouping
         alone = ShapeObject("Rectangle", 10, 10, layer_id="g", x_mm=50, y_mm=10)
         text = TextObject(text="Ab", size_mm=6.0, layer_id="g", x_mm=5, y_mm=60)
         objects = [plate, alone, text]
 
         tree, skipped = ve.collect_tree(objects, layers)
-        self.assertEqual(skipped, 1)                        # l'image n'est pas exportée, elle est comptée
+        self.assertEqual(skipped, 1)                        # the image is not exported, it is counted
         path = os.path.join(tempfile.mkdtemp(), "aller-retour.svg")
         with open(path, "w", encoding="utf-8") as handle:
             handle.write(export.svg_text(tree, 300.0, 200.0))
@@ -193,7 +193,7 @@ class SvgRoundTripTests(unittest.TestCase):
         self.assertEqual([outline(obj) for obj in back], [
             ("groupe", "Plaque & co", [("tracé", "g"), ("tracé", "c"), ("groupe", "Dedans", [("tracé", "c")])]),
             ("tracé", "g"),
-            ("tracé", "g"),                                 # le texte revient en courbes
+            ("tracé", "g"),                                 # the text comes back as curves
         ])
         for before, after in zip(objects, back):
             for a, b in zip(before.world_path().boundingRect().getRect(),

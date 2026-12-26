@@ -32,7 +32,7 @@ def path_to_subpaths(path, kinds=True):
             subpaths[-1].nodes[-1].handle_out = (el.x, el.y)
             subpaths[-1].nodes.append(Node(end.x, end.y, handle_in=(c2.x, c2.y)))
             i += 3
-        else:                                   # LineTo (ou CurveToData isolé : traité en droite)
+        else:                                   # LineTo (or isolated CurveToData: treated as a line)
             subpaths[-1].nodes.append(Node(el.x, el.y))
             i += 1
     for sub in subpaths:

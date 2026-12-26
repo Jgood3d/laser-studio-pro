@@ -24,10 +24,10 @@ from laser_compagnon.machines import MachineError
 from laser_compagnon.machines_api import MachineOut
 
 admin = APIBlueprint("admin", __name__, url_prefix=API_PREFIX, tag="Console, réglages, macros, système")
-LOGS_DIR = "logs"                      # journal du service (cli.py), dans data_dir
-MAX_JOB_LOGS = 50                      # journaux de gravure joints à l'archive, les plus récents
-# Arrêt et redémarrage de l'ordinateur. Linux : par logind, permis à l'utilisateur du service par la règle polkit
-# du paquet (50-laser-studio-compagnon.rules) ; Windows : dans 5 s, le temps de répondre.
+LOGS_DIR = "logs"                      # service log (cli.py), in data_dir
+MAX_JOB_LOGS = 50                      # engraving logs attached to the archive, the most recent ones
+# Shutting down and restarting the computer. Linux: through logind, allowed to the service user by the polkit rule
+# of the package (50-laser-studio-compagnon.rules); Windows: in 5 s, time to reply.
 POWER_COMMANDS = {
     "poweroff": {"linux": ["systemctl", "poweroff"], "win32": ["shutdown", "/s", "/t", "5"]},
     "reboot": {"linux": ["systemctl", "reboot"], "win32": ["shutdown", "/r", "/t", "5"]},

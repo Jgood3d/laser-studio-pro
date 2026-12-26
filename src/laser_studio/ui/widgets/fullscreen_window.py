@@ -15,14 +15,14 @@ class FullscreenWindow(QDialog):
         window.show_maximized()
     """
 
-    # Le contenu est sorti de la fenêtre, prêt à retourner dans les onglets.
+    # The content is out of the window, ready to go back into the tabs.
     content_released = pyqtSignal()
 
     def __init__(self, parent, content, title, close_text):
         super().__init__(parent)
-        # Fenêtre indépendante à part entière (pas une simple boîte de
-        # dialogue) : boutons minimiser / agrandir / fermer du système et
-        # vrai comportement plein écran.
+        # A fully independent window (not a mere dialog
+        # box): system minimise / maximise / close buttons and
+        # true full screen behaviour.
         self.setWindowFlags(Qt.WindowType.Window)
         self.setWindowTitle(title)
         self._content = content
@@ -35,7 +35,7 @@ class FullscreenWindow(QDialog):
 
     def _close_button(self, text):
         button = QPushButton(text)
-        button.setProperty("role", "primary")       # couleurs du thème (theme.py)
+        button.setProperty("role", "primary")       # theme colours (theme.py)
         button.clicked.connect(self.close)
         return button
 

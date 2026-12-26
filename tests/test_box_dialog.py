@@ -12,7 +12,7 @@ import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
@@ -22,7 +22,7 @@ class BoxPageTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = support.qapp()
         from laser_studio.plugin_loader import tool_plugins
-        tool_plugins()                                           # textes des outils
+        tool_plugins()                                           # tool texts
         from laser_studio.i18n import set_language
         set_language("fr")
         from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
@@ -32,7 +32,7 @@ class BoxPageTests(unittest.TestCase):
 
     def setUp(self):
         from job_fakes import memory_preferences
-        memory_preferences(self)                                 # les listes de calques lisent le calque retenu
+        memory_preferences(self)                                 # the layer lists read the retained layer
         folder = tempfile.mkdtemp()
         self.addCleanup(lambda: __import__("shutil").rmtree(folder, ignore_errors=True))
         self.preset_file = os.path.join(folder, "box_presets.json")
@@ -56,7 +56,7 @@ class BoxPageTests(unittest.TestCase):
             time.sleep(0.002)
         self.app.processEvents()
 
-    # -- réglages ---------------------------------------------------------------------------------------------
+    # -- settings ---------------------------------------------------------------------------------------------
     def test_defaults_are_those_of_a_new_box_and_reset_brings_them_back(self):
         from laser_studio_plugins.tools.box.dialog import DEFAULTS
         fresh = self.make().settings()
@@ -67,22 +67,22 @@ class BoxPageTests(unittest.TestCase):
         self.wait(dialog)
         settings = dialog.settings()
         self.assertEqual({key: settings[key] for key in DEFAULTS}, DEFAULTS)
-        self.assertEqual((settings["material"], settings["decors"][0]["text"]), ("walnut", "Léa"))   # restent
+        self.assertEqual((settings["material"], settings["decors"][0]["text"]), ("walnut", "Léa"))   # remain
 
     def test_settings_with_decors_survive_json_and_a_new_page(self):
         dialog = self.make()
         dialog.spin_x.setValue(123.0)
         dialog.add_decor("text")
-        dialog._decor_rows[0][1].textEdited.emit("Bijoux")    # texte tapé sur place, sans « Ajouter »
+        dialog._decor_rows[0][1].textEdited.emit("Bijoux")    # text typed on the spot, without "Add"
         dialog.combo_lid.setCurrentIndex(dialog.combo_lid.findData("sliding"))
-        saved = json.loads(json.dumps(dialog.settings()))      # comme les préférences de l'application
+        saved = json.loads(json.dumps(dialog.settings()))      # like the application preferences
         again = self.make(saved)
         self.assertEqual(again.spin_x.value(), 123.0)
         self.assertEqual(again.params().lid_type, "sliding")
         self.assertEqual([(d.face, d.text) for d in again.decors()], [("front", "Bijoux")])
 
     def test_legacy_and_damaged_settings_still_load(self):
-        self.assertFalse(self.make({"width": 90.0, "lid": False}).params().lid)          # avant les couvercles
+        self.assertFalse(self.make({"width": 90.0, "lid": False}).params().lid)          # before the lids
         self.assertEqual(self.make({"width": 90.0}).params().lid_type, "finger")
         dialog = self.make({"width": "abc", "dividers_x": 2.0, "feet": "oui", "lid_type": "zzz",
                             "ratios_x": [1, "x", 2], "decors": [{"face": "dessous"}, 3, {"face": "top"}],
@@ -93,10 +93,10 @@ class BoxPageTests(unittest.TestCase):
         self.assertEqual([d.face for d in dialog.decors()], ["top"])
         json.dumps(dialog.settings())
 
-    # -- préréglages -------------------------------------------------------------------------------------------
+    # -- presets -------------------------------------------------------------------------------------------
     def test_choosing_a_preset_applies_it_and_keeps_the_material_settings(self):
         dialog = self.make()
-        self.assertEqual(dialog.combo_preset.currentIndex(), -1)       # rien d'affiché qui ne soit appliqué
+        self.assertEqual(dialog.combo_preset.currentIndex(), -1)       # nothing shown that is not applied
         dialog.spin_kerf.setValue(0.15)
         dialog.chk_feet.setChecked(True)
         index = dialog.preset_index(("builtin", "jewelry"))
@@ -105,8 +105,8 @@ class BoxPageTests(unittest.TestCase):
         self.wait(dialog)
         params = dialog.params()
         self.assertEqual((params.width, params.lid_type, params.magnets), (120.0, "pinned", True))
-        self.assertEqual(params.kerf, 0.15)                            # réglé pour la matière : gardé
-        self.assertFalse(params.feet)                                  # le reste vient du préréglage
+        self.assertEqual(params.kerf, 0.15)                            # set for the material: kept
+        self.assertFalse(params.feet)                                  # the rest comes from the preset
 
     def test_save_asks_before_replacing_and_only_user_presets_are_deleted(self):
         dialog = self.make()
@@ -140,7 +140,7 @@ class BoxPageTests(unittest.TestCase):
             self.assertEqual([w.isVisible() for w in pinned], [pin] * 3, kind)
             self.assertEqual(dialog.chk_handle.isVisible(), handle, kind)
             self.assertEqual(dialog.chk_magnets.isVisible(), magnets, kind)
-            self.assertTrue(dialog.spin_hinge.isEnabled())               # masqués, jamais grisés
+            self.assertTrue(dialog.spin_hinge.isEnabled())               # hidden, never greyed out
 
     def test_an_error_goes_under_its_field_with_a_one_click_fix(self):
         dialog = self.make()
@@ -150,7 +150,7 @@ class BoxPageTests(unittest.TestCase):
         self.assertEqual((dialog.page_state.ready, dialog.page_state.level), (False, "error"))
         self.assertTrue(dialog.spin_x.property("error"))
         self.assertTrue(dialog.error_box.isVisibleTo(dialog))
-        self.assertIn(dialog.spin_x.textFromValue(18.0), dialog.btn_fix.text())    # format du champ (« , » ou « . »)
+        self.assertIn(dialog.spin_x.textFromValue(18.0), dialog.btn_fix.text())    # field format ("," or ".")
         dialog.btn_fix.click()
         self.wait(dialog)
         self.assertEqual(dialog.spin_x.value(), 18.0)
@@ -162,7 +162,7 @@ class BoxPageTests(unittest.TestCase):
         dialog = self.make(bed=(200.0, 200.0))
         self.assertIn("100,0 × 70,0 × 50,0", dialog.pane.size_label.text())
         self.assertEqual(dialog.page_state.import_text, "Importer 6 pièces")
-        self.assertTrue(dialog.page_state.ready)                       # la planche dépasse : import permis
+        self.assertTrue(dialog.page_state.ready)                       # the sheet overflows: import allowed
         self.assertIn("Imbrication auto", dialog.lbl_warning.text())
 
     def test_3d_is_computed_only_when_its_tab_is_shown(self):
@@ -177,11 +177,11 @@ class BoxPageTests(unittest.TestCase):
         self.assertEqual(calls, [])
         dialog.tabs_preview.setCurrentIndex(1)
         self.wait(dialog)
-        self.assertEqual(len(calls), 3)                                # étendue (fermée, ouverte) puis la vue
+        self.assertEqual(len(calls), 3)                                # extent (closed, open) then the view
         self.assertTrue(dialog.view3d.faces)
         dialog.slider_open.setValue(60)
         self.wait(dialog)
-        self.assertEqual(len(calls), 4)                                # étendue gardée pour la même boîte
+        self.assertEqual(len(calls), 4)                                # extent kept for the same box
 
     def test_folded_sections_show_a_summary_and_are_remembered(self):
         dialog = self.make({"dividers_x": 2})
@@ -190,7 +190,7 @@ class BoxPageTests(unittest.TestCase):
         self.assertIn("dividers", dialog.settings()["folded_sections"])
         self.assertFalse(self.make(dialog.settings()).sections["dividers"].is_expanded())
 
-    # -- décors -------------------------------------------------------------------------------------------------
+    # -- decorations -------------------------------------------------------------------------------------------------
     def test_a_face_clicked_in_the_preview_moves_the_chosen_decor(self):
         dialog = self.make()
         dialog.add_decor("text")
@@ -214,15 +214,15 @@ class BoxPageTests(unittest.TestCase):
         dialog = self.make({"dividers_x": 1, "lid_type": "hinged", "decors": [{"face": "top", "text": "A"}]},
                            bed=(200.0, 200.0))
         choice = PLUGIN.choice(dialog)
-        self.assertIsNotNone(choice.result)                            # l'aperçu à jour est repris
+        self.assertIsNotNone(choice.result)                            # the up-to-date preview is reused
         placed, selected = [], []
         ctx = SimpleNamespace(bed_w=200.0, bed_h=200.0, dialogs=FakeDialogs(), select=selected.extend,
                               import_objects=lambda objects: placed.extend(objects) or objects)
         build.build(ctx, choice)
         cut = [o for o in placed if o.layer_id == choice.cut_layer]
-        self.assertEqual(len(cut), len(choice.result.panels))          # trous et fentes avec leur pièce
+        self.assertEqual(len(cut), len(choice.result.panels))          # holes and slots with their piece
         self.assertEqual(ctx.dialogs.kinds(), ["notify"])
-        self.assertTrue(selected)                                      # planche trop grande : prête à imbriquer
+        self.assertTrue(selected)                                      # sheet too big: ready to be nested
         self.assertIn("Imbrication auto", ctx.dialogs.calls[0][2])
 
 

@@ -20,7 +20,7 @@ try:
     )
     from laser_studio.models.layers import LaserLayer, LayersModel, validated_settings
     HAS_MODEL = True
-except ImportError:                       # PyQt6 non importable
+except ImportError:                       # PyQt6 cannot be imported
     HAS_MODEL = False
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -36,7 +36,7 @@ class PatternTests(unittest.TestCase):
         n, d, g = pattern(160.0, 2.0, 1.0, closed=True)
         self.assertEqual(n, 53)
         self.assertAlmostEqual(n * (d + g), 160.0)
-        self.assertAlmostEqual(d / g, 2.0)                       # le rapport trait / vide est conservé
+        self.assertAlmostEqual(d / g, 2.0)                       # the dash / gap ratio is kept
 
     def test_open_path_starts_and_ends_with_a_dash(self):
         n, d, g = pattern(100.0, 2.0, 1.0, closed=False)
@@ -59,9 +59,9 @@ class DashGeometryTests(unittest.TestCase):
 
     def test_closed_contour_is_not_closed_by_a_dash(self):
         runs = dashes(SQUARE, 2.0, 1.0)
-        self.assertEqual(runs[0][0], (0.0, 0.0))                  # le premier trait part du point de départ
+        self.assertEqual(runs[0][0], (0.0, 0.0))                  # the first dash starts from the start point
         end = runs[-1][-1]
-        self.assertGreater(math.hypot(end[0], end[1]), 0.5)       # le dernier finit avant : un vide les sépare
+        self.assertGreater(math.hypot(end[0], end[1]), 0.5)       # the last one ends before: a gap separates them
 
     def test_open_line_starts_and_ends_on_a_dash(self):
         runs = dashes(LINE, 2.0, 1.0)
@@ -76,7 +76,7 @@ class DashGeometryTests(unittest.TestCase):
 
     def test_dash_follows_a_corner(self):
         runs = dashes([(0, 0), (10, 0), (10, 10)], 6.0, 2.0)
-        self.assertIn((10.0, 0.0), runs[1])                       # le trait du milieu passe l'angle
+        self.assertIn((10.0, 0.0), runs[1])                       # the middle dash goes round the corner
 
     def test_short_path_is_cut_in_full(self):
         path = [(0, 0), (1.5, 0)]
@@ -108,7 +108,7 @@ class PerforationGcodeTests(unittest.TestCase):
         gcode = _build(_data(MODE_PERF, [LINE], perf_dash=2.0, perf_gap=1.0))
         paths = burn_paths(gcode)
         self.assertEqual(len(paths), 34)
-        # 34 traits ajustés
+        # 34 adjusted dashes
         self.assertAlmostEqual(sum(length(p) for p in paths), 34 * 2.0 * 100.0 / 101.0, delta=0.01)
         self.assertTrue(any("Perforation : trait 2 mm, vide 1 mm (34 traits)" in line for line in gcode))
 
@@ -135,21 +135,21 @@ class PerforationGcodeTests(unittest.TestCase):
     def test_layer_without_perforation_settings_uses_the_defaults(self):
         data = _data(MODE_PERF, [LINE])
         self.assertNotIn("perf_dash", data["layer"])
-        self.assertEqual(len(burn_paths(_build(data))), 34)       # 2 mm de trait, 1 mm de vide
+        self.assertEqual(len(burn_paths(_build(data))), 34)       # 2 mm dash, 1 mm gap
 
     def test_perforation_runs_before_the_cuts(self):
         cut = [(0, 10), (100, 10)]
         items = {"cut": _data(MODE_CUT, [cut]), "perf": _data(MODE_PERF, [LINE], perf_dash=2.0, perf_gap=1.0)}
         gcode = build_vector_layers_gcode(items, 0.0, 0.0, 100.0, "M4", 1000, safe_cut_order=True)[0]
         paths = burn_paths(gcode)
-        self.assertEqual(paths[-1][0], (0.0, 10.0))               # la découpe pleine passe en dernier
+        self.assertEqual(paths[-1][0], (0.0, 10.0))               # the full cut comes last
 
 
 @unittest.skipUnless(HAS_MODEL, "modèle des calques non importable ici")
 class PerforationLayerTests(unittest.TestCase):
     def test_mode_is_registered(self):
         self.assertIn(MODE_PERF, LAYER_MODES)
-        self.assertIn(MODE_PERF, CONTOUR_MODES)                   # contour seulement : pas de pas de remplissage
+        self.assertIn(MODE_PERF, CONTOUR_MODES)                   # outline only: no fill step
         self.assertIn(MODE_PERF, LAYER_MODE_TR_KEYS)
         self.assertEqual(normalize_mode("perforate"), MODE_PERF)
 

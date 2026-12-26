@@ -66,7 +66,7 @@ class ObjectByObjectTests(unittest.TestCase):
     def test_same_engraving_far_less_travel(self):
         plain, by_object = generate(self.CORNERS, False), generate(self.CORNERS, True)
         self.assertAlmostEqual(engraved_length(by_object), engraved_length(plain), delta=1.0)
-        self.assertLess(total_length(by_object), total_length(plain) / 3)         # plus de traversées du plateau
+        self.assertLess(total_length(by_object), total_length(plain) / 3)         # no more crossings of the plate
 
     def test_engraved_segments_are_the_same_set(self):
         def burned(gcode):
@@ -81,11 +81,11 @@ class ObjectByObjectTests(unittest.TestCase):
         self.assertIn("objet par objet : 4 lots", generate(self.CORNERS, True))
 
     def test_overlapping_objects_are_swept_together(self):
-        a, b = square(10, 10), square(30, 30)                       # leurs boîtes se chevauchent
+        a, b = square(10, 10), square(30, 30)                       # their boxes overlap
         far = square(300, 300)
         batches = object_batches([[a], [b], [far]])
         self.assertEqual(sorted(len(batch) for batch in batches), [1, 2])
-        # Recouvrement toujours une union : même gravé qu'en balayage de tout le calque.
+        # Overlap is always a union: same engraving as when sweeping the whole layer.
         plain, by_object = generate([a, b], False, overscan=False), generate([a, b], True, overscan=False)
         self.assertAlmostEqual(engraved_length(by_object), engraved_length(plain), delta=1.0)
 
@@ -99,21 +99,21 @@ class ObjectByObjectTests(unittest.TestCase):
         self.assertEqual(sorted(len(batch) for batch in batches), [1, 1, 1])
 
     def test_an_object_that_really_overlaps_the_ring_is_merged_with_it(self):
-        crossing = [square(60, 30, 30)]                              # traverse la matière de l'anneau
+        crossing = [square(60, 30, 30)]                              # crosses the material of the ring
         inner = [square(30, 30, 10)]
         batches = object_batches([self.ring(), crossing, inner])
         self.assertEqual(sorted(len(batch) for batch in batches), [1, 2])
 
     def test_an_object_wholly_inside_another_one_is_merged(self):
-        batches = object_batches([[square(0, 0, 80)], [square(30, 30, 10)]])      # plein dans plein
+        batches = object_batches([[square(0, 0, 80)], [square(30, 30, 10)]])      # solid within solid
         self.assertEqual([len(batch) for batch in batches], [2])
 
     def test_ring_with_dots_and_letters_gives_one_batch_per_object(self):
         """Comme un décor de médaille : anneau central, petits points sur un cercle, lettres : tous séparés."""
         groups = [self.ring()]
         for k in range(12):
-            groups.append([square(-40 + 12 * k, -30, 4)])                        # points hors de l'anneau
-        groups.append([square(20, 20, 8)])                                     # lettres dans le trou
+            groups.append([square(-40 + 12 * k, -30, 4)])                        # points outside the ring
+        groups.append([square(20, 20, 8)])                                     # letters in the hole
         groups.append([square(40, 20, 8)])
         self.assertEqual(len(object_batches(groups)), len(groups))
         by_object = generate([p for group in groups for p in group], True, overscan=False, groups=groups)

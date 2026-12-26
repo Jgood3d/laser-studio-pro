@@ -17,7 +17,7 @@ try:
     from laser_studio.gcode.params import JobParams
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.dialogs.serial_duplicate import SerialDuplicateDialog
-except ImportError:  # PyQt6 ou numpy manquant
+except ImportError:  # PyQt6 or numpy missing
     build_job_gcode = None
 
 
@@ -50,17 +50,17 @@ def medals(centres_y):
 
 class SplitTests(unittest.TestCase):
     def test_each_medal_becomes_a_piece_from_bottom_to_top(self):
-        data = medals([150, 50, 100])                          # ordre de création : pas l'ordre de passage
+        data = medals([150, 50, 100])                          # creation order: not the running order
         pieces = vo.split_into_pieces(data)
         self.assertEqual(len(pieces), 3)
         for piece, y in zip(pieces, (50, 100, 150)):
-            self.assertEqual(len(piece["C"]["polygons"]), 2)  # contour et trou de CETTE médaille
+            self.assertEqual(len(piece["C"]["polygons"]), 2)  # outline and hole of THIS medal
             self.assertEqual(len(piece["G"]["polygon_groups"]), 1)
             self.assertEqual(len(piece["G"]["polygons"]), 1)
             self.assertEqual(len(piece["M"]["polygons"]), 1)
             ys = [p[1] for poly in piece["C"]["polygons"] + piece["G"]["polygons"] for p in poly]
             self.assertTrue(all(y - 21 <= v <= y + 21 for v in ys))
-            self.assertIs(piece["G"]["layer"], data["G"]["layer"])     # réglages du calque gardés
+            self.assertIs(piece["G"]["layer"], data["G"]["layer"])     # layer settings kept
 
     def test_what_is_in_no_piece_goes_last(self):
         data = medals([50, 100])
@@ -94,7 +94,7 @@ class GcodeTests(unittest.TestCase):
         parts = self.build(True).split("; --- PIÈCE ")[1:]
         self.assertEqual([p.split(" ---")[0] for p in parts], ["1/3", "2/3", "3/3"])
         for part in parts:
-            self.assertEqual(self.layer_names(part), ["Gravure", "Texte", "Découpe"])   # gravure, puis découpe
+            self.assertEqual(self.layer_names(part), ["Gravure", "Texte", "Découpe"])   # engraving, then cutting
 
     def test_off_by_default_all_engraving_runs_before_cutting(self):
         text = self.build(False)
@@ -118,7 +118,7 @@ class ProjectAndDialogTests(unittest.TestCase):
         grbl.update(piece_by_piece=True)
         self.assertEqual(grbl.to_project(), {"safe_cut_order": True, "piece_by_piece": True,
                                               "merge_edges": False})
-        grbl.load_project({"safe_cut_order": True})                 # ancien projet : toute la gravure d'abord
+        grbl.load_project({"safe_cut_order": True})                 # old project: all the engraving first
         self.assertFalse(grbl.piece_by_piece)
         grbl.load_project({"piece_by_piece": True})
         self.assertTrue(grbl.piece_by_piece)
@@ -135,7 +135,7 @@ class ProjectAndDialogTests(unittest.TestCase):
         editor = mock.Mock()
         editor.selected_objects.return_value = [mock.Mock()]
         editor.canvas.objects = editor.selected_objects.return_value
-        editor.layers.layers = []                                    # pas de calque de découpe : pas de kerf
+        editor.layers.layers = []                                    # no cut layer: no kerf
         forms = mock.Mock()
         forms.serial.return_value = mock.Mock(params={"piece_by_piece": True, "merge_edges": False, "names": []},
                                               settings={"count": 3})
@@ -145,11 +145,11 @@ class ProjectAndDialogTests(unittest.TestCase):
         with mock.patch("laser_studio.controllers.layout.object_bounds", return_value=(0, 0, 40, 40)), \
                 mock.patch.object(layout, "_run_serial_duplicate", return_value=result):
             layout.open_serial_duplicate()
-        # Valeurs du projet, pas celles de la dernière fenêtre.
+        # Values of the project, not those of the last window.
         self.assertEqual(forms.serial.call_args[0][-1],
                          {"count": 2, "piece_by_piece": False, "merge_edges": False, "kerf_gap": 0.0})
         self.assertTrue(grbl.piece_by_piece)
-        self.assertNotIn("piece_by_piece", layout.serial_settings)     # réglage du projet, pas de la fenêtre
+        self.assertNotIn("piece_by_piece", layout.serial_settings)     # setting of the project, not of the window
 
 
 if __name__ == "__main__":

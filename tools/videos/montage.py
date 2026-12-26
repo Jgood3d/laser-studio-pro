@@ -38,14 +38,14 @@ import voix                                                                  # n
 
 RESSOURCES = os.path.join(DEPOT, "src", "laser_studio", "resources")
 W, H, FPS = 1920, 1080, 30
-FONDU_S = 0.3                        # fondu au début et à la fin de chaque plan
-MARGE_BAS, HAUT_BANDEAU = 46, 100    # style plein : bas du bandeau en bas ; haut du bandeau en haut
+FONDU_S = 0.3                        # fade at the start and end of each shot
+MARGE_BAS, HAUT_BANDEAU = 46, 100    # plein style: bottom of the banner at the bottom; top of the banner at the top
 LARGEUR_MAX_BANDEAU = 1640
-CAPTURE = (240, 36, 1440, 810)       # style cadre : place de la capture (x, y, largeur, hauteur)
-BADGE_S, BADGE_PILE = 1.5, 3         # durée d'un badge de raccourci, nombre de raccourcis empilés au plus
-ZOOM_S, ZOOM_MAX = 0.8, 3.0          # durée d'un zoom animé, grossissement au plus
+CAPTURE = (240, 36, 1440, 810)       # cadre style: place of the capture (x, y, width, height)
+BADGE_S, BADGE_PILE = 1.5, 3         # duration of a shortcut badge, maximum number of stacked shortcuts
+ZOOM_S, ZOOM_MAX = 0.8, 3.0          # duration of an animated zoom, maximum magnification
 DEPOT_URL = "github.com/Jgood3d/laser-studio-pro"
-# Palette du style « cadre » (vidéos de Julien) ; le style « plein » prend les couleurs du thème.
+# Palette of the "cadre" style (Julien's videos); the "plein" style takes the theme's colours.
 CADRE = {"window": "#1e2228", "base": "#2a3039", "text": "#f2f4f7", "muted": "#9aa3b0", "accent": "#6cc5c0",
          "on_accent": "#10181c", "border": "#3b434e"}
 AMBRE = "#f0b54a"
@@ -62,7 +62,7 @@ class Couleurs:
         if style == "cadre":
             c = CADRE
         else:
-            # Import ici : le thème charge PyQt6.QtWidgets, inutile pour le style cadre.
+            # Import here: the theme loads PyQt6.QtWidgets, useless for the cadre style.
             from laser_studio.ui.app.theme import DEFAULT_THEME, THEMES
             c = THEMES.get(theme or DEFAULT_THEME, THEMES[DEFAULT_THEME])
         self.fond, self.base, self.texte = QColor(c["window"]), QColor(c["base"]), QColor(c["text"])
@@ -78,7 +78,7 @@ class Couleurs:
         return "0x" + self.fond.name()[1:]
 
 
-# ---------------------------------------------------------------- dessin
+# ---------------------------------------------------------------- drawing
 def police(px, gras=False):
     f = QFont("Rubik")
     f.setPixelSize(px)
@@ -137,7 +137,7 @@ def photo(chemin, largeur, hauteur):
     return img.copy(int((img.width() - largeur) / 2), int((img.height() - hauteur) / 2), int(largeur), int(hauteur))
 
 
-# ---------------------------------------------------------------- cartes
+# ---------------------------------------------------------------- cards
 def bloc_texte(c, p, carte, x, largeur, centre=False):
     """Numéro (grand, accent), titre en gras (mots *accent*), précision en gris : centrés en hauteur (et en largeur
     avec `centre`, pour une carte sans image)."""
@@ -185,16 +185,16 @@ def images_carte(c, carte, dossier, nom):
             image = photo(etat["image"], W / 2, H)
             gauche = carte.get("cote") == "gauche"
             if image is None:
-                x_texte, largeur = 260, W - 520                 # carte sans image : le texte au milieu
+                x_texte, largeur = 260, W - 520                 # card without image: the text in the middle
             else:
                 x_texte, largeur = (W / 2 + 110 if gauche else 110), W / 2 - 220
-            if etat["legende"] is not None:                     # avant/après : la seconde légende en accent
+            if etat["legende"] is not None:                     # avant/après: the second caption in accent
                 texte_carte = {"genre": "chapitre", "titre": f"*{etat['legende']}*" if i else etat["legende"]}
             else:
                 texte_carte = carte
             bloc_texte(c, p, texte_carte, x_texte, largeur, centre=image is None)
             if image is not None:
-                # Photo deux fois plus grande que sa place : le zoom lent reste net.
+                # Photo twice as large as its place: the slow zoom stays sharp.
                 chemin = os.path.join(dossier, f"{nom}-photo-{i}.png")
                 photo(etat["image"], W, 2 * H).save(chemin)
                 anime = (chemin, 0 if gauche else W // 2, 0, W // 2, H)
@@ -233,7 +233,7 @@ def plan_carte(c, carte, dossier, nom):
         graphe.append(f"{courant}format=yuv420p,fps={FPS},settb=1/{FPS}[vue{i}]")
         sorties.append(f"[vue{i}]")
     courant = sorties[0]
-    if len(sorties) == 2:                               # avant/après : un tiers, le rideau, la suite
+    if len(sorties) == 2:                               # avant/après: a third, the curtain, the rest
         graphe.append(f"{sorties[0]}{sorties[1]}xfade=transition=wipeleft:duration={duree / 3:.3f}"
                       f":offset={duree / 3:.3f}[mix]")
         courant = "[mix]"
@@ -244,7 +244,7 @@ def plan_carte(c, carte, dossier, nom):
     return sortie, duree
 
 
-# ---------------------------------------------------------------- incrustations des séquences
+# ---------------------------------------------------------------- overlays of the sequences
 def taille_bandeau(texte):
     fm = QFontMetrics(police(38))
     largeur = min(max(fm.horizontalAdvance(ligne) for ligne in texte.split("\n")), LARGEUR_MAX_BANDEAU - 108)
@@ -317,7 +317,7 @@ def image_legende(c, numero, titre, precision, chemin):
         for ligne in lignes:
             p.drawText(QRectF(x, y, place, pas), gauche, ligne)
             y += pas
-    p.end()                                  # au plus 18 + 2 × 54 + 4 + 2 × 40 = 210 px, sur 234
+    p.end()                                  # at most 18 + 2 × 54 + 4 + 2 × 40 = 210 px, out of 234
     img.save(chemin)
 
 
@@ -340,7 +340,7 @@ def _ligne_badge(c, p, x, y, caps, nom, compte, opacite, mesurer=False):
             p.setPen(QPen(c.bord, 2))
             p.setBrush(c.base)
             p.drawRoundedRect(QRectF(x, y, largeur, h_cap), 9, 9)
-            p.setPen(Qt.PenStyle.NoPen)                     # liseré d'accent en bas, comme une touche enfoncée
+            p.setPen(Qt.PenStyle.NoPen)                     # accent edge at the bottom, like a pressed key
             p.setBrush(c.accent)
             p.drawRoundedRect(QRectF(x + 6, y + h_cap - 6, largeur - 12, 3), 1.5, 1.5)
             p.setPen(c.texte)
@@ -419,11 +419,11 @@ def image_cadre(c, largeur, hauteur, chemin, marge=8):
     return marge
 
 
-# ---------------------------------------------------------------- temps et plans (sans dessin, testés)
+# ---------------------------------------------------------------- times and shots (no drawing, tested)
 def segments_de(tl, debut, fin):
     """Morceaux du film brut (début, fin, facteur d'accélération) entre debut et fin, d'après accel / normal."""
     f = 1.0
-    for e in tl:                                      # facteur en cours au début du morceau
+    for e in tl:                                      # current factor at the start of the piece
         if e["t"] > debut:
             break
         if e["cle"] in ("accel", "normal"):
@@ -484,7 +484,7 @@ def piles_de_badges(evenements):
 
 def vue_zoom(rect):
     """(grossissement, centre x, centre y) qui montre `rect` (dict x, y, w, h de l'écran) avec de la marge."""
-    # Un peu de marge sur les côtés, et au moins six fois la hauteur de l'élément : on voit ce qui l'entoure.
+    # A bit of margin on the sides, and at least six times the height of the element: we see what surrounds it.
     largeur = max(rect["w"] * 1.3, rect["h"] * 6 * W / H, W / ZOOM_MAX)
     z = min(ZOOM_MAX, max(1.0, W / largeur))
     demi_l, demi_h = W / 2 / z, H / 2 / z
@@ -554,7 +554,7 @@ def minute(s):
     return f"{s // 60}:{s % 60:02}"
 
 
-# ---------------------------------------------------------------- séquence filmée
+# ---------------------------------------------------------------- filmed sequence
 class Graphe:
     """Entrées et graphe de filtres ffmpeg d'un plan, avec des calques ajoutés l'un après l'autre."""
 
@@ -591,7 +591,7 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte, 
     les chapitres, voix [(t, texte)] à placer)."""
     voix_de = voix_de or {}
     segments = segments_de(evenements, a, b)
-    # Voix plus longue que son étape : image figée à la fin de l'étape, avant la suivante (jamais coupée).
+    # Voice longer than its step: image frozen at the end of the step, before the next one (never cut).
     vraies = [e for e in evenements if e["cle"] in ("etape", "sans_texte") and "titre" in e]
     for i, e in enumerate(vraies):
         if e.get("voix") in voix_de:
@@ -617,7 +617,7 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte, 
     g.courant = "film"
     limites = [e["t"] for e in evenements if e["cle"] in ("etape", "sans_texte")] + [b]
 
-    # Dans l'image filmée (zoomés avec elle) : cadres ambrés jusqu'à l'étape suivante, cercles des clics.
+    # In the filmed image (zoomed with it): amber frames until the next step, click circles.
     cercle = os.path.join(dossier, f"{nom}-cercle.png")
     d_cercle = image_cercle(c, cercle)
     for i, e in enumerate(x for x in evenements if x["cle"] == "cadre"):
@@ -629,7 +629,7 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte, 
             g.calque(cercle, e["x"] - d_cercle // 2, e["y"] - d_cercle // 2, m(e["t"]), m(e["t"]) + 0.45,
                      entree=0.1, sortie=0.1)
 
-    # Zooms animés : agrandir, puis recadrer à la taille de l'écran.
+    # Animated zooms: enlarge, then crop back to the screen size.
     etats = [(0.0, contexte.get("zoom", (1.0, W / 2, H / 2)))]
     for e in evenements:
         if e["cle"] in ("zoom", "dezoom"):
@@ -641,7 +641,7 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte, 
         g.filtre(f"scale=w='trunc({W}*({z})/2)*2':h='trunc({H}*({z})/2)*2':eval=frame:flags=bicubic,"
                  f"crop={W}:{H}:x='({cx})*iw/{W}-{W // 2}':y='({cy})*ih/{H}-{H // 2}'", "zoome")
 
-    # Mise en page : capture réduite sur le fond (cadre) ou plein écran (plein).
+    # Layout: reduced capture on the background (cadre) or full screen (plein).
     if style == "cadre":
         x0, y0, lc, hc = CAPTURE
         g.fc.append(f"color=c={c.ffmpeg()}:s={W}x{H}:r={FPS}:d={duree:.3f},format=rgba[fond]")
@@ -651,7 +651,7 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte, 
     else:
         x0, y0, lc, hc = 0, 0, W, H
 
-    # Textes des étapes ; une légende de « graver jusqu'à la fin » garde le titre de son étape.
+    # Step texts; a caption of "graver jusqu'à la fin" keeps the title of its step.
     etapes = [e for e in evenements if e["cle"] in ("etape", "sans_texte")]
     if not etapes or etapes[0]["t"] > a + 0.05:
         etapes = [dict(contexte.get("etape", {"cle": "sans_texte"}), t=a, suite=True)] + etapes
@@ -681,7 +681,7 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte, 
             places.append((debut, fin, e.get("position", "bas"), ht))
             textes.append((debut, fin, (not e.get("suite") and e.get("voix")) or texte))
 
-    # Badges des raccourcis : en bas de la capture, au-dessus du bandeau en style plein.
+    # Shortcut badges: at the bottom of the capture, above the banner in plein style.
     touches = [(m(e["t"]), e["touches"], e.get("nom", "")) for e in evenements if e["cle"] == "touche"]
     for i, (ta, tb, pile, entree, sortie) in enumerate(piles_de_badges(touches)):
         chemin = os.path.join(dossier, f"{nom}-badge-{i}.png")
@@ -694,7 +694,7 @@ def plan_film(c, film, evenements, a, b, style, langue, dossier, nom, contexte, 
         g.calque(chemin, x0 + (lc - lg) / 2, bas - ht, ta, tb, entree=0.2 if entree else 0,
                  sortie=0.3 if sortie else 0)
 
-    # Passages accélérés.
+    # Sped-up passages.
     for i, (sa, sb, k, _gel) in enumerate(s for s in segments if s[2] != 1):
         chemin = os.path.join(dossier, f"{nom}-vitesse-{i}.png")
         image_vitesse(c, k, chemin)
@@ -760,9 +760,9 @@ def audio(musique, places, total):
     return ins, ["-filter_complex", ";".join(fc), "-map", "[a]"]
 
 
-# ---------------------------------------------------------------- montage complet
+# ---------------------------------------------------------------- full editing
 def monter(film_dir, sortie, musique=None, theme=None):
-    qapp = QGuiApplication.instance() or QGuiApplication([])          # noqa: F841 (garde l'application en vie)
+    qapp = QGuiApplication.instance() or QGuiApplication([])          # noqa: F841 (keeps the application alive)
     charger_polices()
     dossier = os.path.join(film_dir, "montage")
     os.makedirs(dossier, exist_ok=True)
@@ -770,7 +770,7 @@ def monter(film_dir, sortie, musique=None, theme=None):
         tl = json.load(f)
     titre, plans = plans_de(tl)
     voix_de, credit = voix_du_film(tl, titre)
-    places = []                                                       # voix off [(t, wav)] dans la vidéo
+    places = []                                                       # voice-over [(t, wav)] in the video
     style, langue = titre.get("style", "plein"), titre.get("langue", "fr")
     c = Couleurs(style, theme or titre.get("theme"))
     film = os.path.join(film_dir, "brut.mkv")
@@ -780,7 +780,7 @@ def monter(film_dir, sortie, musique=None, theme=None):
         if plan[0] == "carte":
             carte = plan[1]
             dit = carte.get("voix")
-            if dit in voix_de:                                        # carte allongée pour que la voix y tienne
+            if dit in voix_de:                                        # card lengthened so the voice fits in it
                 carte = dict(carte, duree=float(carte["duree"]) + voix.prolongement(float(carte["duree"]),
                                                                                     voix_de[dit][1]))
                 places.append((debut + voix.DEBUT_S, voix_de[dit][0]))
@@ -803,7 +803,7 @@ def monter(film_dir, sortie, musique=None, theme=None):
     with open(os.path.splitext(sortie)[0] + ".srt", "w", encoding="utf-8") as f:
         for i, (a, b, txt) in enumerate(srt, 1):
             f.write(f"{i}\n{srt_t(a)} --> {srt_t(b)}\n{txt}\n\n")
-    # Chapitres : les cartes de chapitre s'il y en a assez, sinon les étapes filmées.
+    # Chapters: the chapter cards if there are enough, otherwise the filmed steps.
     reperes = reperes_cartes if len(reperes_cartes) >= 3 else sorted(reperes_cartes[:1] + reperes_etapes)
     mots = MOTS.get(langue, MOTS["fr"])
     with open(os.path.splitext(sortie)[0] + "-description.txt", "w", encoding="utf-8") as f:

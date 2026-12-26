@@ -30,7 +30,7 @@ class WindowForms:
         self._camera_live = None
         self._settings_windows = {}
 
-    # -- fenêtres d'information
+    # -- information windows
 
     def about(self):
         """"About and support"; its link to the documentation opens the help."""
@@ -39,7 +39,7 @@ class WindowForms:
     def diagnostic_log(self):
         """Diagnostic log (Help): launch and connection to the engraver, to copy for the support."""
         from laser_studio.core.debug_log import journal_text
-        from laser_studio.ui.dialogs.diagnostic_log import DiagnosticLogDialog   # chargée à la première ouverture
+        from laser_studio.ui.dialogs.diagnostic_log import DiagnosticLogDialog   # loaded on first opening
         DiagnosticLogDialog(journal_text, self.parent).exec()
 
     def help(self, page=HELP_HOME):
@@ -50,7 +50,7 @@ class WindowForms:
         """
         open_documentation(page, self.parent)
 
-    # -- outils
+    # -- tools
 
     def action_search(self, entries, always):
         """Action search (F3) on `entries`, above the active window; the shortcuts of the actions `always`
@@ -76,7 +76,7 @@ class WindowForms:
             on_export: function called by the export button.
             on_clear: function called by the clear button.
         """
-        from laser_studio.ui.dialogs.job_history import JobHistoryDialog   # chargée à la première ouverture
+        from laser_studio.ui.dialogs.job_history import JobHistoryDialog   # loaded on first opening
 
         dialog = self._history_dialog
         try:
@@ -84,7 +84,7 @@ class WindowForms:
                 dialog.raise_()
                 dialog.activateWindow()
                 return
-        except RuntimeError:          # fenêtre déjà détruite (fermée)
+        except RuntimeError:          # window already destroyed (closed)
             pass
         self._history_dialog = JobHistoryDialog(history, self.parent)
         self._history_dialog.export_requested.connect(on_export)
@@ -106,7 +106,7 @@ class WindowForms:
                 window.raise_()
                 window.activateWindow()
                 return
-        except RuntimeError:          # fenêtre déjà détruite
+        except RuntimeError:          # window already destroyed
             pass
         window = self._camera_live = CameraLiveWindow(feed.camera_name, feed.lens_available, self.parent)
         window.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
@@ -175,5 +175,5 @@ def _disconnect(links):
     for signal, slot in links:
         try:
             signal.disconnect(slot)
-        except TypeError:        # déjà coupée (objet détruit) : rien à faire
+        except TypeError:        # already disconnected (object destroyed): nothing to do
             pass

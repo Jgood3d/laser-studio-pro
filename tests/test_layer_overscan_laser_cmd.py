@@ -8,7 +8,7 @@ try:
     from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, layer_laser_cmd, layer_overscan_enabled
     from laser_studio.models.layers import LAYER_LASER_CMDS, LaserLayer, LayersModel, validated_settings
     HAS_MODEL = True
-except ImportError:                       # PyQt6 non importable
+except ImportError:                       # PyQt6 cannot be imported
     HAS_MODEL = False
 
 try:
@@ -40,7 +40,7 @@ class LayerSettingsTests(unittest.TestCase):
         self.assertEqual(validated_settings({"laser_cmd": " m3 ", "overscan": 0}),
                          {"laser_cmd": "M3", "overscan": False})
         self.assertEqual(validated_settings({"laser_cmd": ""}), {"laser_cmd": ""})
-        # Une commande inconnue est ignorée (le calque garde la sienne).
+        # An unknown command is ignored (the layer keeps its own).
         self.assertEqual(validated_settings({"laser_cmd": "M7"}), {})
         self.assertEqual(validated_settings({"laser_cmd": "M7"}, LaserLayer(laser_cmd="M4")), {"laser_cmd": "M4"})
 
@@ -69,9 +69,9 @@ class LayerSettingsTests(unittest.TestCase):
     def test_resolution_helpers(self):
         self.assertTrue(layer_overscan_enabled({"overscan": True}, True))
         self.assertFalse(layer_overscan_enabled({"overscan": False}, True))
-        self.assertFalse(layer_overscan_enabled({"overscan": True}, False))        # le réglage global reste maître
-        self.assertTrue(layer_overscan_enabled({}, True))                          # ancien calque : suit le global
-        self.assertTrue(layer_overscan_enabled(None, True))                        # pas de calque de gravure
+        self.assertFalse(layer_overscan_enabled({"overscan": True}, False))        # the global setting remains master
+        self.assertTrue(layer_overscan_enabled({}, True))                          # old layer: follows the global one
+        self.assertTrue(layer_overscan_enabled(None, True))                        # no engraving layer
         self.assertEqual(layer_laser_cmd({"laser_cmd": "M3"}, "M4"), "M3")
         self.assertEqual(layer_laser_cmd({"laser_cmd": ""}, "M4"), "M4")
         self.assertEqual(layer_laser_cmd({}, "M3"), "M3")
@@ -114,7 +114,7 @@ class VectorGcodeTests(unittest.TestCase):
 
     def test_layer_command_overrides_the_global_one(self):
         gcode = "\n".join(self.build([self.layer(laser_cmd="M3")], global_cmd="M4"))
-        self.assertIn("M3 S0", gcode)                     # laser en M3, puissance portée par les G1
+        self.assertIn("M3 S0", gcode)                     # laser in M3, power carried by the G1s
         self.assertIn("S500", gcode)
         self.assertNotIn("M4", gcode)
 
@@ -151,7 +151,7 @@ class ImageGcodeTests(unittest.TestCase):
     def run_worker(self, **overrides):
         params = JobParams(**dict(self.PARAMS, **overrides))
         array = np.full((2, 20), 255, dtype=np.uint8)
-        array[:, 5:15] = 0                                   # 10 mm gravés au milieu de chaque ligne
+        array[:, 5:15] = 0                                   # 10 mm engraved in the middle of each line
         out = []
         worker = AdvancedGCodeWorker(array, params)
         worker.finished.connect(lambda gcode, *_: out.append(gcode))
@@ -162,19 +162,19 @@ class ImageGcodeTests(unittest.TestCase):
 
     @staticmethod
     def xs(gcode):
-        # Hors « G0 X0 Y0 » : le retour à l'origine du G-Code de fin n'est pas du balayage.
+        # Excluding "G0 X0 Y0": the return to the origin of the end G-Code is not part of the sweep.
         return [float(line.split("X")[1].split()[0]) for line in gcode
                 if line.startswith(("G0 X", "G1 X")) and not line.startswith("G0 X0 Y0")]
 
     def test_image_follows_the_global_settings_without_overrides(self):
         gcode = self.run_worker()
         self.assertTrue(any(line.startswith("M4 S0") for line in gcode))
-        self.assertLess(min(self.xs(gcode)), 25.0)           # les pixels gravés commencent à X25 : surbalayage présent
+        self.assertLess(min(self.xs(gcode)), 25.0)           # the engraved pixels start at X25: overscan present
 
     def test_engrave_layer_without_overscan_disables_it_for_the_image(self):
         with_overscan = self.xs(self.run_worker())
         without = self.xs(self.run_worker(image_overscan=False))
-        # Balayage plus large des deux côtés (l'image est aussi décalée de la marge de surbalayage).
+        # Wider sweep on both sides (the image is also shifted by the overscan margin).
         self.assertGreater(max(with_overscan) - min(with_overscan), max(without) - min(without))
         self.assertGreater(max(with_overscan), max(without))
 

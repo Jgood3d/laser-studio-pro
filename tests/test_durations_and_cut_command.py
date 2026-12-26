@@ -8,14 +8,14 @@ try:
     from laser_studio.i18n import get_current_language, set_language
     from laser_studio.i18n.durations import duration_text
     from job_fakes import memory_preferences
-except ImportError:  # PyQt6 manquant (préférences)
+except ImportError:  # PyQt6 missing (preferences)
     duration_text = None
 
 
 @unittest.skipIf(duration_text is None, "PyQt6 non importable ici")
 class DurationTextTests(unittest.TestCase):
     def setUp(self):
-        memory_preferences(self)                      # langue changée sans toucher aux réglages de l'utilisateur
+        memory_preferences(self)                      # language changed without touching the user's settings
         previous = get_current_language()
         self.addCleanup(set_language, previous)
         set_language("fr")

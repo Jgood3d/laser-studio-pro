@@ -54,29 +54,29 @@ from laser_studio.vector.svg_geometry import (
 )
 from laser_studio.vector.svg_style import StyleSheet, computed_style, paint_alpha, parse_color
 
-# Couleur claire (blanc) : pas une couleur de laser, elle creuse la gravure qu'elle recouvre.
+# Light color (white): not a laser color, it hollows out the engraving it covers.
 LIGHT = "light"
-# Texte « soudé » d'un modèle de la bibliothèque : écrit en bleu, il reste de la matière dans les ouvertures qu'il
-# recouvre (vector/library_weld.py). Teinte de référence et tolérance, en degrés.
+# "Welded" text of a library model: written in blue, it stays material in the openings it
+# covers (vector/library_weld.py). Reference hue and tolerance, in degrees.
 WELD_HUE = 240.0
 WELD_HUE_TOLERANCE = 20.0
-# Teintes de référence (degrés) -> rôle, et écart toléré autour de chacune.
+# Reference hues (degrees) -> role, and tolerated gap around each.
 HUE_ROLES = ((0.0, ROLE_CUT), (120.0, ROLE_MARK))
 HUE_TOLERANCE = 30.0
-# En dessous de cette saturation ou de cette luminosité, la couleur compte comme du noir (ou du gris).
+# Below this saturation or lightness, the color counts as black (or gray).
 DARK_SATURATION = 0.35
 DARK_VALUE = 0.25
-# Au-dessus de cette luminance (0 à 1), la couleur est claire (blanc).
+# Above this luminance (0 to 1), the color is light (white).
 LIGHT_LUMINANCE = 0.8
-# Éléments de forme (SVG 1.1 § 9).
+# Shape elements (SVG 1.1 § 9).
 SHAPES = {"path", "rect", "circle", "ellipse", "line", "polyline", "polygon"}
-# Éléments qui regroupent leur contenu.
+# Elements that group their content.
 CONTAINERS = {"g", "a", "svg"}
-# Un blanc plus transparent que cela est un reflet : il ne creuse pas la gravure.
+# A white more transparent than this is a reflection: it does not hollow out the engraving.
 HOLLOW_MIN_ALPHA = 0.5
-# Pont de pochoir minimal (mm) quand un texte de découpe n'en donne pas : au moins deux fois le trait du laser.
+# Minimum stencil bridge (mm) when a cutting text gives none: at least twice the laser line.
 STENCIL_BRIDGE_MIN_MM = 1.2
-# Ce que l'éditeur ne sait pas lire, compté dans `skipped` (voir import_svg_tree).
+# What the editor cannot read, counted in `skipped` (see import_svg_tree).
 SKIPPED_IMAGE, SKIPPED_HTML, SKIPPED_GRADIENT, SKIPPED_MARKER, SKIPPED_TEXT_PATH = (
     "image", "html", "gradient", "marker", "text_path")
 
@@ -153,27 +153,27 @@ class _TreeImport:
     layer).
     """
 
-    MAX_USE_DEPTH = 16          # <use> imbriqués : au-delà, référence circulaire
+    MAX_USE_DEPTH = 16          # nested <use>: beyond this, circular reference
 
     def __init__(self, root, layer_for, bed_h_mm, welds=None, skipped=None):
         self.layer_for = layer_for
         self.skipped = Counter() if skipped is None else skipped
-        self.opacity = 1.0                  # opacité cumulée de l'élément en cours
-        # Textes soudés (liste donnée par import_library_svg) : retirés du dessin et rangés ici ; None : un texte
-        # bleu est un texte comme un autre.
+        self.opacity = 1.0                  # cumulative opacity of the current element
+        # Welded texts (list given by import_library_svg): removed from the drawing and stored here; None: a blue
+        # text is a text like any other.
         self.welds = welds
         self.bed_h_mm = bed_h_mm
         self.sheet = StyleSheet.from_root(root)
         self.ids = {elem.attrib["id"]: elem for elem in root.iter() if "id" in elem.attrib}
-        # mm du document (Y vers le bas) -> repère de l'éditeur (Y vers le haut).
+        # document mm (Y downwards) -> editor frame (Y upwards).
         self.flip = QTransform(1, 0, 0, -1, 0, bed_h_mm)
         self._use_depth = 0
-        self.viewport = (100.0, 100.0)      # taille de la zone d'affichage, en unités utilisateur
-        # Tracés qui sont des contours (pas des surfaces), par id() ; l'objet est gardé pour que Python ne
-        # redonne pas son id() à un autre objet si celui-ci est jeté (détourage).
+        self.viewport = (100.0, 100.0)      # size of the viewport, in user units
+        # Paths that are contours (not areas), by id(); the object is kept so that Python does not
+        # give its id() to another object if this one is discarded (clipping).
         self._outlines = {}
 
-    # -- objets
+    # -- objects
 
     def _place(self, obj, role, hidden, name, alpha=1.0):
         """Layer according to the role; hidden or white: "Ignoré" (ignored) layer (white remembers the default SVG
@@ -195,7 +195,7 @@ class _TreeImport:
         if hidden or role == LIGHT:
             obj.set_ignored(True)
         if not hidden and (role == ROLE_ENGRAVE or (role == LIGHT and alpha * self.opacity >= HOLLOW_MIN_ALPHA)):
-            obj._paint = role               # pour hollow(), qui le retire
+            obj._paint = role               # for hollow(), which removes it
         return obj
 
     @staticmethod
@@ -218,16 +218,16 @@ class _TreeImport:
 
     def _group(self, children, name):
         group = GroupObject(children, name=name)
-        group.child_ignored_changed()       # calque du premier objet visible (« Ignoré » s'il n'y en a aucun)
+        group.child_ignored_changed()       # layer of the first visible object ("Ignoré" (ignored) if there is none)
         return group
 
-    # -- rendu
+    # -- rendering
 
     @staticmethod
     def _invisible(style, opacity):
         return style.get("visibility", "visible").strip().lower() in ("hidden", "collapse") or opacity <= 0
 
-    # -- longueurs, zone d'affichage
+    # -- lengths, viewport
 
     def _font_size(self, style):
         return user_length(style.get("font-size"), "diag", self.viewport, 16.0, default=16.0)
@@ -273,7 +273,7 @@ class _TreeImport:
             return css_transform(css, self.viewport, self._font_size(style), origin)
         return parse_transform(elem.attrib.get("transform"))
 
-    # -- formes et textes
+    # -- shapes and texts
 
     def _shape(self, elem, tag, ctm, style, hidden, name):
         """Objects of a shape: its fill, then its stroke if it is visible (cutting or marking contour as is, dashed
@@ -306,7 +306,7 @@ class _TreeImport:
             role = color_role(style.get("fill", "black"), current)
             path = ctm.map(geometry)
             if role in (ROLE_ENGRAVE, LIGHT):
-                # Surface remplie : convertie en règle pair-impair, celle du remplissage de l'éditeur.
+                # Filled area: converted to the even-odd rule, that of the editor fill.
                 path = even_odd_equivalent(path, style.get("fill-rule"))
             objects.append(self._path_object(path, role, hidden, name, area=role in (ROLE_ENGRAVE, LIGHT),
                                              alpha=paint_alpha(style, "fill")))
@@ -353,7 +353,7 @@ class _TreeImport:
             hidden = True
         role = color_role(style.get(paint or "fill", "black"), style.get("color"))
         if style.get("transform") and style["transform"].strip().lower() != "none":
-            # Propriété CSS transform : remplace l'attribut, que _text_glyphs appliquerait.
+            # CSS transform property: replaces the attribute, which _text_glyphs would apply.
             ctm = self._own_transform(elem, style) * ctm
             elem = _without_transform(elem)
         objects = []
@@ -595,7 +595,7 @@ class _TreeImport:
                     region.addPath(even_odd_equivalent(path, "evenodd"))
                 region = even_odd_equivalent(region, "nonzero")
             else:
-                # Masque : visible là où son contenu est clair (luminance), dans l'ordre du dessin.
+                # Mask: visible where its content is light (luminance), in drawing order.
                 region = paint_region([(path, not light) for path, light in shapes])
             zone = region if zone is None else clip_area(zone, region)
         return zone
@@ -653,7 +653,7 @@ class _TreeImport:
         obj._local_path_data, obj.x_mm, obj.y_mm = fresh._local_path_data, fresh.x_mm, fresh.y_mm
         return obj
 
-    # -- parcours
+    # -- traversal
 
     def walk(self, elem, ctm, parent_style, depth, hidden, opacity):
         """Objects of `elem` and of its content, in drawing order (from bottom to top). `hidden`: an ancestor is not
@@ -706,7 +706,7 @@ class _TreeImport:
             return self._use(elem, own, style, depth, hidden, opacity, name)
         if tag == "switch":
             for child in elem:
-                # foreignObject : données propres à Illustrator, suivies du vrai dessin.
+                # foreignObject: Illustrator private data, followed by the real drawing.
                 if _local(child.tag) not in NON_RENDERED and _local(child.tag) != "foreignObject":
                     return self.walk(child, own, style, depth + 1, hidden, opacity)
             return []
@@ -814,8 +814,8 @@ def _without_transform(elem):
     return copy
 
 
-# Logiciels dont le « px » n'est pas celui de CSS (96 par pouce) : (repère dans le fichier, px par pouce).
-LEGACY_PX = 90.0          # Inkscape avant 0.92
+# Software whose "px" is not the CSS one (96 per inch): (marker in the file, px per inch).
+LEGACY_PX = 90.0          # Inkscape before 0.92
 ILLUSTRATOR_PX = 72.0     # Adobe Illustrator
 
 
@@ -836,7 +836,7 @@ def document_px_mm(path, root):
     if match and (int(match.group(1)), int(match.group(2))) < (0, 92):
         return 25.4 / LEGACY_PX
     head = ""
-    if isinstance(path, str):                       # pas pour un fichier déjà ouvert (octets de svg_preview)
+    if isinstance(path, str):                       # not for an already opened file (svg_preview bytes)
         try:
             with open(path, encoding="utf-8", errors="ignore") as f:
                 head = f.read(2048)
@@ -937,6 +937,6 @@ def import_library_svg(path, layer_for, bed_h_mm, variants=None, texts=None, ima
     if welds:
         weld_names(objects, welds, layer_for(ROLE_CUT))
     if images:
-        from laser_studio.vector.library_image import slot_rasters   # PIL et numpy : seulement avec une image
+        from laser_studio.vector.library_image import slot_rasters   # PIL and numpy: only with an image
         objects.extend(slot_rasters(path, variants, images, layer_for(ROLE_ENGRAVE), bed_h_mm, raster_algo))
     return objects

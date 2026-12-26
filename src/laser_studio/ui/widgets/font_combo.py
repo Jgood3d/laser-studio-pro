@@ -39,8 +39,8 @@ def font_families() -> list[str]:
     return list(dict.fromkeys(plain_family(name) for name in QFontDatabase.families()))
 
 
-# Hauteur des glyphes au plus, par rapport à la police de l'interface : une police plus haute est réduite au dessin,
-# car toutes les lignes ont la hauteur de la police de l'interface.
+# Maximum glyph height, relative to the interface font: a taller font is shrunk when drawn,
+# because all rows have the height of the interface font.
 MAX_HEIGHT_RATIO = 1.3
 
 
@@ -63,7 +63,7 @@ class FamilyDelegate(QStyledItemDelegate):
         font.setPointSizeF(option.font.pointSizeF())
         limit = QFontMetrics(option.font).height() * MAX_HEIGHT_RATIO
         height = QFontMetrics(font).height()
-        if height > limit:                       # police très haute : réduite pour ne pas être rognée
+        if height > limit:                       # very tall font: shrunk so as not to be clipped
             font.setPointSizeF(font.pointSizeF() * limit / height)
         option.font = font
         option.displayAlignment = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
@@ -96,13 +96,13 @@ class FontComboBox(QComboBox):
         super().__init__(parent)
         self.setEditable(True)
         self.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
-        # Largeur raisonnable : ni la plus longue famille installée, ni plus large que QFontComboBox
+        # Reasonable width: neither the longest installed family, nor wider than QFontComboBox
         self.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.setMinimumContentsLength(10)
         self.addItems(font_families())
-        self.view().setUniformItemSizes(True)     # la hauteur d'une ligne vaut pour toutes : rien d'autre à mesurer
+        self.view().setUniformItemSizes(True)     # the height of one row applies to all: nothing else to measure
         self.setItemDelegate(FamilyDelegate(self))
-        self.setCurrentFont(QFont())               # police de l'application, comme QFontComboBox
+        self.setCurrentFont(QFont())               # application font, like QFontComboBox
         self.currentIndexChanged.connect(lambda _index: self.currentFontChanged.emit(self.currentFont()))
 
     def sizeHint(self):
@@ -112,7 +112,7 @@ class FontComboBox(QComboBox):
             The preferred size.
         """
         size = super().sizeHint()
-        size.setWidth(QFontMetrics(self.font()).horizontalAdvance("m") * 14)     # comme QFontComboBox
+        size.setWidth(QFontMetrics(self.font()).horizontalAdvance("m") * 14)     # like QFontComboBox
         return size
 
     def currentFont(self) -> QFont:

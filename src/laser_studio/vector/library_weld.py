@@ -27,21 +27,21 @@ from laser_studio.vector.order import nesting_depths
 from laser_studio.vector.path_cleanup import _douglas_peucker
 from laser_studio.vector.path_ops import path_to_polylines, world_path_to_svg_object
 
-# Les morceaux de contour plus petits sont des éclats du calcul, pas de la découpe.
+# Smaller contour pieces are computation splinters, not cutting.
 MIN_AREA_MM2 = 0.01
-# Les lettres d'une écriture manuscrite sont fines (moins d'un millimètre) : le prénom est épaissi de ce
-# nombre de mm de chaque côté, pour qu'il tienne une fois découpé.
+# The letters of a handwriting are thin (less than a millimeter): the first name is thickened by this
+# number of mm on each side, so that it holds once cut.
 WELD_GROW_MM = 0.35
-# Le contour des lettres est simplifié à ce nombre de mm près avant d'être épaissi : bien en dessous du spot
-# du laser, et l'union de Qt passe de quelques secondes à quelques centièmes (10 fois moins de points).
+# The letter contours are simplified to this number of mm before being thickened: well below the laser
+# spot, and Qt's union goes from a few seconds to a few hundredths (10 times fewer points).
 WELD_SIMPLIFY_MM = 0.01
-# Barre calculée sous le prénom : son bord haut monte de BAR_OVERLAP_MM au-dessus de la ligne de base (le pied des
-# lettres est noyé dans la barre, sans fente entre elles), et elle dépasse de BAR_REACH_MM de chaque côté de
-# l'ouverture, dans la matière qui l'entoure, pour s'y accrocher.
+# Bar computed under the first name: its top edge rises BAR_OVERLAP_MM above the baseline (the foot of the
+# letters is sunk in the bar, with no slit between them), and it extends BAR_REACH_MM on each side of
+# the opening, into the surrounding material, to hold on to it.
 BAR_OVERLAP_MM = 0.6
 BAR_REACH_MM = 1.0
-# Épaisseur (mm) de la barre quand le modèle ne donne pas de minimum, et plafond : une barre qui grossit avec le
-# prénom ne doit pas boucher la fenêtre.
+# Thickness (mm) of the bar when the model gives no minimum, and cap: a bar growing with the
+# first name must not clog the window.
 BAR_DEFAULT_MIN_MM = 2.5
 BAR_MAX_MM = 12.0
 
@@ -126,7 +126,7 @@ def _bars(welds, paths, openings):
         touched = [box for box, poly in zip(boxes, openings)
                    if box.intersects(path.boundingRect()) and _polygon_path(poly).intersects(path)]
         if not touched:
-            continue                  # le texte n'est dans aucune ouverture : rien à relier
+            continue                  # the text is in no opening: nothing to link
         left = min(box.left() for box in touched) - BAR_REACH_MM
         right = max(box.right() for box in touched) + BAR_REACH_MM
         top = spec.baseline + BAR_OVERLAP_MM
@@ -167,16 +167,16 @@ def weld_names(objects, welds, cut_layer_id):
     closed = [k for k, (_i, _j, poly) in enumerate(flat) if is_closed(poly)]
     depths = nesting_depths([flat[k][2] for k in closed])
 
-    # La barre (si le modèle en demande une) se calcule sur les ouvertures que le prénom recouvre, puis s'ajoute
-    # à lui : elle devient de la matière, comme les lettres.
+    # The bar (if the model asks for one) is computed on the openings the first name covers, then added
+    # to it: it becomes material, like the letters.
     for bar in _bars(welds, paths, [flat[k][2] for k, depth in zip(closed, depths) if depth % 2]):
         name = name.united(bar)
     name_box = name.boundingRect()
 
-    replaced = {}                     # (objet, tracé) -> contours qui remplacent le contour d'origine
+    replaced = {}                     # (object, path) -> contours that replace the original contour
     for k, depth in zip(closed, depths):
         if depth % 2 == 0:
-            continue                  # une pièce ou un îlot de matière : pas une ouverture
+            continue                  # a part or an island of material: not an opening
         i, j, poly = flat[k]
         if not _box(poly).intersects(name_box):
             continue

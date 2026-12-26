@@ -28,8 +28,8 @@ log = get_logger()
 
 
 
-# Mode du calque -> (rôle que l'import SVG de LSP relit d'une couleur, couleur conventionnelle de ce rôle :
-# noir = gravure, rouge = découpe, vert = marquage, comme dans la plupart des logiciels de laser).
+# Layer mode -> (role the LSP SVG import reads from a color, conventional color of that role:
+# black = engraving, red = cut, green = marking, as in most laser software).
 MODE_COLORS = {
     MODE_FILL: (ROLE_ENGRAVE, "#000000"),
     MODE_CUT: (ROLE_CUT, "#ff0000"),
@@ -73,7 +73,7 @@ def path_to_subpaths(path):
         elif element.isLineTo() and current is not None:
             current.append(("L", element.x, element.y))
         elif element.isCurveTo() and current is not None and index + 2 < count:
-            # Un CurveTo est suivi de deux éléments de données : le second point de contrôle, puis l'arrivée.
+            # A CurveTo is followed by two data elements: the second control point, then the end.
             control, end = path.elementAt(index + 1), path.elementAt(index + 2)
             current.append(("C", element.x, element.y, control.x, control.y, end.x, end.y))
             index += 2
@@ -126,7 +126,7 @@ def collect_tree(objects, layers):
         if obj.is_ignored():
             return []
         if isinstance(obj, GroupObject) and not obj.is_boolean() and not obj.is_construction():
-            # Les objets d'un groupe sont gardés à leur place du groupement : placement() les y ramène.
+            # The objects of a group are kept at their grouping-time place: placement() brings them back there.
             inner = obj.placement() * outer
             content = [item for child in obj.children for item in items(child, inner)]
             return [export.ExportGroup(obj.name, content)] if content else []
@@ -145,7 +145,7 @@ def collect_tree(objects, layers):
     return tree, skipped_rasters
 
 
-# Format -> (contenu du dessin, fonction d'écriture, filtre de la boîte d'enregistrement).
+# Format -> (drawing content, writing function, save dialog filter).
 FORMATS = {
     "svg": (collect_tree, export.svg_text, "SVG (*.svg)"),
     "dxf": (collect_layers, export.dxf_text, "DXF (*.dxf)"),
@@ -181,12 +181,12 @@ class VectorExporter:
         if not path.lower().endswith(f".{kind}"):
             path += f".{kind}"
         try:
-            # SVG : le nom du fichier devient le titre du document (<title>) ; le DXF R12 n'en a pas.
+            # SVG: the file name becomes the document title (<title>); DXF R12 has none.
             title = {"title": os.path.splitext(os.path.basename(path))[0]} if kind == "svg" else {}
             text = write(content, editor.machine.bed_w, editor.machine.bed_h, **title)
             with open(path, "w", encoding="utf-8") as f:
                 f.write(text)
-        except Exception as e:  # disque plein, dossier protégé… : on le dit, le dessin n'est pas touché
+        except Exception as e:  # disk full, protected folder…: we say so, the drawing is not touched
             log.exception("export du dessin vectoriel")
             editor.dialogs.error(tr("vector.export_error_title"), tr("vector.export_error").format(error=e))
             return ""

@@ -72,7 +72,7 @@ class MacroController:
         self.engraver.send_direct(list(macro.gcode))
         return True
 
-    # -- modifier
+    # -- edit
 
     def editor_args(self):
         """(macros, profiles, read_file, write_file) to fill the editor; first warns if the macros file was

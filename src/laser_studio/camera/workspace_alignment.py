@@ -12,8 +12,8 @@ from collections.abc import Sequence
 import cv2
 import numpy as np
 
-# Famille AprilTag utilisée (DICT_APRILTAG_36h11 est la plus robuste et
-# largement supportée par OpenCV ≥ 4.7).
+# AprilTag family used (DICT_APRILTAG_36h11 is the most robust and
+# widely supported by OpenCV ≥ 4.7).
 APRILTAG_DICT = cv2.aruco.DICT_APRILTAG_36h11
 
 
@@ -21,23 +21,23 @@ APRILTAG_DICT = cv2.aruco.DICT_APRILTAG_36h11
 class AlignmentTarget:
     """A marker to engrave / detect."""
     tag_id: int
-    # Centre du tag dans le repère machine (mm), origine bas-gauche, Y↑
+    # Center of the tag in the machine frame (mm), bottom-left origin, Y↑
     cx_mm: float
     cy_mm: float
-    size_mm: float          # côté du carré noir extérieur du tag
+    size_mm: float          # side of the outer black square of the tag
 
 
 @dataclass
 class WorkspaceAlignment:
     """Result of the alignment: pixel → mm homography."""
-    # H : [x_mm, y_mm, 1]^T ~ H @ [u, v, 1]^T  (u = col, v = row image)
+    # H: [x_mm, y_mm, 1]^T ~ H @ [u, v, 1]^T  (u = col, v = image row)
     homography: np.ndarray           # 3×3
     inverse: np.ndarray              # 3×3  (mm → pixel)
-    image_size: tuple[int, int]      # (width, height) de l'image utilisée
+    image_size: tuple[int, int]      # (width, height) of the image used
     used_tags: list[int] = field(default_factory=list)
     reprojection_error_mm: float = 0.0
-    # Hauteur du plan des tags au-dessus du plateau : 0 pour des tags imprimés à plat sur le plateau,
-    # l'épaisseur de la matière quand ils sont gravés dessus.
+    # Height of the tag plane above the bed: 0 for tags printed and laid flat on the bed,
+    # the material thickness when they are engraved on it.
     tag_height_mm: float = 0.0
 
     def to_dict(self) -> dict:
@@ -111,7 +111,7 @@ def generate_apriltag_targets(
     half = side / 2.0
     x0, x1 = margin_mm + half, bed_w - margin_mm - half
     y0, y1 = margin_mm + half, bed_h - margin_mm - half
-    # Deux carrés voisins ne doivent pas se toucher : il faut de la place pour les découper.
+    # Two neighboring squares must not touch: room is needed to cut them out.
     gap = side + 2.0 * tag_quiet_mm(tag_size_mm)
     if (x1 - x0) / (cols - 1) < gap or (y1 - y0) / (rows - 1) < gap:
         raise ValueError("Plateau trop petit pour la marge et la taille de tag demandées")
@@ -121,7 +121,7 @@ def generate_apriltag_targets(
 
     targets: list[AlignmentTarget] = []
     tag_id = 0
-    for cy in ys:                        # j=0 → bas
+    for cy in ys:                        # j=0 → bottom
         for cx in xs:
             targets.append(AlignmentTarget(tag_id=tag_id, cx_mm=cx, cy_mm=cy, size_mm=tag_size_mm))
             tag_id += 1
@@ -131,7 +131,7 @@ def generate_apriltag_targets(
 def _tag_image(tag_id: int, size_px: int = 200, border_bits: int = 1) -> np.ndarray:
     """Binary image (0/255) of a 36h11 AprilTag."""
     dictionary = cv2.aruco.getPredefinedDictionary(APRILTAG_DICT)
-    # generateImageMarker existe depuis OpenCV 4.7
+    # generateImageMarker exists since OpenCV 4.7
     return cv2.aruco.generateImageMarker(dictionary, tag_id, size_px, borderBits=border_bits)
 
 
@@ -161,7 +161,7 @@ def _cell_rectangles(mask: np.ndarray) -> list[list[int]]:
     """
     n_rows, n_cols = mask.shape
     rects = []
-    open_runs = {}  # (col_debut, col_fin) -> rectangle encore extensible vers le bas
+    open_runs = {}  # (col_start, col_end) -> rectangle still extendable downwards
     for r in range(n_rows):
         runs, c = [], 0
         while c < n_cols:
@@ -216,7 +216,7 @@ def apriltag_engrave_polygons(target: AlignmentTarget, negative: bool = False) -
         ya, yb = y_top - r1 * cell, y_top - r0 * cell
         polygons.append([(xa, ya), (xb, ya), (xb, yb), (xa, yb)])
     if negative:
-        # L'anneau : quatre rectangles (haut, bas, côtés) qui laissent le carré du tag en matière.
+        # The ring: four rectangles (top, bottom, sides) that leave the tag square as material.
         x0, x1 = x_left, x_left + target.size_mm
         y1, y0 = y_top, y_top - target.size_mm
         for xa, ya, xb, yb in ((x0 - cell, y1, x1 + cell, y1 + cell), (x0 - cell, y0 - cell, x1 + cell, y0),
@@ -263,7 +263,7 @@ def tag_cut_side_mm(size_mm: float) -> float:
     return float(size_mm)
 
 
-TAG_CELLS = 8      # un tag 36h11 = 6×6 cases de données + 1 case de bordure de chaque côté
+TAG_CELLS = 8      # a 36h11 tag = 6×6 data cells + 1 border cell on each side
 
 
 def _detector(inverted: bool) -> cv2.aruco.ArucoDetector:
@@ -437,7 +437,7 @@ def compute_alignment(
             "Vérifiez l'éclairage, le contraste, la taille des tags et que la caméra voit tout le plateau."
         )
 
-    # 1. Première estimation avec les centres (donne l'orientation de chaque tag).
+    # 1. First estimate with the centers (gives the orientation of each tag).
     px_c = np.array([detections[i].mean(axis=0) for i in ids], dtype=np.float64)
     mm_c = np.array([[by_id[i].cx_mm, by_id[i].cy_mm] for i in ids], dtype=np.float64)
     if len(ids) >= 4:
@@ -448,7 +448,7 @@ def compute_alignment(
     if H0 is None:
         raise ValueError("Impossible de calculer l'homographie (points dégénérés)")
 
-    # 2. Pour chaque tag, la rotation (0/90/180/270°) qui colle le mieux, puis ajustement sur tous les coins.
+    # 2. For each tag, the rotation (0/90/180/270°) that fits best, then adjustment on all corners.
     src, dst = [], []
     for tid in ids:
         quad = detections[tid]
@@ -465,9 +465,9 @@ def compute_alignment(
     err = np.linalg.norm(_apply_h(H, src_pts) - dst_pts, axis=1)
     inl = mask.ravel().astype(bool) if mask is not None else np.ones(len(err), bool)
     mean_err = float(err[inl].mean()) if inl.any() else float(err.mean())
-    # Garde-fous : un tag doit mesurer à peu près sa taille réelle une fois ramené en mm, et l'erreur rester faible.
-    # Sinon (tag mal reconnu, tags posés ailleurs que sur le gabarit), l'image de la caméra se retrouverait
-    # minuscule ou déformée en fond de l'éditeur.
+    # Safeguards: a tag must measure about its real size once brought back to mm, and the error stay small.
+    # Otherwise (badly recognized tag, tags placed elsewhere than on the template), the camera image would end up
+    # tiny or distorted in the background of the editor.
     for tid in ids:
         mm_quad = _apply_h(H, detections[tid])
         side = float(np.mean([np.linalg.norm(mm_quad[i] - mm_quad[(i + 1) % 4]) for i in range(4)]))
@@ -537,7 +537,7 @@ def compute_homography(
     if H is None:
         raise ValueError("Impossible de calculer l'homographie (points dégénérés)")
 
-    # Erreur de reprojection moyenne (mm)
+    # Mean reprojection error (mm)
     ones = np.ones((len(src_pts), 1))
     pix_h = np.hstack([src_pts, ones])
     pred = (H @ pix_h.T).T
@@ -624,13 +624,13 @@ def camera_pose_from_alignment(
         raise ValueError("pose de la caméra non calculable à partir de l'alignement")
     s = 2.0 / (n1 + n2)
     r1, r2, t_plane = A[:, 0] * s, A[:, 1] * s, A[:, 2] * s
-    if t_plane[2] < 0:                             # l'origine du plateau doit être devant la caméra
+    if t_plane[2] < 0:                             # the bed origin must be in front of the camera
         r1, r2, t_plane = -r1, -r2, -t_plane
     U, _sv, Vt = np.linalg.svd(np.column_stack([r1, r2, np.cross(r1, r2)]))
-    R = U @ Vt                                     # rotation la plus proche (orthonormale)
+    R = U @ Vt                                     # closest (orthonormal) rotation
     if np.linalg.det(R) < 0:
         raise ValueError("pose de la caméra non calculable à partir de l'alignement")
-    # L'alignement décrit le plan z = tag_height : t_plane = tag_height * r3 + t.
+    # The alignment describes the plane z = tag_height: t_plane = tag_height * r3 + t.
     t = t_plane - float(alignment.tag_height_mm) * R[:, 2]
     C = -R.T @ t
     if not (50.0 <= C[2] <= 20000.0):
@@ -720,9 +720,9 @@ def warp_to_bed(
     out_w = max(1, int(round(bed_w * px_per_mm)))
     out_h = max(1, int(round(bed_h * px_per_mm)))
 
-    # Matrice qui envoie un pixel de l'image de sortie vers les mm machine,
-    # puis vers les pixels caméra via inverse.
-    # Pixel sortie (col, row) avec row=0 en haut → y_mm = bed_h - row/px_per_mm
+    # Matrix that sends a pixel of the output image to machine mm,
+    # then to camera pixels through inverse.
+    # Output pixel (col, row) with row=0 at the top → y_mm = bed_h - row/px_per_mm
     # x_mm = col / px_per_mm
     scale = 1.0 / px_per_mm
     # [x_mm]   [ scale   0    0      ] [col]
@@ -741,6 +741,6 @@ def warp_to_bed(
     else:
         inverse = alignment.inverse
     M = inverse @ bed_from_out
-    # M va de la sortie vers la caméra (« dst → src ») : sans WARP_INVERSE_MAP, OpenCV l'inverserait et l'image
-    # de la caméra se retrouverait minuscule et déplacée dans le plateau.
+    # M goes from the output to the camera ("dst → src"): without WARP_INVERSE_MAP, OpenCV would invert it and the
+    # camera image would end up tiny and displaced in the bed.
     return cv2.warpPerspective(image, M, (out_w, out_h), flags=cv2.INTER_LINEAR | cv2.WARP_INVERSE_MAP)

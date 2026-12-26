@@ -60,7 +60,7 @@ class BuildCopiesTests(unittest.TestCase):
         objs = keyring()
         copies = sd.build_copies(objs, 3, clone=clone, bounds=bounds)
         self.assertEqual(len(copies), 3)
-        self.assertIs(copies[0][0], objs[0])                     # l'exemplaire 0 est l'original
+        self.assertIs(copies[0][0], objs[0])                     # copy 0 is the original
         self.assertIsNot(copies[1][0], objs[0])
         self.assertIsNot(copies[1][0], copies[2][0])
         self.assertEqual([o.text for o in copies[2]], [None, "PRENOM"])
@@ -82,7 +82,7 @@ class BuildCopiesTests(unittest.TestCase):
             x0, _, x1, _ = bounds(c[1])
             centers.append((x0 + x1) / 2.0)
         self.assertAlmostEqual(centers[0], centers[1])
-        self.assertAlmostEqual(centers[0], 20 + 6.0)             # centre de « PRENOM » (12 mm de large) d'origine
+        self.assertAlmostEqual(centers[0], 20 + 6.0)             # centre of "PRENOM" (12 mm wide) originally
 
     def test_set_text_without_keep_center_keeps_left_anchor(self):
         t = FakeText(20, 15, "PRENOM")
@@ -100,7 +100,7 @@ class GridTests(unittest.TestCase):
         copies = sd.build_copies(keyring(), 4, clone=clone, bounds=bounds)
         extent = sd.layout_grid(copies, bounds, cols=2, gap_x=5, gap_y=3, upward=True)
         origins = [sd.copy_bounds(c, bounds)[:2] for c in copies]
-        self.assertEqual(origins[0], (10, 10))                   # le premier ne bouge pas
+        self.assertEqual(origins[0], (10, 10))                   # the first one does not move
         self.assertEqual(origins[1], (10 + 45, 10))
         self.assertEqual(origins[2], (10, 10 + 23))
         self.assertEqual(origins[3], (10 + 45, 10 + 23))
@@ -118,13 +118,13 @@ class GridTests(unittest.TestCase):
         sd.layout_grid(copies, bounds, cols=3, gap_x=2, gap_y=2)
         boxes = [sd.copy_bounds(c, bounds) for c in copies]
         for a, b in zip(boxes, boxes[1:]):
-            self.assertGreaterEqual(b[0] - a[2], 2 - 1e-9)       # au moins l'espacement entre deux voisins
+            self.assertGreaterEqual(b[0] - a[2], 2 - 1e-9)       # at least the spacing between two neighbours
 
     def test_columns_are_clamped(self):
         copies = sd.build_copies(keyring(), 2, clone=clone, bounds=bounds)
         extent = sd.layout_grid(copies, bounds, cols=10, gap_x=1, gap_y=1)
         self.assertEqual(extent, (81, 20))
-        sd.layout_grid(copies, bounds, cols=0, gap_x=1, gap_y=1)  # 0 colonne : ramené à 1
+        sd.layout_grid(copies, bounds, cols=0, gap_x=1, gap_y=1)  # 0 columns: brought back to 1
 
     def test_grid_extent(self):
         self.assertEqual(sd.grid_extent(5, 2, 10, 4, 1, 1), (21, 14))

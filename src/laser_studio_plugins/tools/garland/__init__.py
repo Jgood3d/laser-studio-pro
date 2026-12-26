@@ -6,7 +6,7 @@ from .texts import TEXTS
 
 
 def _dialog(parent, layers, saved, bed=None):
-    from .dialog import GarlandGeneratorDialog   # Qt : à la première ouverture
+    from .dialog import GarlandGeneratorDialog   # Qt: on first opening
     return GarlandGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, bed=bed)
 
 

@@ -70,7 +70,7 @@ class CameraBackgroundDialog(QDialog):
         layout.addWidget(buttons)
         self.setMinimumWidth(640)
 
-        # L'épaisseur affichée prend la correction déjà mémorisée si elle n'a pas encore son préréglage.
+        # The thickness shown takes the already stored correction if it has no preset yet.
         mm = self.current_preset()
         if mm is not None and self._presets[mm] == (0.0, 0.0):
             self._presets[mm] = (offset_mm[0], offset_mm[1])
@@ -158,7 +158,7 @@ class CameraBackgroundDialog(QDialog):
         mm = self.current_preset()
         if mm is None:
             return
-        self.spin_x.setValue(0.0)                  # met le préréglage à jour par _offset_changed
+        self.spin_x.setValue(0.0)                  # updates the preset through _offset_changed
         self.spin_y.setValue(0.0)
         self._store(mm, 0.0, 0.0)
 

@@ -13,7 +13,7 @@ class BundleFilterTests(unittest.TestCase):
         for path in ("PyQt6/Qt6/lib/libQt6Quick3DPhysics.so.6",          # Linux
                      "PyQt6\\Qt6\\bin\\Qt6QuickControls2Material.dll",    # Windows
                      "PyQt6/Qt6/lib/QtShaderTools.framework/Versions/A/QtShaderTools",  # macOS
-                     "libQt6WebEngineQuick.so.6",                         # lien à la racine du bundle
+                     "libQt6WebEngineQuick.so.6",                         # link at the root of the bundle
                      "PyQt6/Qt6/qml/QtQuick/Controls/qmldir",
                      "PyQt6/Qt6/resources/qtwebengine_devtools_resources.pak"):
             self.assertTrue(is_unused(path), path)

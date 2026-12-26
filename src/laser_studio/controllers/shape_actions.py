@@ -99,7 +99,7 @@ class ShapeActions:
                 ring = ShapeObject(shape_type="Ellipse", width_mm=w, height_mm=h, layer_id=obj.layer_id,
                                    rotation_deg=obj.rotation_deg)
                 ring.x_mm, ring.y_mm = cx, cy
-                shift = ring.world_path().boundingRect().center()      # recentre, rotation comprise
+                shift = ring.world_path().boundingRect().center()      # recenters, rotation included
                 ring.x_mm += cx - shift.x()
                 ring.y_mm += cy - shift.y()
                 created.append(ring)
@@ -126,7 +126,7 @@ class ShapeActions:
         pairs = []
         for obj in rectangles:
             points = shape_helpers.notched_rectangle(obj.width_mm, obj.height_mm, *self._notches)
-            local = QPainterPath()      # même repère que ShapeObject.local_path, réancré en bas à gauche
+            local = QPainterPath()      # same frame as ShapeObject.local_path, re-anchored at bottom left
             local.addPolygon(QPolygonF([QPointF(x, y - obj.height_mm) for x, y in points]))
             local.closeSubpath()
             pairs.append((obj, path_ops.world_path_to_svg_object(obj.world_transform().map(local), obj.layer_id,

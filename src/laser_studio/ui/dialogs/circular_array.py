@@ -46,5 +46,5 @@ class CircularArrayDialog(QDialog):
         """
         sweep = self.sweep.value()
         return {"count": self.count.value(), "radius_mm": self.radius.value(),
-                "sweep_deg": sweep if abs(sweep) >= 1.0 else ca.FULL_TURN,       # arc nul : le tour complet
+                "sweep_deg": sweep if abs(sweep) >= 1.0 else ca.FULL_TURN,       # zero arc: the full turn
                 "rotate_copies": self.rotate.isChecked()}

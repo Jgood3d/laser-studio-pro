@@ -3,7 +3,7 @@ text}; see i18n/translations.py.
 """
 
 TEXTS = {
-    # --- Boîtes de dialogue de l'éditeur vectoriel / erreurs de sauvegarde ---
+    # --- Vector editor dialogs / save errors ---
     "vector.dlg.resize_title": {
         "fr": "Redimensionner la sélection (groupe)", "en": "Resize selection (group)",
         "de": "Auswahl skalieren (Gruppe)", "es": "Redimensionar la selección (grupo)",
@@ -271,7 +271,7 @@ TEXTS = {
         "es": "Generadores",
     },
     "ui.vector_generators_tip": {
-        # Suivi de la liste des outils, faite depuis les plugins (vector_editor/tab.py)
+        # Tracking of the tool list, done from the plugins (vector_editor/tab.py)
         "fr": "Créer une pièce toute faite ou partir d'un modèle :",
         "en": "Create a ready-made piece or start from a model:",
         "de": "Ein fertiges Teil erstellen oder von einer Vorlage ausgehen:",
@@ -314,7 +314,7 @@ TEXTS = {
         "es": 'Vuelve a capturar la cámara y actualiza la imagen del fondo, con los ajustes de grosor y desfase (tras colocar o mover el material).',
     },
 
-    # --- Imbrication automatique ---
+    # --- Automatic nesting ---
     "ui.vector_nesting": {
         "fr": "Imbrication auto",
         "en": "Auto-nesting",
@@ -376,7 +376,7 @@ TEXTS = {
         "de": "Y-Versatz (mm):",
         "es": "Desplazamiento Y (mm):",
     },
-    # --- Éditeur vectoriel ---
+    # --- Vector editor ---
     "vector.no_layer_title": {
         "fr": "Aucun calque",
         "en": "No Layer",
@@ -994,7 +994,7 @@ TEXTS = {
         "de": "Ausrichtung / Verteilung",
         "es": "Alineación / distribución",
     },
-    # Infobulles de la barre d'alignement (boutons à pictogramme seul).
+    # Tooltips of the alignment bar (icon-only buttons).
     "ui.vector_align_left_tip": {
         "fr": "Aligner à gauche", "en": "Align left",
         "de": "Links ausrichten", "es": "Alinear a la izquierda",
@@ -1636,7 +1636,7 @@ TEXTS = {
         "de": "Abstand messen: auf der Zeichenfläche klicken und ziehen.",
         "es": "Medir una distancia: haga clic y arrastre en el lienzo.",
     },
-    # --- Indices des outils, sous le canevas (VectorCanvasView.hint) ---
+    # --- Tool hints, below the canvas (VectorCanvasView.hint) ---
     "hint.select": {
         "fr": 'Clic : choisir · Maj ou Ctrl+clic : ajouter · Maj+glisser : sur un axe · Alt+glisser : copier · Ctrl+glisser : sans grille · poignées : taille, rond : rotation · Maj+H / Maj+V : miroir · [ ] : 15° · Entrée : nœuds du tracé · Échap : tout désélectionner · V R P C E L B M T : outils',
         "en": 'Click: select · Shift or Ctrl+click: add · Shift+drag: along one axis · Alt+drag: copy · Ctrl+drag: no grid · handles: size, circle: rotate · Shift+H / Shift+V: flip · [ ]: 15° · Enter: path nodes · Esc: deselect all · V R P C E L B M T: tools',
@@ -3070,7 +3070,7 @@ TEXTS = {
         "de": 'Bereich: in eine von sich kreuzenden Linien umschlossene Fläche klicken, um daraus eine Form zu machen.',
         "es": 'Región: haga clic dentro de una zona cerrada por líneas que se cruzan para convertirla en una forma.',
     },
-    # --- Liste des objets (ObjectsPanel) ---
+    # --- Object list (ObjectsPanel) ---
     "objects.box": {
         "fr": "Objets",
         "en": "Objects",

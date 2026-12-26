@@ -15,7 +15,7 @@ from laser_common.grbl.macros import Macro, MacroError, fires_laser, macro_from_
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
 
-# Modèle proposé pour une nouvelle macro : un décalage relatif, laser éteint.
+# Template suggested for a new macro: a relative offset, laser off.
 NEW_MACRO_GCODE = "G91\nG0 X20 Y10\nG90\n"
 
 
@@ -117,7 +117,7 @@ class MacroEditorDialog(QDialog):
         self.gcode.textChanged.connect(self._store)
         return self.detail
 
-    # -- liste
+    # -- list
 
     def _refresh_list(self, select):
         self._loading = True
@@ -160,7 +160,7 @@ class MacroEditorDialog(QDialog):
             return
         machines = [self.machines.item(i).text() for i in range(self.machines.count())
                     if self.machines.item(i).checkState() == Qt.CheckState.Checked]
-        # Profils inconnus ici (macro importée d'un autre poste) : gardés tels quels.
+        # Profiles unknown here (macro imported from another computer): kept as they are.
         kept = [m for m in self._entries[self._current].get("machines", ()) if m not in self._profiles]
         entry = {"name": self.name.text(), "tooltip": self.tooltip.text(), "confirm": self.confirm.isChecked(),
                  "machines": kept + machines, "gcode": self.gcode.toPlainText()}
@@ -197,7 +197,7 @@ class MacroEditorDialog(QDialog):
             self._entries[i], self._entries[j] = self._entries[j], self._entries[i]
             self._refresh_list(j)
 
-    # -- fichiers
+    # -- files
 
     def _import(self):
         path, _ = QFileDialog.getOpenFileName(self, tr("macros.import"), "", tr("macros.file_filter"))

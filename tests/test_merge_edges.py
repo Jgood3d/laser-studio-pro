@@ -33,7 +33,7 @@ class MergeSharedEdgesTests(unittest.TestCase):
         first = sq(0, 0)
         result, _, _ = merge_shared_edges([first, sq(10, 0)])
         self.assertIs(result[0], first)
-        self.assertEqual(result[1][0] != result[1][-1], True)              # l'autre devient un tracé ouvert
+        self.assertEqual(result[1][0] != result[1][-1], True)              # the other becomes an open path
 
     def test_open_remainder_closes_back_into_the_original_square(self):
         result, _, _ = merge_shared_edges([sq(0, 0), sq(10, 0)])
@@ -68,7 +68,7 @@ class MergeSharedEdgesTests(unittest.TestCase):
     def test_grid_of_squares(self):
         grid = [sq(10 * i, 10 * j) for i in range(3) for j in range(3)]
         _, removed, _ = merge_shared_edges(grid)
-        self.assertAlmostEqual(removed, 120.0)                              # 12 arêtes internes de 10 mm
+        self.assertAlmostEqual(removed, 120.0)                              # 12 inner 10 mm edges
 
     def test_three_contours_on_the_same_edge_keep_only_the_first(self):
         result, removed, _ = merge_shared_edges([sq(0, 0), sq(10, 0), sq(0, 0)])

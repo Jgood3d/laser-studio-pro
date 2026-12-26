@@ -18,7 +18,7 @@ try:
     from laser_studio.core.constants import JOG_DEFAULT_SPEED, JOG_SPEED_MIN, JOG_STEPS_MM
     from laser_studio.i18n import tr
     from laser_studio.models import machine_state as ms
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     JogControlPanel = None
 
 
@@ -84,7 +84,7 @@ class JogControlPanelTests(unittest.TestCase):
     def test_steps_include_5_20_and_50_mm(self):
         self.assertEqual(JOG_STEPS_MM, (0.1, 1.0, 5.0, 10.0, 20.0, 50.0, 100.0))
         panel = self.make()
-        self.assertEqual(panel.step_mm(), 10.0)               # pas de départ inchangé
+        self.assertEqual(panel.step_mm(), 10.0)               # no unchanged start
         jogs = self.record(panel.jog_requested)
         for step in (5.0, 20.0, 50.0):
             panel.step_slider.setValue(JOG_STEPS_MM.index(step))
@@ -107,7 +107,7 @@ class JogControlPanelTests(unittest.TestCase):
         tooltips = {b.toolTip() for b in panel.findChildren(QToolButton)}
         for key in ("ui.homing_cmd", "ui.pause", "ui.resume", "ui.reset", "ui.kill", "ui.send_to_laser"):
             self.assertIn(tr(key), tooltips, key)
-        self.assertEqual(panel.findChildren(QPushButton), [])     # boutons à icône seulement
+        self.assertEqual(panel.findChildren(QPushButton), [])     # icon-only buttons
 
     def test_buttons_follow_the_machine_state(self):
         """Pendant un job : seules pause, reprise, reset et arrêt d'urgence restent actifs ; en alarme : le
@@ -127,10 +127,10 @@ class JogControlPanelTests(unittest.TestCase):
     def test_speed_never_exceeds_the_machine_max_speed(self):
         panel = self.make(max_speed=6000)
         self.assertEqual((panel.speed_slider.maximum(), panel.speed()), (6000, JOG_DEFAULT_SPEED))
-        panel.set_max_speed(2000)                       # machine plus lente : valeur ramenée au maximum
+        panel.set_max_speed(2000)                       # slower machine: value brought down to the maximum
         self.assertEqual((panel.speed_slider.maximum(), panel.speed()), (2000, 2000))
         self.assertIn("2000", panel.speed_slider.toolTip())
-        panel.set_max_speed(10)                         # jamais sous la vitesse minimale
+        panel.set_max_speed(10)                         # never below the minimum speed
         self.assertEqual(panel.speed_slider.maximum(), JOG_SPEED_MIN)
 
     def test_slow_machine_starts_at_its_max_speed(self):
@@ -150,7 +150,7 @@ class _Box:
 class CommandsLockTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        # Application commune : créée dans un test, elle serait détruite à sa fin avec ses widgets.
+        # Shared application: created in a test, it would be destroyed at its end with its widgets.
         cls.app = support.qapp()
 
     def make(self, connected):
@@ -181,7 +181,7 @@ class CommandsLockTests(unittest.TestCase):
             self.assertEqual(connection.connect_button.text(),
                              tr("laser.disconnect") if connected else tr("laser.connect"))
             self.assertTrue(connection.isEnabled() and connection.state_view.isEnabled())
-            self.assertTrue(panel.sent_gcode_log.isEnabled())   # suivi d'envoi toujours lisible
+            self.assertTrue(panel.sent_gcode_log.isEnabled())   # send tracking always readable
 
     def test_status_goes_to_connection_and_jog_panels(self):
         app = QApplication.instance() or QApplication([])  # noqa: F841
@@ -191,7 +191,7 @@ class CommandsLockTests(unittest.TestCase):
         self.assertEqual(panel.connection_panel.state_view.state_label.text(),
                          tr("ui.dro_state").format(value=tr("grbl_state.Idle")))
         self.assertEqual(panel.jog_panel.position_row.y_label.text(), tr("ui.dro_y").format(value="2.000"))
-        panel.set_status(None)                           # déconnecté : plus de position connue
+        panel.set_status(None)                           # disconnected: no known position any more
         self.assertEqual(panel.jog_panel.position_row.x_label.text(), tr("ui.dro_x").format(value="—"))
 
     def test_connect_button_shows_its_whole_text(self):
@@ -207,7 +207,7 @@ class CommandsLockTests(unittest.TestCase):
                     colors = theme.THEMES[name]
                     panel.setStyleSheet(theme._build_stylesheet(colors)
                                         + (theme._modern_stylesheet(colors) if colors.get("modern") else ""))
-                    panel.resize(1000, 300)                         # ramené à sa largeur minimale
+                    panel.resize(1000, 300)                         # brought back to its minimum width
                     panel.show()
                     connection = panel.connection_panel
                     for connected in (False, True):
@@ -226,7 +226,7 @@ class CommandsLockTests(unittest.TestCase):
         self.addCleanup(panel.deleteLater)
         layout = panel.layout()
         widgets = [layout.itemAt(i).widget() for i in range(layout.count())]
-        # Port et bouton de connexion sur une ligne, puis l'état, puis la console directe, en dessous.
+        # Port and connect button on one line, then the state, then the direct console, below.
         self.assertEqual([w for w in widgets if w is not None], [panel.state_view, panel.console])
         ports_row = layout.itemAt(0).layout()
         self.assertIs(ports_row.itemAt(ports_row.count() - 1).widget(), panel.connect_button)
@@ -249,12 +249,12 @@ class CommandsLockTests(unittest.TestCase):
     def test_layout_position_connection_jog_job_actions(self):
         src = ui_source()
         row = src[src.index("machine_row = QHBoxLayout()"):src.index("return machine_row")]
-        # Le facteur d'étirement (place partagée) peut suivre chaque widget.
+        # The stretch factor (shared space) may follow each widget.
         order = [row.index(k) for k in ("addWidget(self.sent_gcode_log", "addWidget(self.connection_panel",
                                         "addWidget(self.jog_panel", "addWidget(self.job_actions_panel")]
         self.assertNotIn("dro_panel", src)
         self.assertEqual(order, sorted(order))
-        self.assertRegex(src, r"# Boutons actifs d'après l'état du graveur.*\s+"
+        self.assertRegex(src, r"# Buttons enabled according to the engraver state.*\s+"
                               r"panel\.set_machine_state\(connection\.is_connected\(\), connection\.can\)")
 
 
@@ -266,12 +266,12 @@ class WindowWiringTests(unittest.TestCase):
     def setUpClass(cls):
         import tempfile
         from unittest import mock
-        tmp = tempfile.mkdtemp()                       # préférences isolées : rien chez l'utilisateur
+        tmp = tempfile.mkdtemp()                       # isolated preferences: nothing at the user's place
         with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp, "XDG_DATA_HOME": tmp}):
             from laser_studio.ui.app import main_window
             cls.app = support.qapp()
             from job_fakes import start_memory_preferences
-            start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
+            start_memory_preferences(cls)           # nothing written to the user's settings
             cls.win = main_window.FullLaserStudio()
 
     def test_speed_slider_follows_the_machine_max_speed(self):

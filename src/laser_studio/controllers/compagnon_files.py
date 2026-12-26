@@ -39,12 +39,12 @@ class CompagnonFilesController(QObject):
             parent: Qt parent.
         """
         super().__init__(parent)
-        self.compagnon = compagnon                     # CompagnonController : Compagnons appairés et clients
+        self.compagnon = compagnon                     # CompagnonController: paired Compagnons and clients
         self.dialogs = dialogs
         self._current_gcode = current_gcode
         self._confirm_gcode = confirm_gcode
         self._thumbnail = thumbnail
-        self._estimate = (None, None)                  # (G-Code généré en dernier, durée estimée en secondes)
+        self._estimate = (None, None)                  # (last generated G-Code, estimated duration in seconds)
         compagnon.known_changed.connect(self.compagnons_changed)
 
     def remember_estimate(self, gcode_text, _lines, _power, seconds):

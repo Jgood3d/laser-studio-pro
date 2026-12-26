@@ -18,7 +18,7 @@ from laser_studio.models.layer_modes import layer_scan_angle, normalize_scan_ang
 try:
     from laser_studio.models.layers import LaserLayer, validated_settings
     HAS_MODEL = True
-except ImportError:                       # PyQt6 non importable
+except ImportError:                       # PyQt6 cannot be imported
     HAS_MODEL = False
 try:
     from laser_studio.gcode.preview import raster_image
@@ -174,7 +174,7 @@ class VectorScanTests(unittest.TestCase):
         self.assertTrue(all(on_angle(t, 22.5) for t in s))
 
     def test_same_burned_area_at_every_angle(self):
-        # carré 10 x 10, lignes espacées de 0,2 mm : ~ 100 / 0,2 = 500 mm de trait gravé, quel que soit le sens.
+        # 10 x 10 square, lines 0.2 mm apart: ~ 100 / 0.2 = 500 mm of engraved line, whatever the direction.
         for angle in (0, 45, 90, 135, 30):
             total = sum(math.hypot(t[2] - t[0], t[3] - t[1]) for t in strokes(self.gcode(angle)))
             self.assertAlmostEqual(total, 500.0, delta=15.0, msg=f"angle {angle}")
@@ -197,13 +197,13 @@ class VectorScanTests(unittest.TestCase):
         off = [m for m in moves if m[4] == 0]
         self.assertTrue(off)
         outside = [m for m in off if not (40 <= m[2] <= 50 and 40 <= m[3] <= 50)]
-        self.assertTrue(outside)                                   # le surbalayage dépasse de la forme
+        self.assertTrue(outside)                                   # the overscan goes beyond the shape
         self.assertTrue(all(on_angle(m, 45.0) for m in off if m[:2] != m[2:4]))
 
 
 class ImageScanTests(unittest.TestCase):
     def solid(self, angle, **kw):
-        arr = np.zeros((100, 100), np.uint8)                       # 10 x 10 mm à 10 lignes/mm, tout brûlé
+        arr = np.zeros((100, 100), np.uint8)                       # 10 x 10 mm at 10 lines/mm, all burnt
         p = params(image_scan_angle=angle, algo="Floyd-Steinberg", **kw)
         return build_job_gcode(arr, p).gcode
 
@@ -231,7 +231,7 @@ class ImageScanTests(unittest.TestCase):
         self.assertAlmostEqual(max(ys), 40.0, delta=0.25)
 
     def test_diagonal_image_burns_the_same_area(self):
-        # 10 x 10 mm, lignes espacées de 0,1 mm : 1000 mm de trait gravé à 0° comme à 45°.
+        # 10 x 10 mm, lines 0.1 mm apart: 1000 mm of engraved line at 0° as at 45°.
         for angle in (0.0, 45.0, 90.0, 30.0):
             total = sum(math.hypot(t[2] - t[0], t[3] - t[1]) for t in strokes(self.solid(angle)))
             self.assertAlmostEqual(total, 1000.0, delta=40.0, msg=f"angle {angle}")
@@ -248,7 +248,7 @@ class ImageScanTests(unittest.TestCase):
             self.assertGreaterEqual(min(y1, y2), -1e-6)
 
     def test_shape_is_kept_after_rotation(self):
-        # moitié gauche brûlée : les traits gravés restent dans la moitié gauche du rectangle (x < 25 + 1 pixel)
+        # left half burnt: the engraved lines stay in the left half of the rectangle (x < 25 + 1 pixel)
         arr = np.full((100, 100), 255, np.uint8)
         arr[:, :50] = 0
         p = params(image_scan_angle=45.0, algo="Floyd-Steinberg")
@@ -264,7 +264,7 @@ class ImageScanTests(unittest.TestCase):
         canvas, frame, u0, v0, w, h = rotate_to_scan(arr, 45.0, 0.0, 0.0, 6.0, 4.0, nearest=True, fill=255)
         self.assertGreater(canvas.shape[1], 60)
         self.assertGreater(canvas.shape[0], 40)
-        # tout l'intérieur de l'image est repris, hors de l'image : blanc ; l'aire noire reste celle de l'image
+        # the whole inside of the image is covered, outside the image: white; the black area stays that of the image
         self.assertAlmostEqual((canvas == 0).sum() * 0.01, 24.0, delta=1.0)
 
     def test_linked_image_is_rotated_before_dithering(self):
@@ -277,7 +277,7 @@ class ImageScanTests(unittest.TestCase):
         self.assertTrue(all(on_angle(t, 45.0) for t in s))
         xs = [v for t in s for v in (t[0], t[2])]
         ys = [v for t in s for v in (t[1], t[3])]
-        # image posée en (25, 35), 6 x 4 mm : moitié gauche brûlée
+        # image placed at (25, 35), 6 x 4 mm: left half burnt
         self.assertGreater(min(xs), 25 - 0.3)
         self.assertLess(max(xs), 28 + 0.3)
         self.assertGreater(min(ys), 35 - 0.3)
@@ -292,23 +292,23 @@ class PreviewTests(unittest.TestCase):
 
     def test_diagonal_scan_is_reconstructed_in_the_machine_frame(self):
         pixels, (x, y, w, h) = self.preview(45.0)
-        # carré 10 x 10 posé en (20, 30)... le calque est posé à l'origine du job (offset 20, 30)
+        # 10 x 10 square placed at (20, 30)... the layer is placed at the job origin (offset 20, 30)
         self.assertAlmostEqual(x, 20.0, delta=0.3)
         self.assertAlmostEqual(y, 30.0, delta=0.3)
         self.assertAlmostEqual(w, 10.0, delta=0.4)
         self.assertAlmostEqual(h, 10.0, delta=0.4)
-        alpha = pixels[..., 3].T                                     # [ligne (Y croissant), colonne]
+        alpha = pixels[..., 3].T                                     # [row (increasing Y), column]
         rows, cols = alpha.shape
-        # le centre est gravé, les quatre coins (hors de la forme tournée ? non : un carré) restent pleins,
-        # et le contenu occupe tout le rectangle : pas de zone vide au centre.
+        # the centre is engraved, the four corners (outside the rotated shape? no: a square) remain full,
+        # and the content fills the whole rectangle: no empty area in the centre.
         self.assertGreater(alpha[rows // 2, cols // 2], 200)
         self.assertGreater((alpha > 128).mean(), 0.9)
 
     def test_diagonal_image_is_not_skewed(self):
-        # triangle : moitié inférieure gauche gravée ; la reconstitution doit garder cette moitié
+        # triangle: lower left half engraved; the reconstruction must keep this half
         arr = np.full((100, 100), 255, np.uint8)
         for r in range(100):
-            arr[r, : r + 1] = 0                                      # triangle en bas à gauche (ligne 0 en haut)
+            arr[r, : r + 1] = 0                                      # triangle at the bottom left (row 0 at the top)
         p = params(image_scan_angle=45.0)
         s = strokes(build_job_gcode(arr, p).gcode)
         pixels, (x, y, w, h) = raster_image(s, (200, 200, 200), (20, 20, 20), transparent_unburned=True)

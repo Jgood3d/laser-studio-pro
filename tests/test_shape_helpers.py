@@ -16,7 +16,7 @@ try:
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.ui.vector_editor.tools import drawing
     from job_fakes import FakeDialogs
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorEditorController = None
 
 
@@ -33,10 +33,10 @@ class PureShapeTests(unittest.TestCase):
 
     def test_tangent_arc_ends_on_the_target_with_a_reversed_tangent_for_a_half_turn(self):
         pieces, direction = bezier_nodes.tangent_arc((0, 0), (1, 0), (0, 10))
-        self.assertEqual(len(pieces), 2)                                    # demi-tour : deux quarts
+        self.assertEqual(len(pieces), 2)                                    # half turn: two quarters
         self.assertAlmostEqual(pieces[-1][2][0], 0.0)
         self.assertAlmostEqual(pieces[-1][2][1], 10.0)
-        self.assertLess(direction[0], 0)                                    # revient vers la gauche
+        self.assertLess(direction[0], 0)                                    # comes back to the left
 
     def test_aligned_target_gives_a_straight_line(self):
         self.assertEqual(bezier_nodes.tangent_arc((0, 0), (1, 0), (10, 0))[0], [])

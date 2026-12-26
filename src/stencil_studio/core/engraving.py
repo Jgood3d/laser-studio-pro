@@ -47,13 +47,13 @@ def engrave_result(rgb, p, subject=None, valid=None):
     plate, pad, tab, dinfo = decorate(inside.copy(), inside, p, ppm, ring_mm)
     base = _pad_img(inside, pad)
     sheet = _pad_img(_sheet_mask(p.shape, h, w), pad)
-    base_sheet = sheet.copy()      # forme seule, sans la languette de l'œillet (pour le caisson)
+    base_sheet = sheet.copy()      # shape alone, without the eyelet tab (for the lightbox)
     if tab is not None:
         sheet = sheet | tab
     gray = _pad_img(gray, pad, 255)
     rgb = _pad_img(rgb, pad, (255, 255, 255))
     subj = None if subject is None else _pad_img(subject, pad)
-    # zone gravée : à l'intérieur de la pièce, à distance du bord (ou de l'anneau si texte)
+    # engraved area: inside the part, away from the edge (or from the ring if text)
     border = (ring_mm if has_text else p.eng_border_mm) * ppm
     d = cv2.distanceTransform(cv2.copyMakeBorder(base, 1, 1, 1, 1, cv2.BORDER_CONSTANT, value=0), cv2.DIST_L2, 5)[1:-1, 1:-1]
     area = (d >= max(0.0, border)) & (base > 0)

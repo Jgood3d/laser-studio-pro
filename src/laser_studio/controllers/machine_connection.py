@@ -39,8 +39,8 @@ from laser_studio.controllers.workers import (
 
 log = get_logger()
 
-# Machine d'un Compagnon : commandes de l'application qui ont leur route dans l'API (permises à l'opérateur) ;
-# les autres passent par la console du Compagnon (administrateur).
+# Compagnon machine: application commands that have their route in the API (allowed to the operator);
+# the others go through the Compagnon console (administrator).
 REMOTE_COMMANDS = {HOME: "home", UNLOCK: "unlock", SET_WORK_ZERO: "zero", GO_TO_WORK_ZERO: "goto-zero"}
 _JOG_RE = re.compile(r"^\$J=G91 G21 X(-?[\d.]+) Y(-?[\d.]+) F(\d+(?:\.\d*)?)$")
 
@@ -52,7 +52,7 @@ class RemoteStream:
 
     def __init__(self, text):
         self.lines = gcode_lines(text)
-        self.offset = 0                               # gravure reprise : lignes du fichier avant la 1re envoyée
+        self.offset = 0                               # resumed engraving: lines of the file before the 1st sent
         self.sent = 0
         self.acked = 0
         self.job_id = None
@@ -130,46 +130,46 @@ class MachineConnection(QObject):
     state_changed = pyqtSignal(str)
     port_lost = pyqtSignal()
     unresponsive_changed = pyqtSignal(bool)
-    _remote_job_refused = pyqtSignal(str)       # envoi refusé par le Compagnon (thread d'arrière-plan)
-    # Gravure en cours sur le Compagnon que ce poste ne suit pas encore (lancée avant l'ouverture de Laser Studio,
-    # ou par un autre poste) : avancement, G-Code de son fichier, lignes du fichier avant la 1re gravée (reprise).
+    _remote_job_refused = pyqtSignal(str)       # send refused by the Compagnon (background thread)
+    # Engraving running on the Compagnon not followed by this computer yet (launched before Laser Studio was opened,
+    # or by another computer): progress, G-Code of its file, lines of the file before the 1st engraved (resume).
     remote_job_running = pyqtSignal(dict, str, int)
-    _remote_job_file = pyqtSignal(dict, str)    # fichier de cette gravure téléchargé (thread d'arrière-plan)
+    _remote_job_file = pyqtSignal(dict, str)    # file of this engraving downloaded (background thread)
 
     def __init__(self, usb=None, parent=None):
         super().__init__(parent)
         self.usb = usb if usb is not None else LaserUSBController()
-        # Homing fait depuis la connexion : sinon, la fenêtre demande
-        # confirmation avant un job (position non référencée).
+        # Homing done since connection: otherwise, the window asks
+        # for confirmation before a job (unreferenced position).
         self.homed = False
-        # Dernier G-Code réellement envoyé (« Répéter le dernier job »).
+        # Last G-Code actually sent ("Répéter le dernier job" (repeat last job)).
         self.last_sent_gcode = None
         self.streamer = None
         self._status_poll = None
         self._cmd_thread = None
         self._reconnect_thread = None
-        self._activity = None             # ms.ACTIVITY_* en cours, ou None
+        self._activity = None             # ms.ACTIVITY_* in progress, or None
         self._reconnecting = False
-        self._unresponsive = False        # le sondage n'obtient plus de réponse
-        # Machine d'un Compagnon : `remote_factory(port)` -> RemoteMachine (posé par la fenêtre principale) ;
-        # `remote` : la machine ouverte, son dernier état complet et sa position.
+        self._unresponsive = False        # the polling gets no more reply
+        # Compagnon machine: `remote_factory(port)` -> RemoteMachine (set by the main window);
+        # `remote`: the open machine, its last complete state and its position.
         self.remote_factory = None
-        # `remote_upload_info(texte)` -> {thumbnail, estimated_seconds} joints au G-Code envoyé (fenêtre principale).
+        # `remote_upload_info(text)` -> {thumbnail, estimated_seconds} attached to the G-Code sent (main window).
         self.remote_upload_info = lambda _text: {}
         self.remote = None
         self._remote_port = None
         self._remote_status = {}
         self._remote_position = (0.0, 0.0, 0.0)
         self._remote_on_finished = None
-        self._remote_found_job = None     # id de la gravure du Compagnon dont le fichier est demandé ou suivi
+        self._remote_found_job = None     # id of the Compagnon engraving whose file is requested or followed
         self._remote_job_refused.connect(self._on_remote_job_refused)
         self._remote_job_file.connect(self._on_remote_job_file)
         self._state = self.state
-        # Un changement de connexion ou d'état GRBL (alarme) peut changer l'état du graveur.
+        # A change of connection or GRBL state (alarm) may change the engraver state.
         self.connection_changed.connect(self._refresh_state)
         self.status_updated.connect(self._refresh_state)
 
-    # -- état
+    # -- state
 
     def is_connected(self):
         """True if the engraver is connected (USB port open, or Compagnon machine connected).
@@ -212,7 +212,7 @@ class MachineConnection(QObject):
         """Engraver state (ms.READY, ms.ALARM, ms.STREAMING…)."""
         activity, unresponsive = self._activity, self._unresponsive
         if self.remote is not None:
-            # Prise d'origine ou gravure lancée sur le Compagnon (par ce poste ou un autre client).
+            # Homing or engraving launched on the Compagnon (by this computer or another client).
             if activity is None and self._remote_status.get("activity") == "homing":
                 activity = ms.ACTIVITY_HOMING
             if activity is None and self._remote_status.get("job"):
@@ -259,7 +259,7 @@ class MachineConnection(QObject):
             self.homed = False
         self.position_lost.emit()
 
-    # -- connexion
+    # -- connection
 
     def connect(self, port, baudrate=115200):
         """Open `port` at `baudrate` bauds (no effect for a Compagnon machine, which has its own) and start polling
@@ -328,7 +328,7 @@ class MachineConnection(QObject):
         self.connection_changed.emit(True)
         return True
 
-    # -- commandes
+    # -- commands
 
     def send_command(self, cmd):
         """Send `cmd` and wait for the reply of GRBL (blocking, a few seconds at most). May raise an exception (port
@@ -341,10 +341,10 @@ class MachineConnection(QObject):
             The text of the reply.
         """
         if self.remote is not None:
-            if cmd.strip() == READ_SETTINGS:                 # « Lire » de la configuration GRBL
+            if cmd.strip() == READ_SETTINGS:                 # "Lire" (read) of the GRBL configuration
                 lines = [f"{key}={value}" for key, value in self.remote.settings().items()]
                 return "\n".join(lines + ["ok"]) if lines else ""
-            return self.remote.console_sync(cmd)              # écriture des réglages, console (administrateur)
+            return self.remote.console_sync(cmd)              # settings writing, console (administrator)
         return self.usb.send_command(cmd)
 
     def read_settings(self):
@@ -438,7 +438,7 @@ class MachineConnection(QObject):
         if self.remote is not None:
             if self._remote_status.get("job"):
                 self.remote.job_action("resume")
-            elif self._remote_status.get("state") == "Hold":       # pause hors gravure
+            elif self._remote_status.get("state") == "Hold":       # pause outside engraving
                 self.remote.command("resume")
             return
         self.usb.send_raw_byte(CYCLE_START)
@@ -459,7 +459,7 @@ class MachineConnection(QObject):
         streaming = self.is_streaming()
         was_idle = (not streaming) and self.last_state == "Idle"
         if self.remote is not None:
-            # Gravure en cours sur le Compagnon (de ce poste ou d'un autre) : arrêt d'urgence ; sinon reset.
+            # Engraving running on the Compagnon (from this computer or another): emergency stop; otherwise reset.
             if streaming or self._remote_status.get("job"):
                 self.remote.emergency_stop()
             else:
@@ -474,7 +474,7 @@ class MachineConnection(QObject):
             self._forget_homing()
         return not was_idle
 
-    # -- sondage de l'état (hors job)
+    # -- state polling (outside job)
 
     def start_status_poll(self):
         """Query the engraver state ("?") at regular intervals."""
@@ -482,7 +482,7 @@ class MachineConnection(QObject):
         self._unresponsive = False
         poll = self._status_poll = StatusPollThread(self.usb)
         poll.status_updated.connect(self.status_updated)
-        # `poll` retenu : un signal en file d'un ancien sondage (déconnexion puis reconnexion) est ignoré.
+        # `poll` kept: a queued signal from an old polling (disconnection then reconnection) is ignored.
         poll.connection_lost.connect(lambda: self._on_port_lost(poll))
         poll.unresponsive.connect(lambda silent: self._on_unresponsive(poll, silent))
         poll.start()
@@ -537,7 +537,7 @@ class MachineConnection(QObject):
         if self._status_poll is not None:
             self._status_poll.resume()
 
-    # -- envoi d'un job
+    # -- sending a job
 
     def start_stream(self, gcode_text, on_finished, stream_text=None):
         """Start sending `gcode_text` (GCodeStreamerThread); `stream_text`: what really goes to the machine if it is
@@ -561,7 +561,7 @@ class MachineConnection(QObject):
             return self._remote_start_stream(gcode_text, on_finished, stream_text)
         self.last_sent_gcode = gcode_text
         self.streamer = GCodeStreamerThread(self.usb, gcode_text if stream_text is None else stream_text)
-        # Branché avant on_finished : quand l'appelant apprend la fin, le graveur est déjà libre.
+        # Connected before on_finished: when the caller learns the end, the engraver is already free.
         self.streamer.finished_signal.connect(self._stream_finished)
         self.streamer.lines_sent.connect(self.stream_lines_sent)
         self.streamer.lines_acked.connect(self.stream_lines_acked)
@@ -622,7 +622,7 @@ class MachineConnection(QObject):
             self._disconnect_remote()
         self.stop_status_poll()
 
-    # -- machine d'un Compagnon
+    # -- Compagnon machine
 
     def _connect_remote(self, port):
         if self.remote_factory is None:
@@ -721,7 +721,7 @@ class MachineConnection(QObject):
         self._activity = ms.ACTIVITY_STREAMING
         self._refresh_state()
         self.log.emit(tr("remote.sending").format(lines=len(streamer.lines), port=self.remote.label))
-        info = self.remote_upload_info(gcode_text)          # thread de l'interface : capture de l'aperçu 2D
+        info = self.remote_upload_info(gcode_text)          # interface thread: capture of the 2D preview
         self.remote.start_job(text, default_file_name(),
                               on_started=lambda job: setattr(streamer, "job_id", job["id"]),
                               on_refused=self._remote_job_refused.emit, **info)
@@ -747,7 +747,7 @@ class MachineConnection(QObject):
         if "homed" in status:
             self.homed = bool(status["homed"])
         if not self._remote_status.get("connected"):
-            # Machine déconnectée sur le Compagnon (câble débranché là-bas, autre client) : comme un port perdu.
+            # Machine disconnected on the Compagnon (cable unplugged there, other client): like a lost port.
             log.warning("Connexion : machine %s déconnectée sur le Compagnon", self._remote_port)
             self._disconnect_remote(close=False)
             self._forget_homing()
@@ -794,7 +794,7 @@ class MachineConnection(QObject):
                    on_success=lambda text: self._remote_job_file.emit(job, text))
 
     def _on_remote_job_file(self, job, text):
-        # Déconnecté, gravure finie ou autre envoi lancé pendant le téléchargement : plus rien à suivre.
+        # Disconnected, engraving finished or another send launched during the download: nothing left to follow.
         if self.remote is None or self._remote_found_job != job.get("id") or self._remote_on_finished is not None:
             return
         self.remote_job_running.emit(job, text, resumed_offset(job, text))
@@ -817,16 +817,16 @@ class MachineConnection(QObject):
         self._activity = ms.ACTIVITY_STREAMING
         self._refresh_state()
         self.log.emit(tr("remote.following").format(name=job.get("name", ""), port=self.remote.label))
-        self._on_remote_progress(job)                 # lignes déjà gravées : tout de suite dans l'aperçu
+        self._on_remote_progress(job)                 # lines already engraved: right away in the preview
 
     def _on_remote_finished(self, record):
         if record.get("id") == self._remote_found_job:
-            self._remote_found_job = None             # finie avant la fin du téléchargement : rien à suivre
+            self._remote_found_job = None             # finished before the end of the download: nothing to follow
         streamer = self.streamer
         if not isinstance(streamer, RemoteStream) or self._remote_on_finished is None:
             return
         if streamer.job_id is not None and record.get("id") != streamer.job_id:
-            return                                    # fin d'une autre gravure (relue après une coupure)
+            return                                    # end of another engraving (re-read after a drop)
         if record.get("acked", 0) > streamer.acked:
             self.stream_lines_acked.emit(record["acked"])
         self._finish_remote_stream(streamer.apply_record(record))

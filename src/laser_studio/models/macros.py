@@ -58,7 +58,7 @@ class MacrosModel(QObject):
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(dump_macros(self.macros))
-        os.replace(tmp, self.path)          # le fichier n'est jamais à moitié écrit
+        os.replace(tmp, self.path)          # the file is never half written
         self.load_error = None
 
     def set_macros(self, macros):

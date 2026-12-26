@@ -4,7 +4,7 @@ Key -> {language: text}; see i18n/translations.py.
 
 TEXTS = {
 
-    # --- Onglet « Gravure en relief » ---
+    # --- "Gravure en relief" (relief engraving) tab ---
     "relief.tab_title": {
         "fr": "Gravure en relief", "en": "Relief engraving", "de": "Reliefgravur", "es": "Grabado en relieve",
     },
@@ -130,7 +130,7 @@ TEXTS = {
         "de": "Ein Diodenlaser hat keine einstellbare Tiefe: Er trägt bei jedem Durchgang etwa die gleiche Dicke ab. Das Relief wird deshalb schichtweise graviert, wie beim 3D-Druck: Je dunkler ein Punkt, desto öfter wird er graviert. Stellen Sie Geschwindigkeit und Leistung mit der Relief-Testmatrix ein (Werkzeuge › Testmatrix › Relief).",
         "es": "Un láser de diodo no tiene profundidad regulable: retira aproximadamente el mismo espesor en cada pasada. El relieve se graba por tanto por capas, como en la impresión 3D: cuanto más oscuro es un punto, más veces se graba. Ajuste velocidad y potencia con la matriz de prueba en relieve (Herramientas › Matriz de prueba › Relieve).",
     },
-    # --- Découpe autour du relief ---
+    # --- Cut around the relief ---
     "relief.cut_box": {
         "fr": "Découpe", "en": "Cutting", "de": "Ausschneiden", "es": "Corte",
     },
@@ -420,7 +420,7 @@ TEXTS = {
         "es": "Celda de la matriz aplicada al relieve: {speed} mm/min, {power} %.",
     },
 
-    # --- Matrice de test : mode « Relief » ---
+    # --- Test matrix: "Relief" mode ---
     "relief.matrix_mode": {
         "fr": "Relief", "en": "Relief", "de": "Relief", "es": "Relieve",
     },
@@ -441,7 +441,7 @@ TEXTS = {
         "es": "Relieve: cada celda es una escalera. Al hacer clic en una celda de la vista previa 2D se copian su velocidad y potencia a la pestaña «Grabado en relieve».",
     },
 
-    # --- Visualisation 2D ---
+    # --- 2D view ---
     "gen.legend_relief": {
         "fr": "Gravure en relief (passes superposées)", "en": "Relief engraving (stacked passes)",
         "de": "Reliefgravur (übereinanderliegende Durchgänge)", "es": "Grabado en relieve (pasadas superpuestas)",

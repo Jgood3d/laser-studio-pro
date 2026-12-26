@@ -23,13 +23,13 @@ try:
     from PyQt6.QtWebEngineCore import QWebEngineDownloadRequest, QWebEnginePage, QWebEngineProfile
     HAVE_WEBENGINE = True
     WEBENGINE_ERROR = ""
-except Exception as _e:  # pragma: no cover  (ImportError, mais aussi erreurs de DLL / de version)
+except Exception as _e:  # pragma: no cover  (ImportError, but also DLL / version errors)
     HAVE_WEBENGINE = False
     WEBENGINE_ERROR = f"{type(_e).__name__}: {_e}"
 
-# Délai maxi (ms) avant d'afficher la page même si le thème n'a pas répondu.
+# Maximum delay (ms) before showing the page even if the theme has not answered.
 REVEAL_TIMEOUT_MS = 4000
-# Extensions importées dans l'éditeur vectoriel au lieu d'être enregistrées.
+# Extensions imported into the vector editor instead of being saved.
 IMPORTED_EXTENSIONS = (".svg", ".dxf")
 
 
@@ -45,7 +45,7 @@ class StudioDialog(QDialog):
     def __init__(self, parent, theme, loading):
         super().__init__(parent)
         self.theme = theme
-        self.opened_once = False      # première ouverture visible : fenêtre maximisée
+        self.opened_once = False      # first visible opening: maximised window
         self.revealed = False
         self.setWindowFlags(Qt.WindowType.Window)
         self.setWindowTitle("Stencil Studio")
@@ -54,16 +54,16 @@ class StudioDialog(QDialog):
         self._loading_text = loading
         self._splash = None
         self.view = None
-        # Pile : message de chargement / page web. Le layout donne SA TAILLE FINALE à la vue même quand
-        # elle n'est pas affichée : plus de page dessinée dans un petit rectangle avant l'agrandissement.
+        # Stack: loading message / web page. The layout gives the view ITS FINAL SIZE even when
+        # it is not shown: no more page drawn in a small rectangle before enlarging.
         self._lay = QStackedLayout(self)
         self._lay.setContentsMargins(0, 0, 0, 0)
-        self._loading = QLabel(loading, self)     # remplit la fenêtre tant que la page n'est pas prête
+        self._loading = QLabel(loading, self)     # fills the window while the page is not ready
         self._loading.setAlignment(Qt.AlignmentFlag.AlignCenter)
         self._lay.addWidget(self._loading)
         self.setAutoFillBackground(True)
         self._loaded = False
-        self._paint_background()           # la fenêtre apparaît tout de suite aux couleurs du thème LSP
+        self._paint_background()           # the window appears right away in the LSP theme colours
 
     def has_page(self):
         """Tell whether the web view exists.
@@ -95,10 +95,10 @@ class StudioDialog(QDialog):
         self.view.setPage(QWebEnginePage(self.profile, self.view))
         self._lay.addWidget(self.view)
         log("vue web créée")
-        # Évite le « flash » du thème d'origine du Studio : la page reste masquée jusqu'à ce que le thème
-        # LSP lui ait été appliqué (voir _apply_theme / _reveal_view).
+        # Avoids the "flash" of the Studio's original theme: the page stays hidden until the
+        # LSP theme has been applied to it (see _apply_theme / _reveal_view).
         self._paint_background()
-        QTimer.singleShot(REVEAL_TIMEOUT_MS, self._reveal_view)   # filet de sécurité si le thème ne répond pas
+        QTimer.singleShot(REVEAL_TIMEOUT_MS, self._reveal_view)   # safety net if the theme does not answer
         self.view.loadFinished.connect(self._on_load_finished)
         self.view.load(QUrl(url))
         log("chargement de la page lancé")
@@ -116,7 +116,7 @@ class StudioDialog(QDialog):
         """Background of the window and page in the theme colours (before any rendering of the page)."""
         bg = self.theme.get("bg", "#232323")
         self.setStyleSheet(f"QDialog {{ background-color: {bg}; }}")
-        pal = self.palette()                           # fond sombre dès le premier rendu (pas de blanc)
+        pal = self.palette()                           # dark background from the first render (no white)
         pal.setColor(QPalette.ColorRole.Window, QColor(bg))
         self.setPalette(pal)
         self._loading.setStyleSheet(f"color: {self.theme.get('mut', '#a8a8a8')}; font-size: 16px;")
@@ -152,7 +152,7 @@ class StudioDialog(QDialog):
             log("page affichée")
             self._lay.setCurrentWidget(self.view)
             self._hide_splash()
-            self.setWindowOpacity(1.0)       # la fenêtre était invisible pendant le chargement
+            self.setWindowOpacity(1.0)       # the window was invisible during loading
 
     def _on_load_finished(self, ok=True):
         """Page loaded: apply the theme, then make it visible."""
@@ -170,17 +170,17 @@ class StudioDialog(QDialog):
         try:
             self._paint_background()
             if not self._loaded:
-                return                      # page pas encore chargée : appliqué par _on_load_finished
+                return                      # page not yet loaded: applied by _on_load_finished
             js = f"window.setTheme && window.setTheme({json.dumps(self.theme)})"
             if reveal:
-                # Page affichée seulement une fois le thème appliqué (petit délai pour laisser le repaint).
+                # Page shown only once the theme is applied (short delay to let the repaint happen).
                 self.view.page().runJavaScript(js, lambda _r: QTimer.singleShot(80, self._reveal_view))
             else:
                 self.view.page().runJavaScript(js)
-        except RuntimeError:                # vue détruite pendant la fermeture
+        except RuntimeError:                # view destroyed during closing
             self._reveal_view()
 
-    # -- téléchargements de la page
+    # -- downloads from the page
     def _on_download(self, req):
         name = req.downloadFileName() or "export"
         if os.path.splitext(name)[1].lower() in IMPORTED_EXTENSIONS:

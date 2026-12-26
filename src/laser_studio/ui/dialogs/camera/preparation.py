@@ -13,7 +13,7 @@ from laser_studio.camera.print_layout import apriltag_pages, chessboard_pages
 from laser_studio.i18n import tr
 from laser_studio.ui.dialogs.camera.printing import print_sheets, save_sheets_pdf
 
-# Coins intérieurs du damier (standard OpenCV 9×6), comme l'assistant d'optique.
+# Inner corners of the checkerboard (OpenCV standard 9×6), like the optics wizard.
 PATTERN_SIZE = (9, 6)
 
 

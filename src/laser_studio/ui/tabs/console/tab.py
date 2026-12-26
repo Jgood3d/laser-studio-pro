@@ -6,8 +6,8 @@ from PyQt6.QtWidgets import QLabel, QPlainTextEdit, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
 
-# Caractères ajoutés à chaque tour de la boucle d'événements quand la console se remplit d'un gros G-Code (environ
-# 8 ms par paquet) ; un G-Code plus court que INSTANT_CHARS est affiché d'un coup.
+# Characters added on each turn of the event loop when the console fills with a big G-Code (about
+# 8 ms per batch); a G-Code shorter than INSTANT_CHARS is displayed at once.
 FILL_CHUNK_CHARS = 40_000
 INSTANT_CHARS = 200_000
 
@@ -52,8 +52,8 @@ class ConsoleTab(QWidget):
         self.console_edit = QPlainTextEdit()
         self.console_edit.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         layout.addWidget(self.console_edit)
-        self._filling = None              # texte complet, tant qu'il n'est pas tout affiché
-        self._filled = 0                  # caractères de ce texte déjà affichés
+        self._filling = None              # full text, as long as it is not all displayed
+        self._filled = 0                  # characters of this text already displayed
         self._fill_timer = QTimer(self)
         self._fill_timer.setInterval(0)
         self._fill_timer.timeout.connect(self._fill_next)
@@ -112,7 +112,7 @@ class ConsoleTab(QWidget):
             event: Qt hide event.
         """
         super().hideEvent(event)
-        self._fill_timer.stop()           # reprend là où il en est au prochain affichage
+        self._fill_timer.stop()           # resumes where it was on the next display
 
     def _fill_next(self):
         text, start = self._filling, self._filled

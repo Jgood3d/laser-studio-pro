@@ -121,7 +121,7 @@ class CompagnonTabTests(unittest.TestCase):
         files.start("abc", MACHINE, FILE)
         self.assertEqual(FakeClient.calls, [("start", "m1", "f1")])
         self.assertIn("Carré", self.dialogs.questions[0])
-        self.assertEqual([name for name, _ in self.events], ["message", "content_ready"])   # puis relu
+        self.assertEqual([name for name, _ in self.events], ["message", "content_ready"])   # then reread
 
     def test_refusal_is_translated(self):
         self.controller().start("abc", MACHINE, {**FILE, "id": "occupe"})
@@ -140,35 +140,35 @@ class CompagnonTabTests(unittest.TestCase):
 
     def test_upload_current_gcode(self):
         files = self.controller(thumbnail=b"png")
-        files.remember_estimate("G1 X10\n", 1, 0.0, 42.0)           # durée du G-Code généré
+        files.remember_estimate("G1 X10\n", 1, 0.0, 42.0)           # duration of the generated G-Code
         files.upload("abc")
-        self.assertTrue(self.dialogs.proposed.startswith("Laser Studio "))   # nom proposé, modifiable
+        self.assertTrue(self.dialogs.proposed.startswith("Laser Studio "))   # suggested name, editable
         self.assertEqual(FakeClient.calls, [("upload", b"G1 X10\n", "Plaque", b"png", {"estimated_seconds": 42.0})])
         self.assertEqual(files.upload_info("G1 X10\n"), {"thumbnail": b"png", "estimated_seconds": 42.0})
         self.assertEqual(self.events[0], ("message", (tr("compagnon.tab.uploaded").format(file="Plaque"),)))
-        self.assertEqual(self.events[1][0], "content_ready")              # liste relue : le fichier y apparaît
+        self.assertEqual(self.events[1][0], "content_ready")              # list reread: the file appears in it
 
     def test_upload_estimate_only_for_the_generated_gcode(self):
         files = self.controller(gcode="G1 X99\n")
-        files.remember_estimate("G1 X10\n", 1, 0.0, 42.0)           # G-Code modifié depuis : durée inconnue
+        files.remember_estimate("G1 X10\n", 1, 0.0, 42.0)           # G-Code modified since: unknown duration
         files.upload("abc")
         self.assertEqual(FakeClient.calls[0][3:], (None, {"estimated_seconds": None}))
 
     def test_upload_stops_early(self):
         self.controller(gcode="  \n").upload("abc")
         self.assertEqual(self.events, [("message", (tr("compagnon.tab.no_gcode"),))])
-        self.controller(safe=False).upload("abc")                     # G-Code périmé ou risqué, refusé
-        self.controller(name=None).upload("abc")                      # nom annulé
+        self.controller(safe=False).upload("abc")                     # stale or risky G-Code, refused
+        self.controller(name=None).upload("abc")                      # name cancelled
         self.controller(name="   ").upload("abc")
         self.assertEqual(FakeClient.calls, [])
 
     def test_rename(self):
         files = self.controller(name="  Carré 40 mm ")
         files.rename("abc", FILE)
-        self.assertEqual(self.dialogs.proposed, "Carré")                 # prérempli avec le nom actuel
+        self.assertEqual(self.dialogs.proposed, "Carré")                 # prefilled with the current name
         self.assertEqual(FakeClient.calls, [("rename", "f1", "Carré 40 mm")])
-        self.assertEqual(self.events[-1][0], "content_ready")              # liste relue
-        for unchanged in ("Carré", None, "  "):                            # même nom, annulé, vide : rien
+        self.assertEqual(self.events[-1][0], "content_ready")              # list reread
+        for unchanged in ("Carré", None, "  "):                            # same name, cancelled, empty: nothing
             self.controller(name=unchanged).rename("abc", FILE)
         self.assertEqual(len(FakeClient.calls), 1)
 
@@ -182,19 +182,19 @@ class CompagnonTabTests(unittest.TestCase):
         tab.compagnon_selected.connect(selected.append)
         tab.set_compagnons([{"id": "abc", "name": "Atelier"}])
         self.assertEqual(selected, ["abc"])
-        tab.set_content("autre", [FILE], [MACHINE], JOBS)            # réponse pour un autre Compagnon : ignorée
+        tab.set_content("autre", [FILE], [MACHINE], JOBS)            # reply for another Compagnon: ignored
         self.assertEqual(tab.files_table.rowCount(), 0)
         tab.set_content("abc", [FILE], [MACHINE], JOBS)
         self.assertEqual((tab.files_table.rowCount(), tab.jobs_table.rowCount()), (1, 2))
         self.assertEqual(tab.jobs_table.item(0, 3).text(), tr("compagnon.tab.status_interrupted"))
-        self.assertEqual(tab.files_table.item(0, 1).text(), "Carré")      # colonne 0 : l'aperçu
+        self.assertEqual(tab.files_table.item(0, 1).text(), "Carré")      # column 0: the preview
         self.assertEqual(thumbnails, [("abc", "f1")])
-        self.assertFalse(tab.start_button.isEnabled())               # rien de choisi
+        self.assertFalse(tab.start_button.isEnabled())               # nothing selected
         tab.files_table.selectRow(0)
         self.assertTrue(tab.start_button.isEnabled())
         tab.start_button.click()
         tab.jobs_table.selectRow(1)
-        self.assertFalse(tab.resume_button.isEnabled())              # gravure terminée : rien à reprendre
+        self.assertFalse(tab.resume_button.isEnabled())              # engraving finished: nothing to resume
         tab.jobs_table.selectRow(0)
         tab.resume_button.click()
         self.assertEqual(requests, [("start", "abc", MACHINE, FILE), ("resume", "abc", MACHINE, JOBS[0])])

@@ -18,7 +18,7 @@ from laser_studio_plugins.tools.coaster.generator import (
     collect_warnings,
 )
 
-_app = QApplication.instance() or QApplication([])      # QFont (texte) a besoin d'une QApplication
+_app = QApplication.instance() or QApplication([])      # QFont (text) needs a QApplication
 
 
 class ImageCoasterBase(unittest.TestCase):
@@ -50,7 +50,7 @@ class VectorEngravingTests(ImageCoasterBase):
         x0, y0, w, h = r.image_box
         xs = [x for poly in r.art_contours for x, _ in poly]
         ys = [y for poly in r.art_contours for _, y in poly]
-        # le disque occupe 60 % de l'image : 24 mm sur une boîte de 40 mm, centré
+        # the disc occupies 60 % of the image: 24 mm on a 40 mm box, centred
         self.assertAlmostEqual(max(xs) - min(xs), 0.6 * w, delta=1.0)
         self.assertAlmostEqual(max(ys) - min(ys), 0.6 * h, delta=1.0)
         self.assertAlmostEqual((max(xs) + min(xs)) / 2, x0 + w / 2, delta=0.5)
@@ -61,8 +61,8 @@ class VectorEngravingTests(ImageCoasterBase):
         r = self.coaster(path, height=40.0)
         xs = [x for poly in r.art_contours for x, _ in poly]
         ys = [y for poly in r.art_contours for _, y in poly]
-        self.assertAlmostEqual(max(xs) - min(xs), 4.0, delta=0.8)       # 20 px sur 200 = 4 mm
-        self.assertAlmostEqual(max(ys) - min(ys), 32.0, delta=1.0)      # 160 px sur 200 = 32 mm
+        self.assertAlmostEqual(max(xs) - min(xs), 4.0, delta=0.8)       # 20 px out of 200 = 4 mm
+        self.assertAlmostEqual(max(ys) - min(ys), 32.0, delta=1.0)      # 160 px out of 200 = 32 mm
 
     def test_vector_art_follows_the_offset(self):
         path = self.png("disc2.png", lambda d: d.ellipse((40, 40, 160, 160), fill=(0, 0, 0)))
@@ -89,7 +89,7 @@ class VectorEngravingTests(ImageCoasterBase):
         path = self.png("alpha.png", draw, mode="RGBA", bg=(0, 0, 0, 0))
         r = self.coaster(path)
         xs = [x for poly in r.art_contours for x, _ in poly]
-        self.assertAlmostEqual(max(xs) - min(xs), 12.0, delta=1.0)      # 60 px sur 200 = 12 mm, pas les 40 mm
+        self.assertAlmostEqual(max(xs) - min(xs), 12.0, delta=1.0)      # 60 px out of 200 = 12 mm, not the 40 mm
 
     def test_centerline_is_really_disabled(self):
         from laser_studio.image.vectorize import ConversionSettings
@@ -143,7 +143,7 @@ class FitInsideTests(ImageCoasterBase):
                          corner_mm=20.0, border="smooth")
         x, y, w, h = r.image_box
         c = r.width / 2.0
-        # coin le plus proche du coin arrondi : doit rester dans l'arrondi (rayon 20 - marge)
+        # corner nearest to the rounded corner: must stay within the rounding (radius 20 - margin)
         corner_dist = math.hypot(abs(x + w - c) - (45.0 - 20.0), abs(y + h - c) - (45.0 - 20.0))
         self.assertLessEqual(corner_dist, 20.0 - ci.IMAGE_MARGIN_MM + 1e-6)
 
@@ -162,8 +162,8 @@ class RasterPieceTests(ImageCoasterBase):
         img, w_mm, h_mm = ci.compose_piece_raster(r)
         ppm = img.width / w_mm
         c = (img.width // 2, img.height // 2)
-        self.assertLess(img.getpixel(c), 40)                                    # le carré noir est gravé
-        off = int(16 * ppm)                                                     # dans la boîte, sur du transparent
+        self.assertLess(img.getpixel(c), 40)                                    # the black square is engraved
+        off = int(16 * ppm)                                                     # in the box, on transparent
         self.assertEqual(img.getpixel((c[0] - off, c[1] - off)), 255)
 
     def test_resolution_is_capped(self):
@@ -186,7 +186,7 @@ class RasterPieceTests(ImageCoasterBase):
         self.assertAlmostEqual(w_mm, pieces[1].width, places=6)
         c = (img.width // 2, img.height // 2)
         self.assertLess(img.getpixel(c), 40)
-        self.assertEqual(img.getpixel((0, 0)), 255)                             # hors découpe : blanc
+        self.assertEqual(img.getpixel((0, 0)), 255)                             # outside the cut: white
 
     def test_text_warning_in_image_coaster(self):
         path = self.png("sq6.png", lambda d: d.rectangle((50, 50, 150, 150), fill=(0, 0, 0)))

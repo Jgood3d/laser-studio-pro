@@ -5,7 +5,7 @@ import unittest
 
 import support  # noqa: F401
 
-from laser_studio.vector import placement  # noqa: E402  (sans Qt)
+from laser_studio.vector import placement  # noqa: E402  (without Qt)
 
 try:
     from laser_studio.controllers.vector_editor import VectorEditorController
@@ -16,12 +16,12 @@ try:
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.vector.serial_apply import object_bounds
     from job_fakes import FakeDialogs
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorEditorController = None
 
 
 class PlacementTests(unittest.TestCase):
-    NEW = (10.0, 10.0, 40.0, 30.0)          # dessin de 30 x 20 mm dont le coin est en (10, 10)
+    NEW = (10.0, 10.0, 40.0, 30.0)          # 30 x 20 mm drawing whose corner is at (10, 10)
     EXISTING = (0.0, 5.0, 100.0, 50.0)
 
     def test_add_and_replace_go_to_the_margin(self):
@@ -33,7 +33,7 @@ class PlacementTests(unittest.TestCase):
                          (100.0 + placement.GAP_MM - 10.0, 5.0 - 10.0))
         self.assertEqual(placement.placement_offset(self.NEW, self.EXISTING, placement.ABOVE),
                          (0.0 - 10.0, 50.0 + placement.GAP_MM - 10.0))
-        # Rien de présent : comme « ajouter ».
+        # Nothing present: like "add".
         self.assertEqual(placement.placement_offset(self.NEW, None, placement.RIGHT, margin_x=1.0), (-9.0, -10.0))
 
     def test_unknown_mode(self):
@@ -77,7 +77,7 @@ class ImportObjectsTests(unittest.TestCase):
 
     def test_each_choice(self):
         first = self.rect()
-        self.editor.import_objects([first])                     # (3, 0) à (23, 10)
+        self.editor.import_objects([first])                     # (3, 0) to (23, 10)
         expected = {placement.ADD: (3.0, 0.0), placement.RIGHT: (23.0 + placement.GAP_MM, 0.0),
                     placement.ABOVE: (3.0, 10.0 + placement.GAP_MM)}
         for mode, corner in expected.items():
@@ -86,7 +86,7 @@ class ImportObjectsTests(unittest.TestCase):
             self.editor.import_objects([obj])
             self.assertEqual(self.corner(obj), corner, mode)
             self.assertEqual(len(self.document.objects), 2)
-            self.canvas.document.undo()                                  # une seule étape d'annulation
+            self.canvas.document.undo()                                  # a single undo step
             self.assertEqual([o.id for o in self.document.objects], [first.id])
         self.assertEqual(self.dialogs.kinds(), ["choose"] * 3)
 
@@ -104,7 +104,7 @@ class ImportObjectsTests(unittest.TestCase):
     def test_keep_position_on_add_and_replace(self):
         """Puzzle calé sur l'image : « ajouter » et « remplacer » le laissent en place, « à droite » le déplace."""
         first = self.rect(50.0, 50.0)
-        self.editor.import_objects([first], keep_position=True)       # éditeur vide : pas de question
+        self.editor.import_objects([first], keep_position=True)       # empty editor: no question
         self.assertEqual(self.corner(first), (50.0, 50.0))
         for mode, corner in ((placement.ADD, (50.0, 50.0)), (placement.REPLACE, (50.0, 50.0)),
                              (placement.RIGHT, (70.0 + placement.GAP_MM, 50.0))):

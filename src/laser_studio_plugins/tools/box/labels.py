@@ -29,10 +29,10 @@ def panel_label(name):
     for prefix, key in (("magnet_lid", "box.panel_magnet_lid"), ("magnet_wall", "box.panel_magnet_wall")):
         if name.startswith(prefix):
             return tr(key).format(n=name[len(prefix):])
-    if name.startswith("foot"):                        # « foot2_1 » : pied 2, plaque 1
+    if name.startswith("foot"):                        # "foot2_1": foot 2, plate 1
         foot, _, layer = name[len("foot"):].partition("_")
         return tr("box.panel_foot").format(n=foot, j=layer)
-    if name.startswith("hinge"):                       # « hinge2_3 » : charnière 2, plaque 3
+    if name.startswith("hinge"):                       # "hinge2_3": hinge 2, plate 3
         hinge, _, plate = name[len("hinge"):].partition("_")
         return tr("box.panel_hinge").format(n=hinge, j=plate)
     for prefix, key in (("divider_x", "box.panel_divider_x"), ("divider_y", "box.panel_divider_y")):

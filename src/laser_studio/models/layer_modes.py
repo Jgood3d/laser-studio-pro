@@ -11,13 +11,13 @@ Up to version 2.5, modes were saved under their French label ("Gravure Remplie" 
 profiles, materials, reloaded G-Code).
 """
 
-MODE_FILL = "engrave_fill"     # gravure remplie (balayage)
-MODE_CUT = "cut"               # découpe (contour, passes)
-MODE_MARK = "mark"             # marquage (contour)
-MODE_PERF = "perforate"        # perforation (contour en pointillé : traits séparés de vides)
+MODE_FILL = "engrave_fill"     # filled engraving (scan)
+MODE_CUT = "cut"               # cut (outline, passes)
+MODE_MARK = "mark"             # marking (outline)
+MODE_PERF = "perforate"        # perforation (dashed outline: dashes separated by gaps)
 
 LAYER_MODES = (MODE_FILL, MODE_CUT, MODE_MARK, MODE_PERF)
-# Modes qui ne tracent que le contour : le pas de remplissage n'y sert pas.
+# Modes that only draw the outline: the fill interval is not used there.
 CONTOUR_MODES = (MODE_CUT, MODE_MARK, MODE_PERF)
 
 LAYER_MODE_TR_KEYS = {
@@ -27,7 +27,7 @@ LAYER_MODE_TR_KEYS = {
     MODE_PERF: "layers.mode.perforate",
 }
 
-# Anciens libellés enregistrés -> code.
+# Old saved labels -> code.
 LEGACY_MODE_CODES = {
     "Gravure Remplie": MODE_FILL,
     "Découpe": MODE_CUT,
@@ -50,8 +50,8 @@ def normalize_mode(value):
     return value
 
 
-# Commande laser propre à un calque : "" = celle de Configuration GRBL (réglage global), sinon "M4"
-# (puissance dynamique) ou "M3" (puissance constante) pour ce calque seulement.
+# Laser command specific to a layer: "" = that of GRBL Configuration (global setting), otherwise "M4"
+# (dynamic power) or "M3" (constant power) for this layer only.
 LAYER_LASER_CMDS = ("", "M4", "M3")
 
 
@@ -100,9 +100,9 @@ def layer_laser_cmd(layer, global_cmd):
     return cmd if cmd in ("M4", "M3") else global_cmd
 
 
-# Sens de balayage de la gravure remplie : angle (degrés, sens trigonométrique, depuis l'axe X) des lignes de
-# balayage. 0 = horizontal (le comportement historique), 90 = vertical, 45 = diagonale montante.
-# Les lignes ne sont pas orientées : l'angle est ramené dans [0, 180[.
+# Scan direction of the filled engraving: angle (degrees, counterclockwise, from the X axis) of the scan
+# lines. 0 = horizontal (the historical behavior), 90 = vertical, 45 = rising diagonal.
+# The lines are not oriented: the angle is brought back into [0, 180[.
 SCAN_ANGLE_PRESETS = (0.0, 45.0, 90.0, 135.0)
 
 

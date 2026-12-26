@@ -16,7 +16,7 @@ try:
     from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.cli import main as cli_main
     from laser_compagnon.config import load_config
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 CSRF = {"X-Compagnon": "1"}
@@ -37,21 +37,21 @@ class WebPasswordTests(unittest.TestCase):
         self.password = WebPassword(self.tmp.name, clock=self.clock)
 
     def test_set_and_check(self):
-        self.assertFalse(self.password.check("n'importe"))              # aucun mot de passe défini
+        self.assertFalse(self.password.check("n'importe"))              # no password defined
         with self.assertRaises(ValueError):
             self.password.set("court")
         self.password.set("un mot de passe")
         self.assertTrue(self.password.check("un mot de passe"))
         self.assertFalse(self.password.check("un autre"))
         with open(self.password.path, encoding="utf-8") as f:
-            self.assertNotIn("un mot de passe", f.read())                # seulement l'empreinte
+            self.assertNotIn("un mot de passe", f.read())                # only the hash
 
     def test_lock_after_failures(self):
         self.password.set("un mot de passe")
         for _ in range(MAX_FAILURES):
             self.assertFalse(self.password.check("faux"))
         self.assertTrue(self.password.locked())
-        self.assertFalse(self.password.check("un mot de passe"))         # même le bon est refusé pendant le blocage
+        self.assertFalse(self.password.check("un mot de passe"))      # even the right one is refused during the lockout
         self.clock.now += LOCK_SECONDS + 1
         self.assertTrue(self.password.check("un mot de passe"))
 
@@ -77,12 +77,12 @@ class WebTests(unittest.TestCase):
         cookie = response.headers["Set-Cookie"]
         for attribute in ("compagnon_session=", "Secure", "HttpOnly", "SameSite=Strict", "Path=/"):
             self.assertIn(attribute, cookie)
-        session = self.client.get("/api/1/web/session")                  # le cookie seul suffit pour lire
+        session = self.client.get("/api/1/web/session")                  # the cookie alone is enough to read
         self.assertEqual(session.get_json()["role"], "admin")
 
     def test_login_refusals(self):
         self.assertEqual(self.client.post("/api/1/web/login", json={"password": "mot de passe"}).get_json()["code"],
-                         "csrf")                                          # sans l'en-tête
+                         "csrf")                                          # without the header
         self.assertEqual(self.login(password="faux").get_json()["code"], "bad_password")
         self.assertEqual(self.login().get_json()["code"], "missing_credentials")
         for _ in range(4):
@@ -95,14 +95,14 @@ class WebTests(unittest.TestCase):
     def test_code_login_gives_the_code_role(self):
         code, _ = self.app.extensions["compagnon_auth"].new_pairing_code("operator")
         self.assertEqual(self.login(code=code).get_json()["role"], "operator")
-        self.assertEqual(self.client.get("/api/1/ports").status_code, 403)   # opérateur : pas d'administration
+        self.assertEqual(self.client.get("/api/1/ports").status_code, 403)   # operator: no administration
 
     def test_cookie_needs_the_header_to_change_anything(self):
         self.login(password="mot de passe")
         without = self.client.post("/api/1/machines/inconnue/connect")
-        self.assertEqual(without.status_code, 401)                        # requête peut-être forgée : refusée
+        self.assertEqual(without.status_code, 401)                        # possibly forged request: refused
         with_header = self.client.post("/api/1/machines/inconnue/connect", headers=CSRF)
-        self.assertEqual(with_header.get_json()["code"], "machine_not_found")   # authentifiée, va plus loin
+        self.assertEqual(with_header.get_json()["code"], "machine_not_found")   # authenticated, goes further
 
     def test_logout_revokes_the_session(self):
         self.login(password="mot de passe")
@@ -110,7 +110,7 @@ class WebTests(unittest.TestCase):
         self.assertEqual(response.status_code, 204)
         self.assertIn("Max-Age=0", response.headers["Set-Cookie"])
         self.assertEqual(self.client.get("/api/1/web/session").status_code, 401)
-        self.assertEqual(self.app.extensions["compagnon_auth"].clients(), [])   # token révoqué
+        self.assertEqual(self.app.extensions["compagnon_auth"].clients(), [])   # token revoked
 
     def test_page_and_security_headers(self):
         page = self.client.get("/")
@@ -119,12 +119,12 @@ class WebTests(unittest.TestCase):
         self.assertIn("default-src 'self'", page.headers["Content-Security-Policy"])
         self.assertIn("frame-ancestors 'none'", page.headers["Content-Security-Policy"])
         self.assertEqual(self.client.get("/web/app.js").mimetype, "text/javascript")
-        self.assertEqual(self.client.get("/web/../app.py").status_code, 404)   # jamais hors du dossier de la page
+        self.assertEqual(self.client.get("/web/../app.py").status_code, 404)   # never outside the page folder
 
     def test_swagger_still_clean(self):
         spec = self.client.get("/api/1/openapi.json").get_json()
         self.assertIn("/api/1/web/login", spec["paths"])
-        self.assertNotIn("/", spec["paths"])                              # la page n'est pas dans l'API
+        self.assertNotIn("/", spec["paths"])                              # the page is not in the API
 
 
 @unittest.skipIf(create_app is None, "APIFlask absent (requirements-compagnon.txt)")
@@ -140,7 +140,7 @@ class SetPasswordCommandTests(unittest.TestCase):
             config = os.path.join(tmp, "config.toml")
             with open(config, "w", encoding="utf-8") as f:
                 f.write(f'data_dir = "{tmp}/data"\ntls_dir = "{tmp}/tls"\n'.replace("\\", "/"))
-            self.assertEqual(self.run_cli(config, ["mot de passe", "autre chose"])[0], 1)   # saisies différentes
+            self.assertEqual(self.run_cli(config, ["mot de passe", "autre chose"])[0], 1)   # different entries
             self.assertEqual(self.run_cli(config, ["court", "court"])[0], 1)
             self.assertEqual(self.run_cli(config, ["mot de passe", "mot de passe"])[0], 0)
             self.assertTrue(WebPassword(os.path.join(tmp, "data")).check("mot de passe"))

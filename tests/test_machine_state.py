@@ -10,7 +10,7 @@ from laser_studio.models import machine_state as ms
 try:
     from PyQt6.QtCore import QObject, pyqtSignal
     from laser_studio.controllers import machine_connection as mc
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     mc = None
 
 
@@ -20,7 +20,7 @@ class TableTests(unittest.TestCase):
         self.assertEqual(ms.machine_state(False, reconnecting=True), ms.RECONNECTING)
         self.assertEqual(ms.machine_state(True, None, "Idle"), ms.READY)
         self.assertEqual(ms.machine_state(True, None, "Alarm"), ms.ALARM)
-        self.assertEqual(ms.machine_state(True, ms.ACTIVITY_COMMANDS, "Alarm"), ms.COMMANDS)    # $X tapé en alarme
+        self.assertEqual(ms.machine_state(True, ms.ACTIVITY_COMMANDS, "Alarm"), ms.COMMANDS)    # $X typed in alarm
         self.assertEqual(ms.machine_state(True, ms.ACTIVITY_HOMING, "Home"), ms.HOMING)
         self.assertEqual(ms.machine_state(True, ms.ACTIVITY_STREAMING, "Run"), ms.STREAMING)
 
@@ -88,7 +88,7 @@ class ConnectionStateTests(unittest.TestCase):
         with mock.patch.object(mc, "GCodeStreamerThread", _Streamer):
             first = c.start_stream("G1 X1\n", lambda clean: seen.append((clean, c.is_busy(), c.can(ms.SEND_JOB))))
             self.assertEqual(c.state, ms.STREAMING)
-            self.assertIsNone(c.start_stream("G1 X2\n", lambda clean: None))       # pas deux envois
+            self.assertIsNone(c.start_stream("G1 X2\n", lambda clean: None))       # no double send
             self.assertFalse(c.can(ms.JOG))
             first.finished_signal.emit(True)
         self.assertEqual(seen, [(True, False, True)])

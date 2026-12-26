@@ -8,7 +8,7 @@ from .texts import TEXTS
 
 
 def _dialog(parent, layers, saved, sheet):
-    from .dialog import OrnamentGeneratorDialog   # Qt : à la première ouverture
+    from .dialog import OrnamentGeneratorDialog   # Qt: on first opening
     return OrnamentGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, sheet=sheet)
 
 

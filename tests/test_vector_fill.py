@@ -73,7 +73,7 @@ class UnionTests(unittest.TestCase):
                 self.assertEqual((segs[0][0], segs[0][1]), (0.0, 40.0))
 
     def test_holes_inside_one_object_are_kept(self):
-        plate = [rect(0, 0, 40, 20), rect(15, 5, 25, 15)]            # un seul objet : plaque + trou
+        plate = [rect(0, 0, 40, 20), rect(15, 5, 25, 15)]            # a single object: plate + hole
         rows = burned(fill_layer([plate], interval=1.0))
         for y, segs in rows.items():
             if 5 < y < 15:
@@ -108,9 +108,9 @@ class ScanOffsetTests(unittest.TestCase):
         ys = sorted(base)
         self.assertEqual(sorted(shifted), ys)
         for k, y in enumerate(ys):
-            if k % 2 == 0:                               # sens aller : inchangé
+            if k % 2 == 0:                               # forward direction: unchanged
                 self.assertEqual(shifted[y], base[y])
-            else:                                        # sens retour : décalé de +0,3 mm
+            else:                                        # return direction: shifted by +0.3 mm
                 self.assertEqual([(round(a - 0.3, 6), round(b - 0.3, 6)) for a, b in shifted[y]],
                                  [(round(a, 6), round(b, 6)) for a, b in base[y]])
 
@@ -124,8 +124,8 @@ class ScanOffsetTests(unittest.TestCase):
         layers = fill_layer([[rect(10, 0, 30, 10)]], interval=1.0)
         gcode = build_vector_layers_gcode(layers, 0.0, 0.0, 400.0, "M4", 1000, overscan_dist=2.0, scan_offset=0.5)[0]
         starts = [(x, y) for g, x, y in head_moves(gcode) if g == 0]
-        self.assertIn((32.5, 1.0), starts)               # retour : départ 30 + 2 de surbalayage, décalé de 0,5
-        self.assertIn((8.0, 0.0), starts)                # aller : 10 - 2, inchangé
+        self.assertIn((32.5, 1.0), starts)               # return: start 30 + 2 of overscan, shifted by 0.5
+        self.assertIn((8.0, 0.0), starts)                # forward: 10 - 2, unchanged
 
 
 def head_moves_by_row(gcode):
@@ -150,13 +150,13 @@ class OverscanBetweenObjectsTests(unittest.TestCase):
         return build_vector_layers_gcode(layers, 0.0, 0.0, 400.0, "M4", 1000, **kw)[0]
 
     def test_close_letters_are_engraved_in_one_pass_without_going_back(self):
-        layers = fill_layer([[rect(0, 0, 10, 10)], [rect(13, 0, 20, 10)]], interval=1.0)   # écart 3 < 2 × 2,5
+        layers = fill_layer([[rect(0, 0, 10, 10)], [rect(13, 0, 20, 10)]], interval=1.0)   # gap 3 < 2 × 2.5
         gcode = self.gcode(layers, overscan_dist=2.5)
         for y, xs in head_moves_by_row(gcode).items():
             steps = [b - a for a, b in zip(xs, xs[1:]) if abs(b - a) > 1e-9]
             self.assertTrue(all(d > 0 for d in steps) or all(d < 0 for d in steps), (y, xs))
-            self.assertEqual((min(xs), max(xs)), (-2.5, 22.5), y)       # surbalayage aux deux bouts seulement
-        self.assertEqual(travels(gcode), 10)                            # un départ par ligne (10 lignes)
+            self.assertEqual((min(xs), max(xs)), (-2.5, 22.5), y)       # overscan at both ends only
+        self.assertEqual(travels(gcode), 10)                            # one start per line (10 lines)
 
     def test_engraved_segments_are_unchanged(self):
         layers = fill_layer([[rect(0, 0, 10, 10)], [rect(13, 0, 20, 10)]], interval=1.0)
@@ -164,9 +164,9 @@ class OverscanBetweenObjectsTests(unittest.TestCase):
         self.assertEqual(burned(layers, overscan_dist=2.5, scan_offset=0.3), burned(layers, scan_offset=0.3))
 
     def test_far_objects_keep_their_own_overscan_and_jump_forward(self):
-        layers = fill_layer([[rect(0, 0, 10, 10)], [rect(50, 0, 60, 10)]], interval=1.0)   # écart 40 > 5
+        layers = fill_layer([[rect(0, 0, 10, 10)], [rect(50, 0, 60, 10)]], interval=1.0)   # gap 40 > 5
         gcode = self.gcode(layers, overscan_dist=2.5)
-        self.assertEqual(travels(gcode), 20)                            # deux départs par ligne
+        self.assertEqual(travels(gcode), 20)                            # two starts per line
         for y, xs in head_moves_by_row(gcode).items():
             steps = [b - a for a, b in zip(xs, xs[1:]) if abs(b - a) > 1e-9]
             self.assertTrue(all(d > 0 for d in steps) or all(d < 0 for d in steps), (y, xs))
@@ -174,7 +174,7 @@ class OverscanBetweenObjectsTests(unittest.TestCase):
     def test_without_overscan_nothing_changes(self):
         layers = fill_layer([[rect(0, 0, 10, 10)], [rect(13, 0, 20, 10)]], interval=1.0)
         gcode = self.gcode(layers)
-        self.assertEqual(travels(gcode), 20)                            # un G0 par segment, comme avant
+        self.assertEqual(travels(gcode), 20)                            # one G0 per segment, as before
 
 
 class WiringTests(unittest.TestCase):

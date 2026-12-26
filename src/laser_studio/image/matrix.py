@@ -140,7 +140,7 @@ def tile_raster_gcode(arr, x0, y0, w_mm, h_mm, speed, power_pct, s_max, laser_cm
     h, w = arr.shape
     step_x, step_y = w_mm / w, h_mm / h
     speed = max(float(speed), 1.0)
-    from laser_studio.gcode.common import LaserMoves   # import local : le paquet gcode importe ce module
+    from laser_studio.gcode.common import LaserMoves   # local import: the gcode package imports this module
     f = int(speed)
     lines = []
     moves = LaserMoves(lines)
@@ -171,7 +171,7 @@ def tile_raster_gcode(arr, x0, y0, w_mm, h_mm, speed, power_pct, s_max, laser_cm
         margin_in = edge_in - overscan_dist if ltr else edge_in + overscan_dist
         margin_out = edge_out + overscan_dist if ltr else edge_out - overscan_dist
 
-        moves.laser(laser_cmd)                 # à la première ligne gravée : rien pour une zone blanche
+        moves.laser(laser_cmd)                 # at the first engraved line: nothing for a white area
         if overscan_dist > 0:
             moves.travel(margin_in, ly, "OVERSCAN_START")
             moves.move(edge_in, power=0, feed=f)
@@ -179,7 +179,7 @@ def tile_raster_gcode(arr, x0, y0, w_mm, h_mm, speed, power_pct, s_max, laser_cm
         else:
             moves.travel(edge_in, ly)
 
-        # Plages de pixels de même puissance, dans le sens du balayage.
+        # Runs of pixels of the same power, in the scan direction.
         seg = s_vals[first:last + 1]
         pcts = pct[first:last + 1]
         if not ltr:

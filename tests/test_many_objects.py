@@ -23,7 +23,7 @@ try:
     from laser_studio.ui.vector_editor import item as item_module
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
@@ -108,7 +108,7 @@ class OneAnnouncementTests(unittest.TestCase):
     def test_select_all(self):
         self.canvas.items.select_all_active()
         self.assertEqual((self.selected(), len(self.announced)), (self.COUNT, 1))
-        self.canvas.items.select_all_active()                       # rien de nouveau : rien à annoncer
+        self.canvas.items.select_all_active()                       # nothing new: nothing to announce
         self.assertEqual(len(self.announced), 1)
 
     def test_remove_and_replace_what_is_selected(self):
@@ -137,7 +137,7 @@ class OneAnnouncementTests(unittest.TestCase):
         some = [self.objects[i] for i in (0, 1, 7, 39)]
         panel.show_selection(some)
         self.assertEqual({id(obj) for obj in panel.selected_objects()}, {id(obj) for obj in some})
-        panel.show_objects(self.document.objects, self.layers.get)       # la liste refaite garde le choix
+        panel.show_objects(self.document.objects, self.layers.get)       # the rebuilt list keeps the selection
         self.assertEqual(len(panel.selected_objects()), 4)
         panel.show_selection([])
         self.assertEqual(panel.selected_objects(), [])
@@ -169,8 +169,8 @@ class DeferredSaveTests(unittest.TestCase):
         expected = json.dumps(document.serialize())
         with mock.patch("laser_studio.models.vector_objects.bezier_path.path_to_subpaths") as convert:
             data = document.serialize(deferred=True)
-            convert.assert_not_called()                                  # rien de long dans le fil de l'interface
-        svg.x_mm = 50                                                    # l'utilisateur continue pendant l'écriture
+            convert.assert_not_called()                                  # nothing long on the UI thread
+        svg.x_mm = 50                                                    # the user carries on during the writing
         svg._local_path_data.lineTo(100, 100)
         inside._local_path_data = QPainterPath()
         document.remove_all(document.objects[:2])
@@ -226,14 +226,14 @@ class HeavyDrawingTests(unittest.TestCase):
         self.mouse(QMouseEvent.Type.MouseButtonPress)
         refreshed, drawn = self.drag()
         self.assertEqual(refreshed, 0)
-        self.assertEqual(drawn, 1)                                       # l'image gardée, puis seulement reposée
+        self.assertEqual(drawn, 1)                                       # the image kept, then only put back
         self.assertEqual(self.modes(), [mode.DeviceCoordinateCache, mode.NoCache])
         scene_x = self.canvas.item_for(self.heavy).sceneTransform().dx()
         self.mouse(QMouseEvent.Type.MouseButtonRelease, 50)
-        self.assertEqual(self.modes(), [mode.NoCache] * 2)               # couleur, thème, sélection : jamais périmés
+        self.assertEqual(self.modes(), [mode.NoCache] * 2)               # colour, theme, selection: never stale
         self.assertEqual(QPixmapCache.cacheLimit(), limit)
         self.assertGreater(self.heavy.x_mm, 50)
-        self.canvas.item_for(self.heavy).refresh()                       # la place posée est la bonne
+        self.canvas.item_for(self.heavy).refresh()                       # the placed position is the right one
         self.assertAlmostEqual(self.canvas.item_for(self.heavy).sceneTransform().dx(), scene_x)
 
     def render(self):
@@ -258,8 +258,8 @@ class HeavyDrawingTests(unittest.TestCase):
         item = self.canvas.item_for(big)
         self.assertGreater(item.path().elementCount(), item_module.POLYLINE_PATH_ELEMENTS)
         for off in (self.canvas.setHorizontalScrollBarPolicy, self.canvas.setVerticalScrollBarPolicy):
-            off(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)          # une barre qui apparaît changerait la taille des images
-        self.canvas.scale(8, 8)                                  # des courbes de quelques pixels, pas d'un seul
+            off(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)          # a bar appearing would change the size of the images
+        self.canvas.scale(8, 8)                                  # curves of a few pixels, not of a single one
         self.canvas.centerOn(item.mapToScene(item.path().pointAtPercent(0.5)))
         big.hidden = True
         item.refresh()
@@ -271,12 +271,12 @@ class HeavyDrawingTests(unittest.TestCase):
             self.canvas.item_for(big).setSelected(selected)
             self.app.processEvents()
             lines = pixels(self.render())
-            with mock.patch.object(item_module, "POLYLINE_PATH_ELEMENTS", 10 ** 9):    # drawPath de Qt
+            with mock.patch.object(item_module, "POLYLINE_PATH_ELEMENTS", 10 ** 9):    # Qt's drawPath
                 reference = pixels(self.render())
             drawn = (np.abs(reference - empty).max(axis=2) > 0).sum()
             different = (np.abs(lines - reference).max(axis=2) > 96).sum()
             self.assertGreater(drawn, 1000, selected)
-            self.assertLess(different, 0.1 * drawn, selected)          # pointes des rebroussements
+            self.assertLess(different, 0.1 * drawn, selected)          # spikes of the cusps
 
     def test_a_turned_object_is_drawn_again(self):
         self.canvas.item_for(self.heavy).keep_drawing(True)

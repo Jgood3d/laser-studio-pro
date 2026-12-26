@@ -49,6 +49,6 @@ def build_machine_panel(engraver, connection, max_speed, *, max_speed_changed, h
     job_actions.repeat_job_requested.connect(engraver.repeat_last_job)
     job_actions.resume_job_requested.connect(engraver.resume_job)
     engraver.resume_available.connect(job_actions.set_resume_enabled)
-    # Boutons actifs d'après l'état du graveur (puis JobDisplay.update_machine_state)
+    # Buttons enabled according to the engraver state (then JobDisplay.update_machine_state)
     panel.set_machine_state(connection.is_connected(), connection.can)
     return panel

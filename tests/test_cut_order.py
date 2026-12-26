@@ -118,7 +118,7 @@ class GcodeOrderTests(unittest.TestCase):
         old = build_vector_layers_gcode(layers, 0.0, 0.0, 400.0, "M4", 1000)
         off, on = self.build(layers, False), self.build(layers, True)
         self.assertEqual(old[0], off)
-        self.assertEqual(sorted(map(tuple, burn_paths(off))), sorted(map(tuple, burn_paths(on))))   # mêmes tracés
+        self.assertEqual(sorted(map(tuple, burn_paths(off))), sorted(map(tuple, burn_paths(on))))   # same paths
         self.assertIn("; Ordre de découpe : intérieur avant extérieur", self.build(layers, True))
         self.assertNotIn("; Ordre de découpe : intérieur avant extérieur", off)
 
@@ -144,7 +144,7 @@ class WiringTests(unittest.TestCase):
         grbl.update(safe_cut_order=False)
         self.assertEqual(grbl.to_project(), {"safe_cut_order": False, "piece_by_piece": False,
                                               "merge_edges": False})
-        grbl.load_project({})                                   # ancien projet : ordre sûr
+        grbl.load_project({})                                   # old project: safe order
         self.assertTrue(grbl.safe_cut_order)
 
 

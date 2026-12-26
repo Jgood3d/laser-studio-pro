@@ -22,6 +22,6 @@ class JobMenu(QMenu):
         self.addSeparator()
         for action in (pause, resume):
             self.addAction(action)
-        self.addAction(actions.camera_live)   # suivre la gravure à l'écran
+        self.addAction(actions.camera_live)   # follow the engraving on screen
         self.addSeparator()
         self.addAction(actions.emergency_stop)

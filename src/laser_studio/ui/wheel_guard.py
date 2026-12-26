@@ -36,16 +36,16 @@ class WheelGuard(QObject):
         Returns:
             True if the wheel event was taken from an unfocused field.
         """
-        # Une barre de défilement est un curseur, mais c'est elle qui fait défiler la zone : jamais filtrée.
+        # A scroll bar is a slider, but it is what scrolls the area: never filtered.
         if event.type() != QEvent.Type.Wheel or not isinstance(watched, GUARDED) or isinstance(watched, QScrollBar):
             return False
         if watched.focusPolicy() == Qt.FocusPolicy.WheelFocus:
-            watched.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # la molette ne lui donne plus le focus
+            watched.setFocusPolicy(Qt.FocusPolicy.StrongFocus)     # the wheel no longer gives it the focus
         if watched.hasFocus():
-            return False                                            # champ choisi : la molette le règle
+            return False                                            # chosen field: the wheel adjusts it
         area = _scroll_area(watched)
         if area is not None:
-            QApplication.sendEvent(area.viewport(), event)          # la zone défile
+            QApplication.sendEvent(area.viewport(), event)          # the area scrolls
         return True
 
 
@@ -71,5 +71,5 @@ def install_wheel_guard(app):
 def _remove(app, guard):
     try:
         app.removeEventFilter(guard)
-    except RuntimeError:                       # application déjà détruite
+    except RuntimeError:                       # application already destroyed
         pass

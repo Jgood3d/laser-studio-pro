@@ -13,12 +13,12 @@ from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QSlider, QVBo
 
 from laser_studio.plugin_api import library_image, tr
 
-PREVIEW_MAX_PX = 700          # côté maximum de l'image gardée pour le cadrage (l'import relit le fichier)
-CANVAS_MAX = 340              # taille maximum de la zone montrée, en pixels
-SLIDER_STEPS = 100            # curseur de zoom : centièmes de puissance de 2 (le zoom 1 est au quart du curseur)
+PREVIEW_MAX_PX = 700          # maximum side of the image kept for framing (import re-reads the file)
+CANVAS_MAX = 340              # maximum size of the area shown, in pixels
+SLIDER_STEPS = 100            # zoom slider: hundredths of a power of 2 (zoom 1 is at a quarter of the slider)
 
 
-_REDUCED = {}                  # (fichier, date) -> (taille réelle, QImage réduite) : une photo n'est lue qu'une fois
+_REDUCED = {}                  # (file, date) -> (actual size, reduced QImage): a photo is only read once
 
 
 def _reduced(path):
@@ -40,20 +40,20 @@ def _reduced(path):
         small = picture.copy()
         small.thumbnail((PREVIEW_MAX_PX, PREVIEW_MAX_PX))
         image = QImage(small.tobytes(), small.width, small.height, small.width, QImage.Format.Format_Grayscale8)
-        _REDUCED.clear()          # une seule photo gardée : celle de la fiche ouverte
+        _REDUCED.clear()          # a single photo kept: that of the open sheet
         _REDUCED[key] = (picture.size, image.copy())
     return _REDUCED[key]
 
 
 class _Canvas(QWidget):
-    changed = pyqtSignal()        # pendant un geste
-    committed = pyqtSignal()      # geste terminé (relâché, molette, double-clic)
+    changed = pyqtSignal()        # during a gesture
+    committed = pyqtSignal()      # gesture finished (release, wheel, double-click)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._image = None            # QImage en niveaux de gris (réduite)
-        self._size = (1, 1)           # taille réelle de l'image, en pixels
-        self._shape = QPainterPath()  # forme de la zone, dans un carré de côté 1
+        self._image = None            # QImage in greyscale (reduced)
+        self._size = (1, 1)           # actual size of the image, in pixels
+        self._shape = QPainterPath()  # shape of the area, in a square of side 1
         self._aspect = 1.0
         self.zoom, self.cx, self.cy = 1.0, 0.5, 0.5
         self._drag = None
@@ -85,7 +85,7 @@ class _Canvas(QWidget):
         self._normalize()
         self.update()
 
-    # -- géométrie
+    # -- geometry
     def _frame(self):
         """Rectangle of the zone in the widget (the proportions of the zone, centred)."""
         room = QRectF(self.rect()).adjusted(4, 4, -4, -4)
@@ -105,7 +105,7 @@ class _Canvas(QWidget):
         self.cx = (left + width / 2) / self._size[0]
         self.cy = (top + height / 2) / self._size[1]
 
-    # -- dessin
+    # -- drawing
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
@@ -118,7 +118,7 @@ class _Canvas(QWidget):
             painter.drawText(frame, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, tr("library.image_none"))
             return
         left, top, width, height = self._window()
-        k = frame.width() / width                                   # pixels du widget par pixel de l'image
+        k = frame.width() / width                                   # widget pixels per image pixel
         painter.save()
         painter.setClipRect(frame)
         painter.drawImage(QRectF(frame.left() - left * k, frame.top() - top * k, self._size[0] * k, self._size[1] * k),
@@ -132,7 +132,7 @@ class _Canvas(QWidget):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(shape)
 
-    # -- gestes
+    # -- gestures
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self._image is not None:
             self._drag = (event.position(), self.cx, self.cy)
@@ -146,7 +146,7 @@ class _Canvas(QWidget):
         _left, _top, width, height = self._window()
         k = frame.width() / width
         delta = event.position() - start
-        self.cx = cx - delta.x() / k / self._size[0]               # glisser l'image à droite = fenêtre à gauche
+        self.cx = cx - delta.x() / k / self._size[0]               # dragging the image right = window to the left
         self.cy = cy - delta.y() / k / self._size[1]
         self._normalize()
         self.update()
@@ -186,7 +186,7 @@ class _Canvas(QWidget):
         u = min(1.0, max(0.0, (point.x() - frame.left()) / frame.width()))
         v = min(1.0, max(0.0, (point.y() - frame.top()) / frame.height()))
         left, top, width, height = self._window()
-        px, py = left + u * width, top + v * height                  # point de l'image sous le pointeur
+        px, py = left + u * width, top + v * height                  # image point under the pointer
         self.zoom = min(library_image.MAX_ZOOM, max(library_image.MIN_ZOOM, zoom))
         _l, _t, new_w, new_h = self._window()
         self.cx = (px - u * new_w + new_w / 2) / self._size[0]
@@ -269,10 +269,10 @@ class ImageFraming(QWidget):
 
     def _slider_moved(self, value):
         zoom = 2.0 ** (value / SLIDER_STEPS)
-        if abs(math.log2(zoom) - math.log2(self.canvas.zoom)) * SLIDER_STEPS >= 0.5:      # pas un écho de _sync_slider
+        if abs(math.log2(zoom) - math.log2(self.canvas.zoom)) * SLIDER_STEPS >= 0.5:      # not an echo of _sync_slider
             self.canvas.zoom_at(zoom)
             if not self.slider.isSliderDown():
-                self.committed.emit()                                 # clavier ou clic dans la glissière
+                self.committed.emit()                                 # keyboard or click in the groove
 
     def _reset(self):
         self.canvas.set_view(1.0, 0.5, 0.5)

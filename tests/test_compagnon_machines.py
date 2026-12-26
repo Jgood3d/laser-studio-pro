@@ -15,7 +15,7 @@ from laser_compagnon.machines import MachineError, MachineRegistry, port_id
 try:
     from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.config import load_config
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 SIM_PORTS = [{"id": "simulation", "device": SIMULATED_PORT, "description": "Graveur simulé", "usb": False}]
@@ -96,7 +96,7 @@ class RegistryTests(unittest.TestCase):
             with self.assertRaises(MachineError) as ctx:
                 action()
             self.assertEqual(ctx.exception.code, "machine_connected")
-        self.registry.update("simulation", name="Atelier 2")              # le nom, lui, peut changer
+        self.registry.update("simulation", name="Atelier 2")              # the name can change
         self.registry.disconnect("simulation")
         self.registry.remove("simulation")
         self.assertEqual(self.registry.all(), [])
@@ -111,10 +111,10 @@ class RegistryTests(unittest.TestCase):
     def test_port_lost_while_connected(self):
         self.registry.add("simulation", "Atelier")
         machine = self.registry.connect("simulation")
-        machine._on_lost()                                     # rappel du sondage : câble débranché
+        machine._on_lost()                                     # polling callback: cable unplugged
         status = machine.to_dict()
         self.assertEqual((status["connected"], status["error"]), (False, "port_lost"))
-        self.registry.connect("simulation")                    # rebranché : on peut se reconnecter
+        self.registry.connect("simulation")                    # plugged back in: we can reconnect
         self.assertTrue(machine.connected)
 
     def test_connect_failure(self):
@@ -182,7 +182,7 @@ class MachinesApiTests(unittest.TestCase):
                          "machine_not_found")
         response = self.client.post("/api/1/machines", json={"port": "simulation", "name": "X", "baudrate": 1},
                                     headers=self.admin)
-        self.assertEqual(response.status_code, 422)                   # vitesse refusée par le schéma
+        self.assertEqual(response.status_code, 422)                   # speed refused by the schema
 
 
 if __name__ == "__main__":

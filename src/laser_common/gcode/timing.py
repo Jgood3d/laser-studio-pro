@@ -23,7 +23,7 @@ import numpy as np
 from laser_common.cancel import checked, checkpoint
 
 _WORD_RE = re.compile(r"([A-Z])\s*([-+]?\d*\.?\d+)")
-# Déplacements plus courts : négligés (pas de bloc dans GRBL).
+# Shorter moves: neglected (no block in GRBL).
 _MIN_LENGTH_MM = 1e-6
 
 
@@ -92,8 +92,8 @@ def _segments(gcode_text, limits):
     feed = None
     dwell_total = 0.0
     lengths, speeds, accels, uxs, uys = [], [], [], [], []
-    # Une photo donne des millions de lignes : le plus courant (ligne horizontale ou verticale) évite min() et
-    # les divisions, et le retrait des commentaires entre parenthèses n'est fait que s'il y en a.
+    # A photo yields millions of lines: the most common one (horizontal or vertical line) avoids min() and
+    # the divisions, and comments in parentheses are only removed if there are any.
     rate_x, rate_y = limits.max_rate_x / 60.0, limits.max_rate_y / 60.0
     for raw in checked(gcode_text.splitlines()):
         line = raw.split(";", 1)[0]
@@ -150,8 +150,8 @@ def _segments(gcode_text, limits):
             if length < _MIN_LENGTH_MM:
                 continue
             ux, uy = dx / length, dy / length
-            # Limites de la machine ramenées à la direction du déplacement (comme GRBL) : l'axe le plus
-            # contraint décide.
+            # Machine limits projected onto the move direction (like GRBL): the most
+            # constrained axis decides.
             rate = min(rate_x / abs(ux), rate_y / abs(uy))
             accel = min(limits.accel_x / abs(ux), limits.accel_y / abs(uy))
         lengths.append(length)
@@ -182,7 +182,7 @@ def estimate_seconds(gcode_text, limits=None):
     if n == 0:
         return dwell_total
     checkpoint()
-    # Vitesse maximale à chaque jonction j (entre les déplacements j-1 et j) ; départ et fin à l'arrêt.
+    # Maximum speed at each junction j (between moves j-1 and j); start and end at rest.
     junction = np.zeros(n + 1)
     if n > 1:
         cos_theta = -(ux[:-1] * ux[1:] + uy[:-1] * uy[1:])
@@ -190,26 +190,26 @@ def estimate_seconds(gcode_text, limits=None):
         corner_accel = np.minimum(accel[:-1], accel[1:])
         with np.errstate(divide="ignore", invalid="ignore"):
             corner = np.sqrt(corner_accel * limits.junction_deviation * sin_half / (1.0 - sin_half))
-        corner = np.where(cos_theta >= 0.999999, 0.0, corner)        # demi-tour : arrêt complet
-        corner = np.where(cos_theta <= -0.999999, np.inf, corner)    # tout droit : pas de limite due à l'angle
+        corner = np.where(cos_theta >= 0.999999, 0.0, corner)        # U-turn: full stop
+        corner = np.where(cos_theta <= -0.999999, np.inf, corner)    # straight on: no limit due to the angle
         junction[1:n] = np.minimum(np.minimum(corner, speed[:-1]), speed[1:])
-    # Tampon limité : à chaque jonction, la machine doit pouvoir s'arrêter avant la fin des
-    # `planner_blocks` déplacements suivants.
+    # Limited buffer: at each junction, the machine must be able to stop before the end of the
+    # next `planner_blocks` moves.
     horizon = max(1, int(limits.planner_blocks))
     cumulated = np.concatenate(([0.0], np.cumsum(length)))
     window = cumulated[np.minimum(np.arange(n) + horizon, n)] - cumulated[:n]
     squared = junction ** 2
     squared[:n] = np.minimum(squared[:n], 2 * accel * window)
-    # Passe arrière puis passe avant, sur les carrés des vitesses : v²[j] <= v²[j+1] + 2 a L (freiner vers la
-    # jonction suivante) et v²[j+1] <= v²[j] + 2 a L (accélérer depuis la précédente). Avec D le cumul des 2 a L,
-    # la passe arrière est un minimum cumulé de v² + D pris depuis la fin, la passe avant de v² - D.
+    # Backward pass then forward pass, on the squared speeds: v²[j] <= v²[j+1] + 2 a L (brake towards the
+    # next junction) and v²[j+1] <= v²[j] + 2 a L (accelerate from the previous one). With D the running sum of 2 a L,
+    # the backward pass is a running minimum of v² + D taken from the end, the forward pass of v² - D.
     gain = np.concatenate(([0.0], np.cumsum(2 * accel * length)))
     squared = np.minimum.accumulate((squared + gain)[::-1])[::-1] - gain
     squared = np.minimum.accumulate(squared - gain) + gain
     v = np.sqrt(np.maximum(squared, 0.0))
     v_entry, v_exit = np.minimum(v[:-1], speed), np.minimum(v[1:], speed)
-    # Trapèze de chaque déplacement : accélère de v_entry, palier à la vitesse de croisière si la distance le
-    # permet, freine jusqu'à v_exit ; sinon triangle, au sommet `peak`.
+    # Trapezoid of each move: accelerates from v_entry, cruises at cruise speed if the distance
+    # allows it, brakes down to v_exit; otherwise a triangle, with its top at `peak`.
     accel_dist = np.maximum(0.0, (speed ** 2 - v_entry ** 2) / (2 * accel))
     decel_dist = np.maximum(0.0, (speed ** 2 - v_exit ** 2) / (2 * accel))
     plateau = accel_dist + decel_dist <= length
@@ -238,8 +238,8 @@ def straight_lines_seconds(lengths_mm, feed_mm_min, accel_mm_s2):
         return 0.0
     v = max(float(feed_mm_min), 1.0) / 60.0
     a = max(float(accel_mm_s2), 1.0)
-    ramp = v * v / a                                   # distance pour accélérer puis freiner (2 × v²/2a)
+    ramp = v * v / a                                   # distance to accelerate then brake (2 × v²/2a)
     full = lengths >= ramp
-    t_full = (lengths[full] / v + v / a).sum()         # palier + (accélération + freinage) - distance gagnée
+    t_full = (lengths[full] / v + v / a).sum()         # cruise + (acceleration + braking) - distance covered
     t_short = (2.0 * np.sqrt(lengths[~full] / a)).sum()
     return float(t_full + t_short)

@@ -17,12 +17,12 @@ from laser_studio.models.vector_objects import RasterObject
 from laser_studio.vector.image_masks import piece_mask
 from laser_studio.vector.svg_import import SvgImportError, find_image_slots
 
-# Résolution de l'image gravée (pixels par mm) : 0,1 mm, celle d'un laser à diode ordinaire. Plafonnée par la taille
-# de la zone pour qu'une grande zone ne produise pas une image démesurée.
+# Resolution of the engraved image (pixels per mm): 0.1 mm, that of an ordinary diode laser. Capped by the size
+# of the area so that a large area does not produce a huge image.
 IMAGE_PX_PER_MM = 10.0
 MAX_IMAGE_PX = 2400
-# Zoom du cadrage : 1 remplit la zone (l'image la couvre juste) ; moins de 1, l'image entière tient dans la zone
-# avec des marges blanches (non gravées) ; plus de 1, on voit une partie de l'image, agrandie.
+# Framing zoom: 1 fills the area (the image just covers it); less than 1, the whole image fits in the area
+# with white margins (not engraved); more than 1, part of the image is seen, enlarged.
 MIN_ZOOM = 0.5
 MAX_ZOOM = 8.0
 
@@ -50,7 +50,7 @@ def open_image(path):
     Raises:
         SvgImportError: unreadable file.
     """
-    from laser_studio.image.size import open_grayscale_image   # PIL et numpy : au premier import d'une image
+    from laser_studio.image.size import open_grayscale_image   # PIL and numpy: at the first image import
 
     try:
         picture, _dpi = open_grayscale_image(path)
@@ -100,7 +100,7 @@ def crop_window(width, height, aspect, zoom=1.0, cx=0.5, cy=0.5):
     def place(center, size, total):
         center = min(1.0, max(0.0, float(center))) * total
         start = center - size / 2
-        if size <= total:                       # la fenêtre tient dans l'image : elle n'en sort pas
+        if size <= total:                       # the window fits in the image: it does not leave it
             start = min(max(start, 0.0), total - size)
         return start
 
@@ -166,8 +166,8 @@ def slot_raster(slot_path, choice, layer_id, algo=""):
     raster = RasterObject(width_mm=box.width(), height_mm=box.height(), x_mm=box.left(), y_mm=box.top(),
                           layer_id=layer_id, algo=algo, name=choice.path.replace("\\", "/").rsplit("/", 1)[-1])
     raster.set_image(gray, mask)
-    # Calé sur la zone, comme l'éditeur place une image : par la boîte du résultat (le repère local d'une image
-    # a son origine dans un coin).
+    # Set on the area, as the editor places an image: by the box of the result (the local frame of an image
+    # has its origin in a corner).
     placed = raster.world_path().boundingRect()
     raster.x_mm += box.left() - placed.left()
     raster.y_mm += box.top() - placed.top()
@@ -189,7 +189,7 @@ def slot_rasters(path, variants, images, layer_id, bed_h_mm, algo=""):
     Returns:
         The `RasterObject` list.
     """
-    flip = QTransform(1, 0, 0, -1, 0, bed_h_mm)            # repère du document (Y vers le bas) -> éditeur
+    flip = QTransform(1, 0, 0, -1, 0, bed_h_mm)            # document frame (Y downwards) -> editor
     result = []
     for slot in find_image_slots(path, variants):
         choice = (images or {}).get(slot.key)

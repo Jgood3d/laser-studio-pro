@@ -35,7 +35,7 @@ class SheetTests(unittest.TestCase):
         return path
 
     def raster_models(self):
-        # Motif non symétrique : un rectangle noir dans le coin haut-gauche, un disque noir à droite
+        # Non-symmetric motif: a black rectangle in the top-left corner, a black disc on the right
         a = self.make("a.png", lambda d: (d.rectangle((20, 20, 120, 110), fill=(0, 0, 0, 255)),
                                           d.ellipse((200, 80, 280, 160), fill=(0, 0, 0, 255))))
         b = self.make("b.png", lambda d: d.rectangle((40, 60, 260, 100), fill=(0, 0, 0, 255)))
@@ -58,7 +58,7 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(plan.placed, 5)
         self.assertEqual(plan.unplaced, [])
         self.assertEqual(len(plan.result.pieces), 5)
-        # aucune plaque ne recouvre une autre (masques sur grille)
+        # no plate covers another (masks on a grid)
         masks = []
         for piece in plan.result.pieces:
             xs = [x for poly in piece.base_contours for x, _ in poly]
@@ -66,7 +66,7 @@ class SheetTests(unittest.TestCase):
             self.assertGreaterEqual(min(xs), -1e-6)
             self.assertGreaterEqual(min(ys), -1e-6)
             m = np.zeros((int(plan.height) + 2, int(plan.width) + 2), np.uint8)
-            for poly in piece.base_contours[:1]:               # contour extérieur
+            for poly in piece.base_contours[:1]:               # outer outline
                 cv2.fillPoly(m, [np.round(np.array(poly)).astype(np.int32)], 1)
             masks.append(m)
         for i in range(len(masks)):
@@ -74,7 +74,7 @@ class SheetTests(unittest.TestCase):
                 self.assertEqual(int((masks[i] & masks[j]).sum()), 0)
 
     def test_raster_image_follows_each_piece_with_rotation(self):
-        models = self.raster_models()                          # vectorisation lente : une fois pour tous les angles
+        models = self.raster_models()                          # slow vectorisation: once for all angles
         for angles in ((0.0,), (90.0,), (180.0,), (270.0,), (37.0,), ng.ANGLE_SETS["quarters"]):
             with self.subTest(angles=angles):
                 self.check_raster_follows(angles, *copy.deepcopy(models))
@@ -86,14 +86,14 @@ class SheetTests(unittest.TestCase):
         res = plan.result
         self.assertEqual(res.engrave, "raster")
         self.assertEqual(res.image_box, (0.0, 0.0, plan.width, plan.height))
-        plan.height_img = plan.image.height / plan.ppm        # hauteur réelle de l'image (arrondie au pixel)
+        plan.height_img = plan.image.height / plan.ppm        # real height of the image (rounded to the pixel)
         px = np.array(plan.image)
         dark = px < 128
         self.assertTrue(dark.any())
-        # Rien ne brûle hors des découpes
+        # Nothing burns outside the cuts
         inside = self.mask_of(plan, [poly for piece in res.pieces for poly in piece.base_contours]) > 0
         self.assertEqual(int((dark & ~inside).sum()), 0)
-        # Pour chaque pièce : le barycentre de ce qui brûle dedans = celui du motif d'origine, déplacé comme la pièce
+        # For each piece: the centroid of what burns inside = that of the original motif, moved like the piece
         nested = ng.nest([ks._cut_polygons(a), ks._cut_polygons(b)], 160, 160, spacing=2.0, margin=0.0,
                          angles=angles, cell=1.0)
         origin_pieces = [a, b]
@@ -104,7 +104,7 @@ class SheetTests(unittest.TestCase):
         min_x, min_y = min(x for x, _ in all_xy), min(y for _, y in all_xy)
         for pl in nested.placements:
             src = origin_pieces[pl.index]
-            # barycentre (mm, repère pièce) du noir de l'image d'origine
+            # centroid (mm, piece frame) of the black of the original image
             img = np.array(Image.open(src.image_path).convert("L")) < 128
             ys, xs = np.nonzero(img)
             bx, by, bw, bh = src.image_box
@@ -134,7 +134,7 @@ class SheetTests(unittest.TestCase):
         vector_pieces = [p for p in plan.result.pieces if p.text_contours]
         self.assertEqual(len(raster_pieces), 1)
         self.assertEqual(len(vector_pieces), 2)
-        # la gravure vectorielle reste dans la plaque de sa pièce
+        # the vector engraving stays in the plate of its piece
         for piece in vector_pieces:
             xs = [x for poly in piece.base_contours for x, _ in poly]
             ys = [y for poly in piece.base_contours for _, y in poly]

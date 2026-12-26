@@ -19,7 +19,7 @@ from .labels import panel_label
 _MARGIN = 14.0
 _MIN_LABEL_PX = 46.0
 _DEFAULT_SVG_MM = 20.0
-ENGRAVE_COLOR = "#d97706"           # gravure (motif, numéros, décors), comme la légende de l'aperçu
+ENGRAVE_COLOR = "#d97706"           # engraving (motif, numbers, decorations), like the preview legend
 
 
 def fit_transform(width, height, view_w, view_h, margin=_MARGIN):
@@ -65,17 +65,17 @@ class BoxPreview(ZoomablePreview):
 
     face_clicked = pyqtSignal(str)
     decor_clicked = pyqtSignal(int)
-    decor_moved = pyqtSignal(int, float, float)          # n° du décor, nouveau décalage (dx, dy) en mm
+    decor_moved = pyqtSignal(int, float, float)          # decoration number, new offset (dx, dy) in mm
 
     def __init__(self, parent=None):
         super().__init__(parent)
         self._result = None
         self._decors = []
-        self._current = -1                    # décor choisi dans la liste (encadré)
+        self._current = -1                    # decoration selected in the list (framed)
         self._too_big = False
         self._error = ""
-        self._decor_rects = []                # [(n°, QRectF écran)] au dernier dessin, pour la souris
-        self._moving = None                   # (n°, position de départ, dx, dy de départ)
+        self._decor_rects = []                # [(number, screen QRectF)] at the last paint, for the mouse
+        self._moving = None                   # (number, start position, start dx, dy)
         self.setMinimumSize(320, 260)
         self.setAccessibleName(tr("box.preview_accessible"))
 
@@ -135,7 +135,7 @@ class BoxPreview(ZoomablePreview):
         x, y = (pos.x() - ox) / scale, self._result.height - (pos.y() - oy) / scale
         rects = face_rects(self._result)
         carried = [face for panel in self._result.panels for face in panel.faces]
-        for face in carried + [f for f in rects if f not in carried]:     # couvercle porté avant sa paroi
+        for face in carried + [f for f in rects if f not in carried]:     # lid carried before its wall
             x0, y0, x1, y1 = rects[face]
             if x0 <= x <= x1 and y0 <= y <= y1:
                 return face
@@ -221,29 +221,29 @@ class BoxPreview(ZoomablePreview):
         for panel in result.panels:
             path = polygon(panel.placed())
             for hole in panel.placed_holes():
-                path.addPath(polygon(hole))              # remplissage pair-impair : le trou reste vide
+                path.addPath(polygon(hole))              # odd-even fill: the hole stays empty
             path.setFillRule(Qt.FillRule.OddEvenFill)
             painter.setPen(QPen(cut, 1.2))
             painter.setBrush(fill)
             painter.drawPath(path)
             painter.setPen(QPen(cut, 0.8))
-            for slit in panel.placed_slits():            # fentes de la charnière vivante
+            for slit in panel.placed_slits():            # living hinge slits
                 painter.drawLine(screen(*slit[0]), screen(*slit[1]))
             x0, y0, x1, y1 = panel.bounds()
             painter.setPen(ink)
-            if (x1 - x0) * scale >= _MIN_LABEL_PX:          # pas d'étiquette sur les petites plaques de charnière
+            if (x1 - x0) * scale >= _MIN_LABEL_PX:          # no label on the small hinge plates
                 painter.drawText(QRectF(screen(x0, y1), screen(x1, y0)).adjusted(5, 3, -3, -3),
                                  Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, panel_label(panel.name))
-            for face, (u0, v0, u1, v1) in panel.faces.items():     # face portée (couvercle à charnière)
+            for face, (u0, v0, u1, v1) in panel.faces.items():     # carried face (hinged lid)
                 painter.drawText(QRectF(screen(u0 + panel.x, v1 + panel.y), screen(u1 + panel.x, v0 + panel.y))
                                  .adjusted(5, 3, -3, -3),
                                  Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignTop, panel_label(face))
         accent = QColor(ENGRAVE_COLOR)
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(accent, 1.0))
-        for loop in result.motif:                                # motif gravé
+        for loop in result.motif:                                # engraved motif
             painter.drawPath(polygon(loop))
-        for text, x, y, size in result.index:                    # numéros de pièce gravés
+        for text, x, y, size in result.index:                    # engraved part numbers
             centre = screen(x, y)
             half = size * scale
             painter.drawText(QRectF(centre.x() - half * 2, centre.y() - half, half * 4, half * 2),
@@ -264,7 +264,7 @@ class BoxPreview(ZoomablePreview):
         for index, decor in enumerate(self._decors):
             panel = by_name.get(decor.face)
             if panel is None:
-                continue                                  # face absente (ex. dessus d'une boîte ouverte)
+                continue                                  # missing face (e.g. top of an open box)
             fx, fy = panel.face_center()
             centre = screen(fx + decor.dx, fy + decor.dy)
             painter.setPen(accent)

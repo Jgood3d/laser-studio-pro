@@ -47,10 +47,10 @@ class EditorForms:
     def __init__(self, parent=None):
         self.parent = parent
 
-    # -- objets du canevas
+    # -- canvas objects
 
-    # `before_apply()` : appelé une fois la fenêtre validée, avant que ses réglages soient appliqués à l'objet
-    # (la fenêtre l'a remis dans son état d'origine) : c'est là que l'appelant prend l'étape d'annulation.
+    # `before_apply()`: called once the window is validated, before its settings are applied to the object
+    # (the window put it back in its original state): this is where the caller takes the undo step.
 
     def text(self, layers, obj, on_preview, is_new=False, before_apply=lambda: None):
         """Settings of the text `obj`, with live preview (`on_preview()`). Validated: the settings are applied to
@@ -117,7 +117,7 @@ class EditorForms:
         Returns:
             The CropDialog, shown but not modal.
         """
-        from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
+        from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog   # import here: only on opening
 
         dialog = CropDialog(image, box, mm_per_px, self.parent)
         dialog.accepted.connect(lambda: on_accept(dialog.box()))
@@ -131,7 +131,7 @@ class EditorForms:
             thumbnails: previews of the image with each dithering algorithm.
             on_choose: called with the clicked algorithm.
         """
-        from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog   # import ici : à l'ouverture
+        from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog   # import here: on opening
 
         dialog = DitherComparisonDialog(self.parent, thumbnails)
         dialog.algorithm_chosen.connect(on_choose)
@@ -150,7 +150,7 @@ class EditorForms:
         dialog = GroupResizeDialog(width_mm, height_mm, self.parent)
         return dialog.size_mm() if _accepted(dialog) else None
 
-    # -- générateurs
+    # -- generators
 
     def generators(self, start, requests, geometry=None, on_close=None, fresh=None):
         """Single window of the generators, opened on `start` ("library", "box", "puzzle", "ornament", "keychain").
@@ -193,7 +193,7 @@ class EditorForms:
         Returns:
             The pair (key, choice) of the validated generator, or None if cancelled.
         """
-        # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
+        # Imported here: the window (and that of the key ring, which loads its fonts) is only loaded on use.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry
 
         tools = [tool for tool in tool_plugins() if tool.key in requests]
@@ -202,13 +202,13 @@ class EditorForms:
         def build(parent, make, key):
             try:
                 return make(parent, *requests[key])
-            except Exception:  # réglages gardés illisibles pour cet outil : la page repart de ses valeurs par défaut
+            except Exception:  # stored settings unreadable for this tool: the page restarts from its default values
                 if fresh is None:
                     raise
                 log.exception("Page de l'outil %s refaite sans ses réglages gardés", key)
                 return make(parent, *fresh(key))
 
-        # Deux groupes : les points de départ (« pour commencer » : la bibliothèque) puis les outils qui créent.
+        # Two groups: the starting points ("getting started": the library) then the tools that create.
         pages = [PageEntry(tool.key, _without_emoji(tr(tool.short_title or tool.title)),
                            palette_icon(tool.icon, QApplication.palette()),
                            lambda parent, make=tool.dialog, key=tool.key: build(parent, make, key),
@@ -248,7 +248,7 @@ class EditorForms:
                                position_xy=dialog.position_xy(), with_base=dialog.with_base(),
                                cut_layer=dialog.cut_layer_id(), settings=dialog.settings())
 
-    # -- mise en page
+    # -- layout
 
     def nesting(self, bed_w, bed_h, n_selected, n_candidates, saved):
         """Nesting: scope ("selection" or "all"), options (sheet, margins, angles…), settings.

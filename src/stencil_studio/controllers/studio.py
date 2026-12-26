@@ -24,9 +24,9 @@ from ..ui.dialog import StudioDialog
 from ..ui.themes import loading_text
 from ..ui.window import EXPORT_PREFIX
 
-# Port fixe si libre : garde les réglages du navigateur intégré d'une session à l'autre.
+# Fixed port if free: keeps the embedded browser settings from one session to the next.
 PREFERRED_PORT = 8765
-# Messages de Qt qui signalent un QtWebEngine importé trop tard (fenêtre séparée possible).
+# Qt messages that signal a QtWebEngine imported too late (separate window possible).
 LATE_WEBENGINE_ERRORS = ("ShareOpenGLContexts", "QtWebEngineWidgets must be imported")
 
 
@@ -72,12 +72,12 @@ class StencilStudioController(QObject):
         self.dialogs = dialogs
         self.dialog = None
         self._process = None
-        self._server = None               # (serveur, port)
+        self._server = None               # (server, port)
         app = QApplication.instance()
         if app is not None:
             app.aboutToQuit.connect(self.shutdown)
 
-    # -- serveur et fenêtre
+    # -- server and window
 
     def _url(self):
         if self._server is None:
@@ -109,7 +109,7 @@ class StencilStudioController(QObject):
         srv.shutdown()
         srv.server_close()
 
-    # -- ouverture
+    # -- opening
 
     def open(self):
         """"Tools > Stencil Studio": create the window at the first call, then show it again."""
@@ -118,20 +118,20 @@ class StencilStudioController(QObject):
             return
         restart()
         log("clic : ouverture demandée")
-        dlg = self.dialog or self._new_dialog()        # coque légère, la partie lente vient après l'affichage
+        dlg = self.dialog or self._new_dialog()        # light shell, the slow part comes after display
         dlg.set_theme(self._theme())
         if not dlg.opened_once:
             dlg.opened_once = True
-            dlg.setWindowOpacity(0.0)    # invisible : ni flash blanc, ni page dessinée à moitié pendant le chargement
+            dlg.setWindowOpacity(0.0)    # invisible: no white flash, nor half-drawn page during loading
             dlg.showMaximized()
             QApplication.processEvents()
-            dlg.show_splash()            # message de chargement ; la page rend la fenêtre visible
+            dlg.show_splash()            # loading message; the page makes the window visible
         else:
-            dlg.showMaximized()          # réouvertures : toujours maximisé
+            dlg.showMaximized()          # reopenings: always maximised
         dlg.raise_()
         dlg.activateWindow()
         if not dlg.has_page():
-            QApplication.processEvents()      # la fenêtre (fond au thème) s'affiche avant la création de la vue web
+            QApplication.processEvents()      # the window (themed background) is shown before the web view is created
             log("fenêtre affichée")
             dlg.load(self._url())
 
@@ -142,7 +142,7 @@ class StencilStudioController(QObject):
         explanation.
         """
         if self._process is not None and self._process.state() != QProcess.ProcessState.NotRunning:
-            return                    # déja ouverte
+            return                    # already open
         err = dialog_module.WEBENGINE_ERROR or "?"
         late = any(text in err for text in LATE_WEBENGINE_ERRORS)
         if late and self._open_external():
@@ -173,7 +173,7 @@ class StencilStudioController(QObject):
         proc.setWorkingDirectory(os.path.dirname(package_dir))
         proc.setProgram(sys.executable)
         args = ["--theme", json.dumps(self._theme()), "--lang", self.language]
-        if getattr(sys, "frozen", False):      # LSP compilé : on relance l'exécutable avec un argument (voir main.py)
+        if getattr(sys, "frozen", False):      # compiled LSP: the executable is relaunched with an argument (main.py)
             proc.setArguments(["--stencil-studio", *args])
         else:
             proc.setArguments(["-m", f"{os.path.basename(package_dir)}.ui.window", *args])

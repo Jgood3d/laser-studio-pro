@@ -24,7 +24,7 @@ from .horloge import HORLOGE_DEFAULTS, horloge_personnalisable
 from .lampe_tele import LAMPE_TELE_DEFAULTS, lampe_tele_retro
 
 
-# Générateurs par nom (`parametric.builder` d'un info.json) et SVG par défaut qu'ils rendent.
+# Generators by name (`parametric.builder` of an info.json) and default SVG they return.
 BUILDERS = {
     "support-bloc-note-stylo": notepad_holder_svg,
     "cadre-photo-10x15-eclaire": cadre_photo_10x15_eclaire,

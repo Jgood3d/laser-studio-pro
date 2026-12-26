@@ -35,10 +35,10 @@ Point = tuple[float, float]
 Polygon = list[Point]
 
 ENGRAVE_MODES = ("vector", "raster", "none")
-IMAGE_MARGIN_MM = 1.5            # marge entre l'image « tout garder dedans » et le bord de la découpe
-VECTOR_REF_HEIGHT_MM = 100.0     # hauteur de référence de la vectorisation : le zoom ne la refait pas
+IMAGE_MARGIN_MM = 1.5            # margin between the "keep everything inside" image and the cut edge
+VECTOR_REF_HEIGHT_MM = 100.0     # reference height of the vectorisation: zooming does not redo it
 VECTOR_CACHE_MAX = 8
-IMAGE_HEIGHT_MIN_MM = 5.0        # bornes du champ et de la validation
+IMAGE_HEIGHT_MIN_MM = 5.0        # bounds of the field and of validation
 IMAGE_HEIGHT_MAX_MM = 140.0
 OFFSET_MAX_MM = 80.0
 
@@ -50,15 +50,15 @@ class ImageCoasterParams:
     """Parameters of the image of a coaster."""
 
     image_path: str = ""
-    # hauteur de l'image dans la pièce (mm) — zoom : plus grand = plus zoomé / plus gros
+    # image height in the part (mm) — zoom: larger = more zoomed / bigger
     height_mm: float = 40.0
     engrave: str = "raster"  # vector | raster | none
     offset_x_mm: float = 0.0
     offset_y_mm: float = 0.0
-    # False (défaut) : taille libre, la découpe rogne le surplus. True : réduit pour tout garder dedans.
+    # False (default): free size, the cut trims the excess. True: shrunk to keep everything inside.
     fit_inside: bool = False
-    brightness: int = 0               # luminosité de la gravure (−100…+100), comme ImageSettings
-    contrast: int = 0                 # contraste de la gravure (−100…+100)
+    brightness: int = 0               # brightness of the engraving (−100…+100), like ImageSettings
+    contrast: int = 0                 # contrast of the engraving (−100…+100)
     vectorize: object | None = None
 
 
@@ -90,7 +90,7 @@ def _validate_image(p: ImageCoasterParams) -> None:
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# Zone utile (« tout garder dedans »)
+# Usable area ("keep everything inside")
 # ----------------------------------------------------------------------------------------------------------------
 def _inside_shape(shape: str, half: float, radius: float, x: float, y: float) -> bool:
     """(x, y), measured from the centre, is in the shape: circle of radius `half`, or square of half side `half`
@@ -204,7 +204,7 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
         return None
 
     base = settings if isinstance(settings, ConversionSettings) else ConversionSettings()
-    if getattr(base, "centerline", False):       # les lignes ouvertes ne se gravent pas en remplissage
+    if getattr(base, "centerline", False):       # open lines are not engraved as fills
         warnings.append("centerline_ignored")
     s = ConversionSettings(**{**base.__dict__, "mode": "bw", "render_mode": "fill", "centerline": False,
                               "output_height_mm": VECTOR_REF_HEIGHT_MM, "output_width_mm": None,
@@ -223,7 +223,7 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
 
     try:
         image = Image.open(path).convert("RGBA")
-        # Comme le raster : le transparent est du blanc (il ne brûle pas), pas du noir
+        # Like raster: transparent is white (it does not burn), not black
         flat = Image.alpha_composite(Image.new("RGBA", image.size, (255, 255, 255, 255)), image)
         flat = apply_tone(flat, brightness, contrast)
         result = convert_image_to_svg(np.array(flat), s)
@@ -262,7 +262,7 @@ def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: 
         xs, ys = [p[0] for p in points], [p[1] for p in points]
         dx = max(min(xs) - hx, 0.0, hx - max(xs))
         dy = max(min(ys) - hy, 0.0, hy - max(ys))
-        inside = math.hypot(dx, dy) > hole_r + NEAR_CUT_MM      # la gravure n'approche pas du trou
+        inside = math.hypot(dx, dy) > hole_r + NEAR_CUT_MM      # the engraving does not come near the hole
     if inside:
         return art, []
     try:
@@ -277,17 +277,17 @@ def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: 
 
         cuts = [outer] + ([hole] if hole else [])
         stroker = QPainterPathStroker()
-        stroker.setWidth(2.0 * (NEAR_CUT_MM + 0.05))      # 0,05 mm : le contour du trait est aplati en segments
-        band = stroker.createStroke(region(cuts)).simplified()       # NEAR_CUT_MM de part et d'autre des découpes
+        stroker.setWidth(2.0 * (NEAR_CUT_MM + 0.05))      # 0.05 mm: the stroke outline is flattened into segments
+        band = stroker.createStroke(region(cuts)).simplified()       # NEAR_CUT_MM on each side of the cuts
         inner = boolean_ops.combine([region(cuts), band], boolean_ops.DIFFERENCE, curves=False)
         clipped = boolean_ops.combine([inner, region(art)], boolean_ops.INTERSECTION)
         return _path_to_polygons_qt(clipped), []
-    except Exception:  # découpage Qt impossible : dessin gardé entier, signalé à l'utilisateur
+    except Exception:  # Qt clipping impossible: drawing kept whole, reported to the user
         return art, ["art_outside"]
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# Géométrie de l'image
+# Image geometry
 # ----------------------------------------------------------------------------------------------------------------
 def _image_art(
     params: CoasterParams,
@@ -308,11 +308,11 @@ def _image_art(
     if ih < 2 or iw < 2:
         raise CoasterError("image_unreadable", error="image trop petite")
 
-    # Taille libre (zoom). La découpe rogne ce qui dépasse — l'aperçu fait pareil.
+    # Free size (zoom). The cut trims what sticks out — the preview does the same.
     box_h = float(img.height_mm)
     box_w = box_h * (iw / float(ih))
 
-    # Option : garder l'image entière dans la forme (cercle compris), décalage inclus
+    # Option: keep the whole image inside the shape (circle included), offset included
     if img.fit_inside:
         half, radius = _usable_shape(params)
         scale = _fit_scale(params.shape, half, radius, box_w, box_h, img.offset_x_mm, img.offset_y_mm)
@@ -334,7 +334,7 @@ def _image_art(
                               brightness=img.brightness, contrast=img.contrast)
         if vec is not None:
             polygons, out_w, out_h = vec
-            # Échelle uniforme (l'image garde ses proportions), repère de l'image → boîte ; Y vers le haut
+            # Uniform scale (the image keeps its proportions), image frame → box; Y upwards
             sx = box_w / max(out_w, 1e-9)
             sy = box_h / max(out_h, 1e-9)
             for poly in polygons:
@@ -344,7 +344,7 @@ def _image_art(
             if outer is not None:
                 art, clip_warnings = _clip_art(art, outer, hole, params.hole_d / 2.0)
                 warnings.extend(clip_warnings)
-    # raster : image_box + image_path servent à poser l'image sur le canevas ; none : pas de gravure d'image
+    # raster: image_box + image_path are used to place the image on the canvas; none: no image engraving
 
     return ImageCoasterGeometry(
         art_contours=art,
@@ -422,7 +422,7 @@ def build_image_coaster(
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# Raster d'une pièce
+# Raster of a part
 # ----------------------------------------------------------------------------------------------------------------
 def piece_origin(result) -> tuple[float, float]:
     """Bottom left corner of the cut of a part: (0, 0) for a single coaster, the position in the grid for a part of
@@ -468,7 +468,7 @@ def compose_piece_raster(result, ppm: float = 0.0):
     try:
         from laser_studio.plugin_api import image_masks
         piece_mask = image_masks.piece_mask
-    except Exception:  # module de silhouette indisponible : pas de masque, image en rectangle
+    except Exception:  # silhouette module unavailable: no mask, rectangular image
         return None
 
     w_mm = float(getattr(result, "width", 0) or 0)
@@ -476,8 +476,8 @@ def compose_piece_raster(result, ppm: float = 0.0):
     if w_mm < 1e-3 or h_mm < 1e-3:
         return None
     try:
-        src = sheet.flatten_gray(path)           # transparent = blanc, comme la planche
-    except Exception:  # image illisible : pas de composition raster
+        src = sheet.flatten_gray(path)           # transparent = white, like the sheet
+    except Exception:  # unreadable image: no raster composition
         return None
     bright = int(getattr(result, "brightness", 0) or 0)
     contrast = int(getattr(result, "contrast", 0) or 0)
@@ -491,13 +491,13 @@ def compose_piece_raster(result, ppm: float = 0.0):
     box_x, box_y = box_x - mx, box_y - my
     contours = [[(x - mx, y - my) for x, y in poly] for poly in (getattr(result, "base_contours", None) or [])]
 
-    # ppm : viser la densité de l'image dans sa boîte, dans les limites de la planche
+    # ppm: aim for the density of the image in its box, within the limits of the sheet
     density = 0.0
     try:
         left, _top, right, _bottom = getattr(result, "crop_px", (0, 0, 0, 0))
         if right - left > 1 and box_w > 1e-6:
             density = (right - left) / box_w
-    except Exception:  # recadrage absent ou invalide : densité par défaut
+    except Exception:  # missing or invalid crop: default density
         pass
     target = ppm if ppm > 0 else (density or sheet.MAX_PPM)
     ppm = max(sheet.MIN_PPM, min(sheet.MAX_PPM, target))
@@ -510,7 +510,7 @@ def compose_piece_raster(result, ppm: float = 0.0):
     dest_w = max(1, int(round(box_w * ppm)))
     dest_h = max(1, int(round(box_h * ppm)))
     logo_arr = np.array(src.resize((dest_w, dest_h), Image.Resampling.LANCZOS))
-    # Y-up monde → Y-down pixels (bas-gauche box)
+    # Y-up world → Y-down pixels (bottom-left box)
     px = int(round(box_x * ppm))
     py = int(round((h_mm - box_y - box_h) * ppm))
     x0, y0 = max(px, 0), max(py, 0)
@@ -536,7 +536,7 @@ def coaster_texture(piece):
     """
     if getattr(piece, "engrave", "") != "raster":
         return None
-    from laser_studio.plugin_api import plate_texture   # PIL : au premier aperçu 3D
+    from laser_studio.plugin_api import plate_texture   # PIL: at the first 3D preview
     try:
         composed = compose_piece_raster(piece)
     except Exception:  # noqa: BLE001

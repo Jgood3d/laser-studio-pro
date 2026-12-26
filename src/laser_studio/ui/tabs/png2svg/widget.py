@@ -32,10 +32,10 @@ from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 class PngToSvgWidget(QWidget):
     """PNG -> SVG conversion widget, integrated as a tab of Laser Studio Pro."""
 
-    svgGenerated = pyqtSignal(str)       # émis à chaque régénération réussie du SVG
-    sendToVectorEditor = pyqtSignal(str)  # émis quand l'utilisateur clique "Envoyer vers l'Éditeur Vectoriel"
-    imageChanged = pyqtSignal()           # émis quand une image est chargée ou retirée
-    exportRequested = pyqtSignal(str)     # « Exporter en SVG » : texte du SVG, enregistré par le contrôleur
+    svgGenerated = pyqtSignal(str)       # emitted on each successful regeneration of the SVG
+    sendToVectorEditor = pyqtSignal(str)  # emitted on a click on "Envoyer vers l'Éditeur Vectoriel" (send to editor)
+    imageChanged = pyqtSignal()           # emitted when an image is loaded or removed
+    exportRequested = pyqtSignal(str)     # "Exporter en SVG" (export as SVG): SVG text, saved by the controller
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -51,9 +51,9 @@ class PngToSvgWidget(QWidget):
         self._retranslate()
         self._restore_ui_state()
         self.setAcceptDrops(True)
-        # QShortcut plutôt qu'un simple keyPressEvent : reste actif même si
-        # le focus est sur un des champs de réglage (slider, spinbox...),
-        # pas seulement quand le widget lui-même a le focus.
+        # QShortcut rather than a simple keyPressEvent: stays active even if
+        # the focus is on one of the setting fields (slider, spinbox...),
+        # not only when the widget itself has the focus.
         self._paste_shortcut = QShortcut(QKeySequence.StandardKey.Paste, self)
         self._paste_shortcut.activated.connect(self._paste_from_clipboard)
 
@@ -61,10 +61,10 @@ class PngToSvgWidget(QWidget):
     def _build_ui(self):
         root = QHBoxLayout(self)
 
-        # ---- Panneau de gauche : réglages ----
+        # ---- Left panel: settings ----
         left = QVBoxLayout()
 
-        self.btn_open = import_button("", picture_icon(self.palette()))        # comme Relief et Séparation
+        self.btn_open = import_button("", picture_icon(self.palette()))        # like Relief and Séparation
         self.btn_open.clicked.connect(self._on_open)
         left.addWidget(self.btn_open)
 
@@ -178,7 +178,7 @@ class PngToSvgWidget(QWidget):
         left.addWidget(self.btn_export)
 
         self.btn_send_vector = QPushButton()
-        self.btn_send_vector.setProperty("role", "primary")       # bouton principal, aux couleurs du thème
+        self.btn_send_vector.setProperty("role", "primary")       # main button, in the theme colours
         self.btn_send_vector.clicked.connect(self._on_send_to_vector)
         self.btn_send_vector.setEnabled(False)
         left.addWidget(self.btn_send_vector)
@@ -191,8 +191,8 @@ class PngToSvgWidget(QWidget):
         left_widget.setLayout(left)
         left_widget.setMinimumWidth(380)
 
-        # Défilement pour garantir que TOUS les réglages restent accessibles
-        # même si la fenêtre est redimensionnée en plus petit.
+        # Scrolling to guarantee that ALL settings stay reachable
+        # even if the window is resized smaller.
         left_scroll = QScrollArea()
         left_scroll.setWidget(left_widget)
         left_scroll.setWidgetResizable(True)
@@ -200,7 +200,7 @@ class PngToSvgWidget(QWidget):
         left_scroll.setMinimumWidth(380)
         left_scroll.setMaximumWidth(560)
 
-        # ---- Panneau de droite : aperçu ----
+        # ---- Right panel: preview ----
         right = QVBoxLayout()
         preview_row = QHBoxLayout()
 
@@ -219,7 +219,7 @@ class PngToSvgWidget(QWidget):
         self.btn_zoom_out = QPushButton("−")
         self.btn_zoom_fit = QPushButton()
         self.btn_zoom_in = QPushButton("+")
-        for b in (self.btn_zoom_out, self.btn_zoom_in):         # « Ajuster » garde la largeur de son texte
+        for b in (self.btn_zoom_out, self.btn_zoom_in):         # "Ajuster" (fit) keeps the width of its text
             b.setMaximumWidth(60)
         svg_header.addWidget(self.lbl_svg_title)
         svg_header.addStretch(1)
@@ -306,7 +306,7 @@ class PngToSvgWidget(QWidget):
         if not self.image_path:
             self.status_label.setText(tr("png2svg.no_image"))
 
-    # ------------------------------------------------------- Persistance UI
+    # ------------------------------------------------------- UI persistence
     def _save_splitter_state(self, *_):
         self.settings.set("png2svg_splitter_sizes", self.splitter.sizes())
 

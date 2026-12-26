@@ -20,10 +20,10 @@ DEPOT = os.path.dirname(os.path.dirname(ICI))
 CACHE = os.path.join(DEPOT, "build", "videos", "voix")
 PIPER = os.path.expanduser("~/.local/share/piper-venv/bin/piper")
 VOIX_DOSSIER = os.path.expanduser("~/.local/share/piper-voices")
-VOIX_DEFAUT = "fr_FR-mls-medium"         # 125 locuteurs (MLS, CC BY 4.0)
-# Crédit des jeux de données (clé « dataset » du .onnx.json) dont la licence demande une attribution.
+VOIX_DEFAUT = "fr_FR-mls-medium"         # 125 speakers (MLS, CC BY 4.0)
+# Credit of the datasets ("dataset" key of the .onnx.json) whose licence requires attribution.
 CREDITS = {"mls": "Multilingual LibriSpeech (MLS, openslr.org/94), licence CC BY 4.0"}
-DEBUT_S, FIN_S = 0.4, 0.6          # silence avant la voix (après le fondu d'entrée), puis avant le plan suivant
+DEBUT_S, FIN_S = 0.4, 0.6          # silence before the voice (after the fade-in), then before the next shot
 
 
 class VoixIndisponible(RuntimeError):

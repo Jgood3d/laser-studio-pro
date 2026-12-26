@@ -8,7 +8,7 @@ import support  # noqa: F401
 try:
     import zeroconf  # noqa: F401
     from laser_compagnon.announce import SERVICE_TYPE, Announcer, local_addresses, service_info
-except ImportError:  # zeroconf absent : pip install -r requirements-compagnon.txt
+except ImportError:  # zeroconf absent: pip install -r requirements-compagnon.txt
     Announcer = None
 
 
@@ -44,7 +44,7 @@ class AnnounceTests(unittest.TestCase):
         self.assertTrue(announcer.start())
         self.assertEqual(announcer.announced_name, "Atelier._laserstudio._tcp.local.")
         announcer.stop()
-        announcer.stop()                                   # deuxième arrêt sans effet
+        announcer.stop()                                   # second stop has no effect
         self.assertEqual(fake.calls, [("register", "Atelier._laserstudio._tcp.local.", True),
                                       ("unregister", "Atelier._laserstudio._tcp.local."), ("close",)])
 
