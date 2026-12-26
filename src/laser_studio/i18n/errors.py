@@ -50,5 +50,5 @@ def format_numbers(text, **values):
         values = {k: _CommaNumber(v) if isinstance(v, float) else v for k, v in values.items()}
     try:
         return text.format(**values)
-    except (KeyError, IndexError, ValueError):     # traduction sans les bons champs
+    except (KeyError, IndexError, ValueError):     # translation without the right fields
         return text

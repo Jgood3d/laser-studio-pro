@@ -307,7 +307,7 @@ TEXTS = {
         "es": "Cerrar",
     },
 
-    # --- Wizard calibration optique ---
+    # --- Optical calibration wizard ---
     "camera.lens_wizard.title": {
         "fr": "Calibration de l'objectif",
         "en": "Lens calibration",
@@ -495,7 +495,7 @@ TEXTS = {
         "es": "Falló la calibración:\n{error}",
     },
 
-    # --- Wizard alignement plateau ---
+    # --- Bed alignment wizard ---
     "camera.align_wizard.title": {
         "fr": "Alignement sur le plateau",
         "en": "Workspace alignment",

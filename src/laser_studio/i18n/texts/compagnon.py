@@ -180,7 +180,7 @@ TEXTS = {
         "fr": "Le Compagnon a refusé : {message}", "en": "The Compagnon refused: {message}",
         "de": "Der Compagnon hat abgelehnt: {message}", "es": "El Compagnon ha rechazado: {message}",
     },
-    # --- Machine d'un Compagnon utilisée comme graveur
+    # --- A Compagnon's machine used as engraver
     "remote.port_label": {
         "fr": "Compagnon {compagnon} / {machine}", "en": "Compagnon {compagnon} / {machine}",
         "de": "Compagnon {compagnon} / {machine}", "es": "Compagnon {compagnon} / {machine}",
@@ -280,7 +280,7 @@ TEXTS = {
         "de": "Gravur „{name}“ läuft auf {port}: wird von diesem Rechner verfolgt.",
         "es": "Grabado «{name}» en curso en {port}: seguido desde este ordenador.",
     },
-    # --- Onglets de suivi des gravures en parallèle (controllers/job_follow.py)
+    # --- Follow-up tabs of parallel engravings (controllers/job_follow.py)
     "follow.started_log": {
         "fr": 'Gravure lancée sur {machine} : elle se suit dans son onglet.',
         "en": 'Job started on {machine}: follow it in its tab.',
@@ -415,7 +415,7 @@ TEXTS = {
         "de": 'Stoppen',
         "es": 'Detener',
     },
-    # --- Onglet « Compagnon » (panneau du bas)
+    # --- "Compagnon" tab (bottom panel)
     "compagnon.tab": {"fr": "Compagnon", "en": "Compagnon", "de": "Compagnon", "es": "Compagnon"},
     "compagnon.tab.compagnon": {"fr": "Compagnon :", "en": "Compagnon:", "de": "Compagnon:", "es": "Compagnon:"},
     "compagnon.tab.refresh": {"fr": "Actualiser", "en": "Refresh", "de": "Aktualisieren", "es": "Actualizar"},

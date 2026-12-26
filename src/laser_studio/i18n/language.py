@@ -37,7 +37,7 @@ def get_current_language():
     global _current_lang
     if _current_lang is None:
         stored = ui_preferences().get("language")
-        # Premier démarrage (ou valeur inconnue) : la langue du système.
+        # First startup (or unknown value): the system language.
         _current_lang = stored if stored in SUPPORTED_LANGUAGES else system_language()
     return _current_lang
 
@@ -69,7 +69,7 @@ def install_qt_translator(app):
     lang = get_current_language()
     if lang == "en":
         return None
-    translator = QTranslator(app)          # enfant de l'application : vit aussi longtemps qu'elle
+    translator = QTranslator(app)          # child of the application: lives as long as it does
     folder = QLibraryInfo.path(QLibraryInfo.LibraryPath.TranslationsPath)
     if not translator.load(f"qtbase_{lang}", folder):
         return None

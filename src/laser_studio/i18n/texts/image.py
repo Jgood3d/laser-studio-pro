@@ -4,7 +4,7 @@ see i18n/translations.py.
 
 TEXTS = {
 
-    # --- Images du canevas (réglages, recadrage, filtres) ---
+    # --- Canvas images (settings, cropping, filters) ---
     "img.empty_title": {
         "fr": "Aucune image : glissez-déposez un fichier ici, ou", "en": "No image yet: drop a file here, or",
         "de": "Noch kein Bild: Datei hierher ziehen, oder", "es": "Ninguna imagen: suelte un archivo aquí, o",
@@ -202,7 +202,7 @@ TEXTS = {
         "de": 'Das Raster ist fertig (2D-Vorschau und Konsole).\n\nGravieren Sie es mit Ihrer üblichen Auflösung, Geschwindigkeit und Leistung auf Ihr Glas. Es hat eine Zeile pro Punktzuwachs-Wert (0, 5, 10, 15 und 20, links geschrieben) und 11 Spalten, von 0 % (Farbe unberührt) bis 100 % (Glas vollständig freigelegt).\n\nHalten Sie das Glas vor eine Lichtquelle und wählen Sie die Zeile, deren Felder gleichmäßig von Schwarz zu Hell übergehen (das 50-%-Feld sollte genau in der Mitte wirken). Stellen Sie dann „Punktzuwachs (%)“ auf den Wert dieser Zeile ein.',
         "es": 'La cuadrícula está lista (vista previa 2D y consola).\n\nGrábela en su vidrio con su resolución, velocidad y potencia habituales. Tiene una fila por valor de ganancia de punto (0, 5, 10, 15 y 20, escritos a la izquierda) y 11 columnas, de 0 % (pintura intacta) a 100 % (vidrio totalmente despejado).\n\nColoque el vidrio frente a la luz y elija la fila cuyas casillas pasan de forma uniforme del negro al claro (la casilla del 50 % debe verse a medio camino). Después ajuste «Ganancia de punto (%)» al valor de esa fila.',
     },
-    # --- Netteté ---
+    # --- Sharpness ---
     "img.sharpness": {
         "fr": "Netteté :",
         "en": "Sharpness:",
@@ -215,7 +215,7 @@ TEXTS = {
         "de": "Verstärkt die Kanten vor der Rasterung (Unscharf-Maskierung): feine Details, Gesichter und Texte treten beim Gravieren besser hervor. 0 = keine Wirkung. Über 60 können Lichthöfe entstehen: prüfen Sie die Vorschau.",
         "es": "Realza los bordes antes del tramado (máscara de enfoque): los detalles pequeños, rostros y textos destacan mejor al grabar. 0 = sin efecto. Por encima de 60 pueden aparecer halos: compruebe la vista previa.",
     },
-    # --- Recadrer ---
+    # --- Crop ---
     "img.crop_tip": {
         "fr": "Recadrer l'image", "en": "Crop the image", "de": "Bild zuschneiden", "es": "Recortar la imagen",
     },
@@ -267,7 +267,7 @@ TEXTS = {
         "de": "Wechselt zwischen Quer- und Hochformat: 4:3 wird 3:4, 16:9 wird 9:16.",
         "es": "Pasa de horizontal a vertical: 4:3 pasa a ser 3:4, 16:9 pasa a ser 9:16.",
     },
-    # --- Filtres : effet bande dessinée ---
+    # --- Filters: cartoon effect ---
     "img.filter": {
         "fr": "Appliquer un filtre :", "en": "Apply a filter:", "de": "Filter anwenden:", "es": "Aplicar un filtro:",
     },
@@ -349,7 +349,7 @@ TEXTS = {
         "de": "Comic-Effekt: Anteil des Bildes, der schwarz wird (die im Vergleich zur Umgebung dunkelsten Punkte). Höher: mehr Schwarz um die Linien.",
         "es": "Efecto cómic: parte de la imagen que se vuelve negra (los puntos más oscuros respecto a su entorno). Más alto: más negro alrededor de los trazos.",
     },
-    # --- Taille d'origine de l'image ---
+    # --- Original image size ---
     "image.natural_size": {
         "fr": "Image insérée à sa taille d'origine : {w:.1f} x {h:.1f} mm ({dpi:.0f} DPI).",
         "en": "Image inserted at its original size: {w:.1f} x {h:.1f} mm ({dpi:.0f} DPI).",
@@ -370,8 +370,8 @@ TEXTS = {
     "img.contrast": {"fr": "Contraste :", "en": "Contrast:", "de": "Kontrast:", "es": "Contraste:"},
     "img.gamma": {"fr": "Gamma :", "en": "Gamma:", "de": "Gamma:", "es": "Gamma:"},
     "img.algorithm": {"fr": "Algorithme :", "en": "Algorithm:", "de": "Algorithmus:", "es": "Algoritmo:"},
-    # Noms affichés des tramages (image.dithering.algorithm_label) : le nom français d'origine reste la valeur
-    # enregistrée dans les projets, préférences et matières ; ne changer ici que le texte montré.
+    # Displayed names of the ditherings (image.dithering.algorithm_label): the original French name remains the value
+    # saved in projects, preferences and materials; change only the shown text here.
     "img.algo.sierra_lite": {
         "fr": "Sierra Lite (rapide)", "en": "Sierra Lite (fast)",
         "de": "Sierra Lite (schnell)", "es": "Sierra Lite (rápido)",
@@ -515,7 +515,7 @@ TEXTS = {
         "de": "Schnelle G0-Bewegungen (Laser aus) in der Vorschau ausblenden.",
         "es": "Ocultar los movimientos rápidos G0 (láser apagado) en la vista previa.",
     },
-    # --- Traitement d'image ---
+    # --- Image processing ---
     "image.focal_info": {
         "fr": "Focale : {focal:.3f} mm  →  {lmm:.2f} lignes/mm  (≈ {dpi:.0f} DPI)",
         "en": "Focal length: {focal:.3f} mm  →  {lmm:.2f} lines/mm  (≈ {dpi:.0f} DPI)",
@@ -570,7 +570,7 @@ TEXTS = {
         "de": "Bilder (*.png *.jpg *.jpeg *.bmp)",
         "es": "Imágenes (*.png *.jpg *.jpeg *.bmp)",
     },
-    # Images que l'import de l'éditeur sait ouvrir (plugin_api.image_file_filter : {patterns} = *.png *.jpg…)
+    # Images the editor import can open (plugin_api.image_file_filter: {patterns} = *.png *.jpg…)
     "image.files_filter": {
         "fr": "Images ({patterns})",
         "en": "Images ({patterns})",
@@ -624,7 +624,7 @@ TEXTS = {
         "es": "Comparación de algoritmos de tramado",
     },
 
-    # --- Onglet « Vectorisation d'image » (convertisseur PNG/JPEG → SVG intégré) ---
+    # --- "Vectorisation d'image" (image vectorization) tab (built-in PNG/JPEG → SVG converter) ---
     "png2svg.tab_title": {
         "fr": "Vectorisation d'image", "en": "Image Vectorization",
         "de": "Bildvektorisierung", "es": "Vectorización de imagen",
@@ -766,7 +766,7 @@ TEXTS = {
         "de": "✕ Vollbild schließen (zum normalen Fenster zurückkehren)",
         "es": "✕ Cerrar pantalla completa (volver a la ventana normal)",
     },
-# --- Séparation Couleur ---
+# --- Color Separation ---
     "sep.tab_title": {
         "fr": "Séparation couleur / verre", "en": "Color / glass separation",
         "de": "Farbtrennung / Glas", "es": "Separación de color / vidrio",
@@ -864,7 +864,7 @@ TEXTS = {
         "de": "Export abgeschlossen",
         "es": "Exportación terminada",
     },
-    # --- Séparation Couleur : clés ajoutées pour la version PyQt (à coller avant le "}" final de TRANSLATIONS) ---
+    # --- Color Separation: keys added for the PyQt version (paste before the final "}" of TRANSLATIONS) ---
     "sep.black_info": {
         "fr": "Luminosité, contraste, gamma, tramage, négatif, miroir et résolution (spot laser) se règlent sur l'image « Séparation » du canevas de « Préparer », comme pour toute photo.",
         "en": 'Brightness, contrast, gamma, dithering, negative, mirror and resolution (laser spot) are set on the “Separation” image of the “Prepare” canvas, as for any photo.',
@@ -911,7 +911,7 @@ TEXTS = {
         "de": "Tipp: Drucken Sie das PDF zu 100 % (ohne Skalierung) auf bedruckbare Klarsichtfolie und kleben Sie es sorgfältig ausgerichtet auf die Rückseite des Glases.",
         "es": "Consejo: imprima el PDF al 100 % (sin escalar) en película transparente imprimible y péguelo en la parte trasera del vidrio, alineándolo con cuidado con el grabado.",
     },
-    # --- Séparation Couleur : proportions et recadrage (à coller avant le "}" final de TRANSLATIONS) ---
+    # --- Color Separation: proportions and cropping (paste before the final "}" of TRANSLATIONS) ---
     "sep.keep_ratio": {
         "fr": "Garder les proportions de l'image",
         "en": "Keep the image proportions",
