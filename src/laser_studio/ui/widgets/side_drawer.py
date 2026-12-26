@@ -61,7 +61,11 @@ class SideDrawer(QWidget):
         return button
 
     def resizeEvent(self, event):
-        """Keep the fold button at the top right."""
+        """Keep the fold button at the top right.
+
+        Args:
+            event: Qt resize event.
+        """
         super().resizeEvent(event)
         # En haut à droite, au-dessus du premier cadre, à gauche de la barre de défilement.
         size = self.fold_button.sizeHint()
@@ -70,7 +74,11 @@ class SideDrawer(QWidget):
         self.fold_button.raise_()
 
     def is_folded(self):
-        """True if the column is folded."""
+        """True if the column is folded.
+
+        Returns:
+            True if the column is folded.
+        """
         return self.content.isHidden()
 
     def toggle(self):
@@ -78,7 +86,12 @@ class SideDrawer(QWidget):
         self.set_folded(not self.is_folded())
 
     def set_folded(self, folded, remember=True):
-        """Fold (`folded`) or unfold the column; `remember`: the state goes into the preferences."""
+        """Fold (`folded`) or unfold the column; `remember`: the state goes into the preferences.
+
+        Args:
+            folded: True to fold.
+            remember: True to save the state in the preferences.
+        """
         if folded and not self.is_folded() and self.width() > STRIP_WIDTH:
             self._open_width = self.width()
         was_folded = self.is_folded()

@@ -53,7 +53,12 @@ class ZoomablePreview(QWidget):
         self.set_zoom(1.0)
 
     def set_zoom(self, zoom, anchor=None):
-        """Bounded zoom; `anchor` (px) stays under the mouse, otherwise the centre of the preview."""
+        """Bounded zoom; `anchor` (px) stays under the mouse, otherwise the centre of the preview.
+
+        Args:
+            zoom: zoom factor, brought between 1 and ZOOM_MAX.
+            anchor: point in pixels that stays in place, None for the centre.
+        """
         zoom = min(max(zoom, 1.0), ZOOM_MAX)     # jamais plus petit que la pièce cadrée
         if zoom == 1.0:
             self.pan = QPointF()
@@ -69,33 +74,57 @@ class ZoomablePreview(QWidget):
         self.view_changed.emit()
 
     def wheelEvent(self, event):
-        """Zoom with the mouse wheel."""
+        """Zoom with the mouse wheel.
+
+        Args:
+            event: Qt wheel event.
+        """
         step = event.angleDelta().y()
         if step:
             self.set_zoom(self.zoom * (ZOOM_STEP if step > 0 else 1 / ZOOM_STEP), event.position())
         event.accept()
 
     def mousePressEvent(self, event):
-        """Start panning."""
+        """Start panning.
+
+        Args:
+            event: Qt mouse event.
+        """
         self._drag = event.position()
 
     def mouseMoveEvent(self, event):
-        """Pan while dragging a zoomed preview."""
+        """Pan while dragging a zoomed preview.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._drag is not None and self.zoom > 1.0:
             self.pan += event.position() - self._drag
             self._drag = event.position()
             self._view_changed()
 
     def mouseReleaseEvent(self, _event):
-        """Stop panning."""
+        """Stop panning.
+
+        Args:
+            _event: Qt mouse event.
+        """
         self._drag = None
 
     def mouseDoubleClickEvent(self, _event):
-        """Fit the view."""
+        """Fit the view.
+
+        Args:
+            _event: Qt mouse event.
+        """
         self.fit()
 
     def resizeEvent(self, event):
-        """Signal the change of size."""
+        """Signal the change of size.
+
+        Args:
+            event: Qt resize event.
+        """
         super().resizeEvent(event)
         self.view_changed.emit()
 
@@ -112,7 +141,11 @@ class ImagePreview(ZoomablePreview):
         self.setMinimumSize(200, 160)
 
     def set_image(self, image):
-        """Show this image, or none."""
+        """Show this image, or none.
+
+        Args:
+            image: QImage, None or null to show the placeholder.
+        """
         image = image if image is not None and not image.isNull() else None
         if image is None or self.image is None or image.size() != self.image.size():
             self.zoom, self.pan = 1.0, QPointF()
@@ -120,7 +153,11 @@ class ImagePreview(ZoomablePreview):
         self._view_changed()
 
     def paintEvent(self, _event):
-        """Draw the image or the placeholder."""
+        """Draw the image or the placeholder.
+
+        Args:
+            _event: Qt paint event.
+        """
         painter = QPainter(self)
         painter.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
         if self.image is None:
@@ -178,17 +215,28 @@ class PreviewPane(QWidget):
         self._busy_timer.timeout.connect(lambda: self._set_busy(True))
 
     def add_tool(self, widget):
-        """A widget of the tool in the header, between the legend and the zoom ("Image below" box…)."""
+        """A widget of the tool in the header, between the legend and the zoom ("Image below" box…).
+
+        Args:
+            widget: widget of the tool.
+        """
         self._head.insertWidget(self._head.count() - 3, widget)
 
     def set_legend(self, items):
-        """Swatches of the legend: [(colour, text)]."""
+        """Swatches of the legend: [(colour, text)].
+
+        Args:
+            items: list of (CSS colour, text).
+        """
         self.legend.setText("&nbsp;&nbsp;&nbsp;".join(
             f'<span style="color:{color}">\u25cf</span>&nbsp;{text}' for color, text in items))
 
     def follow(self, worker):
         """Follow a BackgroundPreview: `busy_shown(True)` if its computation lasts, `busy_shown(False)` as soon as
         it ends.
+
+        Args:
+            worker: BackgroundPreview whose computations are signalled.
         """
         worker.busy_changed.connect(self._worker_busy)
 

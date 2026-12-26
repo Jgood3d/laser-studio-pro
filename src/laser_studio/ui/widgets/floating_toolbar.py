@@ -97,7 +97,15 @@ class FloatingToolBar(QToolBar):
         self.raise_()
 
     def eventFilter(self, watched, event):
-        """Follow the moves and size changes of the host."""
+        """Follow the moves and size changes of the host.
+
+        Args:
+            watched: the host widget.
+            event: Qt event.
+
+        Returns:
+            The result of the parent filter.
+        """
         if event.type() in (
             QEvent.Type.Resize,
             QEvent.Type.Move,

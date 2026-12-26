@@ -65,7 +65,11 @@ class TestMatrixPage(QWidget):
 
     @source_image.setter
     def source_image(self, image):
-        """Set the source image of the test."""
+        """Set the source image of the test.
+
+        Args:
+            image: grayscale PIL image, or None.
+        """
         self._image_group.source_image = image
 
     def set_source_image(self, gray_image, name, width_mm=None):

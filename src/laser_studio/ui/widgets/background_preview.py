@@ -80,7 +80,11 @@ class BackgroundPreview(QObject):
         self._next = None                 # (ticket, calcul) demandé pendant le calcul en cours
 
     def schedule(self, *_args):
-        """A setting has changed: computation after the anti-burst delay (restarted at each call)."""
+        """A setting has changed: computation after the anti-burst delay (restarted at each call).
+
+        Args:
+            _args: ignored arguments of the connected signals.
+        """
         self._timer.start()
 
     def run_now(self):
@@ -97,7 +101,11 @@ class BackgroundPreview(QObject):
             self._start(self._ticket, job)
 
     def busy(self) -> bool:
-        """True while a computation is waiting (delay) or running: the displayed preview may not be up to date."""
+        """True while a computation is waiting (delay) or running: the displayed preview may not be up to date.
+
+        Returns:
+            True while a computation is delayed or running.
+        """
         return self._timer.isActive() or self._running
 
     def cancel(self):
