@@ -9,7 +9,7 @@ try:
     from PyQt6.QtGui import QPainterPath, QTransform
 
     from laser_studio.plugin_api import bridge_islands
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     bridge_islands = None
 
 
@@ -33,16 +33,16 @@ class BridgeIslandsTests(unittest.TestCase):
         self.assertIs(bridge_islands(piece, 1.5), piece)
 
     def test_hyphen_above_a_plinth_is_tied_by_the_shortest_bridge(self):
-        # Embase de 40 × 5, trait d'union de 6 × 2 posé 4 au-dessus : le pont descend tout droit.
+        # 40 × 5 base, 6 × 2 hyphen placed 4 above: the tab goes straight down.
         piece = rect(0, 0, 40, 5).united(rect(17, 9, 23, 11))
         bridged = bridge_islands(piece, 1.5)
         self.assertEqual(outer_count(bridged), 1)
         added = bridged.subtracted(piece).boundingRect()
-        self.assertLessEqual(added.width(), 1.5 + 1e-6)              # un seul trait, de la largeur demandée
+        self.assertLessEqual(added.width(), 1.5 + 1e-6)              # a single line, of the requested width
         self.assertGreater(added.left(), 16.0)
-        self.assertLess(added.right(), 24.0)                          # sous le trait d'union, pas vers un coin
-        self.assertGreaterEqual(added.height(), 4.0)                  # il franchit les 4 de vide
-        self.assertLessEqual(added.height(), 4.0 + 1.5)               # et pas plus (bouts ronds dans la matière)
+        self.assertLess(added.right(), 24.0)                          # under the hyphen, not towards a corner
+        self.assertGreaterEqual(added.height(), 4.0)                  # it crosses the 4 of gap
+        self.assertLessEqual(added.height(), 4.0 + 1.5)               # and no more (round ends in the material)
 
     def test_every_island_is_tied_and_width_follows_the_argument(self):
         piece = rect(0, 0, 30, 30).united(rect(40, 10, 44, 14)).united(rect(10, 40, 14, 44))
@@ -58,7 +58,7 @@ class BridgeIslandsTests(unittest.TestCase):
         bridged = bridge_islands(piece, 1.5)
         self.assertEqual(outer_count(bridged), 1)
         self.assertTrue(QRectF(4.9, 4.9, 30.2, 30.2).contains(bridged.subtracted(piece).boundingRect()))
-        self.assertFalse(bridged.contains(QPointF(8.0, 8.0)))       # le vide reste un vide
+        self.assertFalse(bridged.contains(QPointF(8.0, 8.0)))       # the gap stays a gap
 
 
 if __name__ == "__main__":

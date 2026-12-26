@@ -9,7 +9,7 @@ import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
@@ -19,17 +19,17 @@ class OrnamentPageTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = support.qapp()
         from laser_studio.plugin_loader import tool_plugins
-        tool_plugins()                                           # textes des outils
+        tool_plugins()                                           # tool texts
         from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
         from laser_studio.models.layers import LaserLayer
         cls.layers = [LaserLayer("Découpe", mode=MODE_CUT), LaserLayer("Gravure", mode=MODE_FILL)]
         sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
         from laser_studio.ui.fonts import load_bundled_fonts
-        load_bundled_fonts()      # polices embarquées d'abord : le Rubik du système peut être illisible (Fedora)
+        load_bundled_fonts()      # embedded fonts first: the system Rubik can be unreadable (Fedora)
 
     def setUp(self):
         from job_fakes import memory_preferences
-        memory_preferences(self)                                 # les listes de calques lisent le calque retenu
+        memory_preferences(self)                                 # the layer lists read the retained layer
 
     def make(self, saved=None):
         from laser_studio_plugins.tools.ornament.dialog import OrnamentGeneratorDialog
@@ -49,7 +49,7 @@ class OrnamentPageTests(unittest.TestCase):
         dialog = self.make()
         self.wait(dialog)
         self.assertTrue(dialog.page_state.ready)
-        dialog.edit_name.setPlainText("A" * 41)                  # 40 caractères au plus
+        dialog.edit_name.setPlainText("A" * 41)                  # 40 characters at most
         self.wait(dialog)
         self.assertEqual((dialog.page_state.ready, dialog.page_state.level), (False, "error"))
         self.assertTrue(dialog.page_state.status)
@@ -60,7 +60,7 @@ class OrnamentPageTests(unittest.TestCase):
     def test_fields_stop_where_the_ball_allows(self):
         dialog = self.make()
         dialog.spin_d.setValue(30)
-        dialog.spin_ring.setValue(20)                            # plus du quart du diamètre : borné
+        dialog.spin_ring.setValue(20)                            # more than a quarter of the diameter: bounded
         self.assertEqual(dialog.spin_ring.value(), 7.5)
         self.wait(dialog)
         self.assertTrue(dialog.page_state.ready)
@@ -101,7 +101,7 @@ class OrnamentPageTests(unittest.TestCase):
         self.assertEqual(dialog._parts.islands, 3)
         self.assertTrue(dialog.lbl_name_warning.text())
         self.assertTrue(self.visible(dialog, dialog.lbl_name_warning))
-        self.assertTrue(dialog.page_state.ready)                 # un avertissement ne bloque pas l'import
+        self.assertTrue(dialog.page_state.ready)                 # a warning does not block the import
 
     def test_a_model_click_applies_it_and_stays_selected(self):
         from laser_studio_plugins.tools.ornament import presets
@@ -111,10 +111,10 @@ class OrnamentPageTests(unittest.TestCase):
         dialog.list_presets.itemClicked.emit(item)
         self.assertEqual((dialog.combo_fill.currentData(), dialog.combo_hanger.currentData()), ("Tricot", "Capuchon"))
         self.assertTrue(item.isSelected())
-        dialog.spin_fill_pitch.setValue(9.0)                     # retouché : ce n'est plus le modèle
+        dialog.spin_fill_pitch.setValue(9.0)                     # edited: it is no longer the model
         self.assertFalse(item.isSelected())
         self.wait(dialog)
-        self.assertFalse(dialog.list_presets.item(0).icon().isNull())   # vignettes faites en fond
+        self.assertFalse(dialog.list_presets.item(0).icon().isNull())   # thumbnails made in the background
 
     def test_series_lists_each_name_with_its_state(self):
         dialog = self.make({"name": "Emma\nChloé\nMarie-Charlotte Dupont-Lefebvre"})
@@ -124,8 +124,8 @@ class OrnamentPageTests(unittest.TestCase):
         self.assertEqual(table.rowCount(), 3)
         states = [table.item(row, 1).text() for row in range(3)]
         self.assertEqual(states[0], "✓")
-        self.assertTrue(states[1].startswith("✓ "))             # un pont pour l'accent
-        self.assertTrue(states[2].startswith("⚠"))              # lettres trop petites
+        self.assertTrue(states[1].startswith("✓ "))             # a tab for the accent
+        self.assertTrue(states[2].startswith("⚠"))              # letters too small
         self.assertIn("3", dialog.page_state.import_text)
         table.selectRow(2)
         self.wait(dialog)
@@ -134,17 +134,17 @@ class OrnamentPageTests(unittest.TestCase):
 
     def test_old_settings_still_load(self):
         old = {"name": "Léonie\nHugo", "name_size": 20.0, "font": "DejaVu Sans", "diameter": 100.0,
-               "support": "Bandeau", "motif": "Étoiles", "flake_style": "4 branches"}       # avant settings_version
+               "support": "Bandeau", "motif": "Étoiles", "flake_style": "4 branches"}       # before settings_version
         dialog = self.make(old)
         settings = dialog.settings()
         self.assertEqual(settings["settings_version"], 2)
-        self.assertTrue(settings["bridge"])                      # nouvelle case : cochée par défaut
+        self.assertTrue(settings["bridge"])                      # new box: ticked by default
         self.assertEqual((settings["support"], settings["flake_style"], settings["diameter"]),
                          ("Bandeau", "4 branches", 100.0))
-        self.assertNotEqual(settings["name_size"], 20.0)         # converti en hauteur des majuscules
+        self.assertNotEqual(settings["name_size"], 20.0)         # converted to capital height
         again = self.make(settings).settings()
         self.assertEqual(again, settings)
-        self.make({"motif": "Inconnu", "hanger": 3, "bridge": False})      # valeurs abîmées : pas d'erreur
+        self.make({"motif": "Inconnu", "hanger": 3, "bridge": False})      # damaged values: no error
 
     def test_defaults_are_those_of_a_new_bauble_and_reset_brings_them_back(self):
         from laser_studio_plugins.tools.ornament.dialog import DEFAULTS
@@ -155,7 +155,7 @@ class OrnamentPageTests(unittest.TestCase):
         dialog.reset_settings()
         settings = dialog.settings()
         self.assertEqual({key: settings[key] for key in DEFAULTS}, DEFAULTS)
-        self.assertEqual((settings["name"], settings["bold"]), ("Lou\nMax", False))     # prénoms et police restent
+        self.assertEqual((settings["name"], settings["bold"]), ("Lou\nMax", False))     # first names and font remain
 
 
 if __name__ == "__main__":

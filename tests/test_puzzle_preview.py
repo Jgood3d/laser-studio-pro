@@ -24,7 +24,7 @@ try:
     from laser_studio_plugins.tools.puzzle import dialog as pd
     from laser_studio_plugins.tools.puzzle import geometry as pg
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 
@@ -33,14 +33,14 @@ class PuzzlePreviewTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = support.qapp()
-        plugin_loader.tool_plugins()                                  # traductions du puzzle
+        plugin_loader.tool_plugins()                                  # puzzle translations
 
     def setUp(self):
         memory_preferences(self)
         self.addCleanup(set_language, get_current_language())
         set_language("fr")
         self.layers = [LaserLayer("Découpe", mode=MODE_CUT)]
-        # Fils où tournent le calcul et le dessin de l'aperçu
+        # Threads where the preview computation and drawing run
         self.threads = []
         for module, name in ((pd, "build_puzzle"), (pd, "render_puzzle")):
             original = getattr(module, name)
@@ -91,26 +91,26 @@ class PuzzlePreviewTest(unittest.TestCase):
         self.assertIsNotNone(dialog.preview.image)
         self.assertEqual(result.edges, pg.build_puzzle(dialog.params(), with_pieces=False).edges)
         self.assertTrue(self.threads)
-        self.assertNotIn(threading.get_ident(), self.threads)        # ni calcul ni dessin dans le fil de l'interface
-        dialog.spin_cols.setValue(8)                                  # autre grille : autre aperçu
+        self.assertNotIn(threading.get_ident(), self.threads)        # neither computation nor drawing in the UI thread
+        dialog.spin_cols.setValue(8)                                  # other grid: other preview
         self.wait(dialog)
         self.assertEqual(len(self.shown(dialog).edges), 8 * 3 + 7 * 4)
         before = self.shown(dialog).edges
-        dialog.new_draw()                                             # autre tirage : autre aperçu
+        dialog.new_draw()                                             # other draw: other preview
         self.wait(dialog)
         self.assertNotEqual(self.shown(dialog).edges, before)
 
     def test_error_marks_the_field_greys_import_and_keeps_the_last_valid_puzzle(self):
         dialog = self.open(w=100.0, h=100.0)
         image = dialog.preview.image
-        dialog.spin_cols.setValue(50)                                 # 2 mm par pièce, trop petit
-        dialog._worker.run_now()                                      # vérifié tout de suite, avant tout calcul
+        dialog.spin_cols.setValue(50)                                 # 2 mm per piece, too small
+        dialog._worker.run_now()                                      # checked right away, before any computation
         self.assertTrue(dialog.spin_cols.property("error"))
-        self.assertFalse(dialog.spin_rows.property("error"))          # les lignes, elles, vont bien
+        self.assertFalse(dialog.spin_rows.property("error"))          # the rows are fine
         self.assertFalse(self.ready(dialog))
-        self.assertIn("2,0 mm", dialog.preview.message)               # virgule décimale en français
+        self.assertIn("2,0 mm", dialog.preview.message)               # decimal comma in French
         self.assertEqual((dialog.page_state.status, dialog.page_state.level), (dialog.preview.message, "error"))
-        self.assertIs(dialog.preview.image, image)                    # dernier puzzle valide, estompé
+        self.assertIs(dialog.preview.image, image)                    # last valid puzzle, dimmed
         self.assertIsNone(dialog.preview_result())
         self.assertEqual(dialog.pane.size_label.text(), "")
         self.wait(dialog)
@@ -138,15 +138,15 @@ class PuzzlePreviewTest(unittest.TestCase):
         calls = len(self.threads)
         dialog.preview.zoom_in()
         self.wait(dialog)
-        self.assertEqual(len(self.threads), calls + 1)                # le puzzle est gardé : seule l'image est refaite
+        self.assertEqual(len(self.threads), calls + 1)                # the puzzle is kept: only the image is redone
         dialog.preview.pan = dialog.preview.pan + type(dialog.preview.pan)(30, 0)
-        dialog.preview.mouseDoubleClickEvent(None)                    # double-clic : cadrer
+        dialog.preview.mouseDoubleClickEvent(None)                    # double-click: fit
         self.wait(dialog)
         self.assertEqual(dialog.preview.zoom, 1.0)
         self.assertTrue(dialog.preview.pan.isNull())
         self.assertAlmostEqual(dialog.preview._image_view[1], fit)
         for _ in range(3):
-            dialog.preview.zoom_out()                                 # jamais plus petit que le puzzle cadré
+            dialog.preview.zoom_out()                                 # never smaller than the framed puzzle
         self.assertEqual(dialog.preview.zoom, 1.0)
 
     def test_import_takes_the_puzzle_of_the_preview(self):
@@ -168,19 +168,19 @@ class PuzzlePreviewTest(unittest.TestCase):
         got, want = imported[0][-1].world_path(), expected[-1].world_path()
         self.assertEqual([(got.elementAt(i).x, got.elementAt(i).y) for i in range(got.elementCount())],
                          [(want.elementAt(i).x, want.elementAt(i).y) for i in range(want.elementCount())])
-        dialog.spin_rows.setValue(6)                                  # réglage changé, aperçu pas encore à jour
-        self.assertIsNone(PLUGIN.choice(dialog).result)               # « Importer » refait le même calcul
+        dialog.spin_rows.setValue(6)                                  # setting changed, preview not yet up to date
+        self.assertIsNone(PLUGIN.choice(dialog).result)               # "Import" redoes the same computation
 
     def test_interface_thread_work_stays_short_on_a_big_puzzle(self):
         dialog = self.open(w=600.0, h=600.0, cols=50, rows=50)
-        dialog.preview.grab()                                         # mise en page (taille → nouvelle image)
+        dialog.preview.grab()                                         # layout (size → new image)
         self.wait(dialog)
         start = time.perf_counter()
-        job = dialog._prepare_preview()                               # lecture et vérification des réglages
-        dialog.preview.grab()                                         # pose et dessin de l'image
+        job = dialog._prepare_preview()                               # reading and checking of the settings
+        dialog.preview.grab()                                         # placing and drawing of the image
         elapsed = (time.perf_counter() - start) * 1000
         self.assertIsNotNone(job)
-        self.assertLess(elapsed, 250)          # mesuré : 1 à 2 ms ; large pour une machine chargée (CI)
+        self.assertLess(elapsed, 250)          # measured: 1 to 2 ms; generous for a loaded machine (CI)
 
 
 if __name__ == "__main__":

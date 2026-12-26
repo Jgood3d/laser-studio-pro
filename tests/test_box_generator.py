@@ -13,7 +13,7 @@ import numpy as np
 import support
 
 from laser_studio_plugins.tools.box import geometry as bg
-# (u, v, f) -> (x, y, z) d'un panneau : celle de l'aperçu 3D, pour vérifier la boîte telle qu'elle est montrée
+# (u, v, f) -> (x, y, z) of a panel: that of the 3D preview, to check the box as it is shown
 from laser_studio_plugins.tools.box.model_3d import panel_mapping as _mapping
 
 EPS = 1e-6
@@ -64,7 +64,7 @@ def _cells(panel):
 def _fine_cells(panel, step=0.1):
     """Petites cellules carrées (u0, v0, u1, v1) pour un panneau à contour courbe (plaque de charnière)."""
     us, vs = [q[0] for q in panel.cut], [q[1] for q in panel.cut]
-    # Mêmes abscisses et ordonnées qu'une boucle « u += step » (les arrondis de l'addition compris).
+    # Same abscissas and ordinates as a "u += step" loop (rounding of the addition included).
     grid_u, u = [], min(us)
     while u < max(us):
         grid_u.append(u)
@@ -74,8 +74,8 @@ def _fine_cells(panel, step=0.1):
         grid_v.append(v)
         v += step
     u, v = (a.ravel() for a in np.meshgrid(np.array(grid_u), np.array(grid_v), indexing="ij"))
-    # Cellule « intérieure » : ses quatre coins et son centre dans la matière, jamais de débordement du contour,
-    # donc pas de faux chevauchement quand deux pièces se touchent exactement (au plus un pas d'indulgence).
+    # "Inside" cell: its four corners and its centre in the material, never overflowing the outline,
+    # so no false overlap when two pieces touch exactly (at most one step of leeway).
     keep = np.ones(u.shape, dtype=bool)
     for a, b in ((u, v), (u + step, v), (u, v + step), (u + step, v + step), (u + step / 2.0, v + step / 2.0)):
         keep &= _inside_many(panel.cut, a, b)
@@ -138,10 +138,10 @@ def collisions(all_solids):
         lo = [max(ea[i], eb[i]) for i in range(3)]
         hi = [min(ea[i + 3], eb[i + 3]) for i in range(3)]
         if any(hi[i] - lo[i] <= EPS for i in range(3)):
-            continue                                                 # étendues disjointes : rien à comparer
+            continue                                                 # disjoint extents: nothing to compare
         a, b = (x[((x[:, 3:] > lo) & (x[:, :3] < hi)).all(axis=1)] for x in (ba, bb))
         total = 0.0
-        for start in range(0, len(a), 512):                          # par paquets : mémoire bornée
+        for start in range(0, len(a), 512):                          # in batches: bounded memory
             chunk = a[start:start + 512, None, :]
             d = np.minimum(chunk[..., 3:], b[None, :, 3:]) - np.maximum(chunk[..., :3], b[None, :, :3])
             total += float(np.where((d > EPS).all(axis=2), d.prod(axis=2), 0.0).sum())
@@ -157,7 +157,7 @@ def _extent(boxes):
 
 
 # ----------------------------------------------------------------------
-# Ouverture du couvercle à charnière à axe : pièces mobiles contre pièces fixes
+# Opening of the pin-hinged lid: moving pieces against fixed pieces
 # ----------------------------------------------------------------------
 def _inverse(fn):
     o = fn(0.0, 0.0, 0.0)
@@ -169,7 +169,7 @@ def _inverse(fn):
     return inv
 
 
-# Angles d'ouverture du couvercle essayés : tous les 10° en parcours complet.
+# Lid opening angles tried: every 10° in a full run.
 LID_ANGLES = range(0, 111, 10) if support.EXHAUSTIVE else (0, 30, 60, 90, 110)
 
 
@@ -272,10 +272,10 @@ class LidTypeTests(unittest.TestCase):
         p = make(lid_type="sliding", clearance=0.0)
         result, s, vol = check(self, p)
         front = next(x for x in result.panels if x.name == "front")
-        self.assertAlmostEqual(front.height, 50 - 2 * 3)                  # façade abaissée
+        self.assertAlmostEqual(front.height, 50 - 2 * 3)                  # front lowered
         lid = next(x for x in result.panels if x.name == "top")
         self.assertAlmostEqual(lid.height, 70 - 2 * 3)
-        # La rainure est un trou dans le contour des parois gauche et droite : ils ne se touchent pas.
+        # The groove is a hole in the outline of the left and right walls: they do not touch.
         for side in ("left", "right"):
             panel = next(x for x in result.panels if x.name == side)
             self.assertGreater(len(panel.outline), 4)
@@ -287,7 +287,7 @@ class LidTypeTests(unittest.TestCase):
         self.assertAlmostEqual(front.height, 50 - 2 * 3 - 0.3)
         left = next(x for x in result.panels if x.name == "left")
         ys = sorted({round(q[1], 6) for q in left.outline})
-        # La rainure occupe [hauteur de la façade, hauteur - t] : épaisseur t + jeu.
+        # The groove occupies [front height, front height - t]: thickness t + play.
         self.assertIn(round(front.height, 6), ys)
         self.assertIn(round(50 - 3, 6), ys)
 
@@ -301,7 +301,7 @@ class LidTypeTests(unittest.TestCase):
         for kind in bg.LID_TYPES:
             for dims in ((100, 70, 50), (60, 60, 40), (151.7, 83.3, 47.9)):
                 p = make(width=dims[0], depth=dims[1], height=dims[2], lid_type=kind, kerf=0.12, clearance=0.15)
-                bg.build_box(p)                                           # pas d'erreur de contour
+                bg.build_box(p)                                           # no outline error
                 p0 = make(width=dims[0], depth=dims[1], height=dims[2], lid_type=kind, clearance=0.15)
                 check(self, p0)
 
@@ -320,13 +320,13 @@ class LidTypeTests(unittest.TestCase):
             W, D, H = result.outer
             t = p.thickness
             self.assertEqual((W, D), (106.0, 76.0))
-            lows = [H if kind == "none" else H - t]          # dessus des parois (ouverte) ou dessous du dessus fixe
+            lows = [H if kind == "none" else H - t]          # top of the walls (open) or underside of the fixed top
             for panel in result.panels:
                 if panel.name in ("top", "lip") or panel.name.startswith("magnet_lid"):
                     fn = _mapping(panel.name, p, result)
                     lows.append(min(fn(u, v, 0.0)[2] for u, v in panel.outline))
             if kind == "sliding":
-                lows.append(bg.wall_heights(p, H)[1])        # la plaque peut descendre au fond de la rainure
+                lows.append(bg.wall_heights(p, H)[1])        # the plate can go down to the bottom of the groove
             usable = min(lows) - t
             self.assertAlmostEqual(usable, 50.0, places=6, msg=kind)
 
@@ -336,17 +336,17 @@ class HingedLidTests(unittest.TestCase):
         p = make(lid_type="hinged", hinge_length=20.0)
         result, s, vol = check(self, p)
         names = [x.name for x in result.panels]
-        # le couvercle est dans « back »
+        # the lid is in "back"
         self.assertEqual(sorted(names), sorted(["front", "left", "right", "bottom", "back"]))
         t, H, D, W = 3.0, 50.0, 70.0, 100.0
         wall_top = bg.wall_heights(p, H)[1]
         lid_len = bg.lid_length(p, D)
         shell = W * D * (H - t) - (W - 2 * t) * (D - 2 * t) * (H - 2 * t)
-        missing_back = (W - 2 * t) * t * ((H - t) - wall_top)           # l'arrière s'arrête sous l'arc
+        missing_back = (W - 2 * t) * t * ((H - t) - wall_top)           # the back stops under the arc
         corner = self.corner_area(p, H)
         self.assertGreater(corner, 0.0)
-        # Les cellules des tests approchent l'arc par des marches : le volume est juste à quelques mm³ près (l'aire
-        # exacte des coins est vérifiée plus bas).
+        # The test cells approach the arc by steps: the volume is only right to within a few mm³ (the exact
+        # area of the corners is checked further down).
         self.assertAlmostEqual(vol, shell - missing_back + W * lid_len * t - 2 * t * corner, delta=30.0)
 
     @staticmethod
@@ -355,7 +355,7 @@ class HingedLidTests(unittest.TestCase):
         t, r = p.thickness, bg.hinge_radius(p)
         floor = bg.wall_heights(p, H)[1]
         big, centre = r + t / 2.0, t / 2.0 + r
-        end = centre - math.sqrt(2 * r * t)                              # où l'arc atteint le dessus des côtés
+        end = centre - math.sqrt(2 * r * t)                              # where the arc reaches the top of the sides
         u = np.linspace(0.0, end, 200001)
         arc_top = floor + np.sqrt(np.maximum(big * big - (centre - u) ** 2, 0.0))
         return float(np.trapezoid(floor + (r - t / 2.0) - arc_top, u))
@@ -370,8 +370,8 @@ class HingedLidTests(unittest.TestCase):
                 square = {x.name: bg.polygon_area(x.outline) for x in bg.build_box(p).panels}
             for name in ("left", "right"):
                 removed, exact = square[name] - rounded[name], self.corner_area(p, H)
-                self.assertGreaterEqual(removed, exact - 1e-6)           # cordes dans le cercle : un peu plus retiré
-                self.assertLess(removed - exact, 0.06 * exact)           # arcs de 10° : moins de 6 % d'écart
+                self.assertGreaterEqual(removed, exact - 1e-6)           # chords within the circle: a bit more removed
+                self.assertLess(removed - exact, 0.06 * exact)           # 10° arcs: less than 6 % deviation
             self.assertEqual(square["front"], rounded["front"])
 
     def test_back_panel_is_wall_hinge_and_lid_in_one_piece(self):
@@ -390,7 +390,7 @@ class HingedLidTests(unittest.TestCase):
         p = make(lid_type="hinged", hinge_length=20.0)
         import math
         self.assertAlmostEqual(math.pi / 2 * bg.hinge_radius(p), 20.0)
-        # La plaque repose sur les parois : ligne neutre de la plaque à H - t / 2.
+        # The plate rests on the walls: neutral line of the plate at H - t / 2.
         wall_top = bg.wall_heights(p, 50.0)[1]
         self.assertAlmostEqual(wall_top + bg.hinge_radius(p), 50.0 - 3.0 / 2.0)
 
@@ -417,7 +417,7 @@ class HingedLidTests(unittest.TestCase):
         for a, b in zip(ordered, ordered[1:]):
             gaps_a = [y[0] - x[1] for x, y in zip(a, a[1:])]
             centres_a = [(x[1] + y[0]) / 2 for x, y in zip(a, a[1:])]
-            for c in centres_a:                       # le pont d'une rangée tombe au milieu d'une fente de la suivante
+            for c in centres_a:                       # the tab of one row falls in the middle of a slot of the next one
                 self.assertTrue(any(s0 < c < s1 for s0, s1 in b))
             for g in gaps_a:
                 self.assertAlmostEqual(g, bg.HINGE_BRIDGE)
@@ -456,10 +456,10 @@ class HingedLidTests(unittest.TestCase):
                         near = [q for q in panel.outline if abs(q[0] - back_u) < big and q[1] > floor + 1e-6]
                         for u, v in near:
                             dist = math.hypot(abs(u - back_u) - centre, v - floor)
-                            self.assertLessEqual(dist, big + 1e-6, (panel.name, u, v))   # jamais hors de la courbe
-                        self.assertGreater(bg.polygon_area(panel.outline), 0)           # toujours anti-horaire
+                            self.assertLessEqual(dist, big + 1e-6, (panel.name, u, v))   # never outside the curve
+                        self.assertGreater(bg.polygon_area(panel.outline), 0)           # always anticlockwise
                         self.assertTrue(any(abs(q[1] - floor) < 1e-6 and abs(q[0] - back_u) < 1e-6
-                                            for q in panel.outline))                  # l'arc part de la paroi arrière
+                                            for q in panel.outline))                 # the arc starts from the back wall
                         self.assertTrue(any(abs(q[1] - wall_top) < 1e-6 and abs(abs(q[0] - back_u) - big) < big
                                             for q in panel.outline))
                         if kerf:
@@ -470,7 +470,7 @@ class HingedLidTests(unittest.TestCase):
             p = make(width=100, depth=70, height=50, lid_type=kind)
             for panel in bg.build_box(p).panels:
                 if panel.name in ("left", "right") and kind != "pinned":
-                    self.assertTrue(all(len(panel.outline) < 80 for _ in [0]), kind)    # pas d'arc ajouté
+                    self.assertTrue(all(len(panel.outline) < 80 for _ in [0]), kind)    # no arc added
 
     def test_decor_face_top_is_the_lid(self):
         result = bg.build_box(make(lid_type="hinged"))
@@ -500,7 +500,7 @@ class HingedLidTests(unittest.TestCase):
             result = bg.build_box(p)
             back = next(x for x in result.panels if x.name == "back")
             wall_top = bg.wall_heights(p, 70.0)[1]
-            for hole in back.holes:                     # les fentes restent dans la partie murale de l'arrière
+            for hole in back.holes:                     # the slots stay in the wall part of the back
                 self.assertLess(max(q[1] for q in hole), wall_top - 3.0 + 1e-6)
 
     def test_slits_are_not_laid_out_inside_other_panels(self):
@@ -539,7 +539,7 @@ class PinnedHingeTests(unittest.TestCase):
         names = [x.name for x in result.panels]
         self.assertEqual(len([n for n in names if n.startswith("hinge")]), 6)
         self.assertIn("top", names)
-        self.assertEqual(result.pin, (1, 3.0, 120.0))              # une tige sur toute la largeur
+        self.assertEqual(result.pin, (1, 3.0, 120.0))              # a rod across the whole width
         self.assertEqual(bg.build_box(self.pin(pin_through=False)).pin, (2, 3.0, 9.0))
         self.assertEqual(result.lid_type, "pinned")
         self.assertEqual(bg.build_box(self.pin(lid=False)).pin, ())
@@ -555,10 +555,10 @@ class PinnedHingeTests(unittest.TestCase):
         for j in range(1, 6):
             xs = [q[0] for q in plates[f"hinge1_{j}"].outline]
             zs = [q[1] for q in plates[f"hinge1_{j}"].outline]
-            if j % 2 == 1:                                       # plaque de la boîte : pied vers le bas
+            if j % 2 == 1:                                       # box plate: foot downwards
                 self.assertAlmostEqual(min(zs), (H - 3) - pin.foot, places=6)
-                self.assertAlmostEqual(min(xs), axis_y - pin.radius, delta=0.02)      # cercle discrétisé
-            else:                                                # plaque du couvercle : bras vers l'avant
+                self.assertAlmostEqual(min(xs), axis_y - pin.radius, delta=0.02)      # discretised circle
+            else:                                                # lid plate: arm forwards
                 self.assertAlmostEqual(min(xs), axis_y - pin.arm, places=6)
                 self.assertAlmostEqual(min(zs), axis_z - pin.radius, delta=0.02)
 
@@ -568,15 +568,15 @@ class PinnedHingeTests(unittest.TestCase):
         self.assertEqual(len(plate.holes), 1)
         area = abs(bg.polygon_area(plate.holes[0]))
         radius = math.sqrt(area / math.pi)
-        self.assertAlmostEqual(radius, (4.0 + 0.2) / 2 - 0.05, delta=0.03)       # trou : jeu compris, kerf retranché
-        self.assertLess(bg.polygon_area(plate.holes[0]), 0)                       # horaire = trou
+        self.assertAlmostEqual(radius, (4.0 + 0.2) / 2 - 0.05, delta=0.03)       # hole: play included, kerf subtracted
+        self.assertLess(bg.polygon_area(plate.holes[0]), 0)                       # clockwise = hole
 
     def test_kerf_grows_the_plate_and_keeps_the_nominal_outline(self):
         thin = next(x for x in bg.build_box(self.pin(kerf=0.0)).panels if x.name == "hinge1_2")
         fat = next(x for x in bg.build_box(self.pin(kerf=0.2)).panels if x.name == "hinge1_2")
         self.assertAlmostEqual(thin.outline[0][0], fat.outline[0][0])
         self.assertGreater(bg.polygon_area(fat.cut), bg.polygon_area(fat.outline))
-        self.assertGreater(bg.polygon_area(fat.outline), 0)                       # anti-horaire
+        self.assertGreater(bg.polygon_area(fat.outline), 0)                       # anticlockwise
 
     def test_back_wall_is_notched_and_lid_has_matching_notches(self):
         p = self.pin(hinge_count=1, hinge_plates=3, clearance=0.0)
@@ -588,11 +588,11 @@ class PinnedHingeTests(unittest.TestCase):
         top = H - 3
         def wall_has(x, z):
             return any(b[0] < x < b[3] and b[2] < z < b[5] for b in s["back"])
-        self.assertFalse(wall_has(x0 + 1.5, top - pin.foot + 0.1))               # colonne 1 (plaque fixe) : pied
+        self.assertFalse(wall_has(x0 + 1.5, top - pin.foot + 0.1))               # column 1 (fixed plate): foot
         self.assertTrue(wall_has(x0 + 1.5, top - pin.foot - 0.1))
-        self.assertFalse(wall_has(x0 + 4.5, top - pin.ring_depth + 0.1))         # colonne 2 (couvercle) : passage
+        self.assertFalse(wall_has(x0 + 4.5, top - pin.ring_depth + 0.1))         # column 2 (lid): passage
         self.assertTrue(wall_has(x0 + 4.5, top - pin.ring_depth - 0.1))
-        self.assertTrue(wall_has(x0 - 5, top - 0.1))                             # ailleurs : paroi pleine
+        self.assertTrue(wall_has(x0 - 5, top - 0.1))                             # elsewhere: solid wall
         lid = next(x for x in result.panels if x.name == "top")
         self.assertEqual((lid.width, lid.height), (120.0, D - 1.5))
         self.assertGreater(len(lid.outline), 4)
@@ -670,7 +670,7 @@ class DividerTests(unittest.TestCase):
         names = [x.name for x in result.panels]
         self.assertIn("divider_x1", names)
         self.assertIn("divider_y1", names)
-        height = 50 - 3 - 3                                                # entre fond et couvercle
+        height = 50 - 3 - 3                                                # between bottom and lid
         inner = 94 * 64 * height
         union = 3 * 64 * height + 3 * 94 * height - 3 * 3 * height
         self.assertAlmostEqual(vol, shell_volume(100, 70, 50, 3) + union, places=3)
@@ -690,7 +690,7 @@ class DividerTests(unittest.TestCase):
         by = {x.name: x for x in result.panels}
         self.assertEqual(len(by["front"].holes), 2)
         self.assertEqual(len(by["back"].holes), 2)
-        self.assertEqual(len(by["bottom"].holes) % 2, 0)                  # mêmes languettes pour chaque cloison
+        self.assertEqual(len(by["bottom"].holes) % 2, 0)                  # same tongues for each partition
         self.assertGreaterEqual(len(by["bottom"].holes), 2)
         self.assertEqual(by["left"].holes, [])
         self.assertEqual(by["top"].holes, [])
@@ -724,7 +724,7 @@ class DividerTests(unittest.TestCase):
             p = make(lid=lid, lid_type=kind, dividers_x=1, clearance=0.0)
             result = bg.build_box(p)
             divider = next(x for x in result.panels if x.name == "divider_x1")
-            self.assertAlmostEqual(divider.height, top - 3 + 3, msg=f"{kind} {lid}")      # hauteur + languettes du bas
+            self.assertAlmostEqual(divider.height, top - 3 + 3, msg=f"{kind} {lid}")      # height + bottom tongues
 
     def test_odd_sizes_and_fractional_positions(self):
         p = make(width=137.3, depth=91.7, height=58.1, thickness=2.5, dividers_x=2, dividers_y=3, clearance=0.0)
@@ -814,7 +814,7 @@ class RetentionButterflyHandleTests(unittest.TestCase):
         base.update(kw)
         return make(**base)
 
-    # --- tige traversante -------------------------------------------------
+    # --- through rod -------------------------------------------------
     def test_side_walls_carry_the_rod_hole_whatever_the_priority(self):
         for priority in (bg.DEFAULT_PRIORITY, ("left", "right", "front", "back", "top", "bottom"),
                          ("top", "bottom", "right", "left", "front", "back")):
@@ -831,7 +831,7 @@ class RetentionButterflyHandleTests(unittest.TestCase):
                 self.assertAlmostEqual(cu, axis_u, places=6)
                 self.assertAlmostEqual(cv, H - 1.5, places=6)
                 self.assertAlmostEqual(math.sqrt(abs(bg.polygon_area(hole)) / math.pi), pin.r_ear - 0.05, delta=0.03)
-                self.assertGreater(max(q[1] for q in panel.outline), H - 1.5 + pin.ear - 0.02)   # l'oreille dépasse
+                self.assertGreater(max(q[1] for q in panel.outline), H - 1.5 + pin.ear - 0.02)   # the ear sticks out
 
     def test_ears_and_collisions(self):
         for priority in (bg.DEFAULT_PRIORITY, ("left", "right", "front", "back", "top", "bottom")):
@@ -853,16 +853,16 @@ class RetentionButterflyHandleTests(unittest.TestCase):
         def slot_width(result):
             back = next(x for x in result.panels if x.name == "back")
             top = max(q[1] for q in back.outline)
-            deep = top - bg.pin_geometry(self.pin()).foot + 0.1          # sous le passage des anneaux
+            deep = top - bg.pin_geometry(self.pin()).foot + 0.1          # below the passage of the rings
             return sorted({q[0] for q in back.outline if q[1] < deep + 1.0 and q[1] > deep - 1.0})
         self.assertEqual(len(slot_width(loose)), len(slot_width(tight)))
         back_l = next(x for x in loose.panels if x.name == "back")
         back_t = next(x for x in tight.panels if x.name == "back")
-        self.assertGreater(bg.polygon_area(back_t.outline), bg.polygon_area(back_l.outline))   # fente plus étroite
+        self.assertGreater(bg.polygon_area(back_t.outline), bg.polygon_area(back_l.outline))   # narrower slot
         with self.assertRaises(bg.BoxError):
             bg.build_box(self.pin(pin_fit=1.0))
 
-    # --- papillon ----------------------------------------------------------
+    # --- butterfly ----------------------------------------------------------
     def test_butterfly_plates_stay_inside_the_hinge_circle(self):
         p = self.pin(hinge_style="butterfly", plate_radius=7.0, kerf=0.1)
         result = bg.build_box(p)
@@ -894,7 +894,7 @@ class RetentionButterflyHandleTests(unittest.TestCase):
                 bg.build_box(self.pin(**kw))
             self.assertEqual(ctx.exception.code, code)
 
-    # --- encoche d'ouverture ----------------------------------------------
+    # --- opening notch ----------------------------------------------
     def test_handle_notch_on_every_lid_that_allows_it(self):
         for lid in ("lip", "sliding", "hinged", "pinned"):
             plain = bg.build_box(make(width=120.0, depth=90.0, height=60.0, lid_type=lid, clearance=0.2))
@@ -920,14 +920,14 @@ class RetentionButterflyHandleTests(unittest.TestCase):
         self.assertTrue(arc)
         for u, v in arc:
             self.assertAlmostEqual(math.hypot(u - cu, v), 10.0 - 0.1, delta=1e-6)
-        self.assertAlmostEqual(max(q[1] for q in arc), 10.0 - 0.1, delta=0.05)     # arc discrétisé
+        self.assertAlmostEqual(max(q[1] for q in arc), 10.0 - 0.1, delta=0.05)     # discretised arc
 
     def test_handle_rules(self):
         base = dict(width=120.0, depth=90.0, height=60.0, handle=True)
         with self.assertRaises(bg.BoxError) as ctx:
             bg.build_box(make(lid_type="finger", **base))
         self.assertEqual(ctx.exception.code, "handle_finger")
-        bg.build_box(make(lid_type="finger", lid=False, **base))              # boîte ouverte : sans effet
+        bg.build_box(make(lid_type="finger", lid=False, **base))              # open box: no effect
         for radius in (1.0, 500.0):
             with self.assertRaises(bg.BoxError) as ctx:
                 bg.build_box(make(lid_type="sliding", handle_radius=radius, **base))
@@ -953,7 +953,7 @@ class EngraveAndMagnetTests(unittest.TestCase):
             self.assertAlmostEqual(max(xs) - min(xs), 30.0, delta=0.5, msg=lid)
             self.assertAlmostEqual((max(xs) + min(xs)) / 2.0, cx, delta=0.5, msg=lid)
             self.assertLess(abs((max(ys) + min(ys)) / 2.0 - cy), 5.0, msg=lid)
-        self.assertEqual(bg.build_box(self.box(engrave_motif=True, lid=False)).motif, [])      # boîte ouverte
+        self.assertEqual(bg.build_box(self.box(engrave_motif=True, lid=False)).motif, [])      # open box
         self.assertEqual(bg.build_box(self.box()).motif, [])
 
     def test_motif_size_limits(self):
@@ -961,7 +961,7 @@ class EngraveAndMagnetTests(unittest.TestCase):
             with self.assertRaises(bg.BoxError) as ctx:
                 bg.build_box(self.box(engrave_motif=True, motif_size=size))
             self.assertEqual(ctx.exception.code, "motif_size")
-        # avec une encoche, le papillon reste à distance
+        # with a notch, the butterfly keeps its distance
         low, free = bg.motif_limit(self.box(), 120.0, 90.0)
         _low, with_handle = bg.motif_limit(self.box(handle=True, handle_radius=12.0), 120.0, 90.0)
         self.assertLess(with_handle, free)
@@ -1008,7 +1008,7 @@ class EngraveAndMagnetTests(unittest.TestCase):
                 b = solid["magnet_wall1"]
                 top_b = max(box[5] for box in b)
                 bottom_a = min(box[2] for box in a)
-                self.assertAlmostEqual(top_b, bottom_a, places=6)            # les deux aimants se touchent
+                self.assertAlmostEqual(top_b, bottom_a, places=6)            # the two magnets touch
 
     def test_magnet_hole_matches_the_magnet(self):
         p = self.box(magnets=True, magnet_diameter=6.0, clearance=0.2, kerf=0.1)
@@ -1027,7 +1027,7 @@ class EngraveAndMagnetTests(unittest.TestCase):
             with self.assertRaises(bg.BoxError, msg=str(kw)) as ctx:
                 bg.build_box(self.box(magnets=True, **kw))
             self.assertEqual(ctx.exception.code, code, msg=str(kw))
-        bg.build_box(self.box(lid_type="finger", magnets=True, lid=False))          # boîte ouverte : sans effet
+        bg.build_box(self.box(lid_type="finger", magnets=True, lid=False))          # open box: no effect
 
 
 if __name__ == "__main__":
@@ -1046,7 +1046,7 @@ class MotifShapeTests(unittest.TestCase):
             if shape != "mandala":
                 self.assertAlmostEqual(max(xs) - min(xs), 30.0, places=6, msg=shape)
             self.assertAlmostEqual((max(xs) + min(xs)) / 2.0, 50.0, places=6, msg=shape)
-            if shape != "butterfly":                         # les ailes hautes du papillon sont plus grandes
+            if shape != "butterfly":                         # the tall wings of the butterfly are bigger
                 self.assertAlmostEqual((max(ys) + min(ys)) / 2.0, 40.0, delta=0.6, msg=shape)
 
     def test_build_box_uses_the_chosen_shape_and_rejects_unknown(self):

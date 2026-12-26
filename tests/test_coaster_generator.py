@@ -14,7 +14,7 @@ from laser_studio_plugins.tools.coaster.generator import (
 )
 
 
-# QFont a besoin d'une QApplication
+# QFont needs a QApplication
 _app = QApplication.instance() or QApplication([])
 
 
@@ -57,7 +57,7 @@ class CoasterGeneratorTest(unittest.TestCase):
         self.assertEqual(r.text_contours, [])
 
 
-    # --- bordures --------------------------------------------------------------------------------------------
+    # --- borders --------------------------------------------------------------------------------------------
     def test_square_border_motifs_cover_straight_sides(self):
         """Les motifs suivent le périmètre : les côtés droits en portent leur part, pas seulement les coins."""
         r = build_coaster(CoasterParams(shape="rounded_square", size_mm=90, corner_mm=8, border="gear",
@@ -72,7 +72,7 @@ class CoasterGeneratorTest(unittest.TestCase):
             if tooth and not prev:
                 runs += 1
             prev = tooth
-        # 60 mm de côté sur 322 mm de périmètre pour 24 dents : environ 4,5 dents (l'ancien code en donnait 1 ou 2)
+        # 60 mm side over 322 mm of perimeter for 24 teeth: about 4.5 teeth (the old code gave 1 or 2)
         self.assertGreaterEqual(runs, 3)
 
     def test_square_border_stays_within_size(self):
@@ -94,7 +94,7 @@ class CoasterGeneratorTest(unittest.TestCase):
             high = sum(1 for v in radii if v > min(radii) + 1.5)
             self.assertLessEqual(abs(high - len(pts) / 2), 1, msg=count)
 
-    # --- trou ------------------------------------------------------------------------------------------------
+    # --- hole ------------------------------------------------------------------------------------------------
     def test_hole_edge_ignores_border_depth_when_smooth(self):
         a = build_coaster(CoasterParams(size_mm=90, hole=True, hole_d=5, hole_position="edge",
                                         border="smooth", border_depth_mm=3.0))
@@ -102,7 +102,7 @@ class CoasterGeneratorTest(unittest.TestCase):
                                         border="smooth", border_depth_mm=12.0))
         self.assertEqual(a.base_contours[1], b.base_contours[1])
 
-    # --- texte ---------------------------------------------------------------------------------------------
+    # --- text ---------------------------------------------------------------------------------------------
     def test_no_warning_for_short_text(self):
         r = build_coaster(CoasterParams(shape="circle", size_mm=90, text="Emma", text_height_mm=20))
         self.assertEqual(collect_warnings(r), [])
@@ -122,7 +122,7 @@ class CoasterGeneratorTest(unittest.TestCase):
                                         text_height_mm=20, text_batch=True, shrink_text=False))
         self.assertEqual(len(r.pieces), 5)
         ys = [min(y for poly in p.base_contours for _, y in poly) for p in r.pieces]
-        self.assertGreater(ys[0], ys[4])             # 1re pièce en haut, la 5e sur la ligne du dessous
+        self.assertGreater(ys[0], ys[4])             # 1st piece at the top, the 5th on the row below
         self.assertTrue(any(w.startswith("text_overflow:Un prénom") for w in collect_warnings(r)))
 
     def test_layout_pieces_reading_order_without_text(self):
@@ -130,7 +130,7 @@ class CoasterGeneratorTest(unittest.TestCase):
         grid = _layout_pieces(pieces)
         ys = [min(y for poly in p.base_contours for _, y in poly) for p in grid.pieces]
         self.assertGreater(ys[0], ys[4])
-        self.assertEqual(ys[0], ys[3])               # même ligne
+        self.assertEqual(ys[0], ys[3])               # same row
 
 
 if __name__ == "__main__":

@@ -14,13 +14,13 @@ import support  # noqa: F401
 from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 from laser_studio.vector import order as vo  # noqa: E402
 
-# Réglages extrêmes des curseurs de la boîte de dialogue (laser_studio_plugins/tools/puzzle/dialog.py).
+# Extreme settings of the dialog sliders (laser_studio_plugins/tools/puzzle/dialog.py).
 EXTREMES = [
     dict(tab_depth=0.30, tab_span=0.46, neck_width=0.32, pos_random=1.0, jitter=0.30),
     dict(tab_depth=0.30, tab_span=0.22, neck_width=0.60, pos_random=1.0, jitter=0.30),
-    dict(tab_depth=0.34, tab_span=0.46, neck_width=0.60, pos_random=1.0, jitter=0.30),   # 0,34 : plafonné à 0,30
+    dict(tab_depth=0.34, tab_span=0.46, neck_width=0.60, pos_random=1.0, jitter=0.30),   # 0.34: capped at 0.30
     dict(tab_depth=0.14, tab_span=0.46, neck_width=0.60, pos_random=0.0, jitter=0.0),
-    dict(tab_depth=0.22, tab_span=0.34, neck_width=0.45, pos_random=0.6, jitter=0.10),   # défauts
+    dict(tab_depth=0.22, tab_span=0.34, neck_width=0.45, pos_random=0.6, jitter=0.10),   # defaults
 ]
 GRIDS = [(5, 4, 119.21, 65.02), (4, 4, 120.0, 120.0), (8, 3, 240.0, 90.0), (3, 8, 90.0, 240.0)]
 
@@ -69,7 +69,7 @@ def min_dist(points, poly):
 class PuzzleShapeTests(unittest.TestCase):
     def test_a_tab_has_a_neck_and_a_round_head_wider_than_the_neck(self):
         """Un vrai ergot : la tête est plus large que le col, sinon les pièces ne s'emboîtent pas."""
-        e = pg.generate_jigsaw_edge((0, 0), (40, 0), 1)          # le tenon monte côté y > 0
+        e = pg.generate_jigsaw_edge((0, 0), (40, 0), 1)          # the tab rises on the y > 0 side
         top = max(y for _x, y in e)
         self.assertGreater(top, 3.0)
 
@@ -86,7 +86,7 @@ class PuzzleShapeTests(unittest.TestCase):
         self.assertTrue(low and high)
         neck, head = min(low), max(high)
         self.assertGreater(head, neck * 1.15, f"tête {head:.2f} mm, col {neck:.2f} mm")
-        self.assertGreater(neck, 0.8)                            # un col assez large pour ne pas casser
+        self.assertGreater(neck, 0.8)                            # a neck wide enough not to break
 
     def test_edge_without_tab_is_straight(self):
         e = pg.generate_jigsaw_edge((0, 0), (40, 0), 0)
@@ -100,7 +100,7 @@ class PuzzleShapeTests(unittest.TestCase):
 
     def test_tab_size_follows_the_smaller_piece_side(self):
         """Sur des pièces rectangulaires, les ergots horizontaux et verticaux ont la même hauteur."""
-        r = build(4, 4, 160.0, 80.0, seed=2)                     # pièces 40 x 20
+        r = build(4, 4, 160.0, 80.0, seed=2)                     # 40 x 20 pieces
         heights = []
         for e in r.edges:
             xs = [p[0] for p in e]

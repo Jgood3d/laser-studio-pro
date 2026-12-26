@@ -33,7 +33,7 @@ try:
     from laser_studio_plugins.tools.puzzle import PLUGIN
     from laser_studio_plugins.tools.puzzle import build as pb
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 
@@ -41,21 +41,21 @@ class PuzzleGridAndIrregularityTest(unittest.TestCase):
     """Calculs sans Qt : grille d'un nombre de pièces, irrégularité <-> anciens réglages."""
 
     def test_grid_for_a_number_of_pieces_has_nearly_square_pieces(self):
-        self.assertEqual(pg.grid_for_count(100, 119.21, 65.02), (13, 7))      # 91 pièces de 9,2 × 9,3 mm
+        self.assertEqual(pg.grid_for_count(100, 119.21, 65.02), (13, 7))      # 91 pieces of 9.2 × 9.3 mm
         self.assertEqual(pg.grid_for_count(100, 100, 100), (10, 10))
-        self.assertEqual(pg.grid_for_count(24, 100, 100), (5, 5))             # 4 × 4 aussi carré, mais 16 pièces
+        self.assertEqual(pg.grid_for_count(24, 100, 100), (5, 5))             # 4 × 4 also square, but 16 pieces
         self.assertEqual(pg.grid_for_count(300, 300, 200), (21, 14))
         for count in (1, 4, 2500, 100000):
             nx, ny = pg.grid_for_count(count, 600, 100)
             self.assertTrue(pg.GRID_MIN <= nx <= pg.GRID_MAX and pg.GRID_MIN <= ny <= pg.GRID_MAX, (count, nx, ny))
 
     def test_irregularity_drives_both_draws_and_reads_old_settings(self):
-        self.assertEqual(pg.irregularity_params(0.6), (0.6, 0.1))            # les anciennes valeurs par défaut
+        self.assertEqual(pg.irregularity_params(0.6), (0.6, 0.1))            # the old default values
         self.assertAlmostEqual(pg.irregularity_from(0.60, 0.10), 0.6)
         self.assertEqual(pg.irregularity_params(0), (0.0, 0.0))
-        self.assertEqual(pg.irregularity_params(2)[0], 1.0)                   # borné
+        self.assertEqual(pg.irregularity_params(2)[0], 1.0)                   # bounded
         self.assertAlmostEqual(pg.irregularity_params(2)[1], 1 / 6)
-        self.assertAlmostEqual(pg.irregularity_from(0.2, 0.0), 0.1)          # moyenne des deux
+        self.assertAlmostEqual(pg.irregularity_from(0.2, 0.0), 0.1)          # average of both
         self.assertEqual(pg.irregularity_from(1.0, 0.30), 1.0)
         for value in (0.0, 0.35, 1.0):
             self.assertAlmostEqual(pg.irregularity_from(*pg.irregularity_params(value)), value)
@@ -66,7 +66,7 @@ class PuzzleInterfaceTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.app = support.qapp()
-        plugin_loader.tool_plugins()                                  # traductions du puzzle
+        plugin_loader.tool_plugins()                                  # puzzle translations
 
     def setUp(self):
         memory_preferences(self)
@@ -104,35 +104,35 @@ class PuzzleInterfaceTest(unittest.TestCase):
         old = {"style": "Classique", "w": 150.0, "h": 100.0, "cols": 6, "rows": 4, "tab_depth": 0.25,
                "tab_span": 0.30, "neck_width": 0.50, "pos_random": 0.20, "jitter": 0.0}
         dialog = self.open(old)
-        self.assertEqual([spin.value() for spin in dialog.tab_spins.values()], [25, 30, 50])     # rapports -> %
+        self.assertEqual([spin.value() for spin in dialog.tab_spins.values()], [25, 30, 50])     # ratios -> %
         self.assertEqual(dialog.spin_irregularity.value(), 10)
-        self.assertEqual(dialog.combo_pieces_mode.currentData(), "grid")        # colonnes et lignes gardées
+        self.assertEqual(dialog.combo_pieces_mode.currentData(), "grid")        # columns and rows kept
         self.assertEqual((dialog.spin_cols.value(), dialog.spin_rows.value()), (6, 4))
         params = dialog.params()
         self.assertEqual((params.tab_depth, params.tab_span, params.neck_width), (0.25, 0.30, 0.50))
-        self.assertEqual(params.kerf, 0.1)                                      # l'ancien trait fixe
-        # Réglages enregistrés : relus à l'identique, et toujours lisibles sous les anciens noms
+        self.assertEqual(params.kerf, 0.1)                                      # the old fixed line
+        # Saved settings: read back identically, and still readable under the old names
         settings = dialog.settings()
         self.assertEqual((settings["pos_random"], settings["jitter"]), pg.irregularity_params(0.10))
         again = vars(self.open(settings).params())
         self.assertEqual({**again, "cut_layer_id": None}, {**vars(params), "cut_layer_id": None})
 
     def test_new_user_chooses_by_number_old_settings_keep_the_grid(self):
-        new = PLUGIN.dialog(None, [], 400.0, 400.0, None, None)                # aucun réglage enregistré
+        new = PLUGIN.dialog(None, [], 400.0, 400.0, None, None)                # no saved setting
         self.addCleanup(self.dispose, new)
         self.wait(new)
         self.assertEqual(new.combo_pieces_mode.currentData(), "count")
         self.assertEqual(new.spin_count.value(), 24)
-        old = self.open({"cols": 5, "rows": 4})                                # réglages d'avant ce choix
+        old = self.open({"cols": 5, "rows": 4})                                # settings from before this choice
         self.assertEqual(old.combo_pieces_mode.currentData(), "grid")
-        self.assertEqual((old.params().nx, old.params().ny), (5, 4))           # son puzzle ne change pas
+        self.assertEqual((old.params().nx, old.params().ny), (5, 4))           # its puzzle does not change
 
     def test_reset_restores_defaults_but_keeps_size_seed_and_layer(self):
         dialog = self.open({"style": "Organique", "w": 150.0, "h": 90.0, "tab_depth": 0.28, "pos_random": 0.0,
                             "jitter": 0.0, "kerf": 0.3, "cols": 9, "rows": 3})
         layer = dialog.cut_layer_id()
-        self.assertEqual(dialog.page_state.reset_tip, tr("puzzle.reset_tip"))   # infobulle du bouton du pied
-        dialog.reset_settings()                                                  # « Réinitialiser » du pied commun
+        self.assertEqual(dialog.page_state.reset_tip, tr("puzzle.reset_tip"))   # tooltip of the footer button
+        dialog.reset_settings()                                                  # "Reset" of the shared footer
         params = dialog.params()
         self.assertEqual(dialog.combo_pieces_mode.currentData(), "count")
         self.assertEqual((params.nx, params.ny), pg.grid_for_count(24, 150.0, 90.0))
@@ -142,11 +142,11 @@ class PuzzleInterfaceTest(unittest.TestCase):
 
     def test_irregularity_slider_drives_both_settings(self):
         dialog = self.open()
-        self.assertEqual(dialog.spin_irregularity.value(), 60)                  # 0,60 et 0,10 par défaut
+        self.assertEqual(dialog.spin_irregularity.value(), 60)                  # 0.60 and 0.10 by default
         self.assertEqual((dialog.params().pos_random, dialog.params().jitter), (0.6, 0.1))
         dialog.spin_irregularity.setValue(0)
         self.assertEqual((dialog.params().pos_random, dialog.params().jitter), (0.0, 0.0))
-        slider = dialog.spin_irregularity.parentWidget().findChild(QSlider)    # curseur d'un champ entier
+        slider = dialog.spin_irregularity.parentWidget().findChild(QSlider)    # slider of an integer field
         self.assertEqual(slider.value(), 0)
         slider.setValue(35)
         self.assertEqual(dialog.spin_irregularity.value(), 35)
@@ -175,8 +175,8 @@ class PuzzleInterfaceTest(unittest.TestCase):
         self.assertEqual(self.open(dialog.settings()).folded_sections(), ["shape"])
 
     def test_kerf_error_frames_the_field_and_unfolds_its_section(self):
-        dialog = self.open({"w": 20.0, "h": 20.0, "cols": 5, "rows": 5})      # pièces de 4 mm
-        dialog.spin_kerf.setValue(1.0)                                         # trop large pour elles
+        dialog = self.open({"w": 20.0, "h": 20.0, "cols": 5, "rows": 5})      # 4 mm pieces
+        dialog.spin_kerf.setValue(1.0)                                         # too wide for them
         dialog._worker.run_now()
         self.assertTrue(dialog.spin_kerf.property("error"))
         self.assertTrue(dialog.sections["cut"].is_expanded())
@@ -191,14 +191,14 @@ class PuzzleInterfaceTest(unittest.TestCase):
     def test_fit_to_the_image(self):
         frame = (10.0, 20.0, 150.0, 100.0)
         dialog = self.open({"w": 50.0}, frame=frame)
-        self.assertEqual((dialog.spin_w.value(), dialog.spin_h.value()), (150.0, 100.0))   # calé à l'ouverture
+        self.assertEqual((dialog.spin_w.value(), dialog.spin_h.value()), (150.0, 100.0))   # aligned on opening
         self.assertEqual(dialog.fitted_label.text(), tr("puzzle.fitted"))
         dialog.spin_w.setValue(120.0)
         self.assertEqual(dialog.fitted_label.text(), "")
         dialog.btn_fit_image.click()
         self.assertEqual((dialog.spin_x.value(), dialog.spin_y.value(), dialog.spin_w.value()), (10.0, 20.0, 150.0))
         self.assertEqual(dialog.fitted_label.text(), tr("puzzle.fitted"))
-        alone = self.open()                                                    # pas d'image sur le canevas
+        alone = self.open()                                                    # no image on the canvas
         self.assertFalse(alone.btn_fit_image.isEnabled())
         self.assertEqual(alone.fitted_label.text(), "")
 
@@ -208,21 +208,21 @@ class PuzzleInterfaceTest(unittest.TestCase):
         self.assertIn("13 × 7 = 91 pièces de 9,2 × 9,3 mm", dialog.grid_label.text())
         form = dialog.sections["pieces"].form
         self.assertFalse(form.isRowVisible(dialog.spin_cols))
-        self.assertFalse(form.isRowVisible(dialog.spin_count))                 # « Autre… » seulement
+        self.assertFalse(form.isRowVisible(dialog.spin_count))                 # "Other…" only
         self.assertEqual((dialog.params().nx, dialog.params().ny), (13, 7))
         dialog.combo_count.setCurrentIndex(dialog.combo_count.findData(24))
         self.assertEqual((dialog.spin_cols.value(), dialog.spin_rows.value()), pg.grid_for_count(24, 119.21, 65.02))
-        dialog.combo_count.setCurrentIndex(dialog.combo_count.findData(None))  # « Autre… » : le champ
+        dialog.combo_count.setCurrentIndex(dialog.combo_count.findData(None))  # "Other…": the field
         self.assertTrue(form.isRowVisible(dialog.spin_count))
-        dialog.spin_count.setValue(2500)                                       # 50 × 28 : pièces trop petites
+        dialog.spin_count.setValue(2500)                                       # 50 × 28: pieces too small
         dialog._worker.run_now()
         self.assertTrue(dialog.spin_count.property("error"))
         dialog.spin_count.setValue(48)
-        dialog.spin_w.setValue(65.02)                                          # la taille change : la grille aussi
+        dialog.spin_w.setValue(65.02)                                          # the size changes: the grid too
         self.assertEqual((dialog.spin_cols.value(), dialog.spin_rows.value()), pg.grid_for_count(48, 65.02, 65.02))
         settings = dialog.settings()
         self.assertEqual((settings["pieces_mode"], settings["count"]), ("count", 48))
-        dialog.combo_pieces_mode.setCurrentIndex(dialog.combo_pieces_mode.findData("grid"))   # grille gardée
+        dialog.combo_pieces_mode.setCurrentIndex(dialog.combo_pieces_mode.findData("grid"))   # grid kept
         self.assertTrue(form.isRowVisible(dialog.spin_cols))
         self.assertEqual(dialog.spin_cols.value(), settings["cols"])
 
@@ -230,9 +230,9 @@ class PuzzleInterfaceTest(unittest.TestCase):
         dialog = self.open({"show_image": False})
         self.assertFalse(dialog.chk_image.isEnabled())
         self.assertFalse(dialog.chk_image.isChecked())
-        self.assertFalse(dialog.settings()["show_image"])                      # choix d'avant gardé
+        self.assertFalse(dialog.settings()["show_image"])                      # previous choice kept
         self.assertTrue(self.open().settings()["show_image"])
-        self.assertTrue(dialog.chk_numbers.isEnabled())                        # numéros : aussi sans image
+        self.assertTrue(dialog.chk_numbers.isEnabled())                        # numbers: also without an image
 
     def test_image_is_copied_once_and_drawn_under_the_cut(self):
         calls = []
@@ -247,15 +247,15 @@ class PuzzleInterfaceTest(unittest.TestCase):
         self.assertTrue(dialog.chk_image.isChecked())
         image = dialog.preview.image
         middle = image.pixelColor(image.width() // 3, image.height() // 3)
-        self.assertGreater(middle.green(), 200)                                # l'image sous la découpe
+        self.assertGreater(middle.green(), 200)                                # the image under the cut
         dialog.chk_numbers.setChecked(True)
         self.wait(dialog)
         dialog.chk_image.setChecked(False)
         self.wait(dialog)
         dialog.chk_image.setChecked(True)
         self.wait(dialog)
-        self.assertEqual(len(calls), 1)                                        # copiée une seule fois
-        self.assertIs(dialog.preview_result(), dialog._shown[1])               # même puzzle, pas recalculé
+        self.assertEqual(len(calls), 1)                                        # copied only once
+        self.assertIs(dialog.preview_result(), dialog._shown[1])               # same puzzle, not recomputed
         dialog.chk_image.setChecked(False)
         self.wait(dialog)
         image = dialog.preview.image
@@ -266,7 +266,7 @@ class PuzzleInterfaceTest(unittest.TestCase):
                               image_picture=lambda max_px=1024: self.fail("image copiée sans cadre"))
         self.assertIsNone(pb.request(ctx, None)[-1])
         ctx.image_frame = lambda: (0.0, 0.0, 10.0, 10.0)
-        self.assertIs(pb.request(ctx, None)[-1], ctx.image_picture)            # la fonction, pas l'image
+        self.assertIs(pb.request(ctx, None)[-1], ctx.image_picture)            # the function, not the image
 
 
 @unittest.skipUnless(HAS_QT, "PyQt6 absent")
@@ -286,19 +286,19 @@ class ImagePictureTest(unittest.TestCase):
 
     def raster(self, **kw):
         gray = np.full((20, 40), 255, np.uint8)
-        gray[:10] = 0                                       # moitié haute noire
+        gray[:10] = 0                                       # top half black
         return RasterObject(image_b64=encode_image(gray), width_mm=40.0, height_mm=20.0, x_mm=10.0, y_mm=5.0, **kw)
 
     def test_picture_of_the_image_in_its_frame(self):
         obj = self.raster()
         before = obj.image_b64
         ctx = self.context(obj)
-        self.assertEqual(ctx.image_picture(400).width(), 40)                    # jamais plus fin que l'image
+        self.assertEqual(ctx.image_picture(400).width(), 40)                    # never finer than the image
         picture = ctx.image_picture(20)
-        self.assertEqual((picture.width(), picture.height()), (20, 10))       # proportions du cadre
-        self.assertLess(picture.pixelColor(10, 2).red(), 50)                    # le haut de l'image en haut
+        self.assertEqual((picture.width(), picture.height()), (20, 10))       # frame proportions
+        self.assertLess(picture.pixelColor(10, 2).red(), 50)                    # the top of the image at the top
         self.assertGreater(picture.pixelColor(10, 8).red(), 200)
-        self.assertEqual(obj.image_b64, before)                                 # lecture seule
+        self.assertEqual(obj.image_b64, before)                                 # read only
         x, y, w, h = ctx.image_frame()
         self.assertAlmostEqual(w / h, picture.width() / picture.height())
 
@@ -312,11 +312,11 @@ class ImagePictureTest(unittest.TestCase):
     def test_no_image_no_picture(self):
         self.assertIsNone(self.context().image_picture())
         broken = self.context()
-        broken.editor.images = None                                             # erreur : notée, pas d'arrêt
+        broken.editor.images = None                                             # error: noted, no stop
         self.assertIsNone(broken.image_picture())
 
 
-# Mesure dans un processus à part : le thème de l'application (polices, marges) change tout le processus.
+# Measured in a separate process: the application theme (fonts, margins) changes the whole process.
 WIDTH_SCRIPT = r"""
 import json, sys
 sys.path.insert(0, {src!r})
@@ -359,7 +359,7 @@ class PuzzleWidthTest(unittest.TestCase):
                                 timeout=300, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         widths = json.loads(result.stdout.strip().splitlines()[-1])
-        # 90 % de la largeur utile d'un écran de 1366 px : la taille d'ouverture de la fenêtre des générateurs
+        # 90 % of the usable width of a 1366 px screen: the opening size of the generators window
         too_wide = {case: width for case, width in widths.items() if width > int(1366 * 0.9)}
         self.assertEqual(too_wide, {})
 

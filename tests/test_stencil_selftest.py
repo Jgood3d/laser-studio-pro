@@ -11,14 +11,14 @@ STUDIO = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))
 try:
     import cv2
     import scipy  # noqa: F401
-except ImportError:  # OpenCV, SciPy manquants
+except ImportError:  # OpenCV, SciPy missing
     cv2 = None
 
 
 @unittest.skipIf(cv2 is None, "OpenCV / SciPy non importables ici")
 class StencilSelftestTests(unittest.TestCase):
     def test_selftest_is_conform(self):
-        # Lancé comme un utilisateur le ferait (« py selftest.py » dans le dossier du Studio).
+        # Run as a user would ("py selftest.py" in the Studio folder).
         run = subprocess.run([sys.executable, "selftest.py"], cwd=STUDIO, capture_output=True, text=True, timeout=300)
         self.assertEqual(run.returncode, 0, run.stdout[-3000:] + run.stderr[-3000:])
         self.assertIn("Tout est conforme.", run.stdout)

@@ -23,7 +23,7 @@ try:
     from laser_studio_plugins.tools.keychain import generator as keychain_generator
     from laser_studio_plugins.tools.keychain import image as keychain_image
     from job_fakes import FakeDialogs, memory_preferences
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     GeneratorsController = None
 
 ROOT = os.path.join(REPO, "src", "laser_studio")
@@ -51,7 +51,7 @@ class GeneratorsTests(unittest.TestCase):
         cls.app = support.qapp()
 
     def setUp(self):
-        # Calques créés avant make() : les tests y lisent self.cut / self.layers pour préparer leur réponse.
+        # Layers created before make(): the tests read self.cut / self.layers there to prepare their answer.
         self.layers = LayersModel()
         self.cut = self.layers.layers[0].id
 
@@ -66,15 +66,15 @@ class GeneratorsTests(unittest.TestCase):
                 mock.patch.object(module, "tool_plugins", return_value=[tool]):
             self.make()
             thread = self.generators.preload()
-        self.assertFalse(thread.daemon)                  # Python l'attend avant de finir
+        self.assertFalse(thread.daemon)                  # Python waits for it before finishing
         threading.Timer(0.2, release.set).start()
-        self.app.aboutToQuit.emit()                      # QApplication l'attend avant de disparaître
+        self.app.aboutToQuit.emit()                      # QApplication waits for it before disappearing
         self.assertFalse(thread.is_alive())
 
     def make(self, **answers):
-        # Le contrôleur enregistre réglages, dernier outil et taille de fenêtre : jamais chez l'utilisateur.
+        # The controller saves settings, last tool and window size: never at the user's place.
         self.prefs = memory_preferences(self)["UIConfig"].values
-        if getattr(self, "layers", None) is None:      # LayoutTests emprunte make() sans passer par setUp
+        if getattr(self, "layers", None) is None:      # LayoutTests borrows make() without going through setUp
             self.layers = LayersModel()
             self.cut = self.layers.layers[0].id
         self.document = VectorDocument()
@@ -102,9 +102,9 @@ class GeneratorsTests(unittest.TestCase):
         self.make(generators=("box", box))
         box.cut_layer = self.cut
         self.generators.open_generators("box")
-        self.assertEqual(len(self.document.objects), 5)                 # boîte ouverte : 5 faces
+        self.assertEqual(len(self.document.objects), 5)                 # open box: 5 faces
         self.assertEqual(self.generators.settings["box"], {"w": 60})
-        self.assertEqual(self.dialogs.kinds(), ["notify"])               # message de fin sans fenêtre à fermer
+        self.assertEqual(self.dialogs.kinds(), ["notify"])               # end message without a window to close
 
     def test_box_error_is_translated(self):
         params = box_generator.BoxParams(width=60, depth=40, height=30, thickness=-1)
@@ -113,7 +113,7 @@ class GeneratorsTests(unittest.TestCase):
         self.generators.open_generators("box")
         kind, _title, text = self.dialogs.calls[0]
         self.assertEqual(kind, "warning")
-        self.assertNotIn("box.err.", text)                               # un vrai message, pas la clé
+        self.assertNotIn("box.err.", text)                               # a real message, not the key
 
     def _keychain_png(self):
         import tempfile
@@ -134,12 +134,12 @@ class GeneratorsTests(unittest.TestCase):
                                  engrave_layer=self.cut, settings={"source": "image"})
         self.make(generators=("keychain", choice))
         self.generators.open_generators("keychain")
-        self.assertEqual(len(self.document.objects), 1)                  # un groupe : découpe + image liée
+        self.assertEqual(len(self.document.objects), 1)                  # a group: cut + linked image
         group = self.document.objects[0]
         self.assertEqual(group.kind, "group")
         rasters = [r for r, _t in group.raster_parts()]
         self.assertEqual(len(rasters), 1)
-        self.assertGreaterEqual(group.x_mm, -0.1)  # arrondi pixel de l'image liée (zone/ppm)
+        self.assertGreaterEqual(group.x_mm, -0.1)  # pixel rounding of the linked image (area/ppm)
 
     def test_piece_images_cut_one_image_per_piece(self):
         self.make()
@@ -150,7 +150,7 @@ class GeneratorsTests(unittest.TestCase):
         a, b = raster_for(left, 10.0, 10.0), raster_for(right, 10.0, 10.0)
         self.assertAlmostEqual(a.width_mm, 15.0, places=1)
         self.assertAlmostEqual(a.x_mm, 10.0, places=1)
-        self.assertAlmostEqual(b.x_mm, 25.0, places=1)           # chaque moitié de l'image à sa place
+        self.assertAlmostEqual(b.x_mm, 25.0, places=1)           # each half of the image in its place
         self.assertIsNone(raster_for(SimpleNamespace(base_contours=[]), 0.0, 0.0))
 
     def test_keychain_vector_image_engraves_on_the_engrave_layer(self):
@@ -163,7 +163,7 @@ class GeneratorsTests(unittest.TestCase):
         self.make(generators=("keychain", choice))
         self.generators.open_generators("keychain")
         tags = sorted(o.source_tag for o in self.document.objects)
-        self.assertEqual(tags, ["keychain:plate", "keychain:text"])      # découpe + gravure de l'image
+        self.assertEqual(tags, ["keychain:plate", "keychain:text"])      # cut + engraving of the image
 
     def test_garland_is_built_and_placed_one_object_per_letter(self):
         from laser_studio_plugins.tools.garland import layout as garland_layout
@@ -188,7 +188,7 @@ class GeneratorsTests(unittest.TestCase):
         objects = self.document.objects
         self.assertTrue(objects)
         rasters = [r for o in objects for r, _t in o.raster_parts()]
-        self.assertTrue(rasters)                                       # l'image suit les lettres
+        self.assertTrue(rasters)                                       # the image follows the letters
         self.assertTrue(all(o.kind == "group" for o in objects if o.raster_parts()))
 
     def test_garland_error_is_translated_and_imports_nothing(self):
@@ -247,8 +247,8 @@ class GeneratorsTests(unittest.TestCase):
         self.generators.forms = Forms()
         self.layout.remember_sheet(300.0, 200.0)
         self.generators.open_generators("keychain")
-        self.assertEqual(seen["keychain"][3], (300.0, 200.0))          # l'aperçu range sur cette feuille
-        # La planche de l'aperçu est posée telle quelle : pas de second rangement
+        self.assertEqual(seen["keychain"][3], (300.0, 200.0))          # the preview arranges on this sheet
+        # The preview sheet is placed as is: no second arrangement
         params = keychain_generator.KeychainParams(text="")
         plan = keychain_build.plan_sheet(params, ("Sans Serif", True, False), [("Emma", 2), ("Léo", 1)], 300, 200, 2)
         choice = SimpleNamespace(params=params, font=("Sans Serif", True, False), cut_layer=self.cut,
@@ -257,7 +257,7 @@ class GeneratorsTests(unittest.TestCase):
         self.make(generators=("keychain", choice))
         with mock.patch.object(keychain_sheet, "build_sheet", side_effect=AssertionError("rangée deux fois")):
             self.generators.open_generators("keychain")
-        self.assertEqual(len(self.document.objects), 6)                 # 3 porte-clés : découpe + gravure
+        self.assertEqual(len(self.document.objects), 6)                 # 3 keychains: cut + engraving
 
     def test_keychain_without_job_position_gets_no_offset_field(self):
         seen = {}
@@ -268,7 +268,7 @@ class GeneratorsTests(unittest.TestCase):
                 return
         self.make()
         self.generators.forms = Forms()
-        self.generators.open_generators("keychain")                      # contrôleur sans « Position du job »
+        self.generators.open_generators("keychain")                      # controller without "Job position"
         self.assertIsNone(seen["keychain"][2])
 
     def test_keychain_vector_applies_the_job_offset(self):
@@ -277,7 +277,7 @@ class GeneratorsTests(unittest.TestCase):
         state = self._job_offset_state(0.0, 0.0)
         self.generators.open_generators("keychain")
         self.assertEqual(state["offset"], (12.0, 7.0))
-        self.assertEqual(len(self.document.objects), 2)                  # découpe + gravure vectorielle
+        self.assertEqual(len(self.document.objects), 2)                  # cut + vector engraving
 
     def test_keychain_raster_applies_the_job_offset(self):
         choice = self._keychain_choice("raster", (12.0, 7.0))
@@ -303,15 +303,15 @@ class GeneratorsTests(unittest.TestCase):
         self.make()
         self.forms = Forms(generators=None)
         self.generators.forms = self.forms
-        self.generators.open_generators("puzzle")                         # menu Outils › Puzzle : sa page
-        self.generators.open_generators()                               # barre d'outils : la page par défaut
+        self.generators.open_generators("puzzle")                         # Tools menu › Puzzle: its page
+        self.generators.open_generators()                               # toolbar: the default page
         self.forms.answers["generators"] = ("box", SimpleNamespace(params=params, cut_layer=self.cut,
                                                                    engrave_layer=None, decors=[], settings={}))
-        self.generators.open_generators("puzzle")                       # l'utilisateur valide la boîte
-        self.generators.open_generators()                               # rouvre sur la boîte
+        self.generators.open_generators("puzzle")                       # the user confirms the box
+        self.generators.open_generators()                               # reopens on the box
         kinds = ["box", "coaster", "garland", "keychain", "library", "ornament", "puzzle", "stencil"]
         self.assertEqual(self.forms.opened, [("puzzle", kinds), ("box", kinds), ("puzzle", kinds), ("box", kinds)])
-        self.assertEqual(len(self.document.objects), 10)                # deux boîtes de 5 faces
+        self.assertEqual(len(self.document.objects), 10)                # two boxes of 5 faces
 
     def _closing_forms(self, current, page_settings, geometry=b"geo", answer=None):
         """Fenêtre fermée par l'utilisateur sur `current` (Annuler, Échap, croix si `answer` est None)."""
@@ -329,15 +329,15 @@ class GeneratorsTests(unittest.TestCase):
     def test_cancelled_window_keeps_every_setting_until_the_next_launch(self):
         self.make()
         self._closing_forms("keychain", {"keychain": {"text": "Emma"}, "puzzle": {"cols": 7}})
-        self.generators.open_generators("puzzle")                       # regarde le porte-clés, puis Annuler
+        self.generators.open_generators("puzzle")                       # looks at the keychain, then Cancel
         self.assertEqual(self.document.objects, [])
-        # Nouveau lancement : nouveau contrôleur, mêmes préférences.
+        # New launch: new controller, same preferences.
         self.generators = GeneratorsController(self.editor, self.layout, self.forms)
         forms = self._closing_forms("keychain", {})
         self.generators.open_generators()
         start, requests, geometry = forms.opened[0]
-        self.assertEqual(start, "keychain")                             # dernier outil affiché, sans import
-        self.assertEqual(geometry, b"geo")                              # taille et position de la fenêtre
+        self.assertEqual(start, "keychain")                             # last tool shown, without import
+        self.assertEqual(geometry, b"geo")                              # window size and position
         self.assertEqual(requests["keychain"][1], {"text": "Emma"})
         self.assertEqual(requests["puzzle"][3], {"cols": 7})
 
@@ -363,7 +363,7 @@ class GeneratorsTests(unittest.TestCase):
         self.assertIsNone(requests["box"][3])
         self.assertIsNone(requests["puzzle"][3])
         self.assertIsNone(requests["garland"][1])
-        # Réglages qui ne s'écrivent pas en JSON (un ensemble) : gardés pour la session, rien d'écrit.
+        # Settings that cannot be written as JSON (a set): kept for the session, nothing written.
         self.assertEqual(self.generators.saved_settings("garland"), {"bad": {1, 2}})
         self.assertEqual(self.prefs["generators/settings/garland"], 3)
         self.assertNotIn("generators/geometry", self.prefs)
@@ -374,7 +374,7 @@ class GeneratorsTests(unittest.TestCase):
         forms = self._closing_forms("garland", {})
         self.generators.open_generators("garland")
         self.assertEqual(forms.opened[0][1]["garland"][1], {"text": "Emma"})
-        self.assertIsNone(forms.fresh("garland")[1])                   # mêmes arguments, sans les réglages
+        self.assertIsNone(forms.fresh("garland")[1])                   # same arguments, without the settings
         self.assertIsNone(self.generators.saved_settings("garland"))
 
     def test_tool_without_request_has_no_page_and_says_why(self):
@@ -426,13 +426,13 @@ class LayoutTests(GeneratorsTests.__base__):
         self.forms.answers["serial"] = SimpleNamespace(params=params, settings={})
         self.layout.open_serial_duplicate()
         self.assertEqual(len(self.document.objects), 3)
-        self.assertEqual(len({o.x_mm for o in self.document.objects}), 3)        # rangés côte à côte
+        self.assertEqual(len({o.x_mm for o in self.document.objects}), 3)        # arranged side by side
         self.assertEqual(len(self.canvas.selected_items_vector()), 3)
-        self.canvas.document.undo()                                              # l'annulation recrée les objets
+        self.canvas.document.undo()                                              # undo recreates the objects
         self.assertEqual([o.id for o in self.document.objects], [part.id])
 
     def test_serial_duplicate_finds_the_name_inside_a_group(self):
-        # Un modèle de la bibliothèque arrive en groupes « Cut » et « Engrave » : le prénom est dedans.
+        # A library model arrives as "Cut" and "Engrave" groups: the first name is inside.
         self.make()
         cut = GroupObject([ShapeObject("Rectangle", 20, 50, layer_id=self.cut, x_mm=5, y_mm=5)], name="Cut")
         name = TextObject("Prénom", size_mm=5, layer_id=self.cut, x_mm=8, y_mm=20)
@@ -458,7 +458,7 @@ class LayoutTests(GeneratorsTests.__base__):
         part = ShapeObject("Rectangle", 20, 10, layer_id=self.cut, x_mm=5, y_mm=5)
         self.canvas.add_object(part)
         self.canvas.item_for(part).setSelected(True)
-        self.forms.answers["serial"] = SimpleNamespace(params={"count": 3, "layout": "grid"}, settings={})  # incomplet
+        self.forms.answers["serial"] = SimpleNamespace(params={"count": 3, "layout": "grid"}, settings={})  # incomplete
         self.layout.open_serial_duplicate()
         self.assertEqual(self.dialogs.kinds(), ["warning"])
         self.assertEqual([o.id for o in self.document.objects], [part.id])
@@ -485,7 +485,7 @@ class LayoutTests(GeneratorsTests.__base__):
         self.assertEqual(self.layout.sheet_default(), (self.editor.machine.bed_w, self.editor.machine.bed_h))
         self.layout.remember_sheet(300.0, 200.0)
         self.assertEqual(self.layout.sheet_default(), (300.0, 200.0))
-        self.generators.open_generators("ornament")                       # annulé : la feuille est proposée
+        self.generators.open_generators("ornament")                       # cancelled: the sheet is offered
         self.assertEqual(self.forms.opened, ["generators"])
 
 

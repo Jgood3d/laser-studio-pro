@@ -42,7 +42,7 @@ class ModelTests(unittest.TestCase):
         for f in faces:
             self.assertAlmostEqual(math.sqrt(sum(c * c for c in f.normal)), 1.0, places=6)
             self.assertIn(f.name, names)
-        self.assertEqual({f.name for f in faces}, names)               # aucune pièce oubliée
+        self.assertEqual({f.name for f in faces}, names)               # no piece forgotten
 
     def test_pinned_lid_turns_about_the_rod(self):
         p, r = box(lid_type="pinned")
@@ -54,7 +54,7 @@ class ModelTests(unittest.TestCase):
             for q, w in zip(a.points, b.points):
                 self.assertAlmostEqual(math.hypot(q[1] - axis[0], q[2] - axis[1]),
                                        math.hypot(w[1] - axis[0], w[2] - axis[1]), places=6)
-        self.assertGreater(extent(opened)[2][1], H + 40)                # le bord avant est monté
+        self.assertGreater(extent(opened)[2][1], H + 40)                # the front edge has gone up
         other = [f for f in b3.build_faces(p, r, 90) if f.name == "left"]
         self.assertEqual(extent(other), extent([f for f in b3.build_faces(p, r, 0) if f.name == "left"]))
 
@@ -71,7 +71,7 @@ class ModelTests(unittest.TestCase):
                 cur = hinge.centre(hinge.length * i / steps)[:2]
                 total += math.dist(prev, cur)
                 prev = cur
-            self.assertAlmostEqual(total, hinge.length, places=2)        # longueur constante
+            self.assertAlmostEqual(total, hinge.length, places=2)        # constant length
         closed = b3.build_faces(p, r, 0)
         self.assertAlmostEqual(extent(closed)[2][1], H, delta=0.01)
         lid_top = extent(b3.build_faces(p, r, 90))[2][1]
@@ -82,7 +82,7 @@ class ModelTests(unittest.TestCase):
         p, r = box(lid_type="hinged", magnets=True)
         for angle in (0, 60, 110):
             faces = [f for f in b3.build_faces(p, r, angle) if f.name == "back"]
-            # chaque tranche de la zone se raccorde à la suivante : les sommets se retrouvent à moins de 0,5 mm
+            # each slice of the zone joins the next one: the vertices are found again within 0.5 mm
             pts = [q for f in faces for q in f.points]
             tops = sorted({round(q[0], 3) for q in pts})
             self.assertTrue(tops)
@@ -126,7 +126,7 @@ class ViewTests(unittest.TestCase):
         fronts = [f for f, *_ in vis if f.name == "front" and f.normal == (0.0, -1.0, 0.0)]
         self.assertEqual(len(fronts), 1)
         order = [f.name for f, *_ in vis if f.normal == (0.0, -1.0, 0.0)]
-        self.assertLess(order.index("back"), order.index("front"))        # la paroi avant se dessine par-dessus
+        self.assertLess(order.index("back"), order.index("front"))        # the front wall is drawn on top
 
     def test_a_small_part_is_drawn_as_one_block(self):
         p, r = box(lid_type="pinned", hinge_style="butterfly", plate_radius=7.0)
@@ -134,7 +134,7 @@ class ViewTests(unittest.TestCase):
         order = [f.name for f, *_ in vis]
         for name in {n for n in order if n.startswith("hinge")}:
             idx = [i for i, n in enumerate(order) if n == name]
-            self.assertEqual(idx, list(range(idx[0], idx[0] + len(idx))), msg=name)   # faces consécutives
+            self.assertEqual(idx, list(range(idx[0], idx[0] + len(idx))), msg=name)   # consecutive faces
 
 
 class ExplodeAndMaterialTests(unittest.TestCase):

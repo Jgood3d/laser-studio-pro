@@ -18,8 +18,8 @@ _app = QApplication.instance() or QApplication([])
 
 
 def setUpModule():
-    # Textes des outils chargés comme au démarrage : les recopier à la main ferait écarter le dessous de verre
-    # (« clés déjà définies ») par un test lancé ensuite dans le même processus.
+    # Tool texts loaded as at startup: copying them by hand would make a test run later in the same process
+    # reject the coaster ("keys already defined").
     from laser_studio import plugin_loader
     plugin_loader.tool_plugins()
 
@@ -48,7 +48,7 @@ class ShrinkTextTest(unittest.TestCase):
     def test_text_near_hole(self):
         p = CoasterParams(size_mm=90, text="H", hole=True, hole_d=6, hole_position="center")
         outer, hole = cg._outer_polygon(p), cg._hole_polygon(p)
-        near = [[(44, 37.5), (46, 37.5), (46, 41.5), (44, 41.5)]]       # à 0,5 mm du trou (centre 45, 45 ; r 3)
+        near = [[(44, 37.5), (46, 37.5), (46, 41.5), (44, 41.5)]]       # 0.5 mm from the hole (centre 45, 45; r 3)
         far = [[(44, 30), (46, 30), (46, 35), (44, 35)]]
         self.assertEqual(cg._layout_warnings(p, outer, hole, near), ["text_near_hole:H"])
         self.assertEqual(cg._layout_warnings(p, outer, hole, far), [])
@@ -73,7 +73,7 @@ class HoleAndBorderTest(unittest.TestCase):
         with self.assertRaises(CoasterError) as ctx:
             build_coaster(CoasterParams(size_mm=50, border="lace", border_depth_mm=12, border_count=top + 1))
         self.assertEqual(ctx.exception.info["max"], top)
-        # le réglage par défaut tient
+        # the default setting holds
         d = CoasterParams()
         self.assertLessEqual(24, cg.max_border_count(d.shape, d.size_mm, d.corner_mm, "lace", d.border_depth_mm))
 
@@ -158,7 +158,7 @@ class DialogTest(unittest.TestCase):
             self.assertTrue(set(DEFAULT_SETTINGS) <= set(saved))
             dlg.spin_size.setValue(50.0)
             self.assertAlmostEqual(dlg.spin_text_h.maximum(), cg.text_height_max(50.0), places=1)
-            # rouvert avec ses propres réglages : pas de 2e conversion
+            # reopened with its own settings: no 2nd conversion
             again = CoasterGeneratorDialog(saved_settings=saved)
             self.assertAlmostEqual(again.spin_text_h.value(), saved["text_height_mm"], places=1)
             again.close()
@@ -230,7 +230,7 @@ class PageTest(unittest.TestCase):
         dlg.combo_engrave.setCurrentIndex(dlg.combo_engrave.findData("vector"))
         image_form = dlg.group_image.form
         self.assertFalse(image_form.isRowVisible(dlg.combo_algo))
-        # le champ du texte montre 3 lignes
+        # the text field shows 3 lines
         self.assertGreaterEqual(dlg.edit_text.height(), 3 * dlg.edit_text.fontMetrics().lineSpacing())
 
     def test_count_slider_stops_where_the_border_holds(self):
@@ -244,7 +244,7 @@ class PageTest(unittest.TestCase):
     def test_text_off_the_piece_is_red_and_the_alert_shrinks_it(self):
         dlg = self._page({"text": "Jean-Christophe", "size_mm": 50.0, "text_height_mm": 12.0,
                           "shrink_text": False})
-        self.assertTrue(dlg.preview.outside, dlg._last_result and dlg._last_result.warnings)   # zone rouge
+        self.assertTrue(dlg.preview.outside, dlg._last_result and dlg._last_result.warnings)   # red zone
         self.assertTrue(_alert_shown(dlg.alert_text))
         self.assertFalse(dlg.alert_text.button.isHidden())
         self.assertIn(tr("coaster.line.outside"), dlg.pane.size_label.text())
@@ -280,12 +280,12 @@ class PageTest(unittest.TestCase):
         self.assertEqual(dlg.combo_border.currentData(), "gear")
         self.assertEqual(dlg.combo_hole.currentData(), "center")
         self.assertEqual(dlg.combo_engrave.currentData(), "vector")
-        self.assertTrue(dlg.spin_text_ox.isVisibleTo(dlg.group_text))   # décalage en cours : « Plus » déplié
+        self.assertTrue(dlg.spin_text_ox.isVisibleTo(dlg.group_text))   # offset in progress: "More" unfolded
         dlg.combo_hole.setCurrentIndex(dlg.combo_hole.findData("none"))
         saved = dlg.settings()
         self.assertFalse(saved["hole"])
-        self.assertEqual(saved["hole_position"], "center")              # gardée pour la prochaine fois
-        self.assertIn("2", dlg.pane.size_label.text())                  # « 2 dessous »
+        self.assertEqual(saved["hole_position"], "center")              # kept for next time
+        self.assertIn("2", dlg.pane.size_label.text())                  # "2 coasters"
 
 
 class WarningColorTest(unittest.TestCase):

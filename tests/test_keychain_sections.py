@@ -21,7 +21,7 @@ try:
     from laser_studio.ui.dialogs.generators.dialog import GeneratorsDialog
     from laser_studio_plugins.tools.keychain import PLUGIN
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 
@@ -31,9 +31,9 @@ class KeychainSectionsTest(unittest.TestCase):
     def setUpClass(cls):
         cls.app = support.qapp()
         from laser_studio.ui.fonts import load_bundled_fonts
-        load_bundled_fonts()  # polices embarquées d'abord : le Rubik du système peut être illisible (Fedora)
+        load_bundled_fonts()  # embedded fonts first: the system Rubik can be unreadable (Fedora)
         from laser_studio import plugin_loader
-        plugin_loader.tool_plugins()                           # textes du porte-clés (texts.py du plugin)
+        plugin_loader.tool_plugins()                           # keychain texts (texts.py of the plugin)
 
     def open(self, **saved):
         layers = [LaserLayer("Découpe", mode=MODE_CUT), LaserLayer("Gravure", mode=MODE_FILL)]
@@ -44,8 +44,8 @@ class KeychainSectionsTest(unittest.TestCase):
     def test_rare_sections_start_folded_and_the_fold_is_remembered(self):
         dialog = self.open()
         self.assertEqual(sorted(dialog.settings()["folded_sections"]), ["layers", "sheet"])
-        dialog.sections["ring"].header.click()                 # replier « Anneau »
-        dialog.sections["sheet"].header.click()                # déplier « Planche »
+        dialog.sections["ring"].header.click()                 # fold "Ring"
+        dialog.sections["sheet"].header.click()                # unfold "Sheet"
         saved = dialog.settings()
         self.assertEqual(sorted(saved["folded_sections"]), ["layers", "ring"])
         again = self.open(**saved)
@@ -63,20 +63,20 @@ class KeychainSectionsTest(unittest.TestCase):
         dialog._show_source_rows()
         self.assertTrue(dialog.sections["text"].isHidden())
         self.assertFalse(dialog.sections["image"].isHidden())
-        self.assertTrue(dialog.combo_mode.isHidden())          # « Mode » (façon du prénom) : pas pour une image
+        self.assertTrue(dialog.combo_mode.isHidden())          # "Mode" (first name style): not for an image
 
     def test_hidden_row_hides_its_label(self):
         dialog = self.open(source="image", image_engrave="vector")
         dialog._show_source_rows()
         form = dialog.sections["engraving"].form
-        row = dialog.combo_algo                                # tramage : seulement en gravure raster
+        row = dialog.combo_algo                                # dithering: only in raster engraving
         self.assertTrue(row.isHidden())
         self.assertTrue(form.labelForField(row).isHidden())
 
     def test_slider_and_field_follow_each_other(self):
         dialog = self.open(margin_mm=3.0)
         slider = dialog.spin_margin.parentWidget().findChild(QSlider)
-        slider.setValue(55)                                    # dixièmes de mm
+        slider.setValue(55)                                    # tenths of mm
         self.assertAlmostEqual(dialog.spin_margin.value(), 5.5)
         dialog.spin_margin.setValue(2.0)
         self.assertEqual(slider.value(), 20)
@@ -95,7 +95,7 @@ class KeychainSectionsTest(unittest.TestCase):
         dialog.combo_mode._group.button(dialog.combo_mode.findData("glue")).click()
         self.assertEqual(seen, [dialog.combo_mode.findData("glue")])
         self.assertTrue(dialog.params().glue_letters)
-        dialog.reset_settings()                                # « Réinitialiser » : retour au mode classique
+        dialog.reset_settings()                                # "Reset": back to the classic mode
         self.assertEqual(dialog.combo_mode.currentData(), "classic")
 
     def test_bold_and_italic(self):
@@ -108,7 +108,7 @@ class KeychainSectionsTest(unittest.TestCase):
         self.assertEqual(dialog.settings()["italic"], True)
 
     def test_no_text_speaks_of_ok(self):
-        # Les outils s'ouvrent dans la fenêtre des générateurs, dont le bouton s'appelle « Importer » : pas « OK »
+        # The tools open in the generators window, whose button is called "Import": not "OK"
         from laser_studio import plugin_loader
         for tool in plugin_loader.tool_plugins():
             for key, texts in (tool.texts or {}).items():
@@ -126,7 +126,7 @@ class KeychainSectionsTest(unittest.TestCase):
         keychain.rows.add(["Léo"], 9)                          # Emma + Léo × 9
         keychain._worker.run_now()
         self.assertEqual(window.import_button.text(), tr("keychain.list.ok_place").format(n=10))
-        window.list.setCurrentRow(1)                           # autre page : son OK n'a pas changé
+        window.list.setCurrentRow(1)                           # another page: its OK has not changed
         self.assertEqual(window.import_button.text(), tr("library.import"))
         window.list.setCurrentRow(0)
         self.assertEqual(window.import_button.text(), tr("keychain.list.ok_place").format(n=10))
@@ -147,15 +147,15 @@ class KeychainSectionsTest(unittest.TestCase):
         self.wait(dialog)
         valid = dialog.preview.result
         self.assertIsNotNone(valid)
-        dialog.spin_hole_d.setValue(9.0)                       # trou aussi grand que l'anneau
+        dialog.spin_hole_d.setValue(9.0)                       # hole as big as the ring
         self.wait(dialog)
-        self.assertIsNone(dialog.preview.result)               # « Importer » ne reprend rien
-        self.assertIs(dialog.preview.ghost, valid)             # la dernière pièce reste, estompée
+        self.assertIsNone(dialog.preview.result)               # "Import" takes nothing back
+        self.assertIs(dialog.preview.ghost, valid)             # the last piece stays, dimmed
         self.assertTrue(dialog.preview.message)
         self.assertTrue(dialog.spin_hole_d.property("error"))
         self.assertFalse(dialog.spin_ring_d.property("error"))
-        self.assertTrue(dialog.sections["ring"].is_expanded())  # section dépliée pour montrer le champ
-        dialog.spin_hole_d.setValue(4.0)                       # valeur redevenue bonne : plus d'encadré
+        self.assertTrue(dialog.sections["ring"].is_expanded())  # section unfolded to show the field
+        dialog.spin_hole_d.setValue(4.0)                       # value good again: no more notice
         self.wait(dialog)
         self.assertIsNotNone(dialog.preview.result)
         self.assertFalse(dialog.spin_hole_d.property("error"))
@@ -164,7 +164,7 @@ class KeychainSectionsTest(unittest.TestCase):
         dialog = self.open(source="image", image_path="/chemin/absent.png")
         self.wait(dialog)
         self.assertTrue(dialog.table.property("error"))
-        self.assertIsNone(dialog.preview.ghost)                # aucune pièce valide avant : rien à estomper
+        self.assertIsNone(dialog.preview.ghost)                # no valid piece before: nothing to dim
 
     def test_legend_status_and_size_under_the_preview(self):
         dialog = self.open(two_layers=True)
@@ -176,7 +176,7 @@ class KeychainSectionsTest(unittest.TestCase):
         dialog.combo_mode.setCurrentIndex(dialog.combo_mode.findData("classic"))
         self.wait(dialog)
         self.assertNotIn(tr("keychain.legend.letters"), dialog.pane.legend.text())
-        dialog.spin_hole_d.setValue(dialog.spin_ring_d.value())     # erreur : dans le pied, plus de dimensions
+        dialog.spin_hole_d.setValue(dialog.spin_ring_d.value())     # error: in the footer, no more dimensions
         self.wait(dialog)
         self.assertEqual((dialog.page_state.status, dialog.page_state.level), (dialog.preview.message, "error"))
         self.assertFalse(dialog.page_state.ready)
@@ -185,7 +185,7 @@ class KeychainSectionsTest(unittest.TestCase):
     def test_preview_zoom_and_fit(self):
         dialog = self.open()
         preview = dialog.preview
-        preview.zoom_out()                                     # jamais plus petit que la pièce cadrée
+        preview.zoom_out()                                     # never smaller than the framed piece
         self.assertEqual(preview.zoom, 1.0)
         preview.zoom_in()
         preview.zoom_in()
@@ -211,11 +211,11 @@ class KeychainSectionsTest(unittest.TestCase):
                 lambda parent: PLUGIN.dialog(parent, [], {"text": "Emma"}, (0.0, 0.0)))
         dialog = GeneratorsDialog(None, [page], "keychain")
         self.addCleanup(dialog.deleteLater)
-        # La fenêtre des générateurs s'ouvre à 90 % de la largeur utile : sa largeur minimale ne doit pas la dépasser
+        # The generators window opens at 90 % of the usable width: its minimum width must not exceed it
         self.assertLessEqual(dialog.minimumSizeHint().width(), int(1366 * 0.9))
 
 
-# Mesure dans un processus à part : le thème de l'application (polices, marges) change tout le processus.
+# Measured in a separate process: the application theme (fonts, margins) changes the whole process.
 WIDTH_SCRIPT = r"""
 import json, sys
 sys.path.insert(0, {src!r})
@@ -254,7 +254,7 @@ class KeychainWidthTest(unittest.TestCase):
                                 timeout=300, env={**os.environ, "QT_QPA_PLATFORM": "offscreen"})
         self.assertEqual(result.returncode, 0, result.stderr[-2000:])
         widths = json.loads(result.stdout.strip().splitlines()[-1])
-        # 90 % de la largeur utile d'un écran de 1366 px : la taille d'ouverture de la fenêtre des générateurs
+        # 90 % of the usable width of a 1366 px screen: the opening size of the generators window
         too_wide = {case: width for case, width in widths.items() if width > int(1366 * 0.9)}
         self.assertEqual(too_wide, {})
 

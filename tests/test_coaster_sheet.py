@@ -61,7 +61,7 @@ class SheetTests(unittest.TestCase):
             plan = cs.build_sheet([cs.SheetEntry("x", res, n)], *sheet, compose=False)
             self.assertEqual(plan.sheets, [want], size)
             self.assertEqual(plan.unplaced, [])
-            for a in range(len(plan.result.pieces)):          # aucun recouvrement : centres à plus d'un diamètre
+            for a in range(len(plan.result.pieces)):          # no overlap: centres more than one diameter apart
                 pa = plan.result.pieces[a].base_contours[0]
                 ca = (sum(x for x, _ in pa) / len(pa), sum(y for _, y in pa) / len(pa))
                 for b in range(a):
@@ -82,7 +82,7 @@ class SheetTests(unittest.TestCase):
         self.assertEqual(plan.sheets, [6, 6, 6, 2])
         ox, oy = plan.origin
         start = 0
-        for k, count in enumerate(plan.sheets):                 # chaque pièce dans sa feuille
+        for k, count in enumerate(plan.sheets):                 # each piece in its sheet
             left = ox + k * (300.0 + cs.SHEET_SPACING_MM)
             for piece in plan.result.pieces[start:start + count]:
                 xs = [x for x, _ in piece.base_contours[0]]

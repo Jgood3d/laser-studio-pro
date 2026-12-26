@@ -32,7 +32,7 @@ class ValidationTests(unittest.TestCase):
 
     def test_garland_pieces_never_touch(self):
         self.assertEqual(self.code(letter_gap_mm=0.0), "letter_gap")
-        gl.validate(gl.GarlandParams(mode="stand", letter_gap_mm=0.0))      # un mot d'un bloc peut se toucher
+        gl.validate(gl.GarlandParams(mode="stand", letter_gap_mm=0.0))      # a one-block word may touch
 
     def test_holes(self):
         self.assertEqual(self.code(holes=3), "holes")
@@ -60,7 +60,7 @@ class PolygonTests(unittest.TestCase):
     def test_foot_has_a_centred_slot_of_the_right_size(self):
         foot = gl.foot_polygon(40.0, 14.0, 3.1, 5.0, corner_r=0.0)
         self.assertEqual(gl.bounds_of([foot]), (0.0, 0.0, 40.0, 14.0))
-        self.assertAlmostEqual(area(foot), 40.0 * 14.0 - 3.1 * 5.0)       # le sens est trigonométrique : aire > 0
+        self.assertAlmostEqual(area(foot), 40.0 * 14.0 - 3.1 * 5.0)       # the direction is trigonometric: area > 0
         slot_x = sorted(x for x, y in foot if y == 14.0 - 5.0)
         self.assertAlmostEqual(slot_x[0], (40.0 - 3.1) / 2.0)
         self.assertAlmostEqual(slot_x[-1], (40.0 + 3.1) / 2.0)
@@ -127,9 +127,9 @@ class ContourTests(unittest.TestCase):
 
     def test_pole_of_a_ring_is_in_the_material(self):
         x, y, dist = gl.pole_of_inaccessibility([gl.rect_poly(0, 0, 30, 30), gl.rect_poly(10, 10, 20, 20)])
-        self.assertFalse(10 < x < 20 and 10 < y < 20)                      # pas dans le vide central
-        self.assertGreaterEqual(dist, 5.0 - 0.3)                            # la bande fait 10 mm de large
-        self.assertLess(dist, 6.5)                                          # un peu plus dans l'angle
+        self.assertFalse(10 < x < 20 and 10 < y < 20)                      # not in the central void
+        self.assertGreaterEqual(dist, 5.0 - 0.3)                            # the strip is 10 mm wide
+        self.assertLess(dist, 6.5)                                          # a bit more in the corner
 
     def test_pole_of_a_bar(self):
         x, y, dist = gl.pole_of_inaccessibility([gl.rect_poly(0, 0, 30, 10)])
@@ -138,7 +138,7 @@ class ContourTests(unittest.TestCase):
 
 
 class InsideHoleTests(unittest.TestCase):
-    # Un U : deux montants de 10 mm et un fond, sans matière au centre en haut (comme le U ou le J d'une police).
+    # A U: two 10 mm uprights and a bottom, with no material in the centre at the top (like a font's U or J).
     U = [(0, 0), (30, 0), (30, 40), (20, 40), (20, 10), (10, 10), (10, 40), (0, 40)]
 
     def test_two_holes_land_in_the_stems_with_wall_all_around(self):
@@ -148,23 +148,23 @@ class InsideHoleTests(unittest.TestCase):
         for x, y in spots:
             self.assertTrue(gl.point_in_polygon(x, y, self.U))
             depth = gl.depth_at(segs, np.array([x]), np.array([y]))[0]
-            self.assertGreaterEqual(depth, 2.0 + 2.5 - 1e-6)                # le trou et sa matière tiennent
+            self.assertGreaterEqual(depth, 2.0 + 2.5 - 1e-6)                # the hole and its material hold
         self.assertLess(spots[0][0], 15.0)
         self.assertGreater(spots[1][0], 15.0)
 
     def test_single_hole_in_a_letter_with_no_material_at_the_centre(self):
         (x, y), = gl.hole_spots([self.U], 1, 2.0, 2.5, 36.0)
-        self.assertFalse(10.0 < x < 20.0 and y > 10.0)                       # pas dans le vide entre les montants
+        self.assertFalse(10.0 < x < 20.0 and y > 10.0)                       # not in the void between the uprights
 
     def test_narrow_letter_keeps_one_hole_and_a_thin_one_none(self):
         self.assertEqual(len(gl.hole_spots([gl.rect_poly(0, 0, 8, 40)], 2, 2.0, 2.5, 36.0)), 1)
         self.assertEqual(gl.hole_spots([gl.rect_poly(0, 0, 3, 40)], 1, 2.0, 2.5, 36.0), [])
 
     def test_inside_hole_never_has_less_than_min_wall(self):
-        # 6 mm de large, trou de 4 mm : 1 mm de paroi au mieux, sous MIN_WALL_MM : pas de trou (avant : 1 mm accepté).
+        # 6 mm wide, 4 mm hole: 1 mm wall at best, below MIN_WALL_MM: no hole (before: 1 mm accepted).
         self.assertEqual(gl.hole_spots([gl.rect_poly(0, 0, 6, 40)], 1, 2.0, 2.5, 36.0), [])
         letter = [gl.rect_poly(0, 0, 8, 40)]
-        (x, y), = gl.hole_spots(letter, 1, 2.0, 1.5, 36.0)         # paroi demandée 1,5 : relevée à 1,6
+        (x, y), = gl.hole_spots(letter, 1, 2.0, 1.5, 36.0)         # requested wall 1.5: raised to 1.6
         depth = gl.depth_at(gl._segments(letter), np.array([x]), np.array([y]))[0]
         self.assertGreaterEqual(depth, 2.0 + gl.MIN_WALL_MM - 1e-6)
 
@@ -201,7 +201,7 @@ class SplitSuggestionTests(unittest.TestCase):
 
     def test_nothing_to_cut(self):
         self.assertIsNone(gl.split_suggestion("Maximilien"))
-        self.assertIsNone(gl.split_suggestion(" Noël "))                 # blancs du bord : pas une coupure
+        self.assertIsNone(gl.split_suggestion(" Noël "))                 # edge whites: not a break
         self.assertIsNone(gl.split_suggestion("\n".join(["a b"] * gl.MAX_LINES)))
 
 
@@ -248,7 +248,7 @@ class RasterComposeTests(unittest.TestCase):
                     gl.GarlandPiece("foot", "f", [sq(0, 0, 5, 5)], [])], width=70, height=40)
         self.folder = tempfile.mkdtemp()
         self.path = os.path.join(self.folder, "i.png")
-        Image.fromarray(np.zeros((50, 100), np.uint8)).save(self.path)       # tout noir
+        Image.fromarray(np.zeros((50, 100), np.uint8)).save(self.path)       # all black
 
     def test_only_letters_are_engraved_and_holes_stay_white(self):
         for zoom in (50.0, 100.0, 300.0):
@@ -257,8 +257,8 @@ class RasterComposeTests(unittest.TestCase):
                 self.assertEqual((w, h), (70.0, 40.0))
                 a = np.asarray(image)
                 ppm = image.size[0] / 70.0
-                self.assertEqual(a[int(25 * ppm), int(15 * ppm)], 255)             # trou
-                self.assertTrue((a[:, int(31 * ppm):int(39 * ppm)] == 255).all())  # entre les lettres
+                self.assertEqual(a[int(25 * ppm), int(15 * ppm)], 255)             # hole
+                self.assertTrue((a[:, int(31 * ppm):int(39 * ppm)] == 255).all())  # between the letters
                 self.assertGreater((a < 255).sum(), 0)
 
     def test_zoom_above_100_still_covers_the_letter(self):
@@ -310,7 +310,7 @@ class NotchTests(unittest.TestCase):
         self.assertTrue(spots[0] < 10.0 or spots[0] > 20.0)
 
     def test_no_room_for_a_notch(self):
-        def point(x, y):                       # pointe d'un V : matière seulement au centre, très étroite
+        def point(x, y):                       # tip of a V: material only in the centre, very narrow
             return abs(x - 15.0) <= 1.0 and 0.0 <= y <= 40.0
         self.assertEqual(gl.notch_spots(point, 0.0, 30.0, 0.0, 8.0, 3.1, 1), [])
 

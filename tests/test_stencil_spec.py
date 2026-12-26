@@ -21,7 +21,7 @@ try:
     import cv2  # noqa: F401
     from stencil_studio.controllers.service import StudioService
     from stencil_studio.models.session import StudioSession
-except ImportError:          # OpenCV ou PyQt6 absents
+except ImportError:          # OpenCV or PyQt6 absent
     StudioService = None
 
 IMAGE = os.path.join(REPO, "src", "stencil_studio", "exemple", "girl1.png")
@@ -46,13 +46,13 @@ class SpecTests(unittest.TestCase):
 
     def test_defaults_are_those_of_the_page_not_of_params(self):
         defaults = spec.load().defaults()
-        self.assertEqual((defaults["dot_gamma"], defaults["min_dot_mm"]), (1.2, 0.4))   # core.Params : 1.0, 0.35
+        self.assertEqual((defaults["dot_gamma"], defaults["min_dot_mm"]), (1.2, 0.4))   # core.Params: 1.0, 0.35
 
     def test_request_params_leave_out_the_interface_settings(self):
         s = spec.load()
         params = s.request_params(s.defaults())
         self.assertIn("size_mm", params)
-        self.assertNotIn("previewRes", params)                   # réglage de l'interface (ui:1)
+        self.assertNotIn("previewRes", params)                   # interface setting (ui:1)
         self.assertEqual(set(params), {i["k"] for i in s.items() if not i.get("ui")})
 
     def test_groups_follow_the_mode(self):
@@ -83,7 +83,7 @@ class RowStateTests(unittest.TestCase):
         s = spec.load()
         state = dict(s.defaults(), output="stencil")
         hidden = s.row_states(state)[1]
-        self.assertIn("qr_text", hidden)                              # réglage du QR code
+        self.assertIn("qr_text", hidden)                              # QR code setting
         state["output"] = "qr"
         self.assertNotIn("qr_text", s.row_states(state)[1])
 
@@ -99,13 +99,13 @@ class HistoryTests(unittest.TestCase):
         from stencil_studio.models.history import History
         history = History()
         history.reset("a")
-        history.commit("a")                                    # identique : pas d'étape
+        history.commit("a")                                    # identical: no step
         self.assertFalse(history.can_undo())
         history.commit("b")
-        self.assertEqual(history.undo("c"), "b")               # « c » enregistré d'abord, puis retour à « b »
+        self.assertEqual(history.undo("c"), "b")               # "c" saved first, then back to "b"
         self.assertEqual(history.undo("b"), "a")
         self.assertEqual(history.redo("a"), "b")
-        history.commit("d")                                     # nouvel état : « refaire » vidé
+        history.commit("d")                                     # new state: "redo" cleared
         self.assertFalse(history.can_redo())
 
 
@@ -119,17 +119,17 @@ class FrameTests(unittest.TestCase):
     def test_image_width_on_the_plate(self):
         from stencil_studio.models import frame
         state = {"shape": "circle", "size_mm": 100}
-        self.assertEqual(frame.image_width_mm(state, 1600, 1200, {"w": 0.5}), 200.0)   # cadre = moitié de la photo
+        self.assertEqual(frame.image_width_mm(state, 1600, 1200, {"w": 0.5}), 200.0)   # frame = half of the photo
         self.assertEqual(frame.width_for_image_mm(state, 1600, 1200, 400), 0.25)
 
     def test_a_rotated_frame_is_placed_freely(self):
         from stencil_studio.models import frame
         state = {"shape": "circle", "rot": 10}
         f = frame.clamp(state, 1600, 1200, {"cx": 0.95, "cy": 0.5, "w": 3.0})
-        self.assertEqual((f["cx"], f["w"]), (0.95, 3.0))           # peut déborder de la photo
+        self.assertEqual((f["cx"], f["w"]), (0.95, 3.0))           # may overflow the photo
         self.assertTrue(frame.request_frame(state, 1600, 1200, f)["free"])
         f = frame.clamp({"shape": "circle"}, 1600, 1200, {"cx": 0.95, "cy": 0.5, "w": 3.0})
-        self.assertEqual((round(f["cx"], 3), f["w"]), (0.625, 0.75))   # sinon : contenu dans la photo
+        self.assertEqual((round(f["cx"], 3), f["w"]), (0.625, 0.75))   # otherwise: content within the photo
 
 
 @unittest.skipIf(StudioService is None, "OpenCV ou PyQt6 non importables ici")
@@ -149,7 +149,7 @@ class ServiceTests(unittest.TestCase):
             service.load_image(f.read(), "girl1.png")
         req = {"params": {"output": "stencil"}, "frame": {"cx": 0.5, "cy": 0.5, "w": 0.6}, "seq": 1, "work": 300}
         out = service.preview_result(req)
-        self.assertEqual(out["image"].ndim, 3)                   # tableau RGB, pas une image « data: »
+        self.assertEqual(out["image"].ndim, 3)                   # RGB array, not a "data:" image
         self.assertIn("<svg", service.export_result(req)["svg"])
 
 

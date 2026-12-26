@@ -15,10 +15,10 @@ try:
     from laser_studio_plugins.tools.ornament import region
     HAS_QT = isinstance(QPainterPath, type) and "stub" not in (QPainterPath.__module__ or "").lower() \
         and callable(getattr(QPainterPath, "simplified", None))
-except Exception:  # pragma: no cover - sans Qt
+except Exception:  # pragma: no cover - without Qt
     HAS_QT = False
 
-TEXT_BOUNDS = (0.0, -30.0, 220.0, 110.0)  # un prénom 2,2 fois plus large que haut, avec jambages
+TEXT_BOUNDS = (0.0, -30.0, 220.0, 110.0)  # a first name 2.2 times wider than tall, with descenders
 
 
 def params(**kw):
@@ -60,7 +60,7 @@ class SnowflakeTests(unittest.TestCase):
         self.assertEqual(keys(poly), keys(rotated))
 
     def test_a_small_flake_keeps_a_cuttable_stem(self):
-        # Au rayon minimal autorisé, la tige fait encore au moins MIN_STEM_MM de large.
+        # At the minimum allowed radius, the stem is still at least MIN_STEM_MM wide.
         poly = og.snowflake_polygon(0, 0, 4.0, 0.0, "Étoile")
         base = min(math.dist(p, (0, 0)) for p in poly)
         self.assertGreaterEqual(2 * base, og.MIN_STEM_MM * 0.9)
@@ -73,9 +73,9 @@ class LayoutTests(unittest.TestCase):
         self.assertAlmostEqual(g.inner_radius, 36.0)
         hx, hy = g.hole_center
         self.assertEqual(hx, 0.0)
-        self.assertGreater(hy - 1.5, g.inner_radius)       # le trou n'entame pas le vide intérieur
-        self.assertGreater(hy, g.radius)                   # et il est au-dessus du cercle
-        self.assertGreater(g.bounds[3], g.radius)          # l'accroche dépasse
+        self.assertGreater(hy - 1.5, g.inner_radius)       # the hole does not cut into the inner void
+        self.assertGreater(hy, g.radius)                   # and it is above the circle
+        self.assertGreater(g.bounds[3], g.radius)          # the hanging loop sticks out
         self.assertAlmostEqual(g.bounds[0], -40.0, places=1)
 
     def test_no_hanger_means_no_hole_and_a_round_bounding_box(self):
@@ -95,9 +95,9 @@ class LayoutTests(unittest.TestCase):
         self.assertEqual(len(stems), 3)
         for f, stem in zip(g.flakes, stems):
             top = max(p[1] for p in stem)
-            self.assertGreater(top, math.sqrt(g.inner_radius ** 2 - f.cx ** 2))  # s'enfonce dans l'anneau
+            self.assertGreater(top, math.sqrt(g.inner_radius ** 2 - f.cx ** 2))  # sinks into the ring
             self.assertLess(top, g.radius)
-            self.assertLess(min(p[1] for p in stem), f.cy + f.radius)            # et rejoint le flocon
+            self.assertLess(min(p[1] for p in stem), f.cy + f.radius)            # and reaches the snowflake
             self.assertLess(math.dist((f.cx, f.cy), (0, 0)) + f.radius, g.inner_radius)
 
     def test_ring_flakes_are_welded_into_the_ring_but_stay_inside_the_ball(self):
@@ -106,8 +106,8 @@ class LayoutTests(unittest.TestCase):
             self.assertEqual(len(g.flakes), expected, layout)
             for f in g.flakes:
                 tip = math.dist((f.cx, f.cy), (0, 0)) + f.radius
-                self.assertGreater(tip, g.inner_radius + 1.0, layout)   # pénètre dans l'anneau
-                self.assertLess(tip, g.radius - 0.5, layout)            # sans le traverser
+                self.assertGreater(tip, g.inner_radius + 1.0, layout)   # penetrates the ring
+                self.assertLess(tip, g.radius - 0.5, layout)            # without crossing it
 
     def test_ring_flakes_do_not_overlap_each_other(self):
         g = og.build_ornament(params(flake_layout="Haut et bas", flake_count=4, flake_size=14))
@@ -132,7 +132,7 @@ class LayoutTests(unittest.TestCase):
 
     def test_name_follows_an_explicit_size_and_offset(self):
         g = og.build_ornament(params(name="Emma", name_size=20.0, name_offset=5.0), TEXT_BOUNDS)
-        # taille du prénom = hauteur des majuscules (TEXT_CAP_REF unités du contour) : le prénom entier est plus haut
+        # first name size = capital height (TEXT_CAP_REF units of the outline): the whole first name is taller
         th = TEXT_BOUNDS[3] - TEXT_BOUNDS[1]
         self.assertAlmostEqual(g.text.height, 20.0 * th / og.TEXT_CAP_REF, places=6)
         self.assertAlmostEqual(g.text.center_y, 5.0, places=6)
@@ -184,7 +184,7 @@ class MotifShapeTests(unittest.TestCase):
                 for h in (10.0, 24.0, 60.0):
                     shape = build(h, style)
                     for poly in shape.solids + shape.late:
-                        if len(poly) < 60:  # les cercles et ellipses sont simples par construction
+                        if len(poly) < 60:  # circles and ellipses are simple by construction
                             self.assertTrue(og.is_simple(poly), (name, style, h))
                     self.assertLessEqual(abs(shape.ymin), 0.02 * h + 0.01, (name, style, h))
                     self.assertGreater(shape.ymax, 0.6 * h, (name, style, h))
@@ -209,16 +209,16 @@ class MotifShapeTests(unittest.TestCase):
         face = shape.cuts[0]
         cx = sum(p[0] for p in face) / len(face)
         cy = sum(p[1] for p in face) / len(face)
-        self.assertFalse(shape.contains(cx - 0.12 * 26, cy))   # le visage est évidé…
-        self.assertTrue(shape.contains(0.0, 0.43 * 26))        # …mais la moustache est pleine
-        self.assertTrue(shape.contains(0.0, 0.50 * 26))        # et le nez aussi
+        self.assertFalse(shape.contains(cx - 0.12 * 26, cy))   # the face is hollowed out…
+        self.assertTrue(shape.contains(0.0, 0.43 * 26))        # …but the moustache is solid
+        self.assertTrue(shape.contains(0.0, 0.50 * 26))        # and the nose too
 
     def test_moon_is_one_simple_crescent_open_to_the_right(self):
         for h in (10.0, 24.0, 50.0):
             moon = om.moon_shape(h)
             self.assertTrue(og.is_simple(moon.solids[0]), h)
-            self.assertTrue(moon.contains(-0.45 * h, 0.5 * h))        # l'épaisseur du croissant, à gauche
-            self.assertFalse(moon.contains(0.30 * h, 0.5 * h))        # le creux, à droite
+            self.assertTrue(moon.contains(-0.45 * h, 0.5 * h))        # the thickness of the crescent, on the left
+            self.assertFalse(moon.contains(0.30 * h, 0.5 * h))        # the hollow, on the right
             self.assertAlmostEqual(moon.width, 0.8 * h, delta=0.1 * h)
 
     def test_holly_berries_hold_the_leaves_together(self):
@@ -227,7 +227,7 @@ class MotifShapeTests(unittest.TestCase):
             leaves, berries = shape.solids[:-3], shape.solids[-3:]
             self.assertEqual(len(leaves), 3 if style == "Trio" else 2)
             for leaf in leaves:
-                # Chaque feuille a au moins un sommet dans une baie : elles sont soudées entre elles.
+                # Each leaf has at least one vertex in a bay: they are welded together.
                 self.assertTrue(any(om.point_in_polygon(x, y, b) for x, y in leaf for b in berries), style)
 
     def test_candle_flame_is_welded_to_the_body_and_hollowed_when_large(self):
@@ -249,9 +249,9 @@ class MotifShapeTests(unittest.TestCase):
 
     def test_bulb_has_a_socket_on_top(self):
         bulb = om.bulb_shape(10.0)
-        self.assertTrue(bulb.contains(0.0, 9.5))      # la douille
-        self.assertTrue(bulb.contains(0.0, 4.0))      # l'ampoule
-        self.assertFalse(bulb.contains(3.0, 9.5))     # la douille est plus étroite que l'ampoule
+        self.assertTrue(bulb.contains(0.0, 9.5))      # the socket
+        self.assertTrue(bulb.contains(0.0, 4.0))      # the bulb
+        self.assertFalse(bulb.contains(3.0, 9.5))     # the socket is narrower than the bulb
 
     def test_cuts_stay_inside_the_solids(self):
         for name, build in om.UPRIGHT_BUILDERS.items():
@@ -282,7 +282,7 @@ class MotifLayoutTests(unittest.TestCase):
                     g = self.build(motif, layout, flake_style=style)
                     self.assertTrue(g.solids, (motif, layout, style))
                     for poly in g.solids + g.late:
-                        if poly is g.bar:  # la barre dépasse le disque : elle y est rognée à l'assemblage
+                        if poly is g.bar:  # the bar goes beyond the disc: it is trimmed to it at assembly
                             continue
                         for x, y in poly:
                             self.assertLess(math.hypot(x, y), g.radius + 0.5, (motif, layout, style))
@@ -301,9 +301,9 @@ class MotifLayoutTests(unittest.TestCase):
             g = self.build(motif, "Bas")
             self.assertEqual(len(g.flakes), 3, motif)
             for f in g.flakes:
-                self.assertEqual(f.rotation, 0.0)  # droit : jamais penché ni couché
+                self.assertEqual(f.rotation, 0.0)  # upright: never tilted nor lying
             lowest = min(y for poly in g.solids for _x, y in poly if poly is not g.bar)
-            # Le pied s'enfonce dans l'anneau (sous le bord intérieur) sans le traverser.
+            # The foot sinks into the ring (below the inner edge) without crossing it.
             self.assertLess(lowest, -g.inner_radius + 0.5, motif)
             self.assertGreater(lowest, -g.radius, motif)
 
@@ -317,7 +317,7 @@ class MotifLayoutTests(unittest.TestCase):
     def test_hanging_motifs_are_tied_by_a_stem(self):
         for motif in og.UPRIGHT_MOTIFS:
             g = self.build(motif, "Suspendus")
-            # Une suspente est un rectangle fin qui monte jusque dans l'anneau.
+            # A hanger is a thin rectangle that goes up into the ring.
             stems = [p for p in g.solids if p is not g.bar and _reaches_into_ring(g, p)]
             self.assertEqual(len(stems), 3, motif)
 
@@ -335,11 +335,11 @@ class MotifLayoutTests(unittest.TestCase):
                 continue
             g = self.build(motif, "Haut et bas")
             self.assertIsNotNone(g.upper_edge, motif)
-            if g.lower_edge is None:  # la guirlande n'occupe que le haut
+            if g.lower_edge is None:  # the garland only occupies the top
                 continue
             top = g.text.center_y + g.text.height / 2
             bottom = g.text.center_y - g.text.height / 2
-            if g.upper_edge - g.lower_edge >= 10.0:  # assez de place : pas de recouvrement
+            if g.upper_edge - g.lower_edge >= 10.0:  # enough room: no overlap
                 self.assertLessEqual(top, g.upper_edge + 1e-6, motif)
                 self.assertGreaterEqual(bottom, g.lower_edge - 1e-6, motif)
 
@@ -357,13 +357,13 @@ class MotifLayoutTests(unittest.TestCase):
         self.assertEqual((g.cuts, g.late), ([], []))
         g = og.build_ornament(params(motif="Père Noël", flake_size=26.0))
         self.assertEqual(len(g.cuts), 3)
-        self.assertEqual(len(g.late), 9)   # 3 pères Noël × (2 boucles de moustache + nez)
+        self.assertEqual(len(g.late), 9)   # 3 Santas × (2 moustache loops + nose)
 
     def test_motifs_that_do_not_fit_side_by_side_are_shrunk_not_stacked(self):
         wide = self.build("Cadeaux", "Bas", flake_count=3, flake_size=30.0)
         centers = sorted(f.cx for f in wide.flakes)
         for a, b in zip(centers, centers[1:]):
-            self.assertGreater(b - a, 8.0)   # pas empilés au même endroit
+            self.assertGreater(b - a, 8.0)   # not stacked at the same place
         small = self.build("Sapins", "Bas", flake_count=3, flake_size=14.0)
         self.assertEqual(len({round(f.cx, 3) for f in small.flakes}), 3)
 
@@ -372,13 +372,13 @@ class MotifLayoutTests(unittest.TestCase):
         self.assertEqual(len(g.flakes), 5)
         string = max((p for p in g.solids if len(p) > 50), key=len)
         xs = [x for x, _y in string]
-        self.assertGreater(max(xs), g.inner_radius * 0.7)      # le fil va d'un côté à l'autre
+        self.assertGreater(max(xs), g.inner_radius * 0.7)      # the wire goes from one side to the other
         self.assertLess(min(xs), -g.inner_radius * 0.7)
-        for end in (min(string), max(string)):                  # ses deux bouts s'enfoncent dans l'anneau
+        for end in (min(string), max(string)):                  # its two ends sink into the ring
             self.assertGreater(math.hypot(*end), g.inner_radius)
         sag = min(y for _x, y in string)
         for f in g.flakes:
-            self.assertLess(f.cy, sag + 1.0 + f.radius)         # l'ampoule pend sous le fil
+            self.assertLess(f.cy, sag + 1.0 + f.radius)         # the bulb hangs under the wire
         self.assertIsNotNone(g.upper_edge)
         self.assertIsNone(g.lower_edge)
 
@@ -402,7 +402,7 @@ class MotifLayoutTests(unittest.TestCase):
         top = g.text.center_y + g.text.height / 2
         self.assertAlmostEqual(max(p[1] for p in g.top_bar), top + 0.6, places=6)
         self.assertAlmostEqual(min(p[1] for p in g.top_bar), top - 1.4, places=6)
-        self.assertGreater(min(p[1] for p in g.top_bar), max(p[1] for p in g.bar))   # au-dessus de la barre du bas
+        self.assertGreater(min(p[1] for p in g.top_bar), max(p[1] for p in g.bar))   # above the bottom bar
         self.assertIsNone(self.build("Aucun", "Haut", support="Barre").top_bar)
 
     def test_support_none_has_no_bar_at_all(self):
@@ -468,7 +468,7 @@ class ContactTests(unittest.TestCase):
 
     def test_every_upright_motif_is_one_piece(self):
         for name, build in om.UPRIGHT_BUILDERS.items():
-            if name == "Lune":   # croissant : pointes émoussées plus fines que la grille
+            if name == "Lune":   # crescent: blunted tips thinner than the grid
                 continue
             for style in og.MOTIF_STYLES[name]:
                 for h in (14.0, 18.0, 26.0, 40.0):
@@ -579,7 +579,7 @@ class WeldingTests(unittest.TestCase):
 
     def test_plain_ring_is_two_contours_plus_the_string_hole(self):
         g, c = self.contours(name="", motif="Aucun")
-        self.assertEqual(len(c), 3)  # extérieur (disque + boucle), vide intérieur, trou
+        self.assertEqual(len(c), 3)  # outside (disc + loop), inner void, hole
         self.assertGreater(self.area(c[0]), self.area(c[1]))
         self.assertAlmostEqual(min(p[0] for p in c[0]), 0.0, places=2)
         self.assertAlmostEqual(min(p[1] for p in c[0]), 0.0, places=2)
@@ -595,11 +595,11 @@ class WeldingTests(unittest.TestCase):
 
     def test_name_bar_and_ring_are_welded_into_one_piece(self):
         g, c = self.contours(name="Emma", motif="Aucun", support="Barre")
-        # Une seule pièce de matière : le contour extérieur ; tout le reste est un vide (intérieur, trou,
-        # contreformes des lettres) et aucun contour ne reste isolé à l'intérieur d'un vide.
+        # A single piece of material: the outer outline; everything else is a void (inside, hole,
+        # letter counters) and no outline remains isolated inside a void.
         outer = c[0]
         self.assertGreater(self.area(outer), 0.9 * math.pi * 40 ** 2)
-        # Les vides sont plus petits que la boule et strictement à l'intérieur de sa boîte.
+        # The voids are smaller than the bauble and strictly inside its box.
         for contour in c[1:]:
             self.assertLess(self.area(contour), self.area(outer))
             self.assertGreaterEqual(min(p[0] for p in contour), -1e-6)
@@ -610,7 +610,7 @@ class WeldingTests(unittest.TestCase):
         for contour in c:
             for x, y in contour:
                 cx, cy = x - 40.0, y - 40.0
-                self.assertLessEqual(math.hypot(cx, cy), 40.0 + 0.1 if y < 79.0 else 1e9)   # au-dessus : l'accroche
+                self.assertLessEqual(math.hypot(cx, cy), 40.0 + 0.1 if y < 79.0 else 1e9)   # above: the hanging loop
 
     def test_a_letter_counter_is_kept_as_its_own_contour(self):
         _, without = self.contours(name="", motif="Aucun")
@@ -636,8 +636,8 @@ class WeldingTests(unittest.TestCase):
         _, santa = self.contours(name="", motif="Père Noël", flake_layout="Haut", flake_count=1, flake_size=30.0)
         _, snowman = self.contours(name="", motif="Bonhomme de neige", flake_layout="Bas", flake_count=1,
                                    flake_size=30.0)
-        self.assertGreaterEqual(len(santa), len(plain) + 1)       # contour du motif soudé à l'anneau + visage
-        self.assertGreater(len(snowman), len(plain) + 3)     # yeux et boutons
+        self.assertGreaterEqual(len(santa), len(plain) + 1)       # outline of the motif welded to the ring + face
+        self.assertGreater(len(snowman), len(plain) + 3)     # eyes and buttons
 
 
 from laser_studio_plugins.tools.ornament import fills as of  # noqa: E402
@@ -655,11 +655,11 @@ class EngravedBandTests(unittest.TestCase):
         lo, hi = g.band_span
         self.assertTrue(g.engrave_text)
         self.assertIsNotNone(g.band)
-        self.assertIn(g.band, g.solids)                       # la bande est de la matière soudée
+        self.assertIn(g.band, g.solids)                       # the strip is welded material
         self.assertAlmostEqual(min(p[0] for p in g.band), -g.radius)
         self.assertAlmostEqual(max(p[0] for p in g.band), g.radius)
         t = g.text
-        self.assertGreaterEqual(t.center_y - t.height / 2, lo)    # le prénom tient dans la bande
+        self.assertGreaterEqual(t.center_y - t.height / 2, lo)    # the first name fits in the strip
         self.assertLessEqual(t.center_y + t.height / 2, hi)
         self.assertLess(t.width, 2 * g.inner_radius)
 
@@ -682,7 +682,7 @@ class EngravedBandTests(unittest.TestCase):
     def test_a_long_name_shrinks_to_the_band_width_not_the_other_way_round(self):
         g = og.build_ornament(params(name="Bernadette-Marie", name_mode="Gravé", motif="Aucun"), (0, -30, 700, 110))
         lo, hi = g.band_span
-        self.assertAlmostEqual(hi - lo, 0.24 * 80.0)           # la bande garde sa hauteur
+        self.assertAlmostEqual(hi - lo, 0.24 * 80.0)           # the strip keeps its height
         self.assertLess(g.text.width, 2 * g.inner_radius)
 
     def test_band_sits_under_the_top_motifs_and_over_the_bottom_ones(self):
@@ -707,7 +707,7 @@ class EngravedBandTests(unittest.TestCase):
         self.assertLess(max(p[1] for p in outer), hi)
         self.assertGreater(og.polygon_area(outer), og.polygon_area(inner))
         for x, y in outer:
-            self.assertLess(math.hypot(x, y), g.inner_radius)   # le filet reste dans le vide de la boule
+            self.assertLess(math.hypot(x, y), g.inner_radius)   # the border stays in the void of the bauble
         self.assertEqual(self.build(motif="Aucun", band_frame=False).frame, [])
 
     def test_cut_mode_is_unchanged(self):
@@ -732,7 +732,7 @@ class FillTests(unittest.TestCase):
                 self.assertGreater(len(shapes), 3, (kind, pitch))
                 xs = [p[0] for poly in shapes for p in poly]
                 ys = [p[1] for poly in shapes for p in poly]
-                # elles débordent la zone : on rogne ensuite
+                # they overflow the zone: we trim afterwards
                 self.assertLessEqual(min(xs), box[0] + 1.0, (kind, pitch))
                 self.assertGreaterEqual(max(xs), box[2] - 1.0, (kind, pitch))
                 self.assertLessEqual(min(ys), box[1] + 1.0, (kind, pitch))
@@ -742,7 +742,7 @@ class FillTests(unittest.TestCase):
         for pitch in (4.5, 5.0, 6.0, 10.0, 40.0):
             w = of.bar_width(pitch)
             self.assertGreaterEqual(w, of.MIN_BAR_MM)
-            # le vide entre deux barres tient aussi
+            # the void between two bars holds too
             self.assertGreaterEqual(pitch - w, 1.6 - 1e-9 if pitch >= 4.5 else 0)
 
     def test_a_pitch_below_the_minimum_is_raised_not_trusted(self):
@@ -778,18 +778,18 @@ class AntlerAndCapTests(unittest.TestCase):
         self.assertGreater(g.bounds[3], plain.bounds[3] + 10.0)
         self.assertLess(g.bounds[0], -g.radius)
         self.assertGreater(g.bounds[2], g.radius)
-        self.assertAlmostEqual(g.bounds[0], -g.bounds[2], places=6)    # symétriques
+        self.assertAlmostEqual(g.bounds[0], -g.bounds[2], places=6)    # symmetrical
 
     def test_antlers_start_on_the_ring_and_keep_clear_of_the_hanger(self):
         g = og.build_ornament(params(motif="Aucun", crown="Bois de renne"))
         hx, hy = g.hole_center
-        for poly in g.outer[1 + 2:]:                       # disque, accroche (boucle) : le reste, ce sont les bois
+        for poly in g.outer[1 + 2:]:                       # disc, hanger (loop): the rest are the antlers
             touches = any(abs(math.hypot(x, y) - g.radius) < 3.0 for x, y in poly)
             near_hanger = any(math.hypot(x - hx, y - hy) < 6.0 for x, y in poly)
             self.assertFalse(near_hanger)
             _ = touches
         feet = [p for poly in g.outer[3:] for p in poly if math.hypot(*p) < g.radius + 0.5]
-        self.assertTrue(feet)                               # chaque bois s'enfonce dans l'anneau
+        self.assertTrue(feet)                               # each antler sinks into the ring
 
     def test_the_ribbed_cap_has_three_slots_inside_the_cap(self):
         g = og.build_ornament(params(hanger="Capuchon", motif="Aucun"))
@@ -798,8 +798,8 @@ class AntlerAndCapTests(unittest.TestCase):
         self.assertEqual(len(slots), 3)
         for slot in slots:
             ys = [p[1] for p in slot]
-            self.assertGreater(min(ys), g.radius)             # au-dessus du cercle : dans le capuchon
-            self.assertLess(max(ys), g.hole_center[1] - params().hole_diameter / 2)   # sous le trou de la ficelle
+            self.assertGreater(min(ys), g.radius)             # above the circle: in the cap
+            self.assertLess(max(ys), g.hole_center[1] - params().hole_diameter / 2)   # under the string hole
         self.assertGreater(g.bounds[3], og.build_ornament(params(hanger="Anneau", motif="Aucun")).bounds[3])
 
     def test_a_tiny_cap_has_no_slots(self):
@@ -853,8 +853,8 @@ class EngravedWeldingTests(unittest.TestCase):
     def test_engraved_name_is_not_in_the_cut_and_cut_is_unchanged_in_shape(self):
         engraved = self.parts(name_mode="Gravé", motif="Aucun")
         self.assertTrue(engraved.name)
-        # La découpe ne contient plus les lettres : ni contreformes de lettres, seulement l'extérieur, le vide
-        # du haut, le vide du bas et le trou de la ficelle.
+        # The cut no longer contains the letters: no letter counters, only the outside, the top void,
+        # the bottom void and the string hole.
         self.assertEqual(len(engraved.cut), 4)
 
     def test_engraved_name_lies_on_the_band(self):
@@ -878,7 +878,7 @@ class EngravedWeldingTests(unittest.TestCase):
             keys = {tuple(sorted((round(x, 2), round(y, 2)) for x, y in c)) for c in p.cut}
             self.assertEqual(len(keys), len(p.cut), preset.key)
             outer = p.cut[0]
-            # les autres contours sont des vides, jamais de la matière isolée
+            # the other outlines are voids, never isolated material
             for c in p.cut[1:]:
                 self.assertLess(abs(og.polygon_area(c)), abs(og.polygon_area(outer)), preset.key)
 
@@ -886,12 +886,12 @@ class EngravedWeldingTests(unittest.TestCase):
         plain = self.parts(name_mode="Gravé", motif="Aucun")
         for kind in of.FILL_KINDS:
             filled = self.parts(name_mode="Gravé", motif="Aucun", fill=kind)
-            # Matière isolée = contour posé à l'intérieur d'un vide sans toucher son bord : ici, un îlot serait un
-            # contour DANS un vide ; on vérifie que le nombre de contours reste cohérent et que rien ne sort du disque.
+            # Isolated material = outline placed inside a void without touching its edge: here, an island would be an
+            # outline INSIDE a void; we check that the number of outlines stays consistent and nothing leaves the disc.
             self.assertGreater(len(filled.cut), len(plain.cut), kind)
             for c in filled.cut:
                 for x, y in c:
-                    if y < 79.0:                                       # au-dessus : l'accroche
+                    if y < 79.0:                                       # above: the hanging loop
                         self.assertLessEqual(math.hypot(x - 40.0, y - 40.0), 40.0 + 0.1, kind)
 
 

@@ -14,11 +14,11 @@ try:
     from laser_studio_plugins.tools.ornament import build as ob
     from laser_studio_plugins.tools.ornament import region
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 FONT = "DejaVu Sans"
-# Prénoms courants en France (ceux de l'étude du 24 décembre 2026) : 19 sur 40 perdaient un morceau à la découpe.
+# Common first names in France (those of the study of 24 December 2026): 19 out of 40 lost a piece when cut.
 COMMON = ("Aaron", "Adam", "Agathe", "Alba", "Alice", "Ambre", "Anna", "Arthur", "Chloé", "Ethan", "Gabin",
           "Gabriel", "Hugo", "Inès", "Iris", "Jade", "Jules", "Julia", "Juliette", "Léa", "Léna", "Léo", "Liam",
           "Lina", "Lou", "Louis", "Louise", "Lucas", "Maël", "Mia", "Mohamed", "Nathan", "Noah", "Paul",
@@ -31,7 +31,7 @@ class HoleWallTests(unittest.TestCase):
     def loop_wall(self, **kw):
         g = og.build_ornament(og.OrnamentParams(motif="Aucun", **kw))
         hx, hy = g.hole_center
-        loop = g.outer[-1]                                    # la petite boucle (pas de bois de renne ici)
+        loop = g.outer[-1]                                    # the small loop (no reindeer antlers here)
         return max(math.hypot(x - hx, y - hy) for x, y in loop) - g.params.hole_diameter / 2
 
     def test_wall_grows_with_the_ball(self):
@@ -41,7 +41,7 @@ class HoleWallTests(unittest.TestCase):
 
     def test_wall_never_under_the_minimum(self):
         self.assertAlmostEqual(self.loop_wall(diameter=30.0, ring_width=1.5), og.HOLE_WALL_MIN_MM, places=6)
-        self.assertAlmostEqual(self.loop_wall(diameter=80.0, ring_width=12.0), 6.0, places=6)   # anneau large
+        self.assertAlmostEqual(self.loop_wall(diameter=80.0, ring_width=12.0), 6.0, places=6)   # wide ring
 
     def test_cap_keeps_room_for_the_wider_loop(self):
         for hanger in ("Bouchon", "Capuchon"):
@@ -65,7 +65,7 @@ class AttachTests(unittest.TestCase):
                                                         flake_count=1, flake_size=12.0))
                 flake = g.flakes[0]
                 stem = self.stems(g)[0]
-                self.assertLessEqual(min(y for _x, y in stem), flake.cy + 1e-6)     # jusqu'au centre du motif
+                self.assertLessEqual(min(y for _x, y in stem), flake.cy + 1e-6)     # up to the centre of the motif
 
     def test_classic_flakes_keep_their_short_anchor(self):
         g = og.build_ornament(og.OrnamentParams(motif="Flocons", flake_layout="Suspendus", flake_count=1))
@@ -78,7 +78,7 @@ class AttachTests(unittest.TestCase):
             for hollow in shape.cuts:
                 flame = shape.solids[2]
                 self.assertGreaterEqual(om._min_gap(hollow, flame, above=0.68 * size), om.MIN_DETAIL_MM - 1e-9, size)
-        self.assertTrue(om.candle_shape(40).cuts)              # une grande flamme reste évidée
+        self.assertTrue(om.candle_shape(40).cuts)              # a big flame stays hollowed out
 
 
 class SeriesLayoutTests(unittest.TestCase):
@@ -89,7 +89,7 @@ class SeriesLayoutTests(unittest.TestCase):
     def test_grid_is_bounded_by_the_sheet(self):
         self.assertEqual(batch.sheet_grid(12, 80, 85, 300, 200), (3, 2, 2))
         self.assertEqual(batch.sheet_grid(2, 80, 85, 300, 200), (2, 1, 1))
-        self.assertEqual(batch.sheet_grid(3, 500, 500, 300, 200), (1, 1, 3))   # plus grande que la feuille
+        self.assertEqual(batch.sheet_grid(3, 500, 500, 300, 200), (1, 1, 3))   # bigger than the leaf
         self.assertFalse(batch.fits(500, 500, 300, 200))
         self.assertTrue(batch.fits(80, 85, 300, 200))
 
@@ -101,7 +101,7 @@ class SeriesLayoutTests(unittest.TestCase):
         for i, a in enumerate(placed):
             sheet = int(a[0] // (300.0 + batch.SHEET_GAP_MM))
             x0 = sheet * (300.0 + batch.SHEET_GAP_MM)
-            self.assertLessEqual(a[2] - x0, 300.0 - 2 * batch.SHEET_MARGIN_MM + 1e-6)   # marges : posées à 10 mm
+            self.assertLessEqual(a[2] - x0, 300.0 - 2 * batch.SHEET_MARGIN_MM + 1e-6)   # margins: placed at 10 mm
             self.assertLessEqual(a[3], 200.0 - 2 * batch.SHEET_MARGIN_MM + 1e-6)
             for b in placed[i + 1:]:
                 self.assertTrue(a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
@@ -123,12 +123,12 @@ class NothingFallsTests(unittest.TestCase):
         lost = [name for name in COMMON if self.parts(name=name).islands]
         self.assertEqual(lost, [])
         bridged = [name for name in COMMON if self.parts(name=name).bridges]
-        self.assertIn("Chloé", bridged)                       # l'accent a reçu son pont
+        self.assertIn("Chloé", bridged)                       # the accent got its tab
         self.assertNotIn("Emma", bridged)
 
     def test_without_bridges_the_pieces_are_counted_and_shown(self):
         parts = self.parts(name="Éloïse", bridge=False)
-        self.assertEqual(parts.islands, 3)                    # l'accent et les deux points du ï
+        self.assertEqual(parts.islands, 3)                    # the accent and the two dots of the ï
         self.assertEqual(len(parts.island_contours), 3)
         self.assertIn(("islands", {"n": 3}), parts.warnings)
         bridged = self.parts(name="Éloïse")
@@ -150,7 +150,7 @@ class NothingFallsTests(unittest.TestCase):
         cut = self.parts(name=long_name)
         codes = [code for code, _values in cut.warnings]
         self.assertIn("small_cut", codes)
-        self.assertTrue(cut.cut)                              # la boule est tout de même faite
+        self.assertTrue(cut.cut)                              # the bauble is made anyway
         engraved = self.parts(name="A" * 40, name_mode="Gravé")
         self.assertIn("small_engraved", [code for code, _values in engraved.warnings])
         self.assertEqual(self.parts(name="Emma").warnings, [])
@@ -177,7 +177,7 @@ class BuildTests(unittest.TestCase):
     def setUpClass(cls):
         cls.app = support.qapp()
         from laser_studio.plugin_loader import tool_plugins
-        tool_plugins()                                           # textes des outils
+        tool_plugins()                                           # tool texts
 
     def run_build(self, names, sheet=(300.0, 200.0), **kw):
         imported, notes, selected = [], [], []
@@ -195,7 +195,7 @@ class BuildTests(unittest.TestCase):
         imported, notes, selected = self.run_build(["Emma"])
         self.assertEqual(len(imported), 1)
         self.assertIsInstance(imported[0], GroupObject)
-        self.assertEqual(len(imported[0].children), 2)          # contour extérieur, intérieurs
+        self.assertEqual(len(imported[0].children), 2)          # outer outline, inner ones
         self.assertEqual(len(notes), 1)
         self.assertEqual(selected, [])
 
