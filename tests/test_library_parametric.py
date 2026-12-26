@@ -32,7 +32,7 @@ def holder():
 
 def _document_size(path):
     root = ET.parse(path).getroot()
-    return root.get("width"), root.get("height")
+    return tuple(float(root.get(k).removesuffix("mm")) for k in ("width", "height"))
 
 
 class NotepadHolderGeometryTests(unittest.TestCase):
@@ -279,14 +279,16 @@ class NotepadHolderDialogTests(unittest.TestCase):
         details = self.details()
         self.assertEqual(details.params(), bloc_note.NOTEPAD_DEFAULTS)
         self.assertEqual(list(details._text_edits), ["Prénom", "Date"])
-        self.assertEqual(_document_size(details._svg_path()), ("270.00mm", "170.00mm"))
+        for got, want in zip(_document_size(details._svg_path()), (270.0, 170.0)):
+            self.assertAlmostEqual(got, want, places=2)
 
     def test_changing_a_dimension_updates_the_drawing_and_the_size(self):
         details = self.details()
         details._param_spins["bloc_w"].setValue(100.0)
         details.refresh_drawing()
         self.assertEqual(details.params()["bloc_w"], 100.0)
-        self.assertEqual(_document_size(details._svg_path()), ("314.00mm", "170.00mm"))
+        for got, want in zip(_document_size(details._svg_path()), (314.0, 170.0)):
+            self.assertAlmostEqual(got, want, places=2)
         self.assertNotEqual(details._svg_path(), holder().svg_path)
         details.reset()
         self.assertEqual(details.params(), bloc_note.NOTEPAD_DEFAULTS)

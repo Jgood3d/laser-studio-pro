@@ -35,6 +35,18 @@ class ProcessImageTests(unittest.TestCase):
         arr, _ = dithering.process_image(Image.new("L", (40, 20), 100), dict(PARAMS, algo=dithering.GRAYSCALE))
         self.assertTrue(np.all(np.abs(arr.astype(int) - 100) <= 1))
 
+    def test_each_tone_setting_changes_the_result(self):
+        """Réglages neutres : image inchangée ; luminosité, contraste, gamma et netteté changent chacun le
+        résultat."""
+        rng = np.random.default_rng(0)
+        raw = Image.fromarray(rng.integers(40, 216, (20, 40), dtype=np.uint8))   # déjà à la taille de gravure
+        neutral = dict(PARAMS, algo=dithering.GRAYSCALE, sharp=0)
+        arr, _ = dithering.process_image(raw, neutral)
+        np.testing.assert_array_equal(arr, np.array(raw))
+        for key, value in (("bright", 30), ("contrast", 30), ("gamma", 150), ("sharp", 50)):
+            changed, _ = dithering.process_image(raw, dict(neutral, **{key: value}))
+            self.assertFalse(np.array_equal(changed, arr), key)
+
 
 class AsIsTests(unittest.TestCase):
     """Image déjà tramée (Image-R…) gravée telle quelle."""

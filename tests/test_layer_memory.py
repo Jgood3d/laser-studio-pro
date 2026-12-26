@@ -18,7 +18,7 @@ except ImportError:  # PyQt6 manquant
 
 @unittest.skipIf(LayersModel is None, "PyQt6 non importable ici")
 class LayerMemoryTests(unittest.TestCase):
-    def test_unusable_values_are_ignored_or_reset(self):
+    def test_settings_from_keeps_only_validated_values_or_defaults(self):
         layer = LaserLayer()
         layer.power = 42.0
         self.assertEqual(settings_from({"power": "abc", "speed": "1200"}), {"speed": 1200})
