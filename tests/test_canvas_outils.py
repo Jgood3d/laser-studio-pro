@@ -285,8 +285,13 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual(self.document.objects[0].kind, "text")
 
     def _same_outline(self, before, after):
-        for a, b in zip(before.boundingRect().getCoords(), after.boundingRect().getCoords()):
-            self.assertAlmostEqual(a, b, places=3)
+        """Same points in the same places: a wrong mirror or rotation would move them."""
+        polys_before, polys_after = _polygons(before), _polygons(after)
+        self.assertEqual([len(poly) for poly in polys_before], [len(poly) for poly in polys_after])
+        for poly_before, poly_after in zip(polys_before, polys_after):
+            for (x0, y0), (x1, y1) in zip(poly_before, poly_after):
+                self.assertAlmostEqual(x0, x1, places=3)
+                self.assertAlmostEqual(y0, y1, places=3)
 
     def test_convert_every_shape_and_sketch_keeps_rotation_and_mirrors(self):
         objects = [ShapeObject(kind, 30, 20, layer_id=self.layer, x_mm=150, y_mm=80) for kind in (
@@ -341,6 +346,47 @@ class CanvasToolsTests(unittest.TestCase):
         self.assertEqual([obj.kind for obj in self.document.objects], ["text", "shape", "svg_path", "raster"])
         self.canvas.select_objects([path, image])
         self.assertEqual(self.editor.commands()["to_path"](), [])                     # nothing to convert
+
+    def test_convert_keeps_the_rank_in_the_stack_and_redo_works(self):
+        bottom = self.document.add(ShapeObject("Rectangle", 10, 10, layer_id=self.layer, x_mm=150, y_mm=80))
+        self.document.add(ShapeObject("Rectangle", 4, 4, layer_id=self.layer, x_mm=152, y_mm=82))
+        self.canvas.select_objects([bottom])
+        [path] = self.editor.commands()["to_path"]()
+        self.assertIs(self.document.objects[1], path)                 # a white object above still hollows it
+        self.document.undo()
+        self.document.redo()
+        self.assertEqual([obj.kind for obj in self.document.objects], ["text", "svg_path", "shape"])
+
+    def test_convert_bottom_object_of_an_open_combined_group_keeps_it_at_the_bottom(self):
+        ring = ShapeObject("Rectangle", 30, 30, layer_id=self.layer, x_mm=50, y_mm=50)
+        hole = ShapeObject("Ellipse", 10, 10, layer_id=self.layer, x_mm=60, y_mm=60)
+        group = self.document.add(GroupObject([ring, hole], operation=boolean_ops.DIFFERENCE))
+        before = group.world_path()
+        self.document.open_group(group)
+        self.canvas.select_objects([ring])
+        self.editor.commands()["to_path"]()
+        closed = self.document.close_group()
+        self.assertEqual([child.kind for child in closed.children], ["svg_path", "shape"])
+        self._same_outline(before, closed.world_path())
+
+    def test_convert_group_then_undo_and_redo(self):
+        group = self.document.add(GroupObject([ShapeObject("Ellipse", 10, 10, layer_id=self.layer, x_mm=150, y_mm=80),
+                                               ShapeObject("Rectangle", 8, 8, layer_id=self.layer, x_mm=170, y_mm=80)]))
+        self.canvas.select_objects([group])
+        self.editor.commands()["to_path"]()
+        self.document.undo()
+        self.assertEqual([child.kind for child in self.document.objects[-1].children], ["shape", "shape"])
+        self.document.redo()
+        self.assertEqual([child.kind for child in self.document.objects[-1].children], ["svg_path", "svg_path"])
+
+    def test_convert_an_open_sketch_leaves_the_sketch(self):
+        drawn = sketch.from_geometry([[(0, 0), (40, 0), (40, 40), (0, 40)]], [True], [])
+        obj = self.document.add(SketchObject(drawn, layer_id=self.layer, x_mm=10, y_mm=10))
+        self.canvas.sketch.enter(obj)
+        self.canvas.select_objects([obj])
+        self.key(Qt.Key.Key_C, Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier)
+        self.assertFalse(self.canvas.sketch.active)
+        self.assertEqual(self.document.objects[-1].kind, "svg_path")
 
     def test_convert_to_path_shortcut(self):
         ctrl_shift = Qt.KeyboardModifier.ControlModifier | Qt.KeyboardModifier.ShiftModifier

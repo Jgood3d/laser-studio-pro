@@ -340,12 +340,22 @@ class VectorDocument(QObject):
         self._converted = None
         return obj
 
-    def _swap(self, old, new):
+    def replace_in_place(self, old, new):
+        """Replace `old` with `new` at its rank in the stack (replace puts it on top): a white object above keeps
+        hollowing it, and in an open combined group the bottom object stays at the bottom.
+
+        Args:
+            old: drawing object of the document.
+            new: object taking its place.
+        """
         order = [new if obj is old else obj for obj in self.objects]
-        self.unchanged = True
         self.replace([old], [new])
         self.objects[:] = order
         self.order_changed.emit()
+
+    def _swap(self, old, new):
+        self.unchanged = True
+        self.replace_in_place(old, new)
         self.unchanged = False
 
     def closed_objects(self):

@@ -41,13 +41,14 @@ class PathActions:
         return [obj for obj in self.editor.selected_objects() if path_ops.can_retouch(obj)]
 
     def _replace(self, pairs):
-        """Replace each object with its retouched path, in one undo step, and select the paths."""
+        """Replace each object with its retouched path at its rank in the stack, in one undo step, and select the
+        paths."""
         pairs = [(old, new) for old, new in pairs if new is not None]
         if not pairs:
             return []
         self.editor.canvas.push_undo_snapshot()
         for old, new in pairs:
-            self.editor.document.replace([old], [new])
+            self.editor.document.replace_in_place(old, new)
         created = [new for _old, new in pairs]
         self.editor.canvas.select_objects(created)
         return created
@@ -259,6 +260,7 @@ class PathActions:
             The converted objects, empty if nothing was converted.
         """
         self.editor.canvas.nodes.exit()
+        self.editor.canvas.sketch.exit()                  # a sketch converted while open would stay edited
         return self._replace([(obj, path_ops.converted_to_path(obj)) for obj in self.editor.selected_objects()])
 
     def outline_step(self, step):
