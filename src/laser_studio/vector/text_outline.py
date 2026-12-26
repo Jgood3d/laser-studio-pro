@@ -16,7 +16,17 @@ _LOCK = threading.RLock()  # fil de l'aperçu et fil de l'interface partagent le
 
 
 def make_font(family, bold=False, italic=False, letter_spacing=100.0):
-    """Reference QFont (TEXT_REF_PX pixels), vector outlines preferred."""
+    """Reference QFont (TEXT_REF_PX pixels), vector outlines preferred.
+
+    Args:
+        family: font family.
+        bold: bold face.
+        italic: italic face.
+        letter_spacing: percent of the normal spacing.
+
+    Returns:
+        The `QFont`.
+    """
     font = QFont(family)
     font.setPixelSize(TEXT_REF_PX)
     font.setBold(bool(bold))
@@ -40,7 +50,16 @@ def _cap_height(family, bold, italic):
 
 
 def cap_height_ratio(family, bold=False, italic=False):
-    """Height of the "H" of the font, relative to its size (about 0.7)."""
+    """Height of the "H" of the font, relative to its size (about 0.7).
+
+    Args:
+        family: font family.
+        bold: bold face.
+        italic: italic face.
+
+    Returns:
+        The ratio.
+    """
     with _LOCK:
         return _cap_height(family, bool(bold), bool(italic)) / TEXT_REF_PX
 
@@ -71,6 +90,18 @@ def text_path(text, family, cap_height_mm, bold=False, italic=False, letter_spac
     """Contour of the text (several lines possible), in mm, Y upwards: each line centred on x = 0, baseline of the
     first at y = 0, the following ones below. The "H" of the font measures `cap_height_mm`. Empty path if the
     text is empty or has no drawable character.
+
+    Args:
+        text: content.
+        family: font family.
+        cap_height_mm: height of the "H".
+        bold: bold face.
+        italic: italic face.
+        letter_spacing: percent of the normal spacing.
+        line_spacing: line pitch factor.
+
+    Returns:
+        A new `QPainterPath`.
     """
     with _LOCK:
         path = _text_path(text or "", family, round(float(cap_height_mm), 6), bool(bold), bool(italic),
@@ -86,6 +117,15 @@ def _missing(char, family, bold, italic):
 def missing_glyphs(text, family, bold=False, italic=False):
     """Visible characters of the text that the font (and its fallback fonts) cannot draw as outlines, color emoji
     for instance: they disappear from the engraving. String without duplicates, in text order.
+
+    Args:
+        text: content.
+        family: font family.
+        bold: bold face.
+        italic: italic face.
+
+    Returns:
+        The missing characters.
     """
     out = []
     with _LOCK:

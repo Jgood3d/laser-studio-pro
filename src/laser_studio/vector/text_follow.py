@@ -22,6 +22,12 @@ CLOSED_SHAPES = ("Rectangle", "Ellipse", "Polygone Régulier")
 def guide_polyline(obj):
     """Longest contour of `obj`, as (x, y) world mm points (Y upwards), curves flattened. Closed again if the object
     is a closed shape. None if the object has no usable contour.
+
+    Args:
+        obj: guide object.
+
+    Returns:
+        The points, or None.
     """
     k = FLATTEN
     best, best_len = None, 0.0
@@ -38,7 +44,14 @@ def guide_polyline(obj):
 
 
 def follow_path(obj):
-    """Contour of `obj` oriented to place a text on it, or None if there is none or if it is too short."""
+    """Contour of `obj` oriented to place a text on it, or None if there is none or if it is too short.
+
+    Args:
+        obj: guide object.
+
+    Returns:
+        The oriented points, or None.
+    """
     pts = guide_polyline(obj)
     if pts is None:
         return None
@@ -47,7 +60,14 @@ def follow_path(obj):
 
 
 def closed_follow_path(obj):
-    """Closed contour of `obj` (medal texts), or None. Texts are not accepted as guide."""
+    """Closed contour of `obj` (medal texts), or None. Texts are not accepted as guide.
+
+    Args:
+        obj: guide object.
+
+    Returns:
+        The oriented points, or None.
+    """
     if isinstance(obj, TextObject):
         return None
     pts = guide_polyline(obj)
@@ -60,6 +80,12 @@ def apply_follow(text, guide_obj, pts, keep_settings=False):
     """Place `text` on the contour `pts` (of `guide_obj`): copy of the path, origin, default position.
     `keep_settings`: text already on a path that is being resynchronized, the chosen position, side and distance
     are kept.
+
+    Args:
+        text: text object, modified in place.
+        guide_obj: guide object.
+        pts: contour points.
+        keep_settings: keep position, side and distance.
     """
     origin = (min(x for x, _y in pts), min(y for _x, y in pts))
     # Le texte est calculé directement dans le repère du tracé : ni rotation ni miroir, origine = coin
@@ -80,7 +106,14 @@ def apply_follow(text, guide_obj, pts, keep_settings=False):
 
 
 def follows_a_path(obj):
-    """True if `obj` is a text placed on a contour."""
+    """True if `obj` is a text placed on a contour.
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        True for a text on a contour.
+    """
     return isinstance(obj, TextObject) and bool(getattr(obj, "follow_points", None))
 
 
@@ -89,6 +122,21 @@ def medal_texts(guide_obj, pts, top_text, bottom_text, font_family, size_mm, mar
     """Medal texts placed inside the closed contour `pts` of `guide_obj`: `top_text` at the top, `bottom_text` at
     the bottom, both readable the right way up, at `margin_mm` from the stroke. An empty text is ignored. Return
     the created objects (not yet added to the document).
+
+    Args:
+        guide_obj: guide object.
+        pts: closed contour.
+        top_text: upper legend.
+        bottom_text: lower legend.
+        font_family: font.
+        size_mm: text size.
+        margin_mm: distance from the stroke.
+        layer_id: layer of the texts.
+        bold: bold face.
+        italic: italic face.
+
+    Returns:
+        The created objects.
     """
     created = []
     for text, bottom in ((top_text, False), (bottom_text, True)):
@@ -115,7 +163,14 @@ def medal_texts(guide_obj, pts, top_text, bottom_text, font_family, size_mm, mar
 # -- règles de la sélection (menu du clic droit et contrôleur de l'éditeur)
 
 def text_follow_pair(objects):
-    """(text, guide) if `objects` are exactly one text and one other object, otherwise None."""
+    """(text, guide) if `objects` are exactly one text and one other object, otherwise None.
+
+    Args:
+        objects: selected objects.
+
+    Returns:
+        (text, guide), or None.
+    """
     texts = [o for o in objects if isinstance(o, TextObject)]
     guides = [o for o in objects if not isinstance(o, TextObject)]
     if len(objects) == 2 and len(texts) == 1 and len(guides) == 1:
@@ -124,7 +179,15 @@ def text_follow_pair(objects):
 
 
 def linked_guide(text, objects):
-    """Object of `objects` whose contour the text `text` copied, if it still exists (otherwise None)."""
+    """Object of `objects` whose contour the text `text` copied, if it still exists (otherwise None).
+
+    Args:
+        text: text object.
+        objects: objects of the document.
+
+    Returns:
+        The guide object, or None.
+    """
     guide_id = getattr(text, "follow_guide_id", None)
     if not guide_id or not getattr(text, "follow_points", None):
         return None
@@ -132,7 +195,14 @@ def linked_guide(text, objects):
 
 
 def medal_guide(objects):
-    """The object if `objects` is a single object (other than text and image) with a closed contour, otherwise None."""
+    """The object if `objects` is a single object (other than text and image) with a closed contour, otherwise None.
+
+    Args:
+        objects: selected objects.
+
+    Returns:
+        The object, or None.
+    """
     if len(objects) == 1 and not isinstance(objects[0], RasterObject) and closed_follow_path(objects[0]) is not None:
         return objects[0]
     return None

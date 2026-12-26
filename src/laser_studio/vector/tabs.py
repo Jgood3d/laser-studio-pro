@@ -28,6 +28,14 @@ def effective_count(total_length, count, width):
     Each cut section between two tabs must be at least MIN_CUT_RUN_FACTOR times the width of a tab. Return 0 when
     even a single tab does not respect this rule (small part) or when the settings make no sense (zero number or
     width).
+
+    Args:
+        total_length: contour length in mm.
+        count: requested tabs.
+        width: tab width in mm.
+
+    Returns:
+        Number of tabs.
     """
     if count <= 0 or width <= 0 or total_length <= 0:
         return 0
@@ -41,6 +49,15 @@ def effective_count(total_length, count, width):
 def _slice(pts2, cum2, a, b):
     """Points of the path between curvilinear abscissas a < b ("doubled" path: the contour twice in a row, to be
     able to go through the starting point without special case).
+
+    Args:
+        pts2: points of the doubled contour.
+        cum2: their abscissas.
+        a: start abscissa.
+        b: end abscissa.
+
+    Returns:
+        The points.
     """
     out = []
     n = len(pts2)
@@ -65,6 +82,15 @@ def cut_runs(poly, count, width, offset_fraction=0.5):
 
     offset_fraction: places the centre of the first tab at this fraction of the gap between two tabs (0.5: tabs
     centred between the starting point and the next, hence never on the starting point of the path).
+
+    Args:
+        poly: contour.
+        count: number of tabs.
+        width: tab width in mm.
+        offset_fraction: position of the first tab.
+
+    Returns:
+        The paths to cut.
     """
     if not is_closed(poly):
         return [poly]
@@ -105,7 +131,15 @@ def _lengths(poly):
 
 
 def position_on(poly, point):
-    """(curvilinear abscissa, distance) of the point of the closed contour `poly` closest to `point`."""
+    """(curvilinear abscissa, distance) of the point of the closed contour `poly` closest to `point`.
+
+    Args:
+        poly: closed contour.
+        point: (x, y).
+
+    Returns:
+        (abscissa, distance).
+    """
     pts, cum = _lengths(poly)
     best = (0.0, float("inf"))
     for i in range(len(pts) - 1):
@@ -122,6 +156,14 @@ def position_on(poly, point):
 def manual_centres(poly, points, snap=MANUAL_SNAP_MM):
     """(Sorted) abscissas of the tabs placed with the mouse (`points`, (x, y) in mm) that fall on this closed
     contour.
+
+    Args:
+        poly: contour.
+        points: (x, y) tabs placed by hand.
+        snap: distance in mm.
+
+    Returns:
+        Sorted abscissas.
     """
     if not is_closed(poly):
         return []
@@ -132,6 +174,14 @@ def manual_centres(poly, points, snap=MANUAL_SNAP_MM):
 def cut_runs_at(poly, centres, width):
     """Sections TO CUT of a closed contour whose tabs, `width` mm wide, are centred at abscissas `centres` (sorted);
     `[poly]` if there are none. Two tabs too close merge into one.
+
+    Args:
+        poly: closed contour.
+        centres: sorted abscissas of the tabs.
+        width: tab width in mm.
+
+    Returns:
+        The paths to cut.
     """
     if not centres or not is_closed(poly) or width <= 0:
         return [poly]

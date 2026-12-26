@@ -25,6 +25,16 @@ def user_length(value, axis="diag", viewport=(100.0, 100.0), font_size=16.0, def
     """SVG length ("12", "10mm", "2em", "50%") in user units. Percentage: of the width (`axis` "x"), of the height
     ("y") or of the normalized diagonal ("diag", SVG 1.1 § 7.10) of the `viewport`; em / ex: of `font_size`.
     `default` if the value is absent or unreadable.
+
+    Args:
+        value: SVG length, or None.
+        axis: "x", "y" or "diag".
+        viewport: (width, height).
+        font_size: font size in user units.
+        default: value without a readable length.
+
+    Returns:
+        The length in user units.
     """
     if value is None:
         return default
@@ -46,7 +56,16 @@ def user_length(value, axis="diag", viewport=(100.0, 100.0), font_size=16.0, def
 
 
 def length_list(value, viewport=(100.0, 100.0), font_size=16.0):
-    """List of lengths ("5, 2", "3mm 1mm") in user units; [] if absent or "none"."""
+    """List of lengths ("5, 2", "3mm 1mm") in user units; [] if absent or "none".
+
+    Args:
+        value: list of lengths, or None.
+        viewport: (width, height).
+        font_size: font size.
+
+    Returns:
+        The lengths; NaN for an unreadable one.
+    """
     if value is None or str(value).strip().lower() in ("", "none"):
         return []
     return [user_length(part, "diag", viewport, font_size, default=float("nan"))
@@ -56,6 +75,14 @@ def length_list(value, viewport=(100.0, 100.0), font_size=16.0):
 def dash_pattern(style, viewport=(100.0, 100.0), font_size=16.0):
     """(lengths, offset) of the dashes of a stroke (stroke-dasharray, stroke-dashoffset), or None for a solid line:
     absent list, negative or unreadable value, or zero sum (SVG 1.1 § 11.4). A list of odd length is repeated.
+
+    Args:
+        style: computed style.
+        viewport: (width, height).
+        font_size: font size.
+
+    Returns:
+        (lengths, offset), or None.
     """
     pattern = length_list(style.get("stroke-dasharray"), viewport, font_size)
     if not pattern or any(math.isnan(v) or v < 0 for v in pattern) or sum(pattern) <= 0:
@@ -77,6 +104,15 @@ def css_transform(text, viewport=(100.0, 100.0), font_size=16.0, origin=None):
     """CSS `transform` property ("rotate(45deg) translate(10px, 5mm) scale(2)"…) as a QTransform, like the transform
     attribute: the last function applies first. `origin`: (x, y) of transform-origin, in user units. "none" or an
     unreadable value: identity.
+
+    Args:
+        text: CSS `transform` value.
+        viewport: (width, height).
+        font_size: font size.
+        origin: (x, y) of the origin, or None.
+
+    Returns:
+        The `QTransform`.
     """
     result = QTransform()
     for name, args in re.findall(r"([a-zA-Z0-9]+)\s*\(([^)]*)\)", text or ""):
@@ -128,6 +164,14 @@ def css_transform(text, viewport=(100.0, 100.0), font_size=16.0, origin=None):
 def transform_origin(value, viewport=(100.0, 100.0), font_size=16.0):
     """(x, y) of transform-origin ("50% 50%", "center", "10px 20px", "right bottom") in user units, relative to the
     viewport (default transform-box of SVG elements: view-box).
+
+    Args:
+        value: `transform-origin` value.
+        viewport: (width, height).
+        font_size: font size.
+
+    Returns:
+        (x, y).
     """
     keywords = {"left": ("x", "0%"), "right": ("x", "100%"), "top": ("y", "0%"), "bottom": ("y", "100%")}
     x, y = "0", "0"
@@ -167,6 +211,14 @@ def _polylines(path):
 def dashed(path, pattern, offset=0.0):
     """Dashes of the path (open path, one subpath per dash): `pattern` [dash, gap, …] and `offset` in path units;
     the pattern starts again at the beginning of each subpath, as SVG wants.
+
+    Args:
+        path: `QPainterPath`.
+        pattern: [dash, gap, …].
+        offset: offset in the pattern.
+
+    Returns:
+        The dashed path.
     """
     total = sum(pattern)
     result = QPainterPath()
@@ -210,7 +262,15 @@ def _scaled(path, factor):
 
 
 def clip_area(path, zone):
-    """Area of `path` (even-odd rule) kept within `zone`."""
+    """Area of `path` (even-odd rule) kept within `zone`.
+
+    Args:
+        path: area.
+        zone: clipping area.
+
+    Returns:
+        The clipped path.
+    """
     area = QPainterPath(path)
     area.setFillRule(Qt.FillRule.OddEvenFill)
     result = _scaled(_scaled(area, BOOLEAN_SCALE).intersected(_scaled(zone, BOOLEAN_SCALE)).simplified(),
@@ -220,7 +280,15 @@ def clip_area(path, zone):
 
 
 def outside_area(path, zone):
-    """Area of `path` outside `zone` (empty if `path` is entirely within the zone)."""
+    """Area of `path` outside `zone` (empty if `path` is entirely within the zone).
+
+    Args:
+        path: area.
+        zone: area removed.
+
+    Returns:
+        The remaining path.
+    """
     area = QPainterPath(path)
     area.setFillRule(Qt.FillRule.OddEvenFill)
     return _scaled(_scaled(area, BOOLEAN_SCALE).subtracted(_scaled(zone, BOOLEAN_SCALE)), 1 / BOOLEAN_SCALE)
@@ -229,6 +297,14 @@ def outside_area(path, zone):
 def clip_lines(path, zone, step=0.1):
     """Parts of a contour (cutting or marking lines) that pass through `zone`: the path stays a stroke, it is not
     closed along the edge of the zone. Precision: `step` (path units).
+
+    Args:
+        path: contour.
+        zone: area kept.
+        step: precision in path units.
+
+    Returns:
+        The parts inside.
     """
     result = QPainterPath()
     for poly in _polylines(path):

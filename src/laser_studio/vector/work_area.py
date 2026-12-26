@@ -21,13 +21,29 @@ EPSILON_MM = 1e-6
 
 
 def grid_step(span_mm):
-    """Step of the main graduations (mm) for a bed whose long side measures `span_mm`."""
+    """Step of the main graduations (mm) for a bed whose long side measures `span_mm`.
+
+    Args:
+        span_mm: long side of the bed.
+
+    Returns:
+        The step in mm.
+    """
     return next((step for limit, step in GRID_STEPS if span_mm <= limit), GRID_STEP_MAX)
 
 
 def _marks(first, end, step, include_end):
     """Positions from `first` to `end` in steps of `step`, accumulated as the canvas has always drawn them (same
     floating point rounding); `end` included if `include_end`.
+
+    Args:
+        first: first position.
+        end: last position.
+        step: step.
+        include_end: include `end`.
+
+    Returns:
+        The positions.
     """
     marks, value = [], first
     while (value <= end + EPSILON_MM) if include_end else (value < end - EPSILON_MM):
@@ -64,17 +80,37 @@ class WorkArea:
         return self.height_mm * self.px_per_mm
 
     def to_scene(self, x_mm, y_mm):
-        """Machine point (mm, Y upwards) -> scene point (px, Y downwards)."""
+        """Machine point (mm, Y upwards) -> scene point (px, Y downwards).
+
+        Args:
+            x_mm: machine X.
+            y_mm: machine Y.
+
+        Returns:
+            (x, y) in scene pixels.
+        """
         s = self.px_per_mm
         return x_mm * s, self.height_mm * s - y_mm * s
 
     def to_mm(self, x_px, y_px):
-        """Scene point (px, Y downwards) -> machine point (mm, Y upwards)."""
+        """Scene point (px, Y downwards) -> machine point (mm, Y upwards).
+
+        Args:
+            x_px: scene X.
+            y_px: scene Y.
+
+        Returns:
+            (x, y) in mm.
+        """
         s = self.px_per_mm
         return x_px / s, (self.height_mm * s - y_px) / s
 
     def grid(self):
-        """Graduations of the bed (see grid_step)."""
+        """Graduations of the bed (see grid_step).
+
+        Returns:
+            A `Grid`.
+        """
         step = grid_step(max(self.width_mm, self.height_mm))
         minor = step / GRID_MINOR_DIVISIONS
         return Grid(step=step,
@@ -87,6 +123,17 @@ def fit_scale(content_w, content_h, viewport_w, viewport_h, margin=60, max_scale
     """Zoom that fits a content of `content_w` × `content_h` (scene px) in a window of `viewport_w` × `viewport_h`
     with `margin` px of margin around, capped at `max_scale` (a tiny object is not enlarged excessively); None
     while the window is smaller than its margins (not yet displayed at its size).
+
+    Args:
+        content_w: content width in px.
+        content_h: content height.
+        viewport_w: window width.
+        viewport_h: window height.
+        margin: margin in px.
+        max_scale: highest zoom.
+
+    Returns:
+        The zoom, or None.
     """
     if viewport_w <= 2 * margin or viewport_h <= 2 * margin:
         return None

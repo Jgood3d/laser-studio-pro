@@ -11,6 +11,10 @@ def _arc_to_cubics(path, arc):
     """Add to `path` the elliptical arc `arc` (svg.path.Arc: centre, radii, rotation, start angle and sweep in
     degrees) as cubic Béziers of at most 90° each (deviation below 0.03 % of the radius), without depending on
     the unit of the document. A degenerate arc (zero radius) is a segment, as SVG wants.
+
+    Args:
+        path: `QPainterPath`, extended in place.
+        arc: `svg.path.Arc`.
     """
     scale = getattr(arc, "radius_scale", 1.0) or 1.0
     rx, ry = abs(arc.radius.real) * scale, abs(arc.radius.imag) * scale
@@ -45,6 +49,12 @@ def _svg_path_element_to_subpaths(d):
 
     Bézier curves are converted EXACTLY (cubicTo/quadTo, no sampling); elliptical arcs become cubics (see
     _arc_to_cubics), whatever the unit of the file.
+
+    Args:
+        d: `d` attribute.
+
+    Returns:
+        One `QPainterPath` per subpath.
     """
     parsed = parse_path(d)
     paths = []
@@ -78,6 +88,12 @@ def _svg_path_element_to_subpaths(d):
 def _svg_path_element_to_single(d):
     """Like _svg_path_element_to_subpaths, but returns ONE single QPainterPath containing all the subpaths (grouped
     import by default).
+
+    Args:
+        d: `d` attribute.
+
+    Returns:
+        The combined `QPainterPath`.
     """
     combined = QPainterPath()
     for qp in _svg_path_element_to_subpaths(d):
@@ -88,6 +104,12 @@ def _svg_path_element_to_single(d):
 def _qpainterpath_to_subpaths(path):
     """Cut a QPainterPath into independent subpaths (one per MoveTo). Preserves lines and cubics; the other types
     are brought down to lineTo.
+
+    Args:
+        path: `QPainterPath`.
+
+    Returns:
+        One path per subpath.
     """
     paths = []
     current = None
@@ -140,6 +162,13 @@ def _qpainterpath_to_subpaths(path):
 def _merge_path_objects(objects, source_tag="group"):
     """Merge several SvgPathObjects into one (same logic as group_selected). The input objects must already be in
     consistent world coordinates.
+
+    Args:
+        objects: `SvgPathObject` list.
+        source_tag: origin of the merged object.
+
+    Returns:
+        The merged object, or None.
     """
     if not objects:
         return None

@@ -31,7 +31,16 @@ DEFAULT_MATERIAL = "plywood"
 # Caméra
 # ----------------------------------------------------------------------
 def project_point(point, yaw, pitch):
-    """(x, y, z) -> (screen x, screen y upwards, depth); depth increases moving away from the observer."""
+    """(x, y, z) -> (screen x, screen y upwards, depth); depth increases moving away from the observer.
+
+    Args:
+        point: (x, y, z).
+        yaw: yaw in radians.
+        pitch: pitch in radians.
+
+    Returns:
+        (screen x, screen y, depth).
+    """
     cy, sy = math.cos(yaw), math.sin(yaw)
     cp, sp = math.cos(pitch), math.sin(pitch)
     x, y, z = point
@@ -41,7 +50,15 @@ def project_point(point, yaw, pitch):
 
 
 def view_gradient(yaw, pitch):
-    """Gradient of the depth: a face whose normal is opposed to it looks at the observer."""
+    """Gradient of the depth: a face whose normal is opposed to it looks at the observer.
+
+    Args:
+        yaw: yaw in radians.
+        pitch: pitch in radians.
+
+    Returns:
+        The gradient vector.
+    """
     return (math.sin(yaw) * math.cos(pitch), math.cos(yaw) * math.cos(pitch), -math.sin(pitch))
 
 
@@ -49,7 +66,16 @@ _LIGHT = tuple(c / math.sqrt(0.45 ** 2 + 0.6 ** 2 + 0.75 ** 2) for c in (-0.45, 
 
 
 def visible_faces(faces, yaw, pitch):
-    """[(face, screen points, screen holes, brightness 0..1)] from back to front, back faces discarded."""
+    """[(face, screen points, screen holes, brightness 0..1)] from back to front, back faces discarded.
+
+    Args:
+        faces: faces of the model.
+        yaw: yaw in radians.
+        pitch: pitch in radians.
+
+    Returns:
+        [(face, points, holes, brightness), …].
+    """
     grad = view_gradient(yaw, pitch)
     light = _LIGHT
     small = _small_parts(faces, yaw, pitch)
@@ -74,6 +100,14 @@ _SMALL_MM = 30.0
 def _small_parts(faces, yaw, pitch):
     """{name: depth of the centre} of the parts smaller than _SMALL_MM in all directions (hinge and magnet plates):
     sorting their faces one by one scrambles them.
+
+    Args:
+        faces: faces of the model.
+        yaw: yaw in radians.
+        pitch: pitch in radians.
+
+    Returns:
+        {name: depth}.
     """
     boxes = {}
     for face in faces:

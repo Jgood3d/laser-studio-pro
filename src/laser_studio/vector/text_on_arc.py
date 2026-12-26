@@ -23,12 +23,27 @@ def _wrap_deg(angle):
 
 
 def default_center_deg(inside):
-    """Angle where the text is centred by default: at the top (outside) or at the bottom (inside)."""
+    """Angle where the text is centred by default: at the top (outside) or at the bottom (inside).
+
+    Args:
+        inside: text inside the circle.
+
+    Returns:
+        The angle in degrees.
+    """
     return DEFAULT_CENTER_INSIDE if inside else DEFAULT_CENTER_OUTSIDE
 
 
 def text_length(advances_mm, spacing_mm=0.0):
-    """Length of the text on the baseline: widths of the letters plus the spacing between them."""
+    """Length of the text on the baseline: widths of the letters plus the spacing between them.
+
+    Args:
+        advances_mm: width of each letter.
+        spacing_mm: spacing between letters.
+
+    Returns:
+        The length in mm.
+    """
     if not advances_mm:
         return 0.0
     return float(sum(advances_mm)) + spacing_mm * (len(advances_mm) - 1)
@@ -40,6 +55,19 @@ def arc_placements(advances_mm, radius_mm, center_deg=None, inside=False, spacin
     (x, y) is the middle of its baseline, placed on the circle; rotation_deg is the rotation to apply to the
     letter (drawn left to right, baseline on the X axis, centred on its origin). The whole text is centred on
     `center_deg`.
+
+    Args:
+        advances_mm: width of each letter.
+        radius_mm: radius.
+        center_deg: angle of the middle, or None.
+        inside: text inside the circle.
+        spacing_mm: spacing between letters.
+
+    Returns:
+        [(x, y, rotation_deg), …].
+
+    Raises:
+        ValueError: non positive radius.
     """
     if radius_mm <= 0:
         raise ValueError("radius")

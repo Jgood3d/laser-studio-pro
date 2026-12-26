@@ -13,12 +13,27 @@ CLOSE_TOL_MM = 0.02
 
 
 def is_closed(points, tol=CLOSE_TOL_MM):
-    """True if the first and last points coincide (closed contour)."""
+    """True if the first and last points coincide (closed contour).
+
+    Args:
+        points: (x, y) points.
+        tol: distance in mm.
+
+    Returns:
+        True if closed.
+    """
     return len(points) > 2 and math.hypot(points[0][0] - points[-1][0], points[0][1] - points[-1][1]) <= tol
 
 
 def signed_area(points):
-    """Signed area (shoelace formula): > 0 for a counterclockwise contour with Y upwards."""
+    """Signed area (shoelace formula): > 0 for a counterclockwise contour with Y upwards.
+
+    Args:
+        points: (x, y) points.
+
+    Returns:
+        The area.
+    """
     area = 0.0
     n = len(points)
     for i in range(n):
@@ -36,13 +51,26 @@ def _cumulative(points):
 
 
 def path_length(points):
-    """Length of a broken line, 0 with fewer than two points."""
+    """Length of a broken line, 0 with fewer than two points.
+
+    Args:
+        points: (x, y) points.
+
+    Returns:
+        The length.
+    """
     return _cumulative(points)[-1] if len(points) > 1 else 0.0
 
 
 def orient_path(points):
     """Natural reading direction: a closed contour is set clockwise, an open path goes from left to right (at equal
     width, from bottom to top). Return a new list.
+
+    Args:
+        points: (x, y) points.
+
+    Returns:
+        A new list.
     """
     pts = [tuple(p) for p in points]
     if len(pts) < 2:
@@ -63,6 +91,16 @@ def side_center_fraction(points, side):
     """Fraction (0 to 1) of the length of the path at its highest / lowest / leftmost / rightmost point (`side`:
     "top", "bottom", "left", "right"). Several vertices tied (flat side): the middle of the series. Used to place
     the text "at the top", "at the bottom"... of a contour.
+
+    Args:
+        points: (x, y) points.
+        side: "top", "bottom", "left" or "right".
+
+    Returns:
+        The fraction.
+
+    Raises:
+        ValueError: unknown side.
     """
     if side not in SIDES:
         raise ValueError(side)
@@ -90,6 +128,14 @@ def side_center_fraction(points, side):
 def place_for_fraction(points, fraction, tol=0.002):
     """Name of the side ("top"...) whose fraction matches `fraction` (within `tol`, circular if closed), otherwise
     None: this is the "free position" choice.
+
+    Args:
+        points: (x, y) points.
+        fraction: position, 0 to 1.
+        tol: tolerance.
+
+    Returns:
+        The side name, or None.
     """
     closed = is_closed([tuple(p) for p in points])
     for side in SIDES:
@@ -108,6 +154,13 @@ def default_center_fraction(points, inside=False):
     `inside` (text on the other side of the stroke): the LOWEST point of a closed contour. The top of the letters
     is then turned towards the centre, so the text is only the right way up at the bottom (bottom legend of a
     medal); at the top it would be upside down.
+
+    Args:
+        points: (x, y) points.
+        inside: text on the inner side.
+
+    Returns:
+        The fraction.
     """
     if len(points) < 2 or not is_closed(points):
         return 0.5
@@ -117,6 +170,15 @@ def default_center_fraction(points, inside=False):
 def _locate(points, cum, closed, s):
     """Point of the path at curvilinear abscissa `s`: (x, y). A closed path loops; an open path is extended in a
     straight line beyond its ends.
+
+    Args:
+        points: (x, y) points.
+        cum: cumulated lengths.
+        closed: closed path.
+        s: abscissa in mm.
+
+    Returns:
+        (x, y).
     """
     total = cum[-1]
     if closed:
@@ -150,6 +212,20 @@ def path_placements(advances_mm, points, center_fraction=None, spacing_mm=0.0, r
     the letter (drawn left to right, baseline on the X axis, centred on its origin). The whole text is centred on
     `center_fraction` of the length of the path (`default_center_fraction` if None). `reverse` reads the path
     backwards; `gap_mm` offsets the letters from the path, towards the top of the letters if positive.
+
+    Args:
+        advances_mm: width of each letter.
+        points: path points.
+        center_fraction: position of the middle, or None.
+        spacing_mm: spacing between letters.
+        reverse: read the path backwards.
+        gap_mm: distance from the path.
+
+    Returns:
+        [(x, y, rotation_deg), …].
+
+    Raises:
+        ValueError: unusable path.
     """
     pts = [tuple(p) for p in points]
     if len(pts) < 2:
@@ -185,18 +261,43 @@ def path_placements(advances_mm, points, center_fraction=None, spacing_mm=0.0, r
 
 
 def relative_points(points, origin):
-    """Points offset from `origin` (x, y): the path is stored relative to the text object."""
+    """Points offset from `origin` (x, y): the path is stored relative to the text object.
+
+    Args:
+        points: (x, y) points.
+        origin: (x, y).
+
+    Returns:
+        The shifted points.
+    """
     ox, oy = origin
     return [(x - ox, y - oy) for x, y in points]
 
 
 def scaled_points(points, factor_x, factor_y):
-    """Points scaled in X and Y from the origin."""
+    """Points scaled in X and Y from the origin.
+
+    Args:
+        points: (x, y) points.
+        factor_x: horizontal factor.
+        factor_y: vertical factor.
+
+    Returns:
+        The scaled points.
+    """
     return [(x * factor_x, y * factor_y) for x, y in points]
 
 
 def point_at_fraction(points, fraction):
-    """Point (x, y) of the path at `fraction` (0 to 1) of its length, as the text sees it."""
+    """Point (x, y) of the path at `fraction` (0 to 1) of its length, as the text sees it.
+
+    Args:
+        points: path points.
+        fraction: 0 to 1.
+
+    Returns:
+        (x, y).
+    """
     pts = [tuple(p) for p in points]
     cum = _cumulative(pts)
     return _locate(pts, cum, is_closed(pts), fraction * cum[-1])
@@ -205,6 +306,13 @@ def point_at_fraction(points, fraction):
 def project_fraction(points, point):
     """Fraction (0 to 1) of the length of the path at the point of the path closest to `point` (x, y): used to slide
     the text with the mouse along its contour.
+
+    Args:
+        points: path points.
+        point: (x, y).
+
+    Returns:
+        The fraction.
     """
     pts = [tuple(p) for p in points]
     cum = _cumulative(pts)
@@ -227,6 +335,14 @@ def project_fraction(points, point):
 def spacing_to_span(advances_mm, span_mm, wrap=False):
     """Spacing between letters so that the text covers `span_mm` of path. `wrap`: the text goes around a closed
     contour, so there is also a space between the last letter and the first.
+
+    Args:
+        advances_mm: width of each letter.
+        span_mm: length to cover.
+        wrap: closed contour.
+
+    Returns:
+        The spacing in mm.
     """
     n = len(advances_mm)
     if n == 0:
@@ -246,6 +362,13 @@ _ANCHOR_FACTOR = {"above": 0.0, "center": -0.5, "below": -1.0}
 def anchor_offset_mm(anchor, cap_height_mm):
     """Offset of the baseline: "above" places it on the stroke (letters above), "center" centres the letters on the
     stroke, "below" hangs them under the stroke (text inside a closed contour, the right way up at the top).
+
+    Args:
+        anchor: "above", "center" or "below".
+        cap_height_mm: height of the capitals.
+
+    Returns:
+        The offset in mm.
     """
     return _ANCHOR_FACTOR.get(anchor, 0.0) * cap_height_mm
 

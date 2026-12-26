@@ -15,6 +15,13 @@ from laser_studio.models.vector_objects import VectorObject
 def nested_bounds(obj, parents):
     """World rectangle of an object stored in the `parents` groups (from the highest to the closest), like
     object_bounds.
+
+    Args:
+        obj: drawing object.
+        parents: groups containing it, highest first.
+
+    Returns:
+        (xmin, ymin, xmax, ymax) in mm, or None.
     """
     if getattr(obj, "is_ignored", lambda: False)():
         return None
@@ -30,6 +37,12 @@ def nested_bounds(obj, parents):
 def object_bounds(obj):
     """World bounding rectangle (xmin, ymin, xmax, ymax), Y upwards; None if the object has no path or if it is on
     the "Ignoré" (ignored) layer (neither displayed nor engraved).
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        (xmin, ymin, xmax, ymax) in mm, or None.
     """
     if getattr(obj, "is_ignored", lambda: False)():
         return None
@@ -41,7 +54,14 @@ def object_bounds(obj):
 
 
 def clone_object(obj):
-    """Independent copy of an object, with a new identifier."""
+    """Independent copy of an object, with a new identifier.
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        The copy.
+    """
     clone = VectorObject.from_dict(copy.deepcopy(obj.to_dict()))
     clone.id = uuid.uuid4().hex[:8]
     return clone
@@ -65,6 +85,15 @@ def plan_serial_duplicate(objects, params, obstacles=None, is_cut=None):
     """Copies of `objects` according to `params` (see SerialDuplicateDialog.params()), placed: the original is copy
     1 (modified in place: text, position). `obstacles`: contours to avoid in nesting. `is_cut(object)`: true for
     a cutting object (its inner contours make voids, see nesting.nest).
+
+    Args:
+        objects: drawing objects, the original ones modified in place.
+        params: settings of the dialog.
+        obstacles: contours to avoid, or None.
+        is_cut: function telling if an object is cut, or None.
+
+    Returns:
+        A `SerialResult`.
     """
     names = params.get("names") or []
     text_index = params.get("text_index")

@@ -14,6 +14,15 @@ POINT_DIAMETER_MM = 0.5        # « point » : un petit cercle, un repère de pe
 def concentric_sizes(width, height, count, gap):
     """Sizes (width, height) of `count` circles (or ellipses) concentric around a `width` × `height` shape, spaced
     by `gap` mm (positive: outwards); those that would vanish are omitted.
+
+    Args:
+        width: width in mm.
+        height: height in mm.
+        count: number of circles.
+        gap: spacing in mm, positive outwards.
+
+    Returns:
+        [(width, height), …].
     """
     sizes = []
     for k in range(1, int(count) + 1):
@@ -26,6 +35,17 @@ def concentric_sizes(width, height, count, gap):
 def _edge(start, direction, length, finger, depth, inward):
     """Points of a notched side, from `start` along `direction`: an odd number of fingers of a width close to
     `finger`, the hollows sunk by `depth` towards `inward` (the side starts and ends solid).
+
+    Args:
+        start: (x, y) of the side.
+        direction: unit vector of the side.
+        length: length of the side.
+        finger: wanted finger width.
+        depth: notch depth.
+        inward: unit vector towards the inside.
+
+    Returns:
+        The points of the side.
     """
     count = max(1, int(length / finger))
     if count % 2 == 0:
@@ -48,6 +68,15 @@ def notched_rectangle(width, height, finger, depth):
     """Closed contour [(x, y)…] of a `width` × `height` rectangle (bottom left corner at 0, 0) each side of which
     carries notches of `depth` mm (the thickness of the material) about every `finger` mm, to interlock with a
     neighbouring panel. A side too short for three fingers stays straight.
+
+    Args:
+        width: width in mm.
+        height: height in mm.
+        finger: wanted finger width.
+        depth: notch depth in mm.
+
+    Returns:
+        The list of points.
     """
     finger = max(finger, depth, 0.5)
     sides = (((0.0, 0.0), (1.0, 0.0), (0.0, 1.0), width), ((width, 0.0), (0.0, 1.0), (-1.0, 0.0), height),
