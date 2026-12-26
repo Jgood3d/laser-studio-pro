@@ -13,9 +13,9 @@ from PyQt6.QtGui import QTransform
 
 END, MID, CENTER, QUADRANT, INTERSECTION, ALIGN = "end", "mid", "center", "quadrant", "intersection", "align"
 KINDS = (END, MID, CENTER, QUADRANT, INTERSECTION, ALIGN)
-# Virage (degrés) au-delà duquel un sommet est un coin ; en dessous, un point d'une courbe aplatie.
+# Turn (degrees) beyond which a vertex is a corner; below, a point of a flattened curve.
 CORNER_DEG = 25.0
-# Au-delà de ce nombre de segments près du curseur, les intersections ne sont pas cherchées (fluidité).
+# Beyond this number of segments near the cursor, intersections are not searched (smoothness).
 MAX_NEAR_SEGMENTS = 300
 
 
@@ -144,7 +144,7 @@ def object_targets(obj):
     if box.width() > 0 or box.height() > 0:
         points.append((box.center().x(), box.center().y(), CENTER))
     if getattr(obj, "shape_type", None) == "Ellipse":
-        # Quadrants : milieux des côtés du cadre local, portés par la transformation (rotation comprise).
+        # Quadrants: middles of the sides of the local frame, carried by the transform (rotation included).
         local = obj.local_path().boundingRect()
         transform = obj.world_transform()
         for x, y in ((local.left(), local.center().y()), (local.right(), local.center().y()),
@@ -158,8 +158,8 @@ class SnapTargets:
     """Targets of all the objects, computed once (the canvas forgets them when the document changes)."""
 
     def __init__(self, points=(), polylines=()):
-        self.points = list(points)                          # [(x, y, genre)]
-        self.segments = []                                  # [(a, b, n° de polyligne, n° du segment)]
+        self.points = list(points)                          # [(x, y, kind)]
+        self.segments = []                                  # [(a, b, polyline no., segment no.)]
         for k, poly in enumerate(polylines):
             for i, (a, b) in enumerate(zip(poly, poly[1:])):
                 self.segments.append((a, b, k, i))
@@ -178,7 +178,7 @@ class SnapTargets:
         for obj in objects:
             try:
                 p, lines = object_targets(obj)
-            except Exception:   # objet sans tracé calculable (image sans cadre…) : rien à accrocher
+            except Exception:   # object without computable path (image without frame…): nothing to snap to
                 continue
             points += p
             polylines += lines
@@ -204,7 +204,7 @@ class SnapTargets:
         if INTERSECTION in kinds:
             for point in self._intersections(pos, radius):
                 d = math.hypot(point[0] - pos[0], point[1] - pos[1])
-                if d < best_d:                              # un coin au même endroit garde la priorité
+                if d < best_d:                              # a corner at the same place keeps priority
                     best, best_d = (point, INTERSECTION), d
         return best
 
@@ -219,7 +219,7 @@ class SnapTargets:
         for i, (a, b, poly_a, seg_a) in enumerate(near):
             for c, d, poly_b, seg_b in near[i + 1:]:
                 if poly_a == poly_b and abs(seg_a - seg_b) <= 1:
-                    continue                                # segments voisins : leur sommet commun
+                    continue                                # neighboring segments: their common vertex
                 point = segment_intersection(a, b, c, d)
                 if point is not None:
                     found.append(point)
@@ -291,8 +291,8 @@ def align_box(moving, others, tolerance):
     return (x[0] if x else 0.0), (y[0] if y else 0.0), (x[1] if x else None), (y[1] if y else None)
 
 
-# Grille magnétique : carrée, isométrique (triangles équilatéraux, pour le dessin en perspective) ou polaire
-# (cercles tous les `step` mm et rayons tous les POLAR_STEP_DEG autour du centre du plateau).
+# Snap grid: square, isometric (equilateral triangles, for perspective drawing) or polar
+# (circles every `step` mm and rays every POLAR_STEP_DEG around the bed center).
 GRID_KINDS = ("square", "iso", "polar")
 POLAR_STEP_DEG = 15.0
 _ISO_ROW = math.sqrt(3) / 2
@@ -315,7 +315,7 @@ def grid_point(pos, step, kind="square", center=(0.0, 0.0)):
         row_h = step * _ISO_ROW
         best = None
         for j in (math.floor(y / row_h), math.ceil(y / row_h)):
-            shift = (j % 2) * step / 2                  # une rangée sur deux décalée d'un demi-pas
+            shift = (j % 2) * step / 2                  # every other row shifted by half a step
             node = (round((x - shift) / step) * step + shift, j * row_h)
             d = math.hypot(node[0] - x, node[1] - y)
             if best is None or d < best[0]:

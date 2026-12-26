@@ -13,10 +13,10 @@ import re
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QPainterPath, QTransform
 
-# Unités absolues en unités utilisateur (CSS : 1 px = 1 unité, 1 in = 96 px).
+# Absolute units in user units (CSS: 1 px = 1 unit, 1 in = 96 px).
 CSS_PX = {"": 1.0, "px": 1.0, "mm": 96 / 25.4, "cm": 96 / 2.54, "q": 96 / 101.6, "in": 96.0,
           "pt": 96 / 72, "pc": 16.0}
-# Échelle des opérations booléennes (Qt aplatit les courbes à environ une unité près).
+# Scale of boolean operations (Qt flattens curves to about one unit).
 BOOLEAN_SCALE = 100.0
 _LENGTH_RE = re.compile(r"\s*([-+]?(?:\d*\.\d+|\d+\.?)(?:[eE][-+]?\d+)?)\s*([a-zA-Z%]*)\s*")
 
@@ -225,7 +225,7 @@ def dashed(path, pattern, offset=0.0):
     for poly in _polylines(path):
         position = offset % total
         index, remaining = 0, pattern[0]
-        while position > 0:                   # se place dans le motif d'après le décalage
+        while position > 0:                   # position in the pattern according to the offset
             step = min(position, remaining)
             position -= step
             remaining -= step

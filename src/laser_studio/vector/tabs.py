@@ -17,8 +17,8 @@ import math
 
 from laser_studio.vector.contour import closed_points, is_closed, lerp
 
-# Longueur minimale de coupe (en nombre de largeurs de pont) entre deux ponts : en dessous, les ponts se
-# touchent presque et la pièce n'est plus vraiment découpée.
+# Minimum cut length (in number of tab widths) between two tabs: below it, the tabs almost
+# touch and the part is not really cut anymore.
 MIN_CUT_RUN_FACTOR = 2.0
 
 
@@ -39,7 +39,7 @@ def effective_count(total_length, count, width):
     """
     if count <= 0 or width <= 0 or total_length <= 0:
         return 0
-    # N ponts : N tronçons coupés de (total_length / N - width) chacun.
+    # N tabs: N cut sections of (total_length / N - width) each.
     n = int(count)
     while n >= 1 and total_length / n - width < MIN_CUT_RUN_FACTOR * width:
         n -= 1
@@ -103,22 +103,22 @@ def cut_runs(poly, count, width, offset_fraction=0.5):
     if n == 0:
         return [poly]
 
-    # Le contour deux fois de suite : un tronçon qui passe par le point de départ n'est plus un cas à part.
+    # The contour twice in a row: a section passing through the start point is no longer a special case.
     pts2 = pts[:-1] + pts
     cum2 = cum[:-1] + [c + total for c in cum]
     pitch = total / n
     runs = []
     for k in range(n):
         centre = (k + offset_fraction) * pitch
-        start = centre + width / 2.0            # fin du pont k
-        end = centre + pitch - width / 2.0      # début du pont k + 1
+        start = centre + width / 2.0            # end of tab k
+        end = centre + pitch - width / 2.0      # start of tab k + 1
         run = _slice(pts2, cum2, start, end)
         if len(run) >= 2:
             runs.append(run)
     return runs or [poly]
 
 
-# Un pont posé à la souris appartient au contour qui passe à moins de cela (le kerf déplace un peu le contour).
+# A tab placed with the mouse belongs to the contour passing within less than this (kerf moves the contour a little).
 MANUAL_SNAP_MM = 1.0
 
 

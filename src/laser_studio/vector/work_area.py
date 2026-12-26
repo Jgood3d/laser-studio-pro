@@ -10,12 +10,12 @@ grid and zoom that fits a content in the window. The canvas (ui/vector_editor) d
 """
 from dataclasses import dataclass
 
-# Pixels de scène par millimètre : l'échelle de travail du canevas (le zoom de la vue s'y ajoute).
+# Scene pixels per millimeter: the working scale of the canvas (the view zoom adds to it).
 SCENE_PX_PER_MM = 4.0
-# Pas des graduations principales selon le plus grand côté du plateau (mm) : (côté jusqu'à, pas).
+# Step of the major graduations according to the largest side of the bed (mm): (side up to, step).
 GRID_STEPS = ((50, 5), (150, 10), (400, 20), (1000, 50))
 GRID_STEP_MAX = 100
-# Graduations secondaires (sans chiffre) entre deux graduations principales.
+# Minor graduations (without number) between two major graduations.
 GRID_MINOR_DIVISIONS = 4
 EPSILON_MM = 1e-6
 

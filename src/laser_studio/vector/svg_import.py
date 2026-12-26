@@ -32,15 +32,15 @@ ROLE_CUT = "cut"
 ROLE_ENGRAVE = "engrave"
 ROLE_MARK = "mark"
 
-# Nom du calque ou du groupe (sans tenir compte des majuscules) -> rôle.
+# Layer or group name (case-insensitive) -> role.
 ROLE_NAMES = {"cut": ROLE_CUT, "engrave": ROLE_ENGRAVE, "mark": ROLE_MARK}
 
-# Éléments dont le contenu ne se dessine pas.
+# Elements whose content is not drawn.
 NON_RENDERED = {"defs", "metadata", "title", "desc", "namedview", "clipPath", "mask",
                 "symbol", "marker", "pattern", "linearGradient", "radialGradient", "style",
                 "script", "filter"}
 
-# Taille d'une unité, en mm.
+# Size of one unit, in mm.
 UNIT_MM = {"mm": 1.0, "cm": 10.0, "in": 25.4, "pt": 25.4 / 72, "pc": 25.4 / 6, "px": 25.4 / 96,
            "": 25.4 / 96}
 
@@ -97,7 +97,7 @@ def _vertical_scale(transform):
     return math.hypot(transform.m21(), transform.m22()) or 1.0
 
 
-# -- lecture des attributs
+# -- attribute reading
 
 def _local(tag):
     return tag.split("}")[-1] if isinstance(tag, str) else ""
@@ -223,7 +223,7 @@ def parse_transform(text):
             t = QTransform(1, 0, math.tan(math.radians(v[0])), 1, 0, 0)
         elif name == "skewY" and v:
             t = QTransform(1, math.tan(math.radians(v[0])), 0, 1, 0, 0)
-        # Transformations listées de gauche à droite : la dernière s'applique en premier.
+        # Transforms listed from left to right: the last one applies first.
         result = t * result
     return result
 
@@ -276,8 +276,8 @@ def _document_transform(root, px_mm=None):
     width = _length_mm(root.attrib.get("width"), px_mm=px_mm)
     height = _length_mm(root.attrib.get("height"), px_mm=px_mm)
     if len(vb) == 4 and vb[2] > 0 and vb[3] > 0:
-        # Sans width / height : 1 unité du viewBox = 1 px (taille intrinsèque) ; un seul des deux : l'autre
-        # suit les proportions du viewBox.
+        # Without width / height: 1 viewBox unit = 1 px (intrinsic size); only one of the two: the other
+        # follows the viewBox proportions.
         if not width and not height:
             width, height = vb[2] * px_mm, vb[3] * px_mm
         elif not width:
@@ -297,7 +297,7 @@ def _parse(path):
         raise SvgImportError(str(e)) from e
 
 
-# -- variantes
+# -- variants
 
 def _variant_options(group):
     """[(key, name, visible)] if `group` is an option group: at least two named sublayers (or groups), only one
@@ -424,7 +424,7 @@ def find_texts(path, variants=None):
         runs = _text_runs(elem, {})
         name = _label(elem)
         if not name:
-            continue                 # sans nom ni id : pas de clé pour le remplacer
+            continue                 # neither name nor id: no key to replace it
         scale = _vertical_scale(parse_transform(elem.attrib.get("transform")) * ctm)
         for index, (content, _x, _y, _dx, run_style) in enumerate(runs):
             key = name if len(runs) == 1 else f"{name}#{index + 1}"
@@ -474,10 +474,10 @@ def find_image_slots(path, variants=None):
 
 # -- import
 
-# Les opérations sur les tracés (union, différence) sont faites à cette échelle :
-# Qt aplatit les courbes avec une tolérance d'environ 1 unité, trop grossière en mm.
+# Path operations (union, difference) are made at this scale:
+# Qt flattens curves with a tolerance of about 1 unit, too coarse in mm.
 BOOLEAN_SCALE = 100.0
-# Écart toléré entre un trait épaissi et son contour allégé (bien moins qu'un point de laser).
+# Gap tolerated between a thickened line and its simplified outline (much less than a laser dot).
 STROKE_TOLERANCE_MM = 0.01
 
 
@@ -516,13 +516,13 @@ def _stroke_outline(geometry, style, width=None, dashes=None, unit_mm=1.0):
     if miter:
         stroker.setMiterLimit(max(1.0, miter[0]))
     if dashes:
-        # Qt compte les tirets en épaisseurs de trait.
+        # Qt counts dashes in line widths.
         stroker.setDashPattern([max(v / width, 1e-6) for v in dashes[0]])
         stroker.setDashOffset(dashes[1] / width)
     outline = stroker.createStroke(QTransform.fromScale(scale, scale).map(geometry))
     if rules_differ(outline):
-        # Le trait se recoupe (aux angles) : surface sans recouvrements, lisible en pair-impair comme le reste
-        # de la gravure. Qt l'aplatit en milliers de petites droites : allégée à STROKE_TOLERANCE_MM près.
+        # The line crosses itself (at corners): area without overlaps, readable even-odd like the rest
+        # of the engraving. Qt flattens it into thousands of small lines: simplified to within STROKE_TOLERANCE_MM.
         outline = _fewer_points(outline.simplified(), STROKE_TOLERANCE_MM * BOOLEAN_SCALE)
     outline = QTransform.fromScale(1 / scale, 1 / scale).map(outline)
     outline.setFillRule(Qt.FillRule.OddEvenFill)
@@ -531,8 +531,8 @@ def _stroke_outline(geometry, style, width=None, dashes=None, unit_mm=1.0):
 
 def _fewer_points(path, tolerance):
     """Closed contours of `path` with fewer points, within `tolerance`."""
-    import cv2     # lourd à charger : seulement quand un trait en a besoin
-    corner = path.boundingRect().topLeft()     # float32 d'OpenCV : près de zéro, pour rester précis
+    import cv2     # heavy to load: only when a line needs it
+    corner = path.boundingRect().topLeft()     # OpenCV float32: near zero, to stay accurate
     result = QPainterPath()
     for polygon in path.toSubpathPolygons():
         points = np.array([(p.x() - corner.x(), p.y() - corner.y()) for p in polygon], dtype=np.float32)
@@ -607,7 +607,7 @@ def _shape_path(elem, tag, length=None):
     return None
 
 
-# -- textes
+# -- texts
 
 def _font_family(style):
     family = (style.get("font-family") or "Sans").split(",")[0].strip().strip("'\"")
@@ -670,8 +670,8 @@ def _text_runs(text_elem, style):
     Returns:
         [[text, x, y, dx, style], …].
     """
-    # shortcut: une seule valeur par attribut (dx="0 2 4" lettre par lettre non lu), et les <tspan> imbriqués
-    # ne se placent pas ; à revoir si des fichiers réels s'en servent.
+    # shortcut: a single value per attribute (dx="0 2 4" letter by letter not read), and nested <tspan>
+    # are not placed; to revisit if real files use them.
     style = dict(style) or _span_style({}, text_elem)
 
     def shift(elem, name, elem_style):
@@ -715,7 +715,7 @@ def _text_runs(text_elem, style):
                 line += 1
                 add(content, x0, 0.0, span_style, placed=True)
             elif content:
-                # Une ligne vide (« <tspan dy="1.2em"> </tspan> ») descend quand même la suivante.
+                # An empty line ("<tspan dy="1.2em"> </tspan>") still moves the next one down.
                 y = (ys[0] if ys else y) + dy
                 add(content, xs[0] + dx if xs else None, 0.0 if xs else dx, span_style,
                     placed=bool(xs or ys or dx or dy or not runs))
@@ -732,10 +732,10 @@ class _GlyphRun:
     italic: bool
     path: QPainterPath
     box: object
-    angle_deg: float = 0.0       # rotation du texte dans le SVG (sens horaire, Y vers le bas)
-    upright_box: object = None   # boîte du texte remis droit : sa taille donne celle du texte
-    baseline_mm: float = 0.0     # ordonnée de la ligne de base en mm, Y vers le bas (texte droit)
-    size_mm: float = 0.0         # taille de la police en mm : celle que la fiche de la bibliothèque propose
+    angle_deg: float = 0.0       # text rotation in the SVG (clockwise, Y downwards)
+    upright_box: object = None   # box of the text set upright: its size gives that of the text
+    baseline_mm: float = 0.0     # baseline ordinate in mm, Y downwards (straight text)
+    size_mm: float = 0.0         # font size in mm: the one the library sheet offers
 
 
 def _text_glyphs(text_elem, ctm, style, changes=None):
@@ -744,7 +744,7 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
     ctm = parse_transform(text_elem.attrib.get("transform")) * ctm
     runs = _text_runs(text_elem, style)
     name = _label(text_elem)
-    lines = []           # une entrée par suite de textes qui partagent un x : [x, ancrage, largeur, textes]
+    lines = []           # one entry per run of texts sharing an x: [x, anchor, width, texts]
     pen = 0.0
     for index, (content, x, y, dx, run_style) in enumerate(runs):
         key = name if len(runs) == 1 else f"{name}#{index + 1}"
@@ -753,14 +753,14 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
             content = change.text
         size = _font_size(run_style)
         if change.size_mm:
-            size = change.size_mm / _vertical_scale(ctm)      # mm -> unités du texte
+            size = change.size_mm / _vertical_scale(ctm)      # mm -> text units
         if size <= 0 or not content.strip():
             continue
         family = change.family or _font_family(run_style)
         bold = _is_bold(run_style)
         italic = (run_style.get("font-style") or "").lower() in ("italic", "oblique")
         font = QFont(family)
-        font.setPixelSize(max(1, round(size * 100)))     # précision : dessiné en grand, puis réduit
+        font.setPixelSize(max(1, round(size * 100)))     # precision: drawn large, then reduced
         font.setBold(bold)
         font.setItalic(italic)
         spacing = user_length(run_style.get("letter-spacing"), "x", font_size=size)
@@ -775,7 +775,7 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
         metrics = QFontMetricsF(font)
         start = pen + dx + metrics.horizontalAdvance(content[:len(content) - len(content.lstrip())]) / 100
         pen += dx + metrics.horizontalAdvance(content) / 100
-        # L'espace après la dernière lettre compte dans la largeur, comme dans les navigateurs.
+        # The space after the last letter counts in the width, as in browsers.
         lines[-1][2] = start + glyphs.boundingRect().right() / 100 + spacing
         lines[-1][3].append((start, y, text, family, bold, italic, size, glyphs))
     result = []
@@ -790,7 +790,7 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
             angle = math.degrees(math.atan2(full.m12(), full.m11()))
             upright = None
             if abs(angle) > 0.01:
-                # Texte pivoté (rotate, matrix) : taille mesurée sur le texte remis droit.
+                # Rotated text (rotate, matrix): size measured on the text set upright.
                 upright = (full * QTransform().rotate(-angle)).map(glyphs).boundingRect()
             result.append(_GlyphRun(text, family, bold, italic, mapped, box, angle, upright,
                                     baseline_mm=full.map(QPointF(0.0, 0.0)).y(),
@@ -851,7 +851,7 @@ def _fit_text(obj, box, bed_h_mm):
     obj.y_mm += target_cy - current.center().y()
 
 
-# -- fiche détail de la bibliothèque
+# -- library detail sheet
 
 
 def _set_style(elem, props):

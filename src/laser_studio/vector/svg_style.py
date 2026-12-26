@@ -16,7 +16,7 @@ colors, property cascade and inheritance.
 import colorsys
 import re
 
-# Propriétés héritées (SVG 1.1, index des propriétés ; SVG 2 pour paint-order).
+# Inherited properties (SVG 1.1, property index; SVG 2 for paint-order).
 INHERITED = {
     "clip-rule", "color", "color-interpolation", "color-rendering", "cursor", "direction", "fill",
     "fill-opacity", "fill-rule", "font", "font-family", "font-size", "font-size-adjust", "font-stretch",
@@ -26,14 +26,14 @@ INHERITED = {
     "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity",
     "stroke-width", "text-anchor", "text-rendering", "visibility", "word-spacing", "writing-mode",
 }
-# Propriétés lues dans les attributs de présentation (fill="…").
+# Properties read in presentation attributes (fill="…").
 PRESENTATION = INHERITED | {"display", "opacity", "stop-color", "stop-opacity", "clip-path", "mask",
                             "filter", "overflow"}
-# Valeurs initiales utiles (sans parent).
+# Useful initial values (without parent).
 INITIAL = {"fill": "black", "stroke": "none", "visibility": "visible", "fill-rule": "nonzero",
            "stroke-width": "1", "fill-opacity": "1", "stroke-opacity": "1", "color": "black"}
 
-# Mots-clés de couleur CSS Color 3 (147 noms, dont grey / gray).
+# CSS Color 3 color keywords (147 names, including grey / gray).
 _NAMED = """aliceblue f0f8ff antiquewhite faebd7 aqua 00ffff aquamarine 7fffd4 azure f0ffff beige f5f5dc
 bisque ffe4c4 black 000000 blanchedalmond ffebcd blue 0000ff blueviolet 8a2be2 brown a52a2a burlywood deb887
 cadetblue 5f9ea0 chartreuse 7fff00 chocolate d2691e coral ff7f50 cornflowerblue 6495ed cornsilk fff8dc
@@ -149,7 +149,7 @@ class StyleSheet:
     """
 
     def __init__(self, rules=()):
-        self.rules = list(rules)          # [(spécificité, ordre, élément, classes, id, déclarations)]
+        self.rules = list(rules)          # [(specificity, order, element, classes, id, declarations)]
 
     @classmethod
     def from_root(cls, root):

@@ -14,7 +14,7 @@ class Face:
         self.points, self.holes, self.normal, self.name = points, holes, normal, name
 
 
-# Matériaux : clé -> (couleur RVB, veinage 0..1 : 0 = uni comme l'acrylique)
+# Materials: key -> (RGB color, grain 0..1: 0 = plain like acrylic)
 MATERIALS = {
     "plywood": ((217, 172, 115), 1.0),
     "birch": ((233, 208, 163), 0.7),
@@ -28,7 +28,7 @@ DEFAULT_MATERIAL = "plywood"
 
 
 # ----------------------------------------------------------------------
-# Caméra
+# Camera
 # ----------------------------------------------------------------------
 def project_point(point, yaw, pitch):
     """(x, y, z) -> (screen x, screen y upwards, depth); depth increases moving away from the observer.
@@ -85,7 +85,7 @@ def visible_faces(faces, yaw, pitch):
             continue
         pts = [project_point(q, yaw, pitch) for q in face.points]
         depth = sum(q[2] for q in pts) / len(pts)
-        if face.name in small:                    # une petite pièce se dessine d'un bloc, à la profondeur de son centre
+        if face.name in small:                    # a small part is drawn in one block, at the depth of its center
             depth = small[face.name] + 1e-3 * depth
         shade = 0.45 + 0.55 * max(0.0, sum(a * b for a, b in zip(face.normal, light)))
         holes = [[project_point(q, yaw, pitch)[:2] for q in h] for h in face.holes]

@@ -16,9 +16,9 @@ import tempfile
 import numpy as np
 from PIL import Image, ImageChops
 
-MAX_PPM = 20.0                    # résolution maximale de l'image composite (pixels / mm)
+MAX_PPM = 20.0                    # maximum resolution of the composite image (pixels / mm)
 MIN_PPM = 4.0
-MAX_PIXELS = 36_000_000           # garde-fou mémoire pour l'image composite
+MAX_PIXELS = 36_000_000           # memory safeguard for the composite image
 
 _TEMP_PATHS = []
 
@@ -76,7 +76,7 @@ def flatten_gray(path):
             img = img.convert("RGBA")
             img = Image.alpha_composite(Image.new("RGBA", img.size, (255, 255, 255, 255)), img)
         return img.convert("L")
-    except Exception as e:                                   # fichier absent, illisible
+    except Exception as e:                                   # file missing, unreadable
         raise UnreadableImage(path, str(e)) from e
 
 
@@ -125,7 +125,7 @@ def piece_image(res, ppm_target):
     sheet = Image.fromarray(arr, "L")
     bw, bh = res.image_box[2], res.image_box[3]
     k = sheet.width / max(bw, 1e-9)
-    if ppm_target < k * 0.999:                               # on ne réduit qu'une fois, proprement (moyenne de zone)
+    if ppm_target < k * 0.999:                               # reduced only once, cleanly (area average)
         size = (max(1, int(round(bw * ppm_target))), max(1, int(round(bh * ppm_target))))
         sheet = sheet.resize(size, Image.Resampling.BOX)
     return sheet, sheet.width / max(bw, 1e-9), sheet.height / max(bh, 1e-9)
@@ -185,7 +185,7 @@ def compose(jobs, width_mm, height_mm):
     sheet_w_px = max(1, int(math.ceil(width_mm * ppm)))
     sheet_h_px = max(1, int(math.ceil(height_mm * ppm)))
     sheet = Image.new("L", (sheet_w_px, sheet_h_px), 255)
-    height_img_mm = sheet_h_px / ppm                         # hauteur réelle de l'image (arrondie au pixel)
+    height_img_mm = sheet_h_px / ppm                         # actual height of the image (rounded to the pixel)
     for res, mat in jobs:
         img, kx, ky = piece_image(res, ppm)
         bx, by, bw, bh = res.image_box
