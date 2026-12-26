@@ -17,7 +17,8 @@ Die Vorlagenbibliothek und die Generatoren haben jeweils ihre eigene Seite:
 - [Weihnachtskugel](outil-boule-de-noel.md): Kugel mit Namen und Motiven;
 - [Schlüsselanhänger](outil-porte-cles.md): Name oder Bild, in Serie;
 - [Untersetzer](outil-dessous-de-verre.md): rund oder eckig, Text oder Bild;
-- [Girlande / Name](outil-guirlande.md): Buchstaben zum Aufhängen oder Aufstellen.
+- [Girlande / Name](outil-guirlande.md): Buchstaben zum Aufhängen oder Aufstellen;
+- [Stencil Studio](outil-stencil.md): ein Foto oder eine Zeichnung wird zu einer Platte zum Ausschneiden.
 
 ### Das Fenster der Generatoren
 
@@ -105,8 +106,8 @@ Der Reiter **Farbtrennung / Glas** bereitet ein Farbbild auf Glas vor: Der dunkl
 graviert, die Farbe auf eine transparente Folie gedruckt, die auf die Rückseite geklebt wird. Der zu
 gravierende Teil kommt als Bild auf die Arbeitsfläche von *Vorbereiten*, mit den Glaseinstellungen (schwarzer
 Hintergrund, Negativ, Spiegelung), die sich wie die jedes Bildes ändern lassen. Eine Simulation zeigt das
-hinterleuchtete Ergebnis, und ein Testraster hilft, den Punktzuwachs einzustellen. Siehe auch
-[Die Farbtrennung / Glas](../reference/separation-couleur-verre.md).
+hinterleuchtete Ergebnis, und ein Testraster hilft, den Punktzuwachs einzustellen. Siehe
+[Farbtrennung / Glas](outil-separation.md).
 
 ## Die Maschine einrichten
 
@@ -346,4 +347,4 @@ verweigert GRBL ihre Herausgabe).
 
 ---
 
-*Stencil Studio, die Werkstatt für Schablonen und Lichteffekte, hat eine eigene, separate Dokumentation.*
+*Die vorherige Version von Stencil Studio (Menü **Werkzeuge › Stencil Studio**), die Werkstatt für Schablonen und Lichteffekte, hat eine eigene, separate Dokumentation.*

@@ -16,7 +16,8 @@ The design library and the generators each have their own page:
 - [Christmas ornament](outil-boule-de-noel.md): bauble with a name and patterns;
 - [Keychain](outil-porte-cles.md): name or image, in series;
 - [Coaster](outil-dessous-de-verre.md): round or square, text or image;
-- [Garland / Name](outil-guirlande.md): letters to hang or stand.
+- [Garland / Name](outil-guirlande.md): letters to hang or stand;
+- [Stencil Studio](outil-stencil.md): a photo or a drawing becomes a plate to cut out.
 
 ### The generators window
 
@@ -98,7 +99,7 @@ The **Color / glass separation** tab prepares a color image on glass: the dark p
 glass, the color is printed on a transparent film stuck on the back. The part to engrave arrives on the
 *Prepare* canvas as an image, with the glass settings (black background, negative, mirror), which can be
 changed like those of any image. A simulation shows the backlit result, and a test grid helps to set the
-dot gain. See also [Color / glass separation](../reference/separation-couleur-verre.md).
+dot gain. See [Color / glass separation](outil-separation.md).
 
 ## Setting up the machine
 
@@ -321,4 +322,4 @@ button, F8). Its settings are read afterwards (while paused, GRBL refuses to giv
 
 ---
 
-*Stencil Studio, the workshop for stencils and light effects, has its own separate documentation.*
+*The previous version of Stencil Studio (menu **Tools › Stencil Studio**), the workshop for stencils and light effects, has its own separate documentation.*
