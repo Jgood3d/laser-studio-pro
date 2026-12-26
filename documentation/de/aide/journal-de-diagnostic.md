@@ -39,6 +39,27 @@ Sternchen ersetzt.
 Das Protokoll bleibt im Speicher: Es beginnt bei jedem Start von Laser Studio Pro von vorn. Kopieren Sie es
 also **vor** dem Beenden des Programms.
 
+## Nach einem Fehler oder Absturz
+
+Tritt ein unerwarteter Fehler auf, läuft Laser Studio Pro weiter und zeigt ein Fenster **Unerwarteter
+Fehler**, ohne Ihre Arbeit zu blockieren: Speichern Sie Ihr Projekt vorsichtshalber, klicken Sie dann auf
+**Bericht kopieren** und fügen Sie ihn in Ihre Nachricht an den Support ein. Die Schaltfläche
+**Diagnoseprotokoll…** öffnet das vollständige Protokoll. Folgen mehrere Fehler aufeinander, erscheint nur
+ein Fenster.
+
+Wurde Laser Studio Pro abrupt beendet, meldet ein Fenster dies beim nächsten Start, mit derselben
+Schaltfläche **Bericht kopieren**.
+
+Auch ohne das ausführliche Protokoll bleiben zwei Dateien im **Datenordner** (Zeile „Données“ des
+Protokolls) von einem Start zum nächsten erhalten:
+
+- `errors.log`: die Warnungen und Fehler, ohne persönliche Daten; sie wird nie größer als 1 MB, und die
+  drei vorherigen werden aufbewahrt (`errors.log.1` bis `errors.log.3`);
+- `crash_trace.previous.log`: was beim letzten Absturz aufgezeichnet wurde, Ihr Benutzername ausgeblendet
+  (`crash_trace.log` für die laufende Sitzung).
+
+Wenn der Support Sie darum bittet, hängen Sie sie an Ihre Nachricht an.
+
 ## Das ausführliche Protokoll
 
 Bei einem schwierigen Problem kann der Support Sie um das ausführliche Protokoll bitten. Starten Sie Laser

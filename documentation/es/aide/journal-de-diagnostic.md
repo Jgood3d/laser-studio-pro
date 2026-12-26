@@ -37,6 +37,26 @@ sustituyen por asteriscos.
 El registro se queda en memoria: vuelve a empezar de cero cada vez que se arranca Laser Studio Pro. Cópielo
 por tanto **antes** de salir del programa.
 
+## Después de un error o un cierre inesperado
+
+Si se produce un error inesperado, Laser Studio Pro sigue funcionando y muestra una ventana **Error
+inesperado**, sin bloquear su trabajo: guarde su proyecto por precaución, haga clic en **Copiar el
+informe** y péguelo en su mensaje al soporte. El botón **Registro de diagnóstico…** abre el registro
+completo. Si se suceden varios errores, solo se muestra una ventana.
+
+Si Laser Studio Pro se cerró de forma abrupta, una ventana lo indica en el siguiente arranque, con el mismo
+botón **Copiar el informe**.
+
+Incluso sin el registro detallado, dos archivos se conservan en la **carpeta de datos** (línea «Données»
+del registro) de un arranque a otro:
+
+- `errors.log`: las advertencias y los errores, sin datos personales; nunca supera 1 MB y se conservan los
+  tres anteriores (`errors.log.1` a `errors.log.3`);
+- `crash_trace.previous.log`: lo que se registró en el último cierre inesperado, con su nombre de usuario
+  oculto (`crash_trace.log` para la sesión en curso).
+
+Si el soporte se los pide, adjúntelos a su mensaje.
+
 ## El registro detallado
 
 Para un problema difícil, el soporte puede pedirle el registro detallado. Arranque Laser Studio Pro con la

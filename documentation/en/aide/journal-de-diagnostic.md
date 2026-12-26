@@ -37,6 +37,26 @@ stars.
 The log stays in memory: it starts from zero each time Laser Studio Pro is launched. So copy it **before**
 quitting the software.
 
+## After an error or a crash
+
+If an unexpected error occurs, Laser Studio Pro keeps running and shows an **Unexpected error** window,
+without blocking your work: save your project to be safe, then click **Copy report** and paste it into your
+message to the support. The **Diagnostic log…** button opens the full log. If several errors follow one
+another, only one window is shown.
+
+If Laser Studio Pro closed abruptly, a window says so at the next launch, with the same **Copy report**
+button.
+
+Even without the detailed log, two files stay in the **data folder** ("Données" line of the log), from one
+launch to the next:
+
+- `errors.log`: the warnings and errors, without personal data; it never exceeds 1 MB and the three
+  previous ones are kept (`errors.log.1` to `errors.log.3`);
+- `crash_trace.previous.log`: what was recorded at the last crash, your user name hidden
+  (`crash_trace.log` for the current session).
+
+If the support asks for them, attach them to your message.
+
 ## The detailed log
 
 For a difficult problem, the support may ask you for the detailed log. Start Laser Studio Pro with the
