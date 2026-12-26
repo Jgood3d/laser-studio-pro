@@ -26,16 +26,16 @@ from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel
 
-# Outils qui tracent une forme (la mesure est à part, voir measure.py).
+# Tools that draw a shape (measuring is separate, see measure.py).
 SHAPE_TOOLS = ("rect", "rect3", "slot", "polygon", "star", "spiral", "circle", "circle2", "circle3", "arc3",
                "ellipse")
-# Modes de chaque bouton de la barre : le premier est celui de sa lettre ; la retaper passe au suivant.
+# Modes of each bar button: the first is that of its letter; typing it again goes to the next one.
 TOOL_VARIANTS = {"rect": ("rect", "rect3", "slot"), "polygon": ("polygon", "star", "spiral"),
                  "circle": ("circle", "circle2", "circle3", "arc3"),
-                 # retouches : tools/modify.py
+                 # touch-ups: tools/modify.py
                  "trim": ("trim", "extend", "fillet", "chamfer", "offset", "tab", "region")}
-# Formes d'un seul geste (clic-glisser), celles d'un cadre (coin à coin), celles tracées depuis leur centre, et
-# celles en trois points (deux clics, puis un troisième point).
+# Single gesture shapes (click-drag), those of a frame (corner to corner), those drawn from their centre, and
+# those in three points (two clicks, then a third point).
 ONE_GESTURE = ("rect", "polygon", "star", "spiral", "circle", "circle2", "ellipse")
 FRAME_TOOLS = ("rect", "ellipse")
 CENTERED = ("polygon", "star", "spiral", "circle", "circle2")
@@ -43,8 +43,8 @@ THREE_POINTS = ("rect3", "slot", "circle3", "arc3")
 DEFAULT_SIDES = 6
 DEFAULT_BRANCHES = 5
 DEFAULT_TURNS = 4
-OUTSIDE_COLOR = QColor("#ff4040")       # aperçu d'une forme qui sort du plateau
-PREVIEW_FILL_ALPHA = 60                 # remplissage de l'aperçu, couleur du calque
+OUTSIDE_COLOR = QColor("#ff4040")       # preview of a shape leaving the bed
+PREVIEW_FILL_ALPHA = 60                 # preview fill, layer colour
 
 
 def regular_polygon(cx, cy, radius, layer_id, sides=DEFAULT_SIDES, rotation_deg=0.0):
@@ -63,10 +63,10 @@ def regular_polygon(cx, cy, radius, layer_id, sides=DEFAULT_SIDES, rotation_deg=
         The polygon as a ShapeObject.
     """
     angles = [-math.pi / 2 + 2 * math.pi * i / sides for i in range(sides)]
-    # Le coin bas-gauche de l'objet est celui de l'encombrement du polygone (voir ShapeObject.local_path).
+    # The bottom left corner of the object is that of the polygon's bounding box (see ShapeObject.local_path).
     left = min(radius * math.cos(a) for a in angles)
     bottom = max(radius * math.sin(a) for a in angles)
-    # L'objet tourne autour de son origine (x_mm, y_mm) : elle est placée pour que le centre reste en (cx, cy).
+    # The object turns around its origin (x_mm, y_mm): it is placed so that the centre stays at (cx, cy).
     vx, vy = -left, bottom
     t = math.radians(rotation_deg)
     x0 = cx - (vx * math.cos(t) - vy * math.sin(t))
@@ -217,21 +217,21 @@ class DrawingTool(CanvasTool):
     def __init__(self, canvas, snap):
         super().__init__(canvas)
         self.snap = snap
-        self.layer_id = None            # calque des formes dessinées (None : calque SVG par défaut)
+        self.layer_id = None            # layer of the drawn shapes (None: default SVG layer)
         self.start_scene = None
         self.preview_item = None
         self.last_cursor_scene = None
-        # Étapes : None → "p1" (premier point posé) → "p2" (rectangle : base posée, profondeur à donner).
+        # Steps: None → "p1" (first point placed) → "p2" (rectangle: base placed, depth to give).
         self.phase = None
         self.base_p1 = None
         self.base_p2 = None
-        self.depth_pressed = False      # rectangle : bouton enfoncé à l'étape de la profondeur
-        # Cercle / ellipse d'un seul geste : bouton enfoncé depuis le 1er point (clic-glisser), position du
-        # clic à l'écran pour distinguer un simple clic (2 clics) d'un glissé.
+        self.depth_pressed = False      # rectangle: button pressed at the depth step
+        # Single gesture circle / ellipse: button held since the 1st point (click-drag), screen
+        # position of the click to tell a simple click (2 clicks) from a drag.
         self.pressed = False
         self.press_screen = None
-        self.square = False             # Maj : carré, cercle, angle par pas
-        self.from_center = False        # Alt : ellipse depuis son centre, cercle et polygone depuis un bord
+        self.square = False             # Shift: square, circle, angle by steps
+        self.from_center = False        # Alt: ellipse from its centre, circle and polygon from an edge
         self.fields = DimensionInput()
         self.label = DimensionLabel(canvas)
 
@@ -240,7 +240,7 @@ class DrawingTool(CanvasTool):
         """Active drawing tool of the canvas."""
         return self.canvas.draw_tool
 
-    # -- contrat des outils (tools/base.py)
+    # -- tools contract (tools/base.py)
 
     def in_progress(self):
         """True if a shape is started (Esc cancels it instead of leaving the tool).
@@ -319,7 +319,7 @@ class DrawingTool(CanvasTool):
         text = tr(f"hint.{tool}_{step}")
         return text if self.phase is None else f"{text} {tr('hint.fields')}"
 
-    # -- état
+    # -- state
 
     def cancel_preview(self):
         """Remove the preview of the shape."""
@@ -387,7 +387,7 @@ class DrawingTool(CanvasTool):
         """Shape finished: one undo step, added to the document and selected (canvas.add_drawn)."""
         self.canvas.add_drawn(obj)
 
-    # -- repères
+    # -- markers
 
     def _to_scene(self):
         """Transformation from machine coordinates (mm) to the scene."""
@@ -402,7 +402,7 @@ class DrawingTool(CanvasTool):
 
     def _read_modifiers(self, event):
         self.square = modifiers.shift(event)
-        # Cercle 2 points : le diamètre entre les deux points, comme le cercle avec Alt (Alt l'inverse).
+        # 2 point circle: the diameter between the two points, like the circle with Alt (Alt inverts it).
         self.from_center = modifiers.alt(event) != (self.tool == "circle2")
 
     def _points(self, start, end):
@@ -471,7 +471,7 @@ class DrawingTool(CanvasTool):
         if radius is None:
             return a, b
         if self.tool == "circle2":
-            radius /= 2                                 # la cote tapée est le diamètre
+            radius /= 2                                 # the typed dimension is the diameter
         (ax, ay), (bx, by) = self._mm(a), self._mm(b)
         ux, uy = _unit(bx - ax, by - ay, (0.0, 1.0) if self.tool in ("polygon", "star", "spiral") else (1.0, 0.0))
         radius = abs(radius)
@@ -508,7 +508,7 @@ class DrawingTool(CanvasTool):
             depth = math.copysign(math.hypot(x2 - x1, y2 - y1), depth or 1.0)
         return depth
 
-    # -- étapes
+    # -- steps
 
     def _start(self, point):
         self.start_scene = point
@@ -605,7 +605,7 @@ class DrawingTool(CanvasTool):
         x, y = self._mm(cursor)
         self.label.show(cursor, f"{self.fields.display(live)}\nX {x:.1f}   Y {y:.1f}")
 
-    # -- événements
+    # -- events
 
     def press(self, event):
         """Left click with a shape tool (SHAPE_TOOLS): next point of the shape.
@@ -622,12 +622,12 @@ class DrawingTool(CanvasTool):
             self.snap.show(pt)
         self._read_modifiers(event)
         if self.phase == "p2":
-            self.depth_pressed = True                   # la profondeur est prise au relâchement
+            self.depth_pressed = True                   # the depth is taken on release
         elif self.phase == "p1":
             if self.tool in ONE_GESTURE:
                 self._finish(pt)
             elif self.fields.value(0) is not None and self.fields.value(1) is not None:
-                self._finish(pt)                        # largeur et hauteur tapées : le rectangle droit
+                self._finish(pt)                        # typed width and height: the upright rectangle
             else:
                 self._set_base(self._base_end(pt))
         else:
@@ -666,8 +666,8 @@ class DrawingTool(CanvasTool):
             return False
         pt, _ = self.snap.snap(self.canvas.mapToScene(event.position().toPoint()))
         self._read_modifiers(event)
-        # Cercle / ellipse : relâchement après un clic-glisser = forme terminée, d'un seul geste. Un simple
-        # clic sans glisser laisse l'outil en attente du 2e clic.
+        # Circle / ellipse: release after a click-drag = finished shape, in a single gesture. A simple
+        # click without dragging leaves the tool waiting for the 2nd click.
         if self.tool in ONE_GESTURE and self.phase == "p1" and self.pressed:
             self.pressed = False
             moved = (event.position().toPoint() - self.press_screen).manhattanLength() if self.press_screen else 0
@@ -681,7 +681,7 @@ class DrawingTool(CanvasTool):
             return True
         return False
 
-    # -- formes
+    # -- shapes
 
     def create_drawn_object(self, start_scene, end_scene, tool=None):
         """ShapeObject from two points of the scene: frame (rectangle, ellipse), or centre and edge point (circle,
@@ -708,7 +708,7 @@ class DrawingTool(CanvasTool):
                 return None
             rotation = math.degrees(math.atan2(y2 - y1, x2 - x1)) - 90.0
             if tool == "polygon":
-                # Un sommet sur le point du bord : le polygone suit le curseur.
+                # A vertex on the edge point: the polygon follows the cursor.
                 return regular_polygon(x1, y1, radius, layer_id, rotation_deg=rotation)
             if tool == "star":
                 return regular_star(x1, y1, radius, layer_id, rotation_deg=rotation)
@@ -717,7 +717,7 @@ class DrawingTool(CanvasTool):
             return ShapeObject(shape_type="Ellipse", width_mm=2 * radius, height_mm=2 * radius, layer_id=layer_id,
                                x_mm=x1 - radius, y_mm=y1 - radius)
 
-        # Rectangle / ellipse : coin bas-gauche + largeur / hauteur positives
+        # Rectangle / ellipse: bottom left corner + positive width / height
         left, right = (x1, x2) if x1 <= x2 else (x2, x1)
         bottom, top = (y1, y2) if y1 <= y2 else (y2, y1)
         w, h = right - left, top - bottom
@@ -785,7 +785,7 @@ class DrawingTool(CanvasTool):
         length = math.hypot(dx, dy)
         if length < 1e-9:
             return 0.0
-        # Normale unitaire à gauche de p1→p2 : (-dy, dx) / length
+        # Unit normal to the left of p1→p2: (-dy, dx) / length
         nx, ny = -dy / length, dx / length
         return (cx - x1) * nx + (cy - y1) * ny
 
@@ -807,7 +807,7 @@ class DrawingTool(CanvasTool):
         if length < 1e-9:
             return QPainterPath()
         ux, uy = dx / length, dy / length
-        nx, ny = -uy, ux  # normale
+        nx, ny = -uy, ux  # normal
         corners = ((x1, y1), (x2, y2), (x2 + nx * depth_mm, y2 + ny * depth_mm),
                    (x1 + nx * depth_mm, y1 + ny * depth_mm))
         s0, s1, s2, s3 = (self._scene(*c) for c in corners)
@@ -834,16 +834,16 @@ class DrawingTool(CanvasTool):
         x2, y2 = self._mm(p2_scene)
         dx, dy = x2 - x1, y2 - y1
         width = math.hypot(dx, dy)
-        # Refuse les « rectangles plats » (souvent un 3e clic trop proche de la base)
+        # Refuses "flat rectangles" (often a 3rd click too close to the base)
         if width < 0.05 or abs(depth_mm) < 0.2:
             return None
         layer_id = self.default_layer_id()
         if not layer_id:
             return None
         angle = math.degrees(math.atan2(dy, dx))
-        # Toujours ancrer l'origine (x_mm,y_mm) sur le 1er point p1. Si la profondeur est de l'autre côté
-        # de la normale, on inverse le sens local via mirror_v pour que le corps du rectangle suive
-        # l'aperçu tout en gardant p1 comme point d'ancrage (1er point).
+        # Always anchor the origin (x_mm,y_mm) on the 1st point p1. If the depth is on the other side
+        # of the normal, we invert the local direction through mirror_v so that the body of the rectangle follows
+        # the preview while keeping p1 as anchor point (1st point).
         return ShapeObject(shape_type="Rectangle", width_mm=width, height_mm=abs(depth_mm), layer_id=layer_id,
                            x_mm=x1, y_mm=y1, rotation_deg=angle, mirror_v=depth_mm < 0)
 
@@ -867,7 +867,7 @@ class DrawingTool(CanvasTool):
         ux, uy = _unit(x2 - x1, y2 - y1)
         nx, ny = -uy, ux
         half = width_mm / 2
-        # Le coin de départ du rectangle, comme create_rect_from_base : origine, longueur le long de c1→c2.
+        # The starting corner of the rectangle, like create_rect_from_base: origin, length along c1→c2.
         x0, y0 = x1 - ux * half - nx * half, y1 - uy * half - ny * half
         return ShapeObject(shape_type="Rectangle", width_mm=length + width_mm, height_mm=width_mm,
                            corner_radius_mm=half, layer_id=layer_id, x_mm=x0, y_mm=y0,
@@ -901,7 +901,7 @@ class DrawingTool(CanvasTool):
         curves = arc_points(a, b, c)
         if curves is None:
             return None
-        # Repère local d'un tracé : origine au premier point, Y vers le bas (voir PathDrawTool.finish).
+        # Local frame of a path: origin at the first point, Y down (see PathDrawTool.finish).
         x0, y0 = a
 
         def local(p):

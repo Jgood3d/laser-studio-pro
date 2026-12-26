@@ -22,7 +22,7 @@ UNITS = {"mm": 1.0, "cm": 10.0, "m": 1000.0, "in": 25.4, "°": 1.0}
 _NUMBER = re.compile(r"(\d+(?:\.\d*)?|\.\d+)\s*(mm|cm|in|m|°)?")
 _ALLOWED = set("0123456789.,+-*/() cmin°")
 _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
-# Unité affichée de chaque cote.
+# Displayed unit of each dimension.
 ANGLES = ("angle",)
 
 
@@ -53,7 +53,7 @@ def parse_value(text):
         return None
     expression = _NUMBER.sub(lambda m: f"({m.group(1)}*{UNITS[m.group(2) or 'mm']})", text)
     if re.search(r"[a-z°]", expression):
-        return None                                      # une unité inconnue, ou des lettres seules
+        return None                                      # an unknown unit, or letters alone
     try:
         return _evaluate(ast.parse(expression, mode="eval"))
     except (SyntaxError, ValueError, ZeroDivisionError):

@@ -32,12 +32,12 @@ from laser_studio.vector import bezier_path, path_edit, path_ops
 from laser_studio.vector.region_fill import RegionMap
 from laser_studio.vector.bezier_nodes import Node, Subpath, point_at
 
-MODIFY_TOOLS = TOOL_VARIANTS["trim"] + ("scissors",)   # les ciseaux ont leur propre bouton (S)
-CUT_MATCH_MM = 0.05     # ciseaux : un morceau dont l'extrémité est à moins de cela de la coupe précédente la touche
-# Cote tapée de chaque mode, et sa valeur de départ (mm).
+MODIFY_TOOLS = TOOL_VARIANTS["trim"] + ("scissors",)   # the scissors have their own button (S)
+CUT_MATCH_MM = 0.05     # scissors: a piece whose end is less than this from the previous cut touches it
+# Typed dimension of each mode, and its starting value (mm).
 FIELDS = {"fillet": "radius", "chamfer": "distance", "offset": "distance"}
 DEFAULTS = {"fillet": 2.0, "chamfer": 1.0}
-PICK_PX = 10           # distance au curseur (pixels écran) pour viser un contour ou un coin
+PICK_PX = 10           # cursor distance (screen pixels) to aim at an outline or a corner
 PREVIEW_COLOR = "#ff4d4d"
 
 
@@ -52,13 +52,13 @@ def _scissors_cursor():
     pen.setCapStyle(Qt.PenCapStyle.RoundCap)
     pen.setJoinStyle(Qt.PenJoinStyle.RoundJoin)
     painter.setPen(pen)
-    # Deux lames en X + anneaux
+    # Two blades in X + rings
     painter.drawLine(8, 6, 20, 22)
     painter.drawLine(20, 6, 8, 22)
     painter.drawEllipse(4, 20, 8, 8)
     painter.drawEllipse(20, 20, 8, 8)
     painter.setPen(QPen(QColor("#e53935"), 2.0))
-    painter.drawLine(14, 2, 14, 12)   # trait de coupe
+    painter.drawLine(14, 2, 14, 12)   # cut line
     painter.end()
     return QCursor(pm, 14, 10)
 
@@ -73,17 +73,17 @@ class ModifyTool(CanvasTool):
         self.fields = DimensionInput()
         self.label = DimensionLabel(canvas)
         self.preview = None
-        self._entries = None           # [(objet, sous-tracés monde, polylignes)] des objets visibles
-        self.offset_target = None      # décalage : l'objet choisi au premier clic
+        self._entries = None           # [(object, world subpaths, polylines)] of the visible objects
+        self.offset_target = None      # offset: the object chosen on the first click
         self.offset_live = 0.0
-        self.cursor = None             # dernier point survolé, en mm
-        self.tab_drag = None           # pont : [objet, n° du pont, déplacé ?] pendant un glisser
-        self._cursor = None            # curseur des ciseaux, dessiné au premier besoin
-        self._last_cut = None          # ciseaux : point (mm) de la dernière coupe (morceau entre deux coupes)
-        self._plan_cut = None          # ciseaux : (point, morceaux) de la coupe que plan() vient de calculer
-        self._regions = None           # région : image des contours (RegionMap), refaite quand le dessin change
+        self.cursor = None             # last hovered point, in mm
+        self.tab_drag = None           # tab: [object, n° of the tab, moved?] during a drag
+        self._cursor = None            # scissors cursor, drawn on first need
+        self._last_cut = None          # scissors: point (mm) of the last cut (piece between two cuts)
+        self._plan_cut = None          # scissors: (point, pieces) of the cut that plan() has just computed
+        self._regions = None           # region: image of the outlines (RegionMap), redone when the drawing changes
 
-    # -- contrat des outils (tools/base.py)
+    # -- tools contract (tools/base.py)
 
     def set_mode(self, mode):
         """Change the modification mode (None if unknown), abandoning the current gesture.
@@ -132,7 +132,7 @@ class ModifyTool(CanvasTool):
         """
         if self.mode == "offset" and self.offset_target is not None:
             return self._apply_offset()
-        if self.fields.typed():                 # rayon ou distance tapés : gardés pour les clics suivants
+        if self.fields.typed():                 # typed radius or distance: kept for the following clicks
             value = self.fields.value(0)
             if value is not None and value > 0:
                 self.values[self.mode] = value
@@ -186,7 +186,7 @@ class ModifyTool(CanvasTool):
         self._entries = None
         self._regions = None
 
-    # -- contours du dessin
+    # -- outlines of the drawing
 
     def entries(self):
         """The modifiable outlines of the document (cached).
@@ -201,7 +201,7 @@ class ModifyTool(CanvasTool):
                     continue
                 try:
                     subs = path_ops.world_subpaths(item.obj)
-                except Exception:   # objet sans tracé calculable : ni retouché, ni limite
+                except Exception:   # object with no computable path: neither touched up, nor a limit
                     continue
                 self._entries.append((item.obj, subs, [path_edit.polyline(sub) for sub in subs]))
         return self._entries
@@ -231,7 +231,7 @@ class ModifyTool(CanvasTool):
                     best = (obj, k, u, dist)
         return best
 
-    # -- ce que le clic changerait
+    # -- what the click would change
 
     def plan(self, pos, all_corners=False):
         """(object, new subpaths, preview [subpaths]) of the click at `pos` (mm), or None.
@@ -274,13 +274,13 @@ class ModifyTool(CanvasTool):
             if new is None:
                 return None
             return obj, subs[:k] + [new] + subs[k + 1:], [new]
-        if self.mode == "scissors" and all_corners:     # Maj : retirer le segment entier
+        if self.mode == "scissors" and all_corners:     # Shift: remove the whole segment
             return self._plan_segment_removal(obj, subs, k, sub, u)
         if self.mode == "scissors":
             parts = path_edit.break_at(sub, u)
             if not parts or (len(parts) == 1 and parts[0] is sub):
-                return None                     # extrémité d'un ouvert : rien à couper
-            # Aperçu : un trait perpendiculaire au point de coupe
+                return None                     # end of an open path: nothing to cut
+            # Preview: a stroke perpendicular at the cut point
             mark = path_edit.break_mark(sub, u, length_mm=max(1.2, self._tolerance() * 3))
             i = min(int(u), sub.segment_count() - 1)
             self._plan_cut = (point_at(sub.segment(i), u - i), parts)
@@ -310,9 +310,9 @@ class ModifyTool(CanvasTool):
         removed = path_edit.removed_piece(sub, u, cuts)
         return obj, subs[:k] + path_edit.trim(sub, u, cuts) + subs[k + 1:], [] if removed is None else [removed]
 
-    # -- événements
+    # -- events
 
-    # -- ponts de maintien
+    # -- holding tabs
 
     def _tab_at(self, pos):
         """(object, tab number) of the tab set close to `pos` (mm), or None."""
@@ -449,7 +449,7 @@ class ModifyTool(CanvasTool):
             return
         obj, subs, _preview = planned
         if self.mode == "scissors":
-            if shift:                                   # segment retiré : rien à sélectionner ensuite
+            if shift:                                   # removed segment: nothing to select afterwards
                 self._replace_cut(obj, subs, removal=True)
                 self._last_cut = None
             else:
@@ -530,7 +530,7 @@ class ModifyTool(CanvasTool):
         before = next(s for o, s, _l in self.entries() if o is obj)
         cut = next(sub for sub in before if not any(sub is kept for kept in subs))
         pieces = [sub for sub in subs if not any(sub is old for old in before)]
-        canvas.push_undo_snapshot()             # avant de dégrouper : un objet rendu change de place
+        canvas.push_undo_snapshot()             # before ungrouping: a released object changes place
         released, owner, contours = self._released(obj, cut)
         k = next((i for i, sub in enumerate(contours) if path_edit.same_shape(sub, cut)), 0)
         figure = path_edit.family([path_edit.polyline(sub) for sub in contours], k)
@@ -581,14 +581,14 @@ class ModifyTool(CanvasTool):
         if not distance:
             return False
         shifted = path_ops.offset_object(obj, distance)
-        if shifted is None:                     # détail plus fin que le décalage : l'aperçu était déjà vide
+        if shifted is None:                     # detail finer than the offset: the preview was already empty
             return False
         self.canvas.push_undo_snapshot()
         self.canvas.document.add(shifted)
         self.invalidate()
         return True
 
-    # -- aperçu
+    # -- preview
 
     def _update(self, pos, all_corners=False):
         self.cursor = pos

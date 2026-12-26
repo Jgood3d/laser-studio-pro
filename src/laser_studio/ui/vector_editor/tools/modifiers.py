@@ -10,7 +10,7 @@ import math
 
 from PyQt6.QtCore import QPointF, Qt
 
-# shortcut: pas fixe ; à mettre dans les préférences de l'éditeur si on le demande.
+# shortcut: fixed step; to put in the editor preferences if asked.
 ANGLE_STEP = 15.0
 
 
