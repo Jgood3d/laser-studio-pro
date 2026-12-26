@@ -15,7 +15,7 @@ def request(ctx, saved):
     Returns:
         The arguments of the window: (layers, saved, default sheet size).
     """
-    # Taille de la feuille de matière : à choisir dans la fenêtre (dernière saisie, sinon le plateau).
+    # Size of the material sheet: to choose in the window (last entry, otherwise the bed).
     return ctx.layers, saved, ctx.sheet_default()
 
 
@@ -43,9 +43,9 @@ def build(ctx, choice):
             in mm and layers.
     """
     sheet_w, sheet_h = choice.sheet
-    ctx.remember_sheet(sheet_w, sheet_h)        # l'imbrication reprendra cette taille de feuille
-    # Importés ici : chargés à la première boule (polices, géométrie). Les boules déjà calculées par la page (aperçu,
-    # liste de la série) sont reprises du cache : la pose ne refait pas le calcul.
+    ctx.remember_sheet(sheet_w, sheet_h)        # nesting will reuse this sheet size
+    # Imported here: loaded at the first ornament (fonts, geometry). Ornaments already computed by the page (preview,
+    # series list) are taken from the cache: placing does not redo the computation.
     from laser_studio.plugin_api import vector_objects
 
     from . import batch as ornament_batch
@@ -53,7 +53,7 @@ def build(ctx, choice):
     from .region import cached_parts
     family, bold, italic = choice.font
     built, failed = [], []
-    with ctx.busy():                     # une série de boules peut prendre un moment
+    with ctx.busy():                     # a series of ornaments may take a while
         for name, params in choice.balls:
             try:
                 built.append((name, cached_parts(params, family, bold, italic)))
@@ -66,18 +66,18 @@ def build(ctx, choice):
     if not built:
         ctx.dialogs.warning(tr("ornament.title"), tr("ornament.empty"))
         return
-    # Rangement d'après la boîte réelle de chaque boule (découpe + gravure du prénom et du filet).
+    # Arrangement according to the actual box of each ornament (cut + engraving of the name and the fillet).
     boxes = [ornament_batch.contours_bounds(list(p.cut) + list(p.name) + list(p.frame)) for _n, p in built]
     offsets, sheets = ornament_batch.layout(boxes, sheet_w, sheet_h)
     groups = []
     for (name, parts), (dx, dy) in zip(built, offsets):
         ox, oy = GENERATOR_OFFSET_MM + dx, GENERATOR_OFFSET_MM + dy
         ball = ornament_to_objects(parts.cut, choice.cut_layer, offset_x_mm=ox, offset_y_mm=oy)
-        # Prénom gravé sur la bande : le prénom et le filet vont sur le calque de gravure, au même repère.
+        # Name engraved on the band: the name and the fillet go on the engraving layer, at the same reference point.
         ball += ornament_engrave_to_objects(parts.name, parts.frame, choice.engrave_layer,
                                             offset_x_mm=ox, offset_y_mm=oy)
         if ball:
-            # Une boule = un groupe : elle se déplace d'un clic ; la découpe en premier (calque et contour du groupe).
+            # One ornament = one group: it moves with one click; the cut first (layer and outline of the group).
             groups.append(vector_objects.GroupObject(ball, name=name))
     new_items = ctx.import_objects(groups)
     if not new_items:
@@ -101,7 +101,7 @@ def build(ctx, choice):
     if failed:
         notes.append(tr("ornament.batch_failed").format(names=", ".join(failed)))
     if overflow:
-        # Plus grand que la feuille : l'import reste fait ; les boules sont sélectionnées, prêtes pour l'imbrication.
+        # Larger than the sheet: import still happens; the ornaments are selected, ready for nesting.
         ctx.select(new_items)
         notes.append(format_numbers(tr("ornament.batch_nest"), w=float(sheet_w), h=float(sheet_h)))
     ctx.dialogs.notify(" ".join([message] + notes))

@@ -23,10 +23,10 @@ from laser_studio.plugin_api import text_path as common_text_path
 
 from .geometry import SMALL_CUT_LETTERS_MM, SMALL_ENGRAVED_LETTERS_MM, TEXT_CAP_REF
 
-SETTINGS_VERSION = 2   # 2 : « Taille du prénom » = hauteur des majuscules (avant : hauteur du prénom entier)
-# Les courbes sont aplaties à 0,25 unité près ; on travaille en 1/FLATTEN_SCALE mm pour descendre sous 0,02 mm.
+SETTINGS_VERSION = 2   # 2: "Taille du prénom" (Name size) = capital height (before: height of the whole name)
+# Curves are flattened to within 0.25 units; we work in 1/FLATTEN_SCALE mm to get below 0.02 mm.
 FLATTEN_SCALE = 20.0
-# Largeur des ponts qui relient un morceau détaché au reste de la boule (mm), comme la guirlande et le porte-clés.
+# Width of the bridges linking a detached piece to the rest of the ornament (mm), like garland and keychain.
 BRIDGE_MM = 1.5
 
 
@@ -140,8 +140,8 @@ def _rings(region):
     boxes = np.array([(r.left(), r.top(), r.right(), r.bottom()) for r in rects]).reshape(-1, 4)
     depth = []
     for i, poly in enumerate(polys):
-        # Seuls les contours dont la boîte contient la sienne peuvent l'entourer (un remplissage « Treillis » en a
-        # des milliers : le test du point dans le polygone ne se fait que sur ces quelques-uns).
+        # Only the outlines whose box contains its own can surround it (a "Treillis" (Lattice) fill has
+        # thousands of them: the point-in-polygon test is only done on these few).
         x0, y0, x1, y1 = boxes[i]
         around = np.flatnonzero((boxes[:, 0] <= x0) & (boxes[:, 1] <= y0) & (boxes[:, 2] >= x1) & (boxes[:, 3] >= y1))
         first = poly.first()
@@ -184,12 +184,12 @@ def assemble(geometry, text=None, bridge=True):
         solids = solids.subtracted(union_path(geometry.cuts))
     if geometry.late:
         solids = solids.united(union_path(geometry.late))
-    # Remplissages à motif : les barres sont rognées à leur zone (au-dessus ou au-dessous du prénom), puis soudées.
+    # Pattern fills: the bars are trimmed to their area (above or below the name), then welded.
     for bars, clip in geometry.fills:
         piece = union_path(bars).intersected(union_path([clip]))
         if not piece.isEmpty():
             solids = solids.united(piece)
-    # Prénom découpé : les lettres sont soudées à l'anneau. Prénom gravé : elles restent hors de la découpe.
+    # Cut name: the letters are welded to the ring. Engraved name: they stay out of the cut.
     if text is not None and not text.isEmpty() and geometry.text is not None and not geometry.engrave_text:
         t = geometry.text
         placed = QTransform(t.scale, 0, 0, t.scale, t.tx, t.ty).map(text)
@@ -203,12 +203,12 @@ def assemble(geometry, text=None, bridge=True):
     region = region.simplified()
 
     min_x, min_y, _max_x, _max_y = geometry.bounds
-    # Morceaux détachés : comptés sur la pièce entière, avant les trous (ils ne changent rien aux morceaux).
+    # Detached pieces: counted on the whole part, before the holes (which change nothing to the pieces).
     polys, depth = _rings(region)
     islands = sum(1 for d in depth if d >= 2 and d % 2 == 0)
     bridges, island_contours, bridge_contours = 0, [], []
     if islands and bridge:
-        # En 1/FLATTEN_SCALE mm, comme `_contours` : les ponts fins y restent précis.
+        # In 1/FLATTEN_SCALE mm, like `_contours`: thin bridges stay precise there.
         scaled = QTransform.fromScale(FLATTEN_SCALE, FLATTEN_SCALE).map(region)
         joined = bridge_islands(scaled, BRIDGE_MM * FLATTEN_SCALE)
         back = QTransform.fromScale(1 / FLATTEN_SCALE, 1 / FLATTEN_SCALE)
@@ -221,7 +221,7 @@ def assemble(geometry, text=None, bridge=True):
     region = region.simplified()
 
     contours = _contours(region, -min_x, -min_y)
-    # Le plus grand contour (par aire de sa boîte) est l'extérieur : on le met en tête.
+    # The largest outline (by area of its box) is the outer one: it is put first.
     contours.sort(key=lambda c: -((max(p[0] for p in c) - min(p[0] for p in c))
                                   * (max(p[1] for p in c) - min(p[1] for p in c))))
     return Assembly(contours, bridges, islands, island_contours, bridge_contours)
@@ -312,7 +312,7 @@ def build_ornament_parts(params, family="Sans Serif", bold=False, italic=False):
                          cut.bridge_contours, warnings_for(geometry, cut.islands, missing))
 
 
-# Boules déjà calculées (aperçu, vignettes des modèles, série) : l'import et un retour en arrière ne refont rien.
+# Ornaments already computed (preview, template thumbnails, series): import and going back redo nothing.
 _CACHE: OrderedDict = OrderedDict()
 _CACHE_MAX = 160
 _CACHE_LOCK = threading.Lock()

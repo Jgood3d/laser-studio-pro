@@ -9,9 +9,9 @@ bauble, hence whatever the origin of its coordinates. It is the only place which
 from laser_studio.plugin_api import parse_names as parse_lines
 
 MAX_BALLS = 100
-GAP_MM = 5.0             # écart entre deux boules
-SHEET_MARGIN_MM = 10.0   # marge entre le bord du matériau et les boules (les boules démarrent à 10 mm)
-SHEET_GAP_MM = 20.0      # écart entre deux feuilles posées côte à côte sur le canevas
+GAP_MM = 5.0             # gap between two ornaments
+SHEET_MARGIN_MM = 10.0   # margin between the material edge and the ornaments (they start at 10 mm)
+SHEET_GAP_MM = 20.0      # gap between two sheets placed side by side on the canvas
 
 
 def parse_names(text):

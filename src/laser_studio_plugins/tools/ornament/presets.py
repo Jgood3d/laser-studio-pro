@@ -18,7 +18,7 @@ class Preset(NamedTuple):
     settings: dict[str, object]
 
 
-# Réglages communs : on repart toujours d'une base neutre pour qu'un modèle n'hérite rien du précédent.
+# Shared settings: always start from a neutral base so a template inherits nothing from the previous one.
 BASE: dict[str, object] = {
     "motif": "Aucun", "flake_layout": "Haut et bas", "flake_style": None, "flake_count": 3, "flake_size": 16.0,
     "motif_drop": 0.0, "name_mode": "Gravé", "support": "Barre", "band_height": 0.0, "band_frame": True,
@@ -34,7 +34,7 @@ def _p(key, **kw) -> Preset:
 
 
 PRESETS: list[Preset] = [
-    # Prénom gravé sur une bande, motifs autour
+    # Name engraved on a band, patterns around
     _p("flakes_opposed", motif="Flocons", flake_layout="Haut et bas", flake_count=2, flake_size=17.0),
     _p("flake_below", motif="Flocons", flake_layout="Bas", flake_count=1, flake_size=34.0),
     _p("flake_below_lace", motif="Flocons", flake_layout="Bas", flake_style="Dentelle", flake_count=1, flake_size=32.0),
@@ -50,16 +50,16 @@ PRESETS: list[Preset] = [
     _p("candles_band", motif="Bougie", flake_layout="Bas", flake_count=3, flake_size=22.0),
     _p("moon_band", motif="Lune", flake_layout="Haut", flake_count=1, flake_size=20.0),
     _p("garland_band", motif="Guirlande", flake_layout="Haut", flake_count=5, flake_size=10.0),
-    # Remplissages à motif
+    # Pattern fills
     _p("stripes_band", fill="Rayures", fill_pitch=7.0),
     _p("lattice_band", fill="Treillis", fill_pitch=8.0, hanger="Capuchon"),
     _p("knit_band", fill="Tricot", fill_pitch=6.0, hanger="Capuchon"),
     _p("waves_band", fill="Vagues", fill_pitch=7.0),
     _p("leaves_band", fill="Feuilles", fill_pitch=6.0),
     _p("leaves_top", fill="Feuilles", fill_zone="Haut", fill_pitch=6.0),
-    # Reno
+    # Reindeer
     _p("reindeer_band", crown="Bois de renne", band_height=0.0),
-    # Prénom découpé et lié à l'anneau (comme avant)
+    # Name cut and linked to the ring (as before)
     _p("cut_flakes", motif="Flocons", flake_layout="Suspendus", flake_count=3, flake_size=16.0, name_mode="Découpé",
        band_frame=False),
     _p("cut_name_bar", motif="Aucun", name_mode="Découpé", support="Barre", band_frame=False),
@@ -69,5 +69,5 @@ PRESETS: list[Preset] = [
 
 BY_KEY = {p.key: p for p in PRESETS}
 
-# Réglages qu'un modèle peut poser : tout le reste du formulaire reste à l'utilisateur.
+# Settings a template may set: everything else in the form stays with the user.
 SETTING_KEYS = tuple(BASE)

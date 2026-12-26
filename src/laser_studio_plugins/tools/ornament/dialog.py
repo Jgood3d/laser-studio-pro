@@ -24,14 +24,14 @@ from .region import SETTINGS_VERSION, cached_parts, migrate_settings
 
 log = get_logger()
 
-# Couleurs de l'aperçu, sur le fond du canevas : la découpe en rouge (comme le laser la suit), la gravure en bleu,
-# les ponts ajoutés en vert ; ce qui tombera à la découpe prend l'ambre des avertissements du thème.
+# Preview colours, on the canvas background: the cut in red (as the laser follows it), the engraving in blue,
+# the added bridges in green; what will fall off when cutting takes the theme warning amber.
 CUT_COLOR = QColor("#ff4b4b")
 ENGRAVE_COLOR = QColor("#5aa9ff")
 BRIDGE_COLOR = QColor("#3fbf7f")
 WOOD = QColor(201, 164, 107, 70)
-THUMB = 56                  # côté d'une vignette de modèle (px)
-# Réglages remis par « Réinitialiser » : ceux d'une boule neuve (tests/test_ornament_dialog.py le vérifie)
+THUMB = 56                  # side of a template thumbnail (px)
+# Settings restored by "Réinitialiser" (Reset): those of a new ornament (tests/test_ornament_dialog.py checks it)
 DEFAULTS = {
     "diameter": 80.0, "ring_width": 4.0, "hole_diameter": 3.0, "hanger": "Anneau", "crown": "Aucune",
     "motif": "Flocons", "flake_layout": "Suspendus", "flake_style": "Classique", "flake_count": 3,
@@ -39,7 +39,7 @@ DEFAULTS = {
     "fill_pitch": 6.0, "name_offset": None, "name_size": 0.0, "name_mode": "Découpé", "support": "Barre",
     "band_height": 0.0, "band_frame": False, "bridge": True,
 }
-# Vignettes déjà dessinées : (modèle, prénom, police, gras, italique, diamètre, anneau, fond) -> QImage.
+# Thumbnails already drawn: (template, name, font, bold, italic, diameter, ring, background) -> QImage.
 _THUMBS = {}
 _THUMBS_MAX = 200
 
@@ -94,7 +94,7 @@ def paint_shapes(p, shapes, rect, background, zoom=1.0, pan=None, pad=14, line=1
     p.scale(scale, scale)
     p.translate(-w / 2, -h / 2)
     pen = QPen(CUT_COLOR, line)
-    pen.setCosmetic(True)                   # trait de la même épaisseur à tous les zooms
+    pen.setCosmetic(True)                   # line of the same width at all zooms
     p.setPen(pen)
     p.setBrush(WOOD)
     p.drawPath(shapes["cut"])
@@ -204,7 +204,7 @@ class OrnamentPreview(ZoomablePreview):
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         background = theme_color("canvas", "#1a1d24")
         p.fillRect(self.rect(), background)
-        p.setPen(self.palette().color(QPalette.ColorRole.Mid))      # bord : le fond clair se confond avec la fenêtre
+        p.setPen(self.palette().color(QPalette.ColorRole.Mid))      # border: the light background blends in the window
         p.drawRect(QRectF(self.rect()).adjusted(0.5, 0.5, -0.5, -0.5))
         if self.shapes is not None and not self.message:
             paint_shapes(p, self.shapes, QRectF(self.rect()), background, self.zoom, self.pan)
@@ -223,16 +223,16 @@ class OrnamentGeneratorDialog(QDialog):
         self.setWindowTitle(tr("ornament.title"))
         self.layers = layers or []
         saved = {**DEFAULTS, **migrate_settings(saved_settings, TEXT_FONT)}
-        # Pas de boutons à elle : « Importer », « Réinitialiser » et l'erreur sont dans le pied de la fenêtre des
-        # générateurs, qui lit page_state.
+        # No buttons of its own: "Importer", "Réinitialiser" and the error are in the footer of the generators
+        # window, which reads page_state.
         self.page_state = PageState(self, reset_tip=tr("ornament.reset_tip"))
         self._forms = []
-        # Rubriques repliables ; l'état choisi est gardé dans les réglages (clé « sections »), comme la guirlande.
+        # Collapsible sections; the chosen state is kept in the settings ("sections" key), like the garland.
         self._opened = saved.get("sections") if isinstance(saved.get("sections"), dict) else {}
         self._sections = {}
         column = QVBoxLayout()
 
-        # -- Modèles : un bandeau de vignettes au prénom saisi ; un clic recopie les réglages du modèle --------------
+        # -- Templates: a strip of thumbnails with the entered name; one click copies the template settings --------
         _group, form = self._group(column, "ornament.group_models")
         self.list_presets = QListWidget()
         self.list_presets.setViewMode(QListWidget.ViewMode.IconMode)
@@ -240,7 +240,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.list_presets.setWrapping(False)
         self.list_presets.setMovement(QListWidget.Movement.Static)
         self.list_presets.setWordWrap(False)
-        self.list_presets.setTextElideMode(Qt.TextElideMode.ElideRight)     # nom entier dans l'infobulle
+        self.list_presets.setTextElideMode(Qt.TextElideMode.ElideRight)     # full name in the tooltip
         self.list_presets.setIconSize(QSize(THUMB, THUMB))
         self.list_presets.setGridSize(QSize(THUMB + 34, THUMB + 22))
         self.list_presets.setFixedHeight(THUMB + 44)
@@ -258,14 +258,14 @@ class OrnamentGeneratorDialog(QDialog):
         self.list_presets.itemActivated.connect(lambda item: self.apply_preset(item.data(Qt.ItemDataRole.UserRole)))
         form.addRow(self.list_presets)
 
-        # -- Prénom ----------------------------------------------------------------------------------------------------
+        # -- Name -----------------------------------------------------------------------------------------------------
         _group, form = self._group(column, "ornament.group_name")
-        # Un prénom par ligne = une boule par ligne (comme pour les porte-clés).
+        # One name per line = one ornament per line (like keychains).
         self.edit_name = QPlainTextEdit(str(saved.get("name", "Emma")))
         self.edit_name.setFixedHeight(56)
         self.edit_name.setPlaceholderText(tr("ornament.name_placeholder"))
         self.edit_name.setToolTip(tr("ornament.names_tip"))
-        # « CSV… » à côté du champ, comme dans la maquette : une ligne de moins.
+        # "CSV…" next to the field, as in the mockup: one line less.
         self.btn_csv = QPushButton(tr("csv.button"))
         self.btn_csv.setToolTip(tr("csv.button_tip"))
         self.btn_csv.clicked.connect(self._import_csv)
@@ -275,7 +275,7 @@ class OrnamentGeneratorDialog(QDialog):
         name_layout.addWidget(self.edit_name, 1)
         name_layout.addWidget(self.btn_csv, 0, Qt.AlignmentFlag.AlignTop)
         form.addRow(tr("ornament.name"), name_row)
-        # Série : l'état de chaque prénom (calculé en fond) ; un clic montre sa boule dans l'aperçu.
+        # Series: the state of each name (computed in the background); a click shows its ornament in the preview.
         self.table_names = QTableWidget(0, 2)
         self.table_names.setHorizontalHeaderLabels([tr("ornament.list.name"), tr("ornament.list.state")])
         self.table_names.verticalHeader().setVisible(False)
@@ -302,10 +302,10 @@ class OrnamentGeneratorDialog(QDialog):
         self.chk_bridge.setChecked(bool(saved.get("bridge", True)))
         self.chk_bridge.setToolTip(tr("ornament.bridge_tip"))
         form.addRow("", self.chk_bridge)
-        # Ce qui tomberait, les lettres trop petites, les caractères absents : dit ici, sans bloquer l'import.
+        # What would fall, letters too small, missing characters: said here, without blocking import.
         self.lbl_name_warning = QLabel()
         self.lbl_name_warning.setWordWrap(True)
-        self.lbl_name_warning.setProperty("warning", True)       # ambre du thème, lisible clair comme sombre
+        self.lbl_name_warning.setProperty("warning", True)       # theme amber, readable both light and dark
         form.addRow(self.lbl_name_warning)
 
         self.chk_auto_size = QCheckBox(tr("ornament.auto"))
@@ -319,13 +319,13 @@ class OrnamentGeneratorDialog(QDialog):
         self.spin_offset.setToolTip(tr("ornament.name_offset_tip"))
         form.addRow(tr("ornament.name_offset"), self._row(self.chk_auto_offset, self.spin_offset))
         self.spin_band = self._spin(0, 240, saved.get("band_height", 0.0), " mm")
-        self.spin_band.setSpecialValueText(tr("ornament.auto"))   # 0 = automatique
+        self.spin_band.setSpecialValueText(tr("ornament.auto"))   # 0 = automatic
         form.addRow(tr("ornament.band_height"), self.spin_band)
         self.chk_frame = QCheckBox(tr("ornament.band_frame"))
         self.chk_frame.setChecked(bool(saved.get("band_frame", False)))
         form.addRow("", self.chk_frame)
 
-        # -- Boule -----------------------------------------------------------------------------------------------------
+        # -- Ornament -------------------------------------------------------------------------------------------------
         _group, form = self._group(column, "ornament.group_ball")
         self.spin_d = self._spin(30, 400, saved.get("diameter", 80.0), " mm")
         form.addRow(tr("ornament.diameter"), with_slider(self.spin_d, scale=1))
@@ -338,7 +338,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.combo_crown = self._choices(og.CROWNS, "ornament.crown", saved.get("crown"))
         form.addRow(tr("ornament.crown"), self.combo_crown)
 
-        # -- Motif -----------------------------------------------------------------------------------------------------
+        # -- Pattern --------------------------------------------------------------------------------------------------
         _group, form = self._group(column, "ornament.group_motif")
         self.combo_motif = QComboBox()
         for key in og.MOTIFS:
@@ -350,7 +350,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.combo_style = QComboBox()
         self._fill_styles(saved.get("flake_style"))
         form.addRow(tr("ornament.style"), self.combo_style)
-        # Deux champs par ligne (nombre et taille, écart et suspente) : la colonne reste courte.
+        # Two fields per line (number and size, gap and hanger): the column stays short.
         self.spin_count = int_spin(1, 7, int(saved.get("flake_count", 3)))
         self.spin_flake = self._spin(8, 240, saved.get("flake_size", 16.0), " mm")
         self.spin_flake.setToolTip(tr("ornament.flake_size"))
@@ -358,13 +358,13 @@ class OrnamentGeneratorDialog(QDialog):
                     self._row(self.spin_count, QLabel(tr("ornament.flake_size_short")), self.spin_flake))
         self.spin_drop = self._spin(-10, 60, saved.get("motif_drop", 0.0), " mm")
         self.spin_drop.setToolTip(tr("ornament.drop_tip"))
-        # Largeur de la suspente (le fil qui relie le motif à l'anneau) ; 0 = automatique.
+        # Width of the hanger (the thread linking the pattern to the ring); 0 = automatic.
         self.spin_stem = self._spin(0, 8, saved.get("stem_width", 0.0), " mm")
         self.spin_stem.setSpecialValueText(tr("ornament.stem_auto"))
         self.spin_stem.setToolTip(tr("ornament.stem_tip"))
         form.addRow(tr("ornament.drop"), self._row(self.spin_drop, QLabel(tr("ornament.stem_short")), self.spin_stem))
 
-        # -- Remplissage -----------------------------------------------------------------------------------------------
+        # -- Fill -----------------------------------------------------------------------------------------------------
         _group, form = self._group(column, "ornament.group_fill")
         self.combo_fill = QComboBox()
         for key in og.FILLS:
@@ -376,13 +376,13 @@ class OrnamentGeneratorDialog(QDialog):
         self.spin_fill_pitch = self._spin(4.5, 120, saved.get("fill_pitch", 6.0), " mm")
         form.addRow(tr("ornament.fill_pitch"), self.spin_fill_pitch)
 
-        # -- Calques et feuille ----------------------------------------------------------------------------------------
+        # -- Layers and sheet -----------------------------------------------------------------------------------------
         _group, form = self._group(column, "ornament.group_layers")
         self.combo_layer = LayerPicker(self.layers, "cut")
         form.addRow(tr("ornament.layer"), self.combo_layer)
         self.combo_engrave_layer = LayerPicker(self.layers, "engrave")
         form.addRow(tr("ornament.engrave_layer"), self.combo_engrave_layer)
-        # Dimensions du matériau : elles bornent la planche d'une série, et sont reprises par l'imbrication.
+        # Material dimensions: they bound the sheet of a series, and are reused by nesting.
         self.spin_sheet_w = self._spin(10, 5000, float(sheet[0]), "", decimals=0)
         self.spin_sheet_h = self._spin(10, 5000, float(sheet[1]), "", decimals=0)
         sheet_row = self._row(self.spin_sheet_w, QLabel("×"), self.spin_sheet_h)
@@ -397,14 +397,14 @@ class OrnamentGeneratorDialog(QDialog):
         self._scroll.setFrameShape(QFrame.Shape.NoFrame)
         self._scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self._scroll.setWidget(host)
-        # Largeur mesurée rubriques dépliées : en déplier une plus tard ne la coupe pas à droite.
+        # Width measured with sections expanded: expanding one later does not cut it off on the right.
         for section in self._sections.values():
             section.body.setVisible(True)
         fit_scroll_width(self._scroll)
         for section in self._sections.values():
             section.body.setVisible(section.is_expanded())
 
-        # -- Aperçu : le plan (ce que le laser suit, zoomable) et la plaque en 3D ------------------------------------
+        # -- Preview: the plan (what the laser follows, zoomable) and the plate in 3D --------------------------------
         self.preview = OrnamentPreview()
         self.pane = PreviewPane(self.preview, [(CUT_COLOR.name(), tr("ornament.legend.cut")),
                                                (ENGRAVE_COLOR.name(), tr("ornament.legend.engrave")),
@@ -417,11 +417,11 @@ class OrnamentGeneratorDialog(QDialog):
         root.addWidget(self._scroll, 4)
         root.addWidget(self.tabs_preview, 5)
 
-        self._parts = None               # boule de l'aperçu (OrnamentParts) ; None : erreur
+        self._parts = None               # preview ornament (OrnamentParts); None: error
         self._error = ""
-        self._series = {}                # prénom -> (OrnamentParts ou None, OrnamentError ou None)
-        self._preview_name = None        # prénom de la série montré dans l'aperçu ; None : le premier
-        # Trois calculs hors du fil de l'interface : l'aperçu, la liste de la série, les vignettes des modèles.
+        self._series = {}                # name -> (OrnamentParts or None, OrnamentError or None)
+        self._preview_name = None        # series name shown in the preview; None: the first
+        # Three computations outside the interface thread: preview, series list, template thumbnails.
         self._worker = BackgroundPreview(self._prepare_preview, self._show_preview, 150, self)
         self._series_worker = BackgroundPreview(self._prepare_series, self._show_series, 250, self)
         self._thumbs_worker = BackgroundPreview(self._prepare_thumbs, self._show_thumbs, 400, self)
@@ -451,12 +451,12 @@ class OrnamentGeneratorDialog(QDialog):
             getattr(widget, signal).connect(self._thumbs_worker.schedule)
         self._update_bounds()
         self._update_visibility()
-        self._worker.run_now()                 # la page s'ouvre sans attendre le calcul
-        # La liste de la série et les vignettes après leur délai : l'aperçu d'abord, sans leur disputer le fil.
+        self._worker.run_now()                 # the page opens without waiting for the computation
+        # The series list and thumbnails after their delay: the preview first, without competing for the thread.
         self._series_worker.schedule()
         self._thumbs_worker.schedule()
 
-    # -- aides ---------------------------------------------------------------------------------------------
+    # -- helpers --------------------------------------------------------------------------------------------
     @staticmethod
     def _spin(lo, hi, value, suffix, decimals=1):
         return double_spin(lo, hi, float(value), decimals=decimals, suffix=suffix)
@@ -498,7 +498,7 @@ class OrnamentGeneratorDialog(QDialog):
     def _show_rows(self, widgets, visible):
         """An option without effect in the current choice is hidden, with its label."""
         for w in widgets:
-            # Le widget lui-même, ou la ligne qui le porte (champ avec son curseur, case « Auto » et champ)
+            # The widget itself, or the row that carries it (field with its slider, "Auto" box and field)
             while w is not None and not any(f.getWidgetPosition(w)[0] >= 0 for f in self._forms):
                 w = w.parentWidget()
             if w is None:
@@ -526,7 +526,7 @@ class OrnamentGeneratorDialog(QDialog):
         default = og.MOTIF_DEFAULT_SIZE.get(self.combo_motif.currentData())
         if default:
             self.spin_flake.setValue(default)
-        self.spin_drop.setValue(0.0)   # le bon décalage dépend du motif : on repart de zéro
+        self.spin_drop.setValue(0.0)   # the right offset depends on the pattern: start again from zero
 
     def _update_bounds(self, *_args):
         """Maximum of the fields = that of the validation for the chosen diameter: one can no longer type a ring or
@@ -577,7 +577,7 @@ class OrnamentGeneratorDialog(QDialog):
         """
         return self._worker.busy() or self._series_worker.busy()
 
-    # -- modèles ---------------------------------------------------------------------------------------------
+    # -- templates ------------------------------------------------------------------------------------------
     def apply_preset(self, key):
         """Copy the settings of a model into the form (name, font, dimensions and layers stay).
 
@@ -661,7 +661,7 @@ class OrnamentGeneratorDialog(QDialog):
 
     def _apply_settings(self, s):
         """Copy the settings of a model (or the default ones) into the form."""
-        # Le motif d'abord : en changer remet la taille et le décalage par défaut, qu'on écrase ensuite.
+        # The pattern first: changing it restores the default size and offset, which are overwritten afterwards.
         self._select(self.combo_motif, s["motif"])
         self._fill_styles(s.get("flake_style"))
         self._select(self.combo_layout, s["flake_layout"])
@@ -691,7 +691,7 @@ class OrnamentGeneratorDialog(QDialog):
         self._worker.run_now()
         self._series_worker.run_now()
 
-    # -- état ----------------------------------------------------------------------------------------------
+    # -- state ----------------------------------------------------------------------------------------------
     def cut_layer_id(self):
         """Identifier of the chosen cutting layer.
 
@@ -788,7 +788,7 @@ class OrnamentGeneratorDialog(QDialog):
             **self.panel_3d.settings(),
         }
 
-    # -- aperçu (fil à part) ---------------------------------------------------------------------------------
+    # -- preview (separate thread) --------------------------------------------------------------------------
     def _shown_name(self):
         names = self.names()
         return self._preview_name if self._preview_name in names else (names or [""])[0]
@@ -929,7 +929,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.page_state.update(ready=bool(self._parts and self._parts.cut), import_text="", level="",
                                status=summary(self._parts) if self._parts else "")
 
-    # -- aperçu 3D ------------------------------------------------------------------------------------------
+    # -- 3D preview -----------------------------------------------------------------------------------------
     def _rebuild_3d(self):
         """Build the 3D plate of the bauble of the preview (3D tab open, or thickness changed)."""
         if self._parts is not None and self._parts.cut:

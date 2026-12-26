@@ -731,7 +731,7 @@ TEXTS = {
         "de": "Die Bandhöhe muss zwischen {lo:.0f} und {hi:.0f} mm liegen.",
         "es": "La altura de la banda debe estar entre {lo:.0f} y {hi:.0f} mm.",
     },
-    # --- Générateur de boules de Noël ---
+    # --- Christmas bauble generator ---
     "menu.tools.ornament": {
         "fr": "Boule de Noël…",
         "en": "Christmas ornament…",
