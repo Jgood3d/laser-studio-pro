@@ -5,7 +5,7 @@ pixels of a same diagonal are processed together): fast without a compiler.
 """
 import numpy as np
 
-# (dy, dx, poids), diviseur
+# (dy, dx, weight), divisor
 KERNELS = {
     "floyd":    ([(0, 1, 7), (1, -1, 3), (1, 0, 5), (1, 1, 1)], 16),
     "jarvis":   ([(0, 1, 7), (0, 2, 5), (1, -2, 3), (1, -1, 5), (1, 0, 7), (1, 1, 5), (1, 2, 3),
@@ -42,7 +42,7 @@ def diffuse(gray, kernel, levels=2):
     taps, div = KERNELS[kernel]
     H, W = gray.shape
     m = 1
-    for dy, dx, _ in taps:                 # pente du front : toute erreur part vers un front ultérieur
+    for dy, dx, _ in taps:                 # front slope: every error goes to a later front
         if dy > 0 and dx < 0:
             m = max(m, -(-(-dx + 1) // dy))
     PX = 2

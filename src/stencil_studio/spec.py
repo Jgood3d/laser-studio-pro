@@ -31,20 +31,20 @@ def decimals(step):
 class Spec:
     """Description of the settings of the web page (see `load`)."""
 
-    groups: list          # [{"g": nom du groupe, "items": [réglage, ...]}]
-    modes: list           # [{"id", "label", "tip", "ic" (tracé SVG 24 px)}]
+    groups: list          # [{"g": group name, "items": [setting, ...]}]
+    modes: list           # [{"id", "label", "tip", "ic" (24 px SVG path)}]
     mode_common: list
     mode_extra: dict
     mode_not: dict
     mode_rows: dict
     tips: dict
-    presets: dict         # styles prédéfinis : nom -> réglages
-    preset_mode: dict     # style -> mode où il est proposé
-    advanced: list        # réglages avancés, masqués sauf « afficher les réglages avancés » (ADV)
-    preset_skip: list     # réglages que « mes réglages enregistrés » ne gardent pas (PRESET_SKIP)
-    no_reset: list        # réglages jamais comptés comme modifiés (NO_RESET)
-    box_messages: dict    # avertissements du caisson : code -> texte (BOXMSG)
-    default_open: list    # groupes ouverts au départ, les autres repliés (DEF_OPEN)
+    presets: dict         # preset styles: name -> settings
+    preset_mode: dict     # style -> mode where it is offered
+    advanced: list        # advanced settings, hidden unless "show advanced settings" (ADV)
+    preset_skip: list     # settings that "my saved settings" does not keep (PRESET_SKIP)
+    no_reset: list        # settings never counted as changed (NO_RESET)
+    box_messages: dict    # lightbox warnings: code -> text (BOXMSG)
+    default_open: list    # groups open at start, the others folded (DEF_OPEN)
 
     def items(self):
         """Every setting.

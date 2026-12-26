@@ -1,10 +1,10 @@
-# Laser Stencil Studio : utilisation seule — Linux
-# Installation : python3 -m pip install -r requirements-linux.txt
-# (opencv-python-headless évite la dépendance à libGL ; ne pas l'installer EN MÊME TEMPS que opencv-python)
+# Laser Stencil Studio: standalone use — Linux
+# Installation: python3 -m pip install -r requirements-linux.txt
+# (opencv-python-headless avoids the libGL dependency; do not install it AT THE SAME TIME as opencv-python)
 numpy>=1.26
 opencv-python-headless>=4.8
 Pillow>=10.0
 scipy>=1.11
 
-# Optionnel : détection du sujet par IA (modèle de 4,5 Mo téléchargé au premier usage). Sans lui, méthode classique.
+# Optional: AI subject detection (4.5 MB model downloaded on first use). Without it, classic method.
 onnxruntime>=1.17

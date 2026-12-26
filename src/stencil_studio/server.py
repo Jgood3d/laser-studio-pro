@@ -30,7 +30,7 @@ from .models.session import StudioSession
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 UI_FILE = os.path.join(HERE, "ui", "studio.html")
-# Jeton tiré à chaque lancement, glissé dans la page servie et exigé sur les routes /api/ (voir Handler._refused).
+# Token drawn at each launch, slipped into the served page and required on the /api/ routes (see Handler._refused).
 TOKEN = secrets.token_urlsafe(24)
 DEFAULT_PORT = 8765
 
@@ -82,7 +82,7 @@ class Handler(BaseHTTPRequestHandler):
             self.end_headers()
             self.wfile.write(body)
         except (ConnectionError, OSError):
-            pass  # le navigateur a annulé la requête (aperçu périmé)
+            pass  # the browser cancelled the request (stale preview)
 
     def _body(self):
         return self.rfile.read(int(self.headers.get("Content-Length") or 0))

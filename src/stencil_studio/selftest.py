@@ -10,7 +10,7 @@ import scipy
 from scipy import ndimage as ndi
 import core
 
-# Valeurs mesurées avec Python 3.12 / OpenCV 4.13 / numpy 2.4 / scipy 1.17 (tolérance en %)
+# Values measured with Python 3.12 / OpenCV 4.13 / numpy 2.4 / scipy 1.17 (tolerance in %)
 EXPECTED = {
     'gris : moyenne': 219.555,
     'CLAHE : moyenne': 220.776,
@@ -122,7 +122,7 @@ def synthetic():
         A 600 x 600 RGB uint8 array.
     """
     img = np.full((600, 600, 3), 255, np.uint8)
-    cv2.ellipse(img, (300, 330), (170, 210), 0, 0, 360, (195, 160, 215), -1, cv2.LINE_AA)   # RGB rose
+    cv2.ellipse(img, (300, 330), (170, 210), 0, 0, 360, (195, 160, 215), -1, cv2.LINE_AA)   # RGB pink
     cv2.ellipse(img, (300, 330), (170, 210), 0, 0, 360, (30, 20, 40), 3, cv2.LINE_AA)
     cv2.ellipse(img, (210, 150), (40, 130), -15, 0, 360, (195, 160, 215), -1, cv2.LINE_AA)
     cv2.ellipse(img, (210, 150), (40, 130), -15, 0, 360, (30, 20, 40), 3, cv2.LINE_AA)
@@ -133,9 +133,9 @@ def synthetic():
         cv2.circle(img, (cx, 300), 38, (30, 20, 40), 3, cv2.LINE_AA)
         cv2.circle(img, (cx, 305), 22, (10, 10, 10), -1, cv2.LINE_AA)
         cv2.circle(img, (cx - 7, 296), 6, (255, 255, 255), -1, cv2.LINE_AA)
-    cv2.ellipse(img, (300, 400), (60, 30), 0, 20, 160, (30, 20, 40), 2, cv2.LINE_AA)   # sourire (trait fin)
-    cv2.line(img, (300, 440), (300, 520), (30, 20, 40), 2, cv2.LINE_AA)                # trait fin
-    cv2.ellipse(img, (300, 360), (30, 20), 0, 0, 360, (160, 140, 190), -1, cv2.LINE_AA)  # nez violet
+    cv2.ellipse(img, (300, 400), (60, 30), 0, 20, 160, (30, 20, 40), 2, cv2.LINE_AA)   # smile (thin line)
+    cv2.line(img, (300, 440), (300, 520), (30, 20, 40), 2, cv2.LINE_AA)                # thin line
+    cv2.ellipse(img, (300, 360), (30, 20), 0, 0, 360, (160, 140, 190), -1, cv2.LINE_AA)  # purple nose
     return img
 
 
@@ -166,7 +166,7 @@ def measure():
     m["reduction INTER_AREA : moyenne"] = float(sm.mean())
     sub = core.remove_background(rgb, (0.05, 0.05, 0.9, 0.9), None, size=300)
     m["grabcut : pixels sujet"] = float(sub.sum())
-    gray3 = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)  # image strictement grise (R=G=B), comme une photo N&B
+    gray3 = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)  # strictly grey image (R=G=B), like a black and white photo
     cv2.setRNGSeed(0)
     sub_g = core.remove_background(gray3, (0.2, 0.1, 0.6, 0.8), None, size=300)
     m["grabcut N&B + rectangle : pixels sujet"] = float(sub_g.sum())
@@ -177,7 +177,7 @@ def measure():
         m[f"{name} : ponts"] = float(r.stats["linked"])
         m[f"{name} : supprimes"] = float(r.stats["dropped"])
         m[f"{name} : pixels de matiere"] = float(r.mat.sum())
-    blank = np.full((600, 600, 3), 255, np.uint8)   # formes, accroche et texte : indépendants de la photo
+    blank = np.full((600, 600, 3), 255, np.uint8)   # shapes, hanger and text: independent of the photo
     for name, kw in (("oeillet cercle", dict(shape="circle", hang="top")),
                      ("texte ovale + 2 trous", dict(shape="oval", text_top="NOEL", text_bottom="Emma", hang="both")),
                      ("coeur", dict(shape="heart", hang="top")),
@@ -240,8 +240,8 @@ def measure():
                       core.Params(size_mm=100, output="layers", shape="circle", ring_mm=6, ml_layers=4))
     m["multicouche : 4 plaques + repères"] = float(len(ml.layers) == 4 and ml.stats.get("ml_pins") == 3
                                                   and len(ml.layer_polys) == 4 and ml.stats["contours"] > 8)
-    # Séparation par couleur : une image en aplats (trois bandes franches). Un dégradé (photo ombrée)
-    # bascule vers la séparation par tons, vérifiée à part.
+    # Colour separation: a flat-colour image (three clean bands). A gradient (shaded photo)
+    # switches to tone separation, checked separately.
     bands = np.zeros((600, 600, 3), np.uint8)
     bands[:, :200], bands[:, 200:400], bands[:, 400:] = (200, 40, 40), (40, 150, 60), (40, 70, 190)
     mc = core.process(bands, core.Params(size_mm=100, output="layers", shape="circle", ring_mm=6, ml_layers=3,
@@ -267,8 +267,8 @@ def measure():
     _li = cv2.GaussianBlur(_li, (0, 0), 1.0)
     _lj = core.layers_result(_li, core.replace(core.Params(), output="layers", ml_sep="color", ml_layers=4, shape="none", size_mm=300, max_bridge_mm=2))
     m["couleur : îlots gardés (pièces libres)"] = float(len(_lj.layers) >= 2 and _lj.stats.get("ml_loose", 0) >= 1)
-    # Pipette : autant de couleurs pointées que de plaques -> ces couleurs ; moins -> complétées jusqu'au
-    # nombre de plaques demandé (toujours respecté, voir core.color_classes).
+    # Eyedropper: as many picked colours as plates -> these colours; fewer -> completed up to the
+    # requested number of plates (always respected, see core.color_classes).
     picks = ("#4070b0", "#ffffff", "#ff0000")
     _lp = core.layers_result(_lb, core.replace(core.Params(), output="layers", ml_sep="color", ml_layers=3,
                                                ml_picks=",".join(picks)))

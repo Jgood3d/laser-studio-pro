@@ -1,12 +1,12 @@
-# À AJOUTER aux requirements-windows.txt et requirements-linux.txt de Laser Studio Pro
-# pour la fenêtre Stencil Studio intégrée (dossier stencil_studio/).
-# numpy, Pillow, opencv-contrib-python-headless et scipy y sont déjà.
+# TO ADD to requirements-windows.txt and requirements-linux.txt of Laser Studio Pro
+# for the built-in Stencil Studio window (stencil_studio/ folder).
+# numpy, Pillow, opencv-contrib-python-headless and scipy are already there.
 
-# Navigateur intégré à la fenêtre Qt (même version que PyQt6)
+# Browser embedded in the Qt window (same version as PyQt6)
 PyQt6-WebEngine>=6.7
 
-# Linux : QtWebEngine demande aussi des bibliothèques système, par exemple (Debian/Ubuntu) :
+# Linux: QtWebEngine also needs system libraries, for example (Debian/Ubuntu):
 #   sudo apt install libnss3 libxkbcommon-x11-0 libxcb-cursor0
 
-# Optionnel : détection du sujet par IA (modèle de 4,5 Mo téléchargé au premier usage). Sans lui, méthode classique.
+# Optional: AI subject detection (4.5 MB model downloaded on first use). Without it, classic method.
 onnxruntime>=1.17
