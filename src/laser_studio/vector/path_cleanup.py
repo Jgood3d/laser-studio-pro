@@ -1,6 +1,7 @@
-"""Nettoyage d'un tracé, sur ses sous-tracés (vector/bezier_nodes.py) : simplifier, lisser, inverser le sens,
-choisir le point de départ d'un contour, fermer les trous entre des bouts presque joints. Calcul pur, sans Qt ;
-chaque fonction rend de nouveaux sous-tracés et ne modifie pas ceux qu'elle reçoit."""
+"""Cleanup of a path, on its subpaths (vector/bezier_nodes.py): simplify, smooth, reverse the direction, choose the
+starting point of a contour, close the gaps between almost joined ends. Pure computation, without Qt; each
+function returns new subpaths and does not modify those it receives.
+"""
 import copy
 import math
 
@@ -22,8 +23,9 @@ def _distance_to_segment(p, a, b):
 
 
 def _douglas_peucker(points, tolerance):
-    """Points gardés (Ramer-Douglas-Peucker, sans récursion) : le premier, le dernier et ceux qui s'écartent de
-    plus de `tolerance` de la droite qui les remplacerait."""
+    """Kept points (Ramer-Douglas-Peucker, without recursion): the first, the last and those deviating by more than
+    `tolerance` from the straight line that would replace them.
+    """
     keep = [False] * len(points)
     keep[0] = keep[-1] = True
     stack = [(0, len(points) - 1)]
@@ -50,8 +52,9 @@ def _angle_deg(prev, here, nxt):
 
 
 def simplify(sub, tolerance=SIMPLIFY_MM):
-    """Moins de nœuds, à `tolerance` mm près de la forme d'origine. Un tracé qui avait des courbes est relissé
-    (les coins francs restent des coins) ; un tracé droit reste fait de droites."""
+    """Fewer nodes, within `tolerance` mm of the original shape. A path that had curves is smoothed again (sharp
+    corners remain corners); a straight path remains made of straight lines.
+    """
     points = polyline(sub)
     if len(points) < 3:
         return copy.deepcopy(sub)
@@ -76,8 +79,9 @@ def simplify(sub, tolerance=SIMPLIFY_MM):
 
 
 def smooth(sub):
-    """Tous les nœuds en lissage automatique : un tracé anguleux (dessin à main levée, vectorisation) devient une
-    courbe douce qui passe par les mêmes nœuds."""
+    """All nodes in automatic smoothing: an angular path (freehand drawing, vectorization) becomes a soft curve
+    going through the same nodes.
+    """
     result = copy.deepcopy(sub)
     for i in range(len(result.nodes)):
         set_kind(result, i, "auto")
@@ -85,7 +89,7 @@ def smooth(sub):
 
 
 def reverse(sub):
-    """Même tracé, parcouru dans l'autre sens (le laser suit le sens du contour)."""
+    """Same path, travelled in the other direction (the laser follows the direction of the contour)."""
     nodes = [Node(n.x, n.y, n.handle_out, n.handle_in, n.kind) for n in reversed(sub.nodes)]
     if sub.closed and nodes:
         nodes = nodes[-1:] + nodes[:-1]          # le départ reste le même nœud
@@ -93,8 +97,9 @@ def reverse(sub):
 
 
 def set_start(sub, i):
-    """Contour fermé qui commence au nœud i (là où le laser entre dans la matière). Un tracé ouvert ne change
-    pas : il commence forcément à un bout."""
+    """Closed contour starting at node i (where the laser enters the material). An open path does not change: it
+    necessarily starts at one end.
+    """
     result = copy.deepcopy(sub)
     if sub.closed:
         result.nodes = result.nodes[i:] + result.nodes[:i]
@@ -102,7 +107,9 @@ def set_start(sub, i):
 
 
 def _chain(subpaths, a, b):
-    """Deux tracés ouverts touchés par leurs bouts a et b : (celui qui finit là, celui qui en repart), ou None."""
+    """Two open paths touched by their ends a and b: (the one that ends there, the one that leaves from there), or
+    None.
+    """
     (pa, ia), (pb, ib) = a, b
     first, second = subpaths[pa], subpaths[pb]
     if first.closed or second.closed or ia not in (0, len(first.nodes) - 1) or ib not in (0, len(second.nodes) - 1):
@@ -111,8 +118,9 @@ def _chain(subpaths, a, b):
 
 
 def link_ends(subpaths, a, b):
-    """Une droite entre les bouts a et b (sous-tracé, nœud) de tracés ouverts : le tracé se ferme, ou les deux n'en
-    font plus qu'un. Renvoie (sous-tracés, (sous-tracé, segment) ajouté), ou None si ce n'est pas possible."""
+    """A straight line between ends a and b (subpath, node) of open paths: the path closes, or the two become one.
+    Return (subpaths, added (subpath, segment)), or None if not possible.
+    """
     (pa, ia), (pb, ib) = a, b = sorted((a, b))
     if pa == pb:
         sub = copy.deepcopy(subpaths[pa])
@@ -131,9 +139,10 @@ def link_ends(subpaths, a, b):
 
 
 def merge_nodes(subpaths, a, b, point):
-    """Les nœuds a et b (sous-tracé, nœud) réunis en un seul, en `point` : deux voisins, ou deux bouts de tracés
-    ouverts (le tracé se ferme, ou les deux n'en font plus qu'un). Renvoie (sous-tracés, clé du nœud), ou None si
-    ces nœuds ne peuvent pas se rejoindre."""
+    """Nodes a and b (subpath, node) merged into a single one, at `point`: two neighbours, or two ends of open paths
+    (the path closes, or the two become one). Return (subpaths, key of the node), or None if these nodes cannot
+    be joined.
+    """
     (pa, ia), (pb, ib) = a, b = sorted((a, b))
     first = subpaths[pa]
 
@@ -177,8 +186,9 @@ def _gap(p, q):
 
 
 def close_gaps(subpaths, tolerance=CLOSE_GAP_MM):
-    """Relie les tracés ouverts dont les bouts sont à moins de `tolerance` mm (dessin importé en morceaux), et
-    ferme ceux dont les deux bouts se rejoignent. Renvoie (sous-tracés, nombre de trous fermés)."""
+    """Join the open paths whose ends are less than `tolerance` mm apart (drawing imported in pieces), and close
+    those whose two ends meet. Return (subpaths, number of gaps closed).
+    """
     done = [copy.deepcopy(s) for s in subpaths if s.closed or len(s.nodes) < 2]
     pieces = [copy.deepcopy(s) for s in subpaths if not s.closed and len(s.nodes) >= 2]
     # Grille des bouts (cases de `tolerance`) : chaque bout trouve ses voisins sans parcourir tous les morceaux.

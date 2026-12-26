@@ -1,5 +1,6 @@
-"""Formes simples communes aux outils de plaques (boules de Noël, guirlande, dessous de verre, boîte) et au gabarit :
-polygones en mm, sans Qt. Cercle, étoile, rectangle arrondi, point dans un polygone."""
+"""Simple shapes common to the plate tools (Christmas ornaments, garland, coaster, box) and to the jig: polygons in
+mm, without Qt. Circle, star, rounded rectangle, point in a polygon.
+"""
 import math
 
 Point = tuple[float, float]
@@ -10,13 +11,14 @@ _STAR_INNER = {4: 0.32, 5: 0.42, 8: 0.50}
 
 
 def circle(cx, cy, r, n=48) -> Polygon:
-    """Cercle en polygone de `n` points."""
+    """Circle as a polygon of `n` points."""
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def star_polygon(cx, cy, radius, points=5, rotation=90.0) -> Polygon:
-    """Étoile à `points` branches, UN contour simple. `rotation` : angle de la première pointe en degrés (90 = vers
-    le haut). `radius` : du centre à la pointe."""
+    """Star with `points` arms, ONE simple contour. `rotation`: angle of the first tip in degrees (90 = upwards).
+    `radius`: from the centre to the tip.
+    """
     inner = radius * _STAR_INNER.get(points, 0.45)
     out: Polygon = []
     for i in range(2 * points):
@@ -27,7 +29,7 @@ def star_polygon(cx, cy, radius, points=5, rotation=90.0) -> Polygon:
 
 
 def point_in_polygon(x, y, poly) -> bool:
-    """Lancer de rayon (règle pair-impair) ; polygone ouvert ou fermé indifféremment."""
+    """Ray casting (even-odd rule); open or closed polygon alike."""
     inside = False
     n = len(poly)
     for i in range(n):
@@ -39,8 +41,9 @@ def point_in_polygon(x, y, poly) -> bool:
 
 
 def rounded_rect(x, y, w, h, radius=0.0, segments=8) -> Polygon:
-    """Rectangle (coin bas-gauche x, y) aux coins arrondis, polygone fermé dans le sens trigonométrique. Le rayon est
-    borné à la moitié du plus petit côté ; nul : un rectangle simple."""
+    """Rectangle (bottom left corner x, y) with rounded corners, closed counterclockwise polygon. The radius is
+    bounded to half the smallest side; zero: a plain rectangle.
+    """
     r = max(0.0, min(float(radius), w / 2.0, h / 2.0))
     if r <= 1e-9:
         return [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]

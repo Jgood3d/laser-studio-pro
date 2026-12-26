@@ -1,11 +1,11 @@
-"""Générateur de tracés vectoriels (police 5x7) pour étiquettes texte G-Code, sans dépendance externe."""
+"""Generator of vector paths (5x7 font) for G-Code text labels, without external dependency."""
 
 
 from laser_studio.gcode.common import LaserMoves
 
 
 class VectorFont:
-    """Générateur de tracés vectoriels (5x7) pour étiquettes texte G-Code sans dépendance externe"""
+    """Generator of vector paths (5x7) for G-Code text labels without external dependency."""
     FONT_5X7 = {
         '0': [(0,0,5,0), (5,0,5,7), (5,7,0,7), (0,7,0,0), (0,0,5,7)],
         '1': [(2,0,2,7), (1,5,2,7)],
@@ -42,7 +42,7 @@ class VectorFont:
     @staticmethod
     def generate_text_gcode(text, start_x, start_y, char_height=3.0, feed_rate=1500, power_val=500, laser_cmd="M3",
                             vertical=False):
-        """Lignes de G-Code qui gravent `text` à partir de (start_x, start_y)."""
+        """G-Code lines that engrave `text` from (start_x, start_y)."""
         gcode = [f"; --- Étiquette Texte: '{text}' ---"]
         moves = LaserMoves(gcode)
         moves.laser(laser_cmd)

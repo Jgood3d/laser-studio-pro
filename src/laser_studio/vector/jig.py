@@ -1,9 +1,10 @@
-"""Gabarit de placement (logique pure, sans Qt) : une plaque à découper avec une poche par objet, aux dimensions
-de l'objet (plus un jeu). On y pose les porte-clés, décapsuleurs, stylos... pour les graver toujours au même endroit.
+"""Placement jig (pure logic, without Qt): a plate to cut with one pocket per object, with the dimensions of the
+object (plus a clearance). Keychains, bottle openers, pens... are laid in it to always engrave them at the same
+place.
 
-Repère : mm, Y vers le haut, origine de la plaque en bas à gauche. Les poches sont rangées comme les exemplaires de
-« Dupliquer en série » : avec les mêmes colonnes, les mêmes espacements et le même sens des rangées, chaque exemplaire
-tombe pile sur sa poche (espacement = distance entre deux objets, bord à bord).
+Coordinates: mm, Y upwards, origin of the plate at the bottom left. The pockets are arranged like the copies of
+"Dupliquer en série" (duplicate in series): with the same columns, the same spacings and the same direction of
+the rows, each copy falls exactly on its pocket (spacing = distance between two objects, edge to edge).
 """
 import math
 from dataclasses import dataclass
@@ -16,7 +17,7 @@ _EPS = 1e-9
 
 
 class JigError(Exception):
-    """Réglage impossible. `code` : size | count | overlap ; `info` : valeurs pour le message."""
+    """Impossible setting. `code`: size | count | overlap; `info`: values for the message."""
 
     def __init__(self, code, **info):
         super().__init__(code)
@@ -26,7 +27,7 @@ class JigError(Exception):
 
 @dataclass
 class JigParams:
-    """Réglages du gabarit : taille de l'objet à loger et disposition des poches."""
+    """Settings of the jig: size of the object to hold and layout of the pockets."""
     obj_w: float                      # dimensions de l'objet à loger
     obj_h: float
     cols: int = 1
@@ -43,7 +44,7 @@ class JigParams:
 
 @dataclass
 class Jig:
-    """Un gabarit calculé : ses réglages, la taille des poches et leurs positions."""
+    """A computed jig: its settings, the size of the pockets and their positions."""
     params: JigParams
     pocket_w: float
     pocket_h: float
@@ -59,17 +60,17 @@ class Jig:
 
     @property
     def count(self):
-        """Nombre de poches."""
+        """Number of pockets."""
         return len(self.pockets)
 
     def thin_wall(self):
-        """Vrai si une paroi entre deux poches est inférieure à MIN_WALL_MM."""
+        """True if a wall between two pockets is thinner than MIN_WALL_MM."""
         p = self.params
         return (p.cols > 1 and self.wall_x < MIN_WALL_MM) or (p.rows > 1 and self.wall_y < MIN_WALL_MM)
 
 
 def ellipse(x, y, w, h, segments=72):
-    """Ellipse inscrite dans le rectangle (x, y, w, h), polygone fermé."""
+    """Ellipse inscribed in the rectangle (x, y, w, h), closed polygon."""
     cx, cy, rx, ry = x + w / 2.0, y + h / 2.0, w / 2.0, h / 2.0
     pts = [(cx + rx * math.cos(2 * math.pi * i / segments), cy + ry * math.sin(2 * math.pi * i / segments))
            for i in range(segments)]
@@ -78,7 +79,7 @@ def ellipse(x, y, w, h, segments=72):
 
 
 def build_jig(p):
-    """Géométrie du gabarit pour `p` (JigParams). Lève JigError si les réglages sont impossibles."""
+    """Geometry of the jig for `p` (JigParams). Raise JigError if the settings are impossible."""
     if p.obj_w <= 0 or p.obj_h <= 0:
         raise JigError("size")
     cols, rows = max(1, int(p.cols)), max(1, int(p.rows))
@@ -110,8 +111,9 @@ def build_jig(p):
 
 
 def plate_origin_around(jig, obj_min_x, obj_min_y):
-    """Coin bas-gauche de la plaque pour que la première poche entoure l'objet dont le coin bas-gauche est
-    (obj_min_x, obj_min_y) : les exemplaires de « Dupliquer en série » (mêmes colonnes et espacements) tombent
-    alors chacun dans sa poche."""
+    """Bottom left corner of the plate so that the first pocket surrounds the object whose bottom left corner is at
+    (obj_min_x, obj_min_y): the copies of "Dupliquer en série" (duplicate in series) (same columns and spacings)
+    then each fall into their pocket.
+    """
     ox, oy = jig.object_origins[0]
     return obj_min_x - ox, obj_min_y - oy

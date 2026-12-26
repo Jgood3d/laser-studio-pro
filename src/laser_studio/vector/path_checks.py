@@ -1,15 +1,15 @@
-"""Contrôle des tracés avant génération, sans Qt : tracés en double et tracés presque fermés.
+"""Checking of the paths before generation, without Qt: duplicate paths and almost closed paths.
 
-Un tracé en double (deux objets superposés, un import fait deux fois, une imbrication qui a copié un objet sans
-le déplacer) est coupé deux fois : la découpe est plus lente, le bord brûle, la gravure est plus sombre.
-`merge_edges` ne traite que les arêtes partagées entre contours voisins ; ici, ce sont des tracés entiers
-identiques (même points, quel que soit le point de départ ou le sens).
+A duplicate path (two superimposed objects, an import done twice, a nesting that copied an object without moving
+it) is cut twice: the cut is slower, the edge burns, the engraving is darker. `merge_edges` only handles edges
+shared between neighbouring contours; here, these are whole identical paths (same points, whatever the starting
+point or direction).
 
-Un tracé presque fermé (ses deux bouts à moins de MAX_GAP_MM l'un de l'autre sans se toucher) est rendu ouvert :
-une découpe y laisse un pont, un remplissage ne le prend pas pour une forme.
+An almost closed path (its two ends less than MAX_GAP_MM apart without touching) is made open: a cut leaves a
+bridge there, a fill does not take it for a shape.
 
-    issues = path_issues(layers_data)           # layers_data : vector.layer_data.extract_vector_layer_data
-    keep = unique_polygons(polygons)            # sans les doublons
+    issues = path_issues(layers_data)           # layers_data: vector.layer_data.extract_vector_layer_data
+    keep = unique_polygons(polygons)            # without duplicates
 """
 import math
 
@@ -24,12 +24,12 @@ def _dist(a, b):
 
 
 def is_closed(poly, tol=CLOSE_TOL_MM):
-    """Vrai si le tracé revient à son point de départ (à `tol` mm près)."""
+    """True if the path comes back to its starting point (within `tol` mm)."""
     return len(poly) >= 3 and _dist(poly[0], poly[-1]) <= tol
 
 
 def _ring(poly):
-    """(points, fermé) : pour un tracé fermé, le point de fermeture n'est pas répété."""
+    """(points, closed): for a closed path, the closing point is not repeated."""
     pts = [(float(x), float(y)) for x, y in poly]
     if is_closed(pts):
         return pts[:-1], True
@@ -47,7 +47,7 @@ def _same_sequence(a, b, tol):
 
 
 def _same_ring(a, b, tol):
-    """Deux anneaux de même longueur : mêmes points, à un décalage de départ et un sens près."""
+    """Two rings of the same length: same points, up to a start offset and a direction."""
     n = len(a)
     for seq in (b, b[::-1]):
         for shift in range(n):
@@ -68,8 +68,9 @@ def _same_shape(ring_a, ring_b, tol):
 
 
 def find_duplicates(polygons, tol=DUPLICATE_TOL_MM):
-    """[(gardé, doublon), …] : indices dans `polygons`. Le premier tracé de chaque série est gardé, les suivants
-    sont ses doublons (jamais un doublon de doublon : tous pointent vers le premier)."""
+    """[(kept, duplicate), …]: indices in `polygons`. The first path of each series is kept, the following ones are
+    its duplicates (never a duplicate of a duplicate: all point to the first).
+    """
     n = len(polygons)
     if n < 2 or n > MAX_POLYGONS:
         return []
@@ -93,14 +94,15 @@ def find_duplicates(polygons, tol=DUPLICATE_TOL_MM):
 
 
 def unique_polygons(polygons, tol=DUPLICATE_TOL_MM):
-    """Les tracés sans leurs doublons (le premier de chaque série reste, l'ordre est conservé)."""
+    """The paths without their duplicates (the first of each series remains, order is preserved)."""
     drop = {duplicate for _kept, duplicate in find_duplicates(polygons, tol)}
     return [p for i, p in enumerate(polygons) if i not in drop]
 
 
 def find_nearly_closed(polygons, max_gap=MAX_GAP_MM, close_tol=CLOSE_TOL_MM):
-    """[(indice, écart en mm), …] des tracés ouverts d'au moins 3 points dont les deux bouts sont distants de
-    plus de `close_tol` et d'au plus `max_gap` mm."""
+    """[(index, gap in mm), …] of the open paths of at least 3 points whose two ends are more than `close_tol` and
+    at most `max_gap` mm apart.
+    """
     found = []
     for i, poly in enumerate(polygons):
         if len(poly) < 3:
@@ -112,9 +114,10 @@ def find_nearly_closed(polygons, max_gap=MAX_GAP_MM, close_tol=CLOSE_TOL_MM):
 
 
 def path_issues(layers_data, tol=DUPLICATE_TOL_MM, max_gap=MAX_GAP_MM):
-    """Contrôle chaque calque de `layers_data` ({id: {"layer": {...}, "polygons": [...]}}) :
-    [{"id", "name", "duplicates": nombre de tracés en double, "nearly_closed": nombre de tracés presque fermés}]
-    pour les seuls calques qui posent problème."""
+    """Check each layer of `layers_data` (`{id: {"layer": {...}, "polygons": [...]}}`): `[{"id", "name",
+    "duplicates": number of duplicate paths, "nearly_closed": number of almost closed paths}]` for the
+    problematic layers only.
+    """
     issues = []
     for layer_id, data in layers_data.items():
         polygons = data.get("polygons") or []
@@ -127,9 +130,10 @@ def path_issues(layers_data, tol=DUPLICATE_TOL_MM, max_gap=MAX_GAP_MM):
 
 
 def remove_duplicates(layers_data, tol=DUPLICATE_TOL_MM):
-    """Retire les tracés en double de `layers_data`, en place, et renvoie leur nombre. Les groupes d'objets
-    (`polygon_groups`, un par objet pour la règle pair-impair du remplissage) perdent aussi leurs doublons : un
-    groupe devenu vide est retiré."""
+    """Remove the duplicate paths from `layers_data`, in place, and return their number. The object groups
+    (`polygon_groups`, one per object for the even-odd fill rule) also lose their duplicates: a group that
+    becomes empty is removed.
+    """
     removed = 0
     for data in layers_data.values():
         polygons = data.get("polygons") or []

@@ -1,14 +1,14 @@
-"""Texte sur un arc de cercle : position et rotation de chaque lettre (sans Qt).
+"""Text on a circular arc: position and rotation of each letter (without Qt).
 
-Repère : mathématique, Y vers le haut, centre du cercle en (0, 0). Les angles sont en degrés, mesurés
-depuis l'axe X dans le sens inverse des aiguilles d'une montre (90 = en haut, 270 = en bas).
+Coordinates: mathematical, Y upwards, centre of the circle at (0, 0). Angles are in degrees, measured from the X
+axis counterclockwise (90 = top, 270 = bottom).
 
-Deux dispositions :
-- extérieur : le texte est posé sur le dessus du cercle, le haut des lettres vers l'extérieur,
-  lu dans le sens des aiguilles d'une montre (légende du haut d'une médaille) ;
-- intérieur : le haut des lettres est tourné vers le centre, lu de gauche à droite en bas du cercle
-  (légende du bas d'une médaille).
-Dans les deux cas, la ligne de base du texte suit le cercle de rayon `radius_mm`.
+Two layouts:
+- outside: the text is placed on top of the circle, the top of the letters outwards, read clockwise (top legend
+  of a medal);
+- inside: the top of the letters is turned towards the centre, read left to right at the bottom of the circle
+  (bottom legend of a medal).
+In both cases, the baseline of the text follows the circle of radius `radius_mm`.
 """
 import math
 
@@ -17,29 +17,29 @@ DEFAULT_CENTER_INSIDE = 270.0
 
 
 def _wrap_deg(angle):
-    """Ramène un angle dans ]-180, 180] (une lettre à 352° est à -8°)."""
+    """Bring an angle into ]-180, 180] (a letter at 352° is at -8°)."""
     wrapped = (angle + 180.0) % 360.0 - 180.0
     return 180.0 if wrapped == -180.0 else wrapped
 
 
 def default_center_deg(inside):
-    """Angle où le texte est centré par défaut : en haut (extérieur) ou en bas (intérieur)."""
+    """Angle where the text is centred by default: at the top (outside) or at the bottom (inside)."""
     return DEFAULT_CENTER_INSIDE if inside else DEFAULT_CENTER_OUTSIDE
 
 
 def text_length(advances_mm, spacing_mm=0.0):
-    """Longueur du texte sur la ligne de base : largeurs des lettres plus l'espacement entre elles."""
+    """Length of the text on the baseline: widths of the letters plus the spacing between them."""
     if not advances_mm:
         return 0.0
     return float(sum(advances_mm)) + spacing_mm * (len(advances_mm) - 1)
 
 
 def arc_placements(advances_mm, radius_mm, center_deg=None, inside=False, spacing_mm=0.0):
-    """Pour chaque lettre : (x, y, rotation_deg).
+    """For each letter: (x, y, rotation_deg).
 
-    (x, y) est le milieu de sa ligne de base, posé sur le cercle ; rotation_deg est la rotation à
-    appliquer à la lettre (dessinée de gauche à droite, ligne de base sur l'axe X, centrée sur son
-    origine). Le texte entier est centré sur `center_deg`.
+    (x, y) is the middle of its baseline, placed on the circle; rotation_deg is the rotation to apply to the
+    letter (drawn left to right, baseline on the X axis, centred on its origin). The whole text is centred on
+    `center_deg`.
     """
     if radius_mm <= 0:
         raise ValueError("radius")

@@ -1,16 +1,16 @@
-"""Retouches de tracés à la façon de Fusion (« Modifier ») : ajuster un morceau entre deux croisements, prolonger
-une extrémité jusqu'au contour suivant, arrondir (congé) ou couper (chanfrein) un coin, couper au ciseau.
+"""Path editing the Fusion way ("Modify"): trim a piece between two crossings, extend an end up to the next contour,
+round (fillet) or cut (chamfer) a corner, cut with scissors.
 
-Calcul pur, sans Qt, sur les sous-tracés de vector/bezier_nodes.py en coordonnées monde (mm). Une position le
-long d'un sous-tracé s'écrit u = i + t : segment i, paramètre t dans [0, 1]. Les courbes restent des courbes :
-un morceau coupé l'est par de Casteljau (bezier_nodes.sub_curve).
+Pure computation, without Qt, on the subpaths of vector/bezier_nodes.py in world coordinates (mm). A position
+along a subpath is written u = i + t: segment i, parameter t in [0, 1]. Curves remain curves: a cut piece is cut
+with de Casteljau (bezier_nodes.sub_curve).
 
-    cuts = crossings(sub, polylines)             # les u où le sous-tracé croise les autres contours
-    trim(sub, u, cuts)                           # ce qui reste une fois le morceau autour de u retiré
-    break_at(sub, u)                             # coupe en u : deux ouverts, ou un ouvert si fermé
-    break_mark(sub, u)                            # trait d'aperçu perpendiculaire au point de coupe
-    fillet(sub, i, 2.0)                          # coin du nœud i arrondi au rayon 2 mm
-    bevel(sub, [i], 2.0, segments=4)             # coin coupé en 4 droites (touche B de l'édition des nœuds)
+    cuts = crossings(sub, polylines)             # the u where the subpath crosses the other contours
+    trim(sub, u, cuts)                           # what remains once the piece around u is removed
+    break_at(sub, u)                             # cuts at u: two open ones, or one open if closed
+    break_mark(sub, u)                            # preview stroke perpendicular to the cut point
+    fillet(sub, i, 2.0)                          # corner of node i rounded with a 2 mm radius
+    bevel(sub, [i], 2.0, segments=4)             # corner cut into 4 straight lines (B key of node editing)
 """
 import math
 
@@ -35,15 +35,16 @@ def _unit(v):
 
 
 def _segments(points):
-    """Segments (x0, y0, x1, y1), un par ligne, d'une suite de points."""
+    """Segments (x0, y0, x1, y1), one per row, of a series of points."""
     points = np.asarray(points, dtype=float).reshape(-1, 2)
     return np.hstack([points[:-1], points[1:]])
 
 
 def _close_pairs(a, b):
-    """Indices (i, j) des segments de `a` et de `b` dont les rectangles se touchent, par paquets. `b` est trié en x :
-    chaque segment de `a` n'est comparé qu'à ses voisins. Les segments larges de `b` (une ligne qui traverse le
-    plateau) sont traités à part : ils élargiraient ce voisinage pour tous les autres."""
+    """Indices (i, j) of the segments of `a` and of `b` whose rectangles touch, in batches. `b` is sorted on x: each
+    segment of `a` is only compared with its neighbours. Wide segments of `b` (a line crossing the bed) are
+    handled separately: they would widen that neighbourhood for all the others.
+    """
     ax0, ax1 = np.minimum(a[:, 0], a[:, 2]) - _EPS, np.maximum(a[:, 0], a[:, 2]) + _EPS
     ay0, ay1 = np.minimum(a[:, 1], a[:, 3]) - _EPS, np.maximum(a[:, 1], a[:, 3]) + _EPS
     bx0, bx1 = np.minimum(b[:, 0], b[:, 2]), np.maximum(b[:, 0], b[:, 2])
@@ -71,7 +72,7 @@ def _close_pairs(a, b):
 
 
 def _crossed(a, b):
-    """(i, j, t, s) des croisements des segments de `a` et de `b` : _cross_params pour toutes les paires proches."""
+    """(i, j, t, s) of the crossings of the segments of `a` and of `b`: _cross_params for all close pairs."""
     found = []
     for i, j in _close_pairs(a, b):
         p, q = a[i], b[j]
@@ -87,7 +88,7 @@ def _crossed(a, b):
 
 
 def _cross_params(p1, p2, p3, p4):
-    """(t, s) du croisement des segments [p1 p2] et [p3 p4] (t le long du premier), ou None."""
+    """(t, s) of the crossing of segments [p1 p2] and [p3 p4] (t along the first), or None."""
     d1, d2 = _sub(p2, p1), _sub(p4, p3)
     den = d1[0] * d2[1] - d1[1] * d2[0]
     if abs(den) < 1e-12:
@@ -101,8 +102,9 @@ def _cross_params(p1, p2, p3, p4):
 
 
 def pieces(sub):
-    """Le sous-tracé en petits segments droits : [(u0, p0, u1, p1)], une droite d'un morceau, une courbe de
-    CURVE_SAMPLES."""
+    """The subpath in small straight segments: [(u0, p0, u1, p1)], a straight line in one piece, a curve in
+    CURVE_SAMPLES.
+    """
     out = []
     for i in range(sub.segment_count()):
         segment = sub.segment(i)
@@ -116,14 +118,15 @@ def pieces(sub):
 
 
 def polyline(sub):
-    """Points du sous-tracé aplati (le premier répété à la fin s'il est fermé)."""
+    """Points of the flattened subpath (the first repeated at the end if it is closed)."""
     parts = pieces(sub)
     return [parts[0][1]] + [p[3] for p in parts] if parts else []
 
 
 def crossings(sub, polylines):
-    """Positions u (triées) où `sub` croise l'une des `polylines` (listes de points) ou se recoupe lui-même.
-    Les extrémités d'un tracé ouvert n'en sont pas."""
+    """(Sorted) u positions where `sub` crosses one of the `polylines` (lists of points) or crosses itself. The ends
+    of an open path are not included.
+    """
     parts = pieces(sub)
     if not parts:
         return []
@@ -156,7 +159,7 @@ def crossings(sub, polylines):
 
 
 def piece(sub, u0, u1):
-    """Sous-tracé ouvert de u0 à u1 (u1 > u0 ; au-delà de la fin, un tracé fermé repart du début)."""
+    """Open subpath from u0 to u1 (u1 > u0; beyond the end, a closed path starts again from the beginning)."""
     count = sub.segment_count()
     nodes = []
     u = u0
@@ -183,9 +186,10 @@ def piece(sub, u0, u1):
 
 
 def trim_bounds(sub, u, cuts):
-    """(début, fin) du morceau de `sub` autour de u, entre les croisements `cuts` qui l'encadrent ; pour un
-    tracé fermé, la fin peut dépasser segment_count (le morceau passe par le départ). None : tout le sous-tracé
-    (pas assez de croisements)."""
+    """(start, end) of the piece of `sub` around u, between the crossings `cuts` that surround it; for a closed
+    path, the end may exceed segment_count (the piece goes through the start). None: the whole subpath (not
+    enough crossings).
+    """
     end = sub.segment_count()
     if sub.closed:
         if len(cuts) < 2:
@@ -201,8 +205,9 @@ def trim_bounds(sub, u, cuts):
 
 
 def trim(sub, u, cuts):
-    """Ce qui reste de `sub` une fois retiré le morceau autour de u (entre deux croisements `cuts`) : une liste
-    de sous-tracés ouverts, vide si tout le sous-tracé part."""
+    """What remains of `sub` once the piece around u (between two crossings `cuts`) is removed: a list of open
+    subpaths, empty if the whole subpath goes.
+    """
     bounds = trim_bounds(sub, u, cuts)
     if bounds is None:
         return []
@@ -216,7 +221,7 @@ def trim(sub, u, cuts):
 
 
 def removed_piece(sub, u, cuts):
-    """Le morceau que trim() retire (pour l'aperçu), ou le sous-tracé entier."""
+    """The piece trim() removes (for the preview), or the whole subpath."""
     bounds = trim_bounds(sub, u, cuts)
     if bounds is None:
         return sub
@@ -227,14 +232,14 @@ CUT_GAP_MM = 0.02      # fente laissée par les ciseaux dans un contour fermé (
 
 
 def break_at(sub, u):
-    """Coupe le sous-tracé au paramètre u (ciseaux).
+    """Cut the subpath at parameter u (scissors).
 
-    - tracé ouvert : deux sous-tracés ouverts (gauche et droite de u), ou une liste d'un seul élément
-      égal à `sub` si u est trop près d'une extrémité (aucun changement) ;
-    - tracé fermé : un seul sous-tracé ouvert, qui part de u et y revient avec une fente de CUT_GAP_MM : un tracé
-      dont le dernier point retombe sur le premier est relu comme fermé (bezier_path.path_to_subpaths).
+    - open path: two open subpaths (left and right of u), or a single item list equal to `sub` if u is too close
+      to an end (no change);
+    - closed path: a single open subpath, leaving from u and coming back to it with a slit of CUT_GAP_MM: a path
+      whose last point falls back on the first is read back as closed (bezier_path.path_to_subpaths).
 
-    Les courbes restent des courbes (piece / de Casteljau). Liste vide si le sous-tracé est trop court.
+    Curves remain curves (piece / de Casteljau). Empty list if the subpath is too short.
     """
     try:
         end = sub.segment_count()
@@ -261,7 +266,7 @@ def break_at(sub, u):
 
 
 def break_mark(sub, u, length_mm=1.5):
-    """Petit trait perpendiculaire au sous-tracé en u (aperçu du point de coupe), ou None."""
+    """Short stroke perpendicular to the subpath at u (preview of the cut point), or None."""
     try:
         end = sub.segment_count()
         if end < 1:
@@ -289,7 +294,7 @@ def break_mark(sub, u, length_mm=1.5):
 
 
 def nearest_position(sub, x, y):
-    """(u, distance) du point de `sub` le plus proche de (x, y), sur le sous-tracé aplati."""
+    """(u, distance) of the point of `sub` closest to (x, y), on the flattened subpath."""
     best = (0.0, float("inf"))
     for u0, a, u1, b in pieces(sub):
         d = _sub(b, a)
@@ -302,7 +307,7 @@ def nearest_position(sub, x, y):
 
 
 def _ray_hit(origin, direction, polylines):
-    """Distance au premier croisement du rayon partant de `origin` avec les `polylines`, ou None."""
+    """Distance to the first crossing of the ray leaving `origin` with the `polylines`, or None."""
     far = (origin[0] + direction[0] * MAX_EXTEND_MM, origin[1] + direction[1] * MAX_EXTEND_MM)
     best = None
     for line in polylines:
@@ -314,9 +319,10 @@ def _ray_hit(origin, direction, polylines):
 
 
 def extend(sub, at_end, polylines):
-    """`sub` (ouvert) prolongé, par son bout de fin (`at_end`) ou de départ, dans la direction de son dernier
-    segment jusqu'au premier contour des `polylines` rencontré. Une droite est allongée, une courbe reçoit une
-    droite à la suite. None : tracé fermé, ou aucun contour dans cette direction."""
+    """`sub` (open) extended, by its last (`at_end`) or first end, in the direction of its last segment up to the
+    first contour of the `polylines` met. A straight line is lengthened, a curve gets a straight line after it.
+    None: closed path, or no contour in that direction.
+    """
     if sub.closed or len(sub.nodes) < 2:
         return None
     nodes = [Node(n.x, n.y, n.handle_in, n.handle_out, n.kind) for n in sub.nodes]
@@ -341,7 +347,7 @@ def extend(sub, at_end, polylines):
 
 
 def corner(sub, i):
-    """(nœud précédent, nœud, nœud suivant) si le nœud i est un coin entre deux droites, sinon None."""
+    """(previous node, node, next node) if node i is a corner between two straight lines, otherwise None."""
     prev, nxt = sub.neighbours(i)
     node = sub.nodes[i]
     if prev is None or nxt is None:
@@ -352,8 +358,10 @@ def corner(sub, i):
 
 
 def _corner_points(sub, i, distance_of):
-    """Points T1, T2 à `distance_of(angle)` du coin i sur ses deux droites, et leurs directions u, v (du coin
-    vers les voisins), ou None (pas un coin, droites alignées, ou distance plus longue qu'une des droites)."""
+    """Points T1, T2 at `distance_of(angle)` from corner i on its two straight lines, and their directions u, v
+    (from the corner towards the neighbours), or None (not a corner, aligned lines, or distance longer than one
+    of the lines).
+    """
     found = corner(sub, i)
     if found is None:
         return None
@@ -378,8 +386,9 @@ def _replace_node(sub, i, new_nodes):
 
 
 def fillet(sub, i, radius):
-    """`sub` avec le coin du nœud i arrondi d'un arc de rayon `radius` tangent aux deux droites (une courbe de
-    Bézier), ou None si ce n'est pas possible (pas un coin entre deux droites, rayon trop grand)."""
+    """`sub` with the corner of node i rounded by an arc of radius `radius` tangent to both straight lines (a Bézier
+    curve), or None if not possible (not a corner between two straight lines, radius too large).
+    """
     found = _corner_points(sub, i, lambda angle: radius / math.tan(angle / 2))
     if found is None:
         return None
@@ -391,7 +400,7 @@ def fillet(sub, i, radius):
 
 
 def chamfer(sub, i, distance):
-    """`sub` avec le coin du nœud i coupé à `distance` mm de part et d'autre, ou None (comme fillet)."""
+    """`sub` with the corner of node i cut at `distance` mm on each side, or None (like fillet)."""
     found = _corner_points(sub, i, lambda _angle: distance)
     if found is None:
         return None
@@ -399,14 +408,15 @@ def chamfer(sub, i, distance):
 
 
 def bevel_corners(sub, indices):
-    """Ceux des nœuds `indices` que bevel() peut couper : un coin entre deux droites."""
+    """Those of the nodes `indices` that bevel() can cut: a corner between two straight lines."""
     return [i for i in sorted(indices) if _corner_points(sub, i, lambda _angle: 1e-3) is not None]
 
 
 def bevel(sub, corners, distance, segments=1):
-    """Biseau à la façon de Blender : chaque coin de `corners` (voir bevel_corners) est coupé à `distance` mm de
-    part et d'autre, par `segments` droites posées sur l'arc tangent (1 : un chanfrein). Une distance trop longue
-    est ramenée à la plus grande possible, la même pour tous. Renvoie (sous-tracé, indices des nœuds posés)."""
+    """Blender style bevel: each corner of `corners` (see bevel_corners) is cut at `distance` mm on each side, by
+    `segments` straight lines laid on the tangent arc (1: a chamfer). A distance too long is brought back to the
+    largest possible, the same for all. Return (subpath, indices of the placed nodes).
+    """
     chosen, n = set(corners), len(sub.nodes)
     for i in chosen:
         for j in ((i - 1) % n, (i + 1) % n):
@@ -431,14 +441,15 @@ def bevel(sub, corners, distance, segments=1):
 
 
 def same_shape(sub, other, tolerance=1e-3):
-    """Les deux sous-tracés passent-ils par les mêmes nœuds (à `tolerance` mm) ?"""
+    """Do the two subpaths go through the same nodes (within `tolerance` mm)?"""
     return sub.closed == other.closed and len(sub.nodes) == len(other.nodes) and all(
         abs(a.x - b.x) <= tolerance and abs(a.y - b.y) <= tolerance for a, b in zip(sub.nodes, other.nodes))
 
 
 def family(lines, k):
-    """Indices des contours `lines` (polylignes) qui forment une même figure avec le contour k : ceux qui
-    l'entourent, ses trous, et de proche en proche les leurs. k en fait partie."""
+    """Indices of the contours `lines` (polylines) that form a same figure with contour k: those surrounding it, its
+    holes, and step by step theirs. k is part of it.
+    """
     def inside(point, line):
         hit = False
         for (x0, y0), (x1, y1) in zip(line, line[1:] + line[:1]):
@@ -457,7 +468,7 @@ def family(lines, k):
 
 
 def corners_applied(sub, operation, value):
-    """`sub` avec `operation` (fillet ou chamfer) appliquée à tous ses coins possibles ; None si aucun."""
+    """`sub` with `operation` (fillet or chamfer) applied to all its possible corners; None if none."""
     result, changed = sub, False
     for i in reversed(range(len(sub.nodes))):
         new = operation(result, i, value)

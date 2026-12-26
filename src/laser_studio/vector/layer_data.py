@@ -1,6 +1,6 @@
-"""Objets de l'éditeur vectoriel -> polygones en mm groupés par calque, pour la
-génération du G-Code (gcode/vector.py). À appeler dans le thread de
-l'interface : le résultat ne contient plus d'objet Qt."""
+"""Objects of the vector editor -> polygons in mm grouped by layer, for G-Code generation (gcode/vector.py). To call
+in the interface thread: the result holds no Qt object any more.
+"""
 import numpy as np
 from PyQt6.QtGui import QTransform
 
@@ -10,17 +10,14 @@ from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 
 
 def _optimize_polygon_order(polygons):
-    """Réordonne une liste de polygones par plus proche voisin (glouton) en
-    partant du premier tracé : à chaque étape, choisit le polygone restant
-    dont le point de départ est le plus proche du dernier point du tracé
-    précédent. Ne change JAMAIS la géométrie elle-même, seulement l'ordre
-    de passage — réduit les déplacements G0 entre les tracés d'un même
-    calque (Découpe/Marquage), qui suivaient sinon l'ordre de création/
-    import des objets, souvent loin d'être optimal.
+    """Reorder a list of polygons by nearest neighbour (greedy) starting from the first path: at each step, chooses
+    the remaining polygon whose starting point is closest to the last point of the previous path. NEVER changes
+    the geometry itself, only the order of travel — reduces the G0 moves between the paths of a same layer
+    (Cutting/Marking), which otherwise followed the creation/import order of the objects, often far from optimal.
 
-    Plafonné en pratique par l'appelant (voir extract_vector_layer_data) :
-    algorithme glouton en O(n²), appelé dans le thread principal Qt (les
-    distances sont calculées d'un bloc)."""
+    Capped in practice by the caller (see extract_vector_layer_data): greedy O(n²) algorithm, called in the Qt
+    main thread (distances are computed all at once).
+    """
     if len(polygons) < 2:
         return polygons
     starts = np.array([poly[0] for poly in polygons], dtype=np.float64)
@@ -41,7 +38,7 @@ def _optimize_polygon_order(polygons):
 MAX_POLYGONS_FOR_PATH_OPTIMIZATION = 1500
 
 def _path_polygons(path):
-    """Polygones (listes de (x, y) en mm) d'un tracé, sans les morceaux de moins de 2 points."""
+    """Polygons (lists of (x, y) in mm) of a path, without the pieces of fewer than 2 points."""
     polygons = []
     for poly in path.toSubpathPolygons(QTransform()):
         pts = [(p.x(), p.y()) for p in poly]
@@ -51,15 +48,12 @@ def _path_polygons(path):
 
 
 def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path=True):
-    """À appeler dans le thread principal (Qt). Convertit chaque VectorObject en
-    polygones purement numériques (mm), groupés par calque. Aucun objet Qt
-    n'est conservé ensuite -> peut être passé sans risque à un QThread.
+    """To call in the main (Qt) thread. Converts each VectorObject into purely numeric polygons (mm), grouped by
+    layer. No Qt object is kept afterwards -> can be safely passed to a QThread.
 
-    optimize_path (défaut True) : réordonne les tracés de chaque calque par
-    plus proche voisin pour réduire les déplacements G0 (voir
-    _optimize_polygon_order) — sans effet sur les calques en mode 'Gravure
-    Remplie' (balayage scanline sur toute la zone, l'ordre des tracés n'y
-    change rien au trajet réel).
+    optimize_path (default True): reorders the paths of each layer by nearest neighbour to reduce G0 moves (see
+    _optimize_polygon_order) — no effect on layers in 'Gravure Remplie' (filled engraving) mode (scanline sweep
+    over the whole area, the order of the paths changes nothing to the real travel there).
     """
     layers_data = {}
     for layer in layer_manager.layers:
@@ -98,10 +92,11 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
 
 
 def extract_raster_items(objects, layer_manager=None):
-    """Images liées à leurs pièces (models.vector_objects.RasterObject, seules ou dans un groupe) -> liste de
-    gcode.raster_objects.RasterItem, avec leur place sur le plateau (tableaux et nombres, plus d'objet Qt).
-    À appeler dans le thread principal. Une image sur le calque « Ignoré » n'est pas gravée ; masquée d'un œil,
-    elle l'est, comme un tracé."""
+    """Images bound to their parts (models.vector_objects.RasterObject, alone or in a group) -> list of
+    gcode.raster_objects.RasterItem, with their place on the bed (arrays and numbers, no Qt object any more). To
+    call in the main thread. An image on the "Ignoré" (ignored) layer is not engraved; hidden with an eye, it is,
+    like a path.
+    """
     from laser_studio.gcode.raster_objects import RasterItem
     from laser_studio.image.dithering import THRESHOLD
 

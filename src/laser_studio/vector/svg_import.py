@@ -1,17 +1,17 @@
-"""Modèles de la bibliothèque : ce que leur fiche propose avant l'import, et les briques de lecture SVG
-partagées avec vector/svg_tree_import.py (qui fait l'import lui-même, voir import_library_svg).
+"""Library models: what their sheet offers before import, and the SVG reading bricks shared with
+vector/svg_tree_import.py (which does the import itself, see import_library_svg).
 
-Convention des modèles (voir resources/library/README.md) :
-- calques « Cut » (découpe), « Engrave » (gravure) et, facultatif, « Mark » (marquage) ; la couleur de
-  chaque tracé décide de son calque à l'import (rouge, noir, vert), comme pour le bouton « Importer » ;
-- options : un groupe dont les sous-calques sont tous cachés sauf un (celui par défaut) ; le nom du groupe
-  est le libellé du choix, le nom de chaque sous-calque celui d'une option. Des groupes du même nom forment
-  un seul choix (un groupe « Forme » dans Cut et un autre dans Engrave) : find_variant_groups ;
-- textes remplaçables (contenu, police, taille) : find_texts. Un texte qui creuse la gravure est rangé dans
-  un <mask> et reste remplaçable ;
-- svg_preview applique les options et les textes choisis au fichier (aperçu de la fiche, puis import).
+Convention of the models (see resources/library/README.md):
+- "Cut" (cutting), "Engrave" (engraving) and, optionally, "Mark" (marking) layers; the color of each path decides
+  its layer on import (red, black, green), as for the "Importer" (import) button;
+- options: a group whose sublayers are all hidden except one (the default one); the name of the group is the
+  label of the choice, the name of each sublayer that of an option. Groups of the same name form a single choice
+  (a "Shape" group in Cut and another in Engrave): find_variant_groups;
+- replaceable texts (content, font, size): find_texts. A text that hollows the engraving is stored in a <mask>
+  and remains replaceable;
+- svg_preview applies the chosen options and texts to the file (preview of the sheet, then import).
 
-Repère : SVG en Y vers le bas ; éditeur en Y vers le haut (origine en bas à gauche).
+Coordinates: SVG with Y downwards; editor with Y upwards (origin at the bottom left).
 """
 import math
 import re
@@ -48,14 +48,14 @@ INKSCAPE_NS = "http://www.inkscape.org/namespaces/inkscape"
 
 
 class SvgImportError(Exception):
-    """Fichier SVG illisible."""
+    """Unreadable SVG file."""
 
 
 @dataclass
 class VariantGroup:
-    """Groupe de variantes : `key` (identifiant du groupe, passé dans
-    `variants`), `label` (nom affiché), `options` [(clé, nom)] et l'option
-    visible dans le fichier (`default`)."""
+    """Variant group: `key` (identifier of the group, passed in `variants`), `label` (displayed name), `options`
+    [(key, name)] and the option visible in the file (`default`).
+    """
     key: str
     label: str
     options: list
@@ -64,9 +64,9 @@ class VariantGroup:
 
 @dataclass
 class TextField:
-    """Texte du modèle modifiable à l'import : `key` (passée dans `texts`),
-    `label` (nom affiché), et ce que contient le fichier : `text`, `family`
-    (police), `size_mm` (taille de la police, en mm), `bold`."""
+    """Text of the model editable on import: `key` (passed in `texts`), `label` (displayed name), and what the file
+    contains: `text`, `family` (font), `size_mm` (font size, in mm), `bold`.
+    """
     key: str
     label: str
     text: str
@@ -77,15 +77,14 @@ class TextField:
 
 @dataclass
 class TextChange:
-    """Modification d'un texte à l'import (valeur de `texts`) ; None : garder
-    ce que dit le fichier."""
+    """Change of a text on import (value of `texts`); None: keep what the file says."""
     text: str = None
     family: str = None
     size_mm: float = None
 
 
 def _text_change(value):
-    """Valeur de `texts` : TextChange, ou simple chaîne (nouveau contenu)."""
+    """Value of `texts`: TextChange, or a plain string (new content)."""
     if value is None or isinstance(value, TextChange):
         return value
     if isinstance(value, dict):
@@ -94,7 +93,7 @@ def _text_change(value):
 
 
 def _vertical_scale(transform):
-    """Échelle verticale d'une transformation (taille d'une unité en hauteur)."""
+    """Vertical scale of a transformation (size of one unit in height)."""
     return math.hypot(transform.m21(), transform.m22()) or 1.0
 
 
@@ -105,7 +104,7 @@ def _local(tag):
 
 
 def _attr(elem, name):
-    """Attribut `name`, avec ou sans espace de noms (inkscape:label...)."""
+    """Attribute `name`, with or without namespace (inkscape:label...)."""
     if name in elem.attrib:
         return elem.attrib[name]
     for key, value in elem.attrib.items():
@@ -115,8 +114,9 @@ def _attr(elem, name):
 
 
 def _style(elem):
-    """Propriétés de style de l'élément : attribut style="a:b;c:d" et
-    attributs de présentation (fill="...", display="...")."""
+    """Style properties of the element: style="a:b;c:d" attribute and presentation attributes (fill="...",
+    display="...").
+    """
     props = {}
     for name in ("display", "visibility", "fill", "stroke", "stroke-width", "stroke-linecap",
                  "stroke-linejoin", "font-family", "font-size", "font-weight", "font-style",
@@ -138,25 +138,25 @@ def _is_hidden(elem):
 
 
 def _label(elem):
-    """Nom lisible : inkscape:label, sinon id."""
+    """Readable name: inkscape:label, otherwise id."""
     return (_attr(elem, "label") or elem.attrib.get("id") or "").strip()
 
 
 def _plain(text):
-    """Minuscules sans accents, pour comparer des noms."""
+    """Lowercase without accents, to compare names."""
     table = str.maketrans("àâäéèêëîïôöùûüç", "aaaeeeeiioouuuc")
     return text.lower().translate(table)
 
 
 def role_of_label(label):
-    """Rôle d'un calque ou d'un groupe d'après son nom exact (« Cut »,
-    « Engrave », « Mark », majuscules indifférentes), ou None."""
+    """Role of a layer or group from its exact name ("Cut", "Engrave", "Mark", case insensitive), or None."""
     return ROLE_NAMES.get((label or "").strip().lower())
 
 
 def _length_mm(value, default_unit="", px_mm=None):
-    """Longueur SVG (« 30mm », « 12.5 », « 1in ») en mm, ou None. `px_mm` : taille d'un px (ou d'une
-    longueur sans unité) en mm, 25,4 / 96 par défaut (CSS)."""
+    """SVG length ("30mm", "12.5", "1in") in mm, or None. `px_mm`: size of a px (or of a length without unit) in mm,
+    25.4 / 96 by default (CSS).
+    """
     if value is None:
         return None
     match = re.fullmatch(r"\s*([-+]?[\d.]+(?:[eE][-+]?\d+)?)\s*([a-z%]*)\s*", value)
@@ -173,7 +173,7 @@ def _numbers(text):
 
 
 def parse_transform(text):
-    """Attribut transform -> QTransform (repère de l'élément -> repère parent)."""
+    """transform attribute -> QTransform (element coordinates -> parent coordinates)."""
     result = QTransform()
     for name, args in re.findall(r"(matrix|translate|scale|rotate|skewX|skewY)\s*\(([^)]*)\)", text or ""):
         v = _numbers(args)
@@ -201,9 +201,10 @@ def parse_transform(text):
 
 
 def viewbox_transform(viewbox, width, height, aspect="xMidYMid meet"):
-    """Transformation du viewBox (x, y, largeur, hauteur) vers une zone `width` × `height`, selon
-    preserveAspectRatio (SVG 1.1 § 7.8) : « none » étire, sinon échelle uniforme (« meet » : tout tient,
-    « slice » : la zone est remplie) et alignement xMin / xMid / xMax, yMin / yMid / yMax."""
+    """Transformation from the viewBox (x, y, width, height) to a `width` × `height` area, according to
+    preserveAspectRatio (SVG 1.1 § 7.8): "none" stretches, otherwise uniform scale ("meet": everything fits,
+    "slice": the area is filled) and alignment xMin / xMid / xMax, yMin / yMid / yMax.
+    """
     vx, vy, vw, vh = viewbox
     sx, sy = width / vw, height / vh
     parts = (aspect or "xMidYMid meet").replace("defer", "").split()
@@ -223,8 +224,9 @@ def viewbox_transform(viewbox, width, height, aspect="xMidYMid meet"):
 
 
 def _document_transform(root, px_mm=None):
-    """Unités du document -> mm (viewBox, width, height, preserveAspectRatio). `px_mm` : taille d'un px (ou
-    d'une longueur sans unité) en mm, 25,4 / 96 par défaut (CSS)."""
+    """Document units -> mm (viewBox, width, height, preserveAspectRatio). `px_mm`: size of a px (or of a length
+    without unit) in mm, 25.4 / 96 by default (CSS).
+    """
     px_mm = px_mm or UNIT_MM["px"]
     vb = _numbers(root.attrib.get("viewBox"))
     width = _length_mm(root.attrib.get("width"), px_mm=px_mm)
@@ -254,8 +256,9 @@ def _parse(path):
 # -- variantes
 
 def _variant_options(group):
-    """[(clé, nom, visible)] si `group` est un groupe d'options : au moins
-    deux sous-calques (ou groupes) nommés, un seul visible ; sinon None."""
+    """[(key, name, visible)] if `group` is an option group: at least two named sublayers (or groups), only one
+    visible; otherwise None.
+    """
     children = [c for c in group if _local(c.tag) == "g" and _label(c)]
     if len(children) < 2 or len(children) != len([c for c in group if _local(c.tag) not in NON_RENDERED]):
         return None
@@ -266,8 +269,7 @@ def _variant_options(group):
 
 
 def _chosen_option(group, options, variants):
-    """Option retenue d'un groupe de variantes : celle de `variants`, sinon
-    l'option visible dans le fichier."""
+    """Retained option of a variant group: that of `variants`, otherwise the option visible in the file."""
     chosen = (variants or {}).get(_label(group))
     if chosen in [key for key, _n, _v in options]:
         return chosen
@@ -275,12 +277,11 @@ def _chosen_option(group, options, variants):
 
 
 def _visible_elements(root, variants):
-    """Éléments dessinés (ni cachés ni écartés par une option), dans l'ordre
-    du document : [(élément, profondeur, rôle, ctm)] ; rôle : celui du calque
-    Cut / Engrave / Mark qui le contient, ou None ; ctm : transformation du
-    repère de son parent vers les mm du document. Les enfants d'un <text> ne
-    sont pas parcourus. Le contenu d'un <mask> l'est : un texte qui creuse la
-    gravure y est rangé, et reste remplaçable."""
+    """Drawn elements (neither hidden nor discarded by an option), in document order: [(element, depth, role, ctm)];
+    role: that of the Cut / Engrave / Mark layer containing it, or None; ctm: transformation from the coordinates
+    of its parent to the mm of the document. The children of a <text> are not walked. The content of a <mask> is:
+    a text that hollows the engraving is stored there, and remains replaceable.
+    """
     result = []
 
     def walk(elem, depth, role, ctm, forced=False):
@@ -308,13 +309,12 @@ def _visible_elements(root, variants):
 
 
 def find_variant_groups(path):
-    """Groupes de variantes du fichier (voir VariantGroup), dans l'ordre du
-    document. Le calque racine des calques n'en est jamais un (un calque de
-    construction caché n'est pas une variante).
+    """Variant groups of the file (see VariantGroup), in document order. The root layer of the layers is never one
+    (a hidden construction layer is not a variant).
 
-    Plusieurs groupes du même nom forment un seul choix (options réunies,
-    option par défaut du premier) : un groupe « Forme » dans Cut et un autre
-    dans Engrave changent ensemble la découpe et la gravure."""
+    Several groups of the same name form a single choice (options merged, default option of the first one): a
+    "Shape" group in Cut and another in Engrave change the cut and the engraving together.
+    """
     root = _parse(path)
     groups = []
     by_key = {}
@@ -343,10 +343,9 @@ def find_variant_groups(path):
 
 
 def find_texts(path, variants=None):
-    """Textes importés (visibles, dans un calque Cut / Engrave / Mark, avec
-    les options choisies), à proposer pour modification (contenu, police,
-    taille) : [TextField]. Un texte de plusieurs lignes donne un champ par
-    ligne (clé « nom#1 », « nom#2 »...)."""
+    """Imported texts (visible, in a Cut / Engrave / Mark layer, with the chosen options), to offer for modification
+    (content, font, size): [TextField]. A multi-line text gives one field per line (key "name#1", "name#2"...).
+    """
     root = _parse(path)
     fields = []
     for elem, _depth, role, ctm in _visible_elements(root, variants):
@@ -369,17 +368,19 @@ IMAGE_SLOT_ATTRIBUTE = "data-image"
 
 
 class ImageSlot(NamedTuple):
-    """Zone d'un modèle de la bibliothèque où l'utilisateur peut mettre une image : `key` (et libellé de la fiche)
-    est la valeur de l'attribut `data-image` de la forme qui la dessine ; `path` sa forme en mm, dans le repère du
-    document (Y vers le bas), avec les options choisies."""
+    """Area of a library model where the user can put an image: `key` (and label of the sheet) is the value of the
+    `data-image` attribute of the shape drawing it; `path` its shape in mm, in document coordinates (Y
+    downwards), with the chosen options.
+    """
     key: str
     path: QPainterPath
 
 
 def find_image_slots(path, variants=None):
-    """Zones image du modèle (forme visible portant l'attribut `data-image`, dans un calque ou non), avec les
-    options choisies : [ImageSlot]. Une zone n'est jamais importée ni dessinée : c'est la fiche qui propose
-    d'y mettre une image (voir library_image.py)."""
+    """Image areas of the model (visible shape carrying the `data-image` attribute, in a layer or not), with the
+    chosen options: [ImageSlot]. An area is never imported or drawn: the sheet is what offers to put an image
+    there (see library_image.py).
+    """
     root = _parse(path)
     slots = []
     for elem, _depth, _role, ctm in _visible_elements(root, variants):
@@ -404,12 +405,12 @@ STROKE_TOLERANCE_MM = 0.01
 
 
 def _stroke_outline(geometry, style, width=None, dashes=None, unit_mm=1.0):
-    """Trait d'une forme épaissi en surface (repère de la forme), comme le
-    dessine un afficheur SVG : épaisseur `stroke-width` (ou `width`, déjà en
-    unités utilisateur), bouts et angles selon `stroke-linecap` /
-    `stroke-linejoin`, tirets `dashes` ((longueurs, décalage) en unités
-    utilisateur, voir svg_tree_import). `unit_mm` : taille d'une unité en mm, pour des courbes aussi fines dans
-    un petit dessin agrandi (icône de 24 unités) que dans un grand. None sans trait visible."""
+    """Stroke of a shape thickened into an area (shape coordinates), as an SVG viewer draws it: thickness
+    `stroke-width` (or `width`, already in user units), ends and angles according to `stroke-linecap` /
+    `stroke-linejoin`, dashes `dashes` ((lengths, offset) in user units, see svg_tree_import). `unit_mm`: size of
+    a unit in mm, so that curves are as fine in a small enlarged drawing (24 unit icon) as in a large one. None
+    without visible stroke.
+    """
     stroke = (style.get("stroke") or "none").strip().lower()
     if width is None:
         width = (_numbers(style.get("stroke-width")) or [1.0])[0]
@@ -442,7 +443,7 @@ def _stroke_outline(geometry, style, width=None, dashes=None, unit_mm=1.0):
 
 
 def _fewer_points(path, tolerance):
-    """Contours fermés de `path` avec moins de points, à `tolerance` près."""
+    """Closed contours of `path` with fewer points, within `tolerance`."""
     import cv2     # lourd à charger : seulement quand un trait en a besoin
     corner = path.boundingRect().topLeft()     # float32 d'OpenCV : près de zéro, pour rester précis
     result = QPainterPath()
@@ -456,14 +457,15 @@ def _fewer_points(path, tolerance):
 
 
 def _inherited(style):
-    """Propriétés transmises aux enfants (pas l'affichage ni l'opacité)."""
+    """Properties passed to children (not display or opacity)."""
     return {k: v for k, v in style.items() if k not in ("display", "visibility", "opacity")}
 
 
 def _shape_path(elem, tag, length=None):
-    """Géométrie d'une forme SVG dans son propre repère, ou None. `length(nom, défaut)` : valeur d'un
-    attribut de longueur en unités utilisateur (unités, pourcentages : voir svg_tree_import) ; par défaut,
-    le premier nombre de l'attribut."""
+    """Geometry of an SVG shape in its own coordinates, or None. `length(name, default)`: value of a length
+    attribute in user units (units, percentages: see svg_tree_import); by default, the first number of the
+    attribute.
+    """
     a = elem.attrib
     f = length or (lambda name, default=0.0: (_numbers(a.get(name)) or [default])[0])
     path = QPainterPath()
@@ -527,8 +529,7 @@ def _font_size(style):
 
 
 def _line_height(style):
-    """Hauteur de ligne en unités du document (Inkscape : « 1.25 », « 125% »
-    ou « 12.8px »)."""
+    """Line height in document units (Inkscape: "1.25", "125%" or "12.8px")."""
     size = _font_size(style)
     value = (style.get("line-height") or "").strip()
     number = (_numbers(value) or [None])[0]
@@ -542,8 +543,9 @@ def _line_height(style):
 
 
 def _span_style(parent, elem):
-    """Style d'un <tspan> (ou d'un <text> lu seul), sa taille de police ramenée en unités utilisateur : « 12pt »,
-    « 1.5em » et « 65% » (de la police de `parent`) compris."""
+    """Style of a <tspan> (or of a <text> read alone), its font size brought to user units: "12pt", "1.5em" and
+    "65%" (of the font of `parent`) included.
+    """
     own = _inherited(_style(elem))
     size = own.get("font-size")
     if size is not None:
@@ -554,10 +556,11 @@ def _span_style(parent, elem):
 
 
 def _text_runs(text_elem, style):
-    """[[texte, x, y, dx, style]] : une ligne par <tspan> placé (x, y, dx, dy), sinon tout le texte en une
-    ligne. x None : la ligne suit la précédente, à `dx` près (exposant, indice). Comme Inkscape, une ligne
-    sodipodi:role="line" est placée sous la précédente (x et y du texte, plus une hauteur de ligne par
-    ligne), quelles que soient ses propres coordonnées. `style` : style calculé du <text> ({} : lu ici)."""
+    """[[text, x, y, dx, style]]: one line per positioned <tspan> (x, y, dx, dy), otherwise the whole text in one
+    line. x None: the line follows the previous one, up to `dx` (superscript, subscript). Like Inkscape, a
+    sodipodi:role="line" line is placed below the previous one (x and y of the text, plus one line height per
+    line), whatever its own coordinates. `style`: computed style of the <text> ({}: read here).
+    """
     # shortcut: une seule valeur par attribut (dx="0 2 4" lettre par lettre non lu), et les <tspan> imbriqués
     # ne se placent pas ; à revoir si des fichiers réels s'en servent.
     style = dict(style) or _span_style({}, text_elem)
@@ -572,7 +575,7 @@ def _text_runs(text_elem, style):
     runs = []
 
     def add(text, x=None, dx=0.0, run_style=style, placed=False):
-        """Ajoute `text` à la dernière ligne, ou en commence une (première, ou placée)."""
+        """Add `text` to the last line, or start one (first, or positioned)."""
         text = re.sub(r"\s+", " ", text or "")
         if runs and not placed:
             runs[-1][0] = (runs[-1][0] + text).replace("  ", " ")
@@ -605,8 +608,7 @@ def _text_runs(text_elem, style):
 
 @dataclass
 class _GlyphRun:
-    """Une ligne de texte telle que le SVG la dessine : contenu, police, et
-    son tracé (`path`) et sa boîte (`box`) en mm, Y vers le bas."""
+    """A line of text as the SVG draws it: content, font, and its path (`path`) and box (`box`) in mm, Y downwards."""
     text: str
     family: str
     bold: bool
@@ -620,8 +622,7 @@ class _GlyphRun:
 
 
 def _text_glyphs(text_elem, ctm, style, changes=None):
-    """Lignes d'un <text> (voir _GlyphRun), modifiées par `changes`
-    ({clé: TextChange ou nouveau contenu}, voir find_texts)."""
+    """Lines of a <text> (see _GlyphRun), modified by `changes` ({key: TextChange or new content}, see find_texts)."""
     changes = changes or {}
     ctm = parse_transform(text_elem.attrib.get("transform")) * ctm
     runs = _text_runs(text_elem, style)
@@ -681,13 +682,14 @@ def _text_glyphs(text_elem, ctm, style, changes=None):
 
 
 def _text_object(run):
-    """Objet texte modifiable de l'éditeur (placé ensuite par _fit_text)."""
+    """Editable text object of the editor (then placed by _fit_text)."""
     return TextObject(text=run.text, font_family=run.family, size_mm=1.0, bold=run.bold, italic=run.italic)
 
 
 def _fit_rotated_text(obj, run, bed_h_mm):
-    """Comme _fit_text, pour un texte pivoté dans le SVG : taille et espacement d'après le texte remis droit,
-    puis pivoté autour du centre de son tracé (sens inverse dans l'éditeur, Y vers le haut)."""
+    """Like _fit_text, for a text rotated in the SVG: size and spacing from the straightened text, then rotated
+    around the centre of its path (opposite direction in the editor, Y upwards).
+    """
     if not run.upright_box:
         _fit_text(obj, run.box, bed_h_mm)
         return
@@ -703,10 +705,10 @@ def _fit_rotated_text(obj, run, bed_h_mm):
 
 
 def _fit_text(obj, box, bed_h_mm):
-    """Met l'objet texte à la hauteur de `box` et le centre dessus (repère
-    éditeur, Y vers le haut). Un texte étiré en largeur dans le SVG
-    (scale(1.04, 0.96)...) ne peut pas l'être dans l'éditeur : l'écart de
-    largeur est rattrapé par l'espacement des lettres."""
+    """Bring the text object to the height of `box` and centre it on it (editor coordinates, Y upwards). A text
+    stretched in width in the SVG (scale(1.04, 0.96)...) cannot be in the editor: the width difference is made up
+    by letter spacing.
+    """
     obj.x_mm = obj.y_mm = 0.0
     height = obj.world_path().boundingRect().height()
     if height > 0:
@@ -726,7 +728,7 @@ def _fit_text(obj, box, bed_h_mm):
 
 
 def _set_style(elem, props):
-    """Remplace des propriétés de l'attribut style de `elem`."""
+    """Replace properties of the style attribute of `elem`."""
     if not props:
         return
     kept = [p for p in (elem.attrib.get("style") or "").split(";")
@@ -745,13 +747,12 @@ def _set_visible(elem, visible):
 
 
 def svg_preview(path, variants=None, texts=None, drop_hidden=False):
-    """Contenu SVG (octets) tel qu'il sera importé, pour l'aperçu de la
-    fiche : seule l'option choisie de chaque groupe de variantes est visible,
-    les textes sont remplacés (`texts`), et les lignes de texte Inkscape
-    (sodipodi:role="line") reçoivent leur position réelle (un afficheur SVG
-    qui ne connaît pas Inkscape les placerait en 0, 0). `texts` : comme pour
-    find_texts (contenu, police, taille). `drop_hidden` : ce qui reste caché (options non choisies, calque de
-    construction) est retiré du fichier, pour l'import : rien n'en arrive dans l'éditeur."""
+    """SVG content (bytes) as it will be imported, for the preview of the sheet: only the chosen option of each
+    variant group is visible, texts are replaced (`texts`), and Inkscape text lines (sodipodi:role="line")
+    receive their real position (an SVG viewer that does not know Inkscape would place them at 0, 0). `texts`: as
+    for find_texts (content, font, size). `drop_hidden`: what remains hidden (unchosen options, construction
+    layer) is removed from the file, for import: nothing of it reaches the editor.
+    """
     ET.register_namespace("", "http://www.w3.org/2000/svg")
     ET.register_namespace("inkscape", INKSCAPE_NS)
     ET.register_namespace("sodipodi", "http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd")

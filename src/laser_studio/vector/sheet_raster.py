@@ -1,11 +1,11 @@
-"""Image raster d'une planche de pièces (porte-clés, dessous de verre) : une seule image du canevas pour toute la
-planche. L'image de chaque pièce est recadrée, blanchie hors de sa découpe, tournée comme sa pièce posée par
-l'imbrication puis collée dans une image de la taille de la planche (le blanc ne brûle pas) : découpes et image
-sortent du même calcul, elles ne peuvent pas se décaler.
+"""Raster image of a sheet of parts (keychain, coaster): a single canvas image for the whole sheet. The image of
+each part is cropped, whitened outside its cut, rotated like its part placed by nesting then pasted into an image
+of the size of the sheet (white does not burn): cuts and image come out of the same computation, they cannot
+drift apart.
 
-Sans Qt (numpy, PIL). Une pièce est un objet qui porte `base_contours`, `image_path`, `image_box` (x, y, largeur,
-hauteur en mm, Y vers le haut), `crop_px` et éventuellement `brightness` / `contrast`. Repère : mm, Y vers le haut,
-coin bas-gauche de la planche en (0, 0).
+Without Qt (numpy, PIL). A part is an object carrying `base_contours`, `image_path`, `image_box` (x, y, width,
+height in mm, Y upwards), `crop_px` and possibly `brightness` / `contrast`. Coordinates: mm, Y upwards, bottom
+left corner of the sheet at (0, 0).
 """
 import atexit
 import math
@@ -24,7 +24,7 @@ _TEMP_PATHS = []
 
 
 class UnreadableImage(ValueError):
-    """Image d'une pièce illisible ou vide : `path` et `detail`."""
+    """Image of a part unreadable or empty: `path` and `detail`."""
 
     def __init__(self, path, detail=""):
         super().__init__(f"{path}: {detail}")
@@ -44,7 +44,7 @@ def _cleanup_temp():
 
 
 def register_temp(path):
-    """Retient un fichier ou un dossier temporaire (image composée) pour le supprimer à la fermeture."""
+    """Remember a temporary file or folder (composed image) to delete it on closing."""
     if not _TEMP_PATHS:
         atexit.register(_cleanup_temp)
     _TEMP_PATHS.append(path)
@@ -52,7 +52,7 @@ def register_temp(path):
 
 
 def flatten_gray(path):
-    """Image en niveaux de gris, le transparent devenu blanc. Lève UnreadableImage."""
+    """Grayscale image, transparency turned into white. Raise UnreadableImage."""
     try:
         img = Image.open(path)
         if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
@@ -64,14 +64,15 @@ def flatten_gray(path):
 
 
 def is_raster(res):
-    """La pièce est gravée en raster (image à composer)."""
+    """The part is engraved in raster (image to compose)."""
     return (getattr(res, "engrave", "") == "raster" and bool(getattr(res, "image_box", None))
             and bool(getattr(res, "image_path", "")))
 
 
 def piece_image(res, ppm_target):
-    """Image raster d'UNE pièce, prête à poser : recadrée, blanchie hors de la découpe, tons appliqués, ramenée à
-    `ppm_target` pixels / mm au plus. Renvoie (image, kx, ky) = pixels / mm de cette image."""
+    """Raster image of ONE part, ready to place: cropped, whitened outside the cut, tones applied, brought back to
+    `ppm_target` pixels / mm at most. Return (image, kx, ky) = pixels / mm of this image.
+    """
     from laser_studio.vector.image_masks import piece_mask
 
     img = flatten_gray(res.image_path)
@@ -97,8 +98,9 @@ def piece_image(res, ppm_target):
 
 
 def placement_matrix(placement, shift):
-    """Matrice 3x3 pièce (mm) -> planche (mm) d'un placement de l'imbrication (`angle`, `pivot`, `tx`, `ty`), décalé
-    de -`shift` (recalage du coin de la planche)."""
+    """3x3 matrix part (mm) -> sheet (mm) of a nesting placement (`angle`, `pivot`, `tx`, `ty`), shifted by -`shift`
+    (readjustment of the sheet corner).
+    """
     a = math.radians(placement.angle)
     c, s = math.cos(a), math.sin(a)
     cx, cy = placement.pivot
@@ -111,7 +113,7 @@ def placement_matrix(placement, shift):
 
 
 def _affine_out_to_src(mat, box, kx, ky, ppm, sheet_h_mm, u0, v0):
-    """Coefficients PIL (a, b, c, d, e, f) : pixel de la sous-image de sortie -> pixel de l'image de la pièce."""
+    """PIL coefficients (a, b, c, d, e, f): pixel of the output sub image -> pixel of the part image."""
     bx, by, bw, bh = box
     out_to_mm = np.array([[1.0 / ppm, 0.0, u0 / ppm], [0.0, -1.0 / ppm, sheet_h_mm - v0 / ppm], [0.0, 0.0, 1.0]])
     piece_to_src = np.array([[kx, 0.0, -bx * kx], [0.0, -ky, (by + bh) * ky], [0.0, 0.0, 1.0]])
@@ -120,8 +122,9 @@ def _affine_out_to_src(mat, box, kx, ky, ppm, sheet_h_mm, u0, v0):
 
 
 def compose(jobs, width_mm, height_mm):
-    """Image composite (L) de la planche et sa résolution (pixels / mm). `jobs` : [(pièce d'origine, matrice)], la
-    matrice étant celle de `placement_matrix`. Lève UnreadableImage."""
+    """Composite image (L) of the sheet and its resolution (pixels / mm). `jobs`: [(original part, matrix)], the
+    matrix being that of `placement_matrix`. Raise UnreadableImage.
+    """
     ppm = 0.0
     for res, _ in jobs:
         ppm = max(ppm, (res.crop_px[2] - res.crop_px[0]) / max(res.image_box[2], 1e-9))
@@ -151,7 +154,7 @@ def compose(jobs, width_mm, height_mm):
 
 
 def save_temp(image, name, prefix="lsp_planche_"):
-    """Enregistre l'image dans un dossier temporaire (supprimé à la fermeture) ; renvoie son chemin."""
+    """Save the image in a temporary folder (deleted on closing); return its path."""
     folder = register_temp(tempfile.mkdtemp(prefix=prefix))
     path = os.path.join(folder, name)
     image.save(path)

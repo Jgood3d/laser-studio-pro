@@ -1,10 +1,10 @@
-"""Passerelle entre les modules de calcul (vector.dxf, gabarit, plaques…) et les objets
-de l'éditeur vectoriel : crée des SvgPathObject (tracés fixes, comme un SVG importé) ;
-center_group et svg_file_objects servent au décor des outils (plugin_api).
+"""Bridge between the computation modules (vector.dxf, jig, plates…) and the objects of the vector editor: creates
+SvgPathObjects (fixed paths, like an imported SVG); center_group and svg_file_objects are used for the decoration
+of the tools (plugin_api).
 
-Repère des objets : origine en bas à gauche de la zone de travail, Y vers le haut
-(le tracé local, lui, est en Y vers le bas, ancré en bas à gauche de l'objet — voir
-vector/path_ops.py)."""
+Coordinates of the objects: origin at the bottom left of the work area, Y upwards (the local path is Y downwards,
+anchored at the bottom left of the object — see vector/path_ops.py).
+"""
 from PyQt6.QtGui import QPainterPath
 
 from laser_studio.models.vector_objects import IGNORED_LAYER_ID, SvgPathObject, TextObject
@@ -13,7 +13,7 @@ from laser_studio.vector.svg_tree_import import import_svg_tree
 
 
 def _path_object(points, closed, tag, layer_id, shift_x, shift_y):
-    """Un tracé (points en mm, Y vers le haut) -> SvgPathObject ancré en bas à gauche, ou None si dégénéré."""
+    """A path (points in mm, Y upwards) -> SvgPathObject anchored at the bottom left, or None if degenerate."""
     xs = [p[0] for p in points]
     ys = [p[1] for p in points]
     min_x, min_y = min(xs), min(ys)
@@ -30,8 +30,9 @@ def _path_object(points, closed, tag, layer_id, shift_x, shift_y):
 
 
 def _compound_path_object(polys, tag, layer_id, shift_x, shift_y, closed=True):
-    """Plusieurs contours fermés (points en mm, Y vers le haut) -> un seul SvgPathObject ancré en bas à gauche.
-    `closed=False` : tracés ouverts (arêtes du puzzle, chacune découpée une fois)."""
+    """Several closed contours (points in mm, Y upwards) -> a single SvgPathObject anchored at the bottom left.
+    `closed=False`: open paths (puzzle edges, each cut once).
+    """
     xs = [p[0] for poly in polys for p in poly]
     ys = [p[1] for poly in polys for p in poly]
     if not xs:
@@ -49,9 +50,9 @@ def _compound_path_object(polys, tag, layer_id, shift_x, shift_y, closed=True):
 
 
 def jig_to_objects(jig, layer_id, origin_x_mm, origin_y_mm, with_base=False, base_gap_mm=10.0):
-    """Gabarit de placement : les poches (un seul objet, découpées en premier) puis le contour de la plaque, et
-    éventuellement une plaque de fond pleine posée à droite.
-    (origin_x_mm, origin_y_mm) = coin bas-gauche de la plaque."""
+    """Placement jig: the pockets (a single object, cut first) then the contour of the plate, and possibly a solid
+    back plate placed to the right. (origin_x_mm, origin_y_mm) = bottom left corner of the plate.
+    """
     objects = [_compound_path_object(jig.pockets, "jig:pockets", layer_id, origin_x_mm, origin_y_mm),
                _path_object(jig.plate, True, "jig:plate", layer_id, origin_x_mm, origin_y_mm)]
     if with_base:
@@ -61,15 +62,14 @@ def jig_to_objects(jig, layer_id, origin_x_mm, origin_y_mm, with_base=False, bas
 
 
 def dxf_to_objects(drawing, layer_id, offset_x_mm=10.0, offset_y_mm=10.0, ungroup=False):
-    """Convertit un DXF en objets vectoriels.
+    """Convert a DXF into vector objects.
 
-    Par défaut (`ungroup=False`), les tracés sont regroupés **par calque DXF**
-    (un SvgPathObject par couche) : l'ensemble d'une couche se manipule d'un
-    bloc, et le routage Stencil Studio (CUT / FRAME / ENGRAVE) reste possible.
-    Avec `ungroup=True`, un objet par tracé (ancien comportement).
+    By default (`ungroup=False`), the paths are grouped **by DXF layer** (one SvgPathObject per layer): a whole
+    layer is handled as one block, and the Stencil Studio routing (CUT / FRAME / ENGRAVE) remains possible. With
+    `ungroup=True`, one object per path (old behaviour).
 
-    Le coin inférieur gauche de l'ensemble du dessin est ancré à
-    (offset_x_mm, offset_y_mm), positions relatives conservées.
+    The bottom left corner of the whole drawing is anchored at (offset_x_mm, offset_y_mm), relative positions
+    preserved.
     """
     from laser_studio.vector.svg_extract import _merge_path_objects
 
@@ -110,8 +110,9 @@ def _group_bounds(objects):
 
 
 def center_group(objects, cx, cy, width_mm=0.0):
-    """Met éventuellement le groupe à la largeur `width_mm` (proportions conservées), puis centre son
-    rectangle englobant sur (cx, cy). Le groupe est modifié sur place."""
+    """Optionally scale the group to width `width_mm` (proportions preserved), then centre its bounding rectangle on
+    (cx, cy). The group is modified in place.
+    """
     if not objects:
         return objects
     left, low, right, high = _group_bounds(objects)
@@ -132,8 +133,9 @@ def center_group(objects, cx, cy, width_mm=0.0):
 
 
 def svg_file_objects(path, layer_id, bed_h_mm):
-    """Le SVG de décor lu selon la spécification (vector/svg_tree_import.py : transformations, viewBox,
-    éléments cachés écartés…), sa partie visible fusionnée en UN tracé sur `layer_id` ; [] s'il est vide."""
+    """The decoration SVG read according to the specification (vector/svg_tree_import.py: transformations, viewBox,
+    hidden elements discarded…), its visible part merged into ONE path on `layer_id`; [] if it is empty.
+    """
     combined = QPainterPath()
     for obj in import_svg_tree(path, lambda _role: layer_id, bed_h_mm):
         for part_layer, part in obj.engraving_parts():
@@ -144,9 +146,10 @@ def svg_file_objects(path, layer_id, bed_h_mm):
 
 
 def apriltags_to_objects(targets, layer_id, negative=False):
-    """AprilTags d'alignement caméra -> un objet de gravure (remplissage) par tag, aux positions exactes du
-    plateau (mm machine : les coordonnées des cibles sont absolues, donc aucun décalage). `negative` : on grave le
-    contour du tag (cases blanches et anneau) au lieu de ses cases noires."""
+    """Camera alignment AprilTags -> one engraving object (fill) per tag, at the exact positions of the bed (machine
+    mm: the coordinates of the targets are absolute, hence no offset). `negative`: the outline of the tag is
+    engraved (white cells and ring) instead of its black cells.
+    """
     from laser_studio.camera.workspace_alignment import apriltag_engrave_polygons
 
     objects = []
@@ -159,13 +162,15 @@ def apriltags_to_objects(targets, layer_id, negative=False):
 
 
 def apriltag_template_to_objects(targets, layer_id, bed_w_mm=None, label_mm=4.0):
-    """Gabarit de pose des AprilTags imprimés : pour chaque tag, un cadre carré centré sur la position du tag,
-    de la taille du tag (40×40 mm pour un tag de 40 mm), et son
-    numéro posé à côté. Les coordonnées sont les coordonnées machine absolues. Le laser marque les cadres sur le
-    plateau ; il n'y a plus qu'à découper chaque tag le long de son pointillé et à le poser dans son cadre,
-    sous le bon numéro : sa position est alors celle du calcul.
+    """Laying template of the printed AprilTags: for each tag, a square frame centred on the position of the tag, of
+    the size of the tag (40×40 mm for a 40 mm tag), and its number placed beside it. The coordinates are the
+    absolute machine coordinates. The laser marks the frames on the bed; all that remains is to cut each tag
+    along its dotted line and lay it in its frame, under the right number: its position is then that of the
+    computation.
 
-    Le numéro est à droite du cadre, ou à gauche pour les tags de la moitié droite du plateau (`bed_w_mm`)."""
+    The number is to the right of the frame, or to the left for the tags of the right half of the bed
+    (`bed_w_mm`).
+    """
     from laser_studio.camera.workspace_alignment import tag_cut_side_mm
 
     objects = []
@@ -187,9 +192,10 @@ def apriltag_template_to_objects(targets, layer_id, bed_w_mm=None, label_mm=4.0)
 
 
 def group_piece_image(objects, start, raster, only_plate=False):
-    """Regroupe les objets d'une pièce (objects[start:]) avec son image raster : un groupe dont la découpe est le
-    premier enfant (il en prend le calque et le contour), donc la pièce, sa gravure et son image bougent ensemble.
-    `only_plate` : seule la première plaque prend l'image (pièces à plusieurs morceaux, qui restent séparés)."""
+    """Group the objects of a part (objects[start:]) with its raster image: a group whose cut is the first child (it
+    takes its layer and contour), so the part, its engraving and its image move together. `only_plate`: only the
+    first plate takes the image (parts in several pieces, which remain separate).
+    """
     from laser_studio.models.vector_objects import GroupObject
 
     piece = objects[start:]

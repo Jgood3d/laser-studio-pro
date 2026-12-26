@@ -1,16 +1,17 @@
-"""Arbre des objets du dessin, sans Qt : les objets du dessus de la pile et, dans chaque groupe (GroupObject,
-attribut `children`), ses objets, imbriqués à volonté. Retrouver les groupes qui contiennent un objet, les
-recalculer après un changement d'un de leurs objets, retirer un objet de son groupe.
+"""Tree of the drawing objects, without Qt: the objects at the top of the stack and, in each group (GroupObject,
+`children` attribute), its objects, nested at will. Find the groups containing an object, recompute them after a
+change to one of their objects, remove an object from its group.
 
-    chain = ancestors(document.objects, obj)       # [groupe du dessus, …, groupe direct de obj]
-    top = refresh_ancestors(document.objects, obj)  # objet du dessus de la pile à redessiner
-    remove_from_group(document.objects, obj)        # (objet du dessus modifié, ou objet vidé à retirer)
+    chain = ancestors(document.objects, obj)       # [top group, …, direct group of obj]
+    top = refresh_ancestors(document.objects, obj)  # object at the top of the stack to redraw
+    remove_from_group(document.objects, obj)        # (modified top object, or emptied object to remove)
 """
 
 
 def ancestors(objects, target):
-    """Groupes qui contiennent `target`, du dessus de la pile jusqu'à son groupe direct ; [] si `target` est
-    lui-même en haut de la pile (ou absent)."""
+    """Groups containing `target`, from the top of the stack down to its direct group; [] if `target` is itself at
+    the top of the stack (or absent).
+    """
     def search(level, chain):
         for obj in level:
             if obj is target:
@@ -25,8 +26,9 @@ def ancestors(objects, target):
 
 
 def refresh_ancestors(objects, obj):
-    """Recalcule les groupes qui contiennent `obj` (calque, tracé, objets ignorés), du plus proche au plus haut ;
-    renvoie l'objet du dessus de la pile qui le contient (lui-même s'il est en haut)."""
+    """Recompute the groups containing `obj` (layer, path, ignored objects), from the closest to the highest; return
+    the object at the top of the stack containing it (itself if it is at the top).
+    """
     chain = ancestors(objects, obj)
     for group in reversed(chain):
         group.child_ignored_changed()
@@ -34,9 +36,10 @@ def refresh_ancestors(objects, obj):
 
 
 def remove_from_group(objects, obj):
-    """Retire `obj` de son groupe ; un groupe vidé est retiré à son tour de son propre groupe. Renvoie
-    (objet du dessus de la pile modifié, None), ou (None, objet du dessus à retirer du document) quand tout le
-    groupe du dessus s'est vidé. `obj` doit être dans un groupe (voir ancestors)."""
+    """Remove `obj` from its group; an emptied group is in turn removed from its own group. Return (modified object
+    at the top of the stack, None), or (None, top object to remove from the document) when the whole top group
+    has emptied. `obj` must be in a group (see ancestors).
+    """
     chain = ancestors(objects, obj)
     target = obj
     for level in range(len(chain) - 1, -1, -1):

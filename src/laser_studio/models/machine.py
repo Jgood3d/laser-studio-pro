@@ -1,17 +1,16 @@
-"""Réglages de la machine : plateau, spot du laser, limites (page
-« Paramètres du graveur »)."""
+"""Settings of the machine: bed, laser spot, limits ("Paramètres du graveur" (engraver settings) page)."""
 from laser_studio.models.settings import SettingsModel
 
 
 class MachineConfig(SettingsModel):
-    """Réglages physiques du graveur, mémorisés dans chaque profil machine.
+    """Physical settings of the engraver, remembered in each machine profile.
 
-    - bed_w, bed_h : largeur et profondeur du plateau (mm) ;
-    - focal : taille du spot du laser (mm) ;
-    - max_speed : vitesse maximale (mm/min) ; accel : accélération (mm/s²).
+    - bed_w, bed_h: width and depth of the bed (mm);
+    - focal: size of the laser spot (mm);
+    - max_speed: maximum speed (mm/min); accel: acceleration (mm/s²).
 
-    Les noms des clés d'un profil machine enregistré (w, h, focal, max_speed,
-    accel) sont repris par to_profile / PROFILE_KEYS.
+    The key names of a saved machine profile (w, h, focal, max_speed, accel) are used by to_profile /
+    PROFILE_KEYS.
     """
 
     LABEL = "Machine"
@@ -32,31 +31,32 @@ class MachineConfig(SettingsModel):
     PREFERENCE_KEYS = {**PROJECT_KEYS, "focal": "machine_focal_mm"}
 
     def to_project(self):
-        """Réglages au format d'un projet enregistré."""
+        """Settings in the format of a saved project."""
         return {key: self._values[name] for name, key in self.PROJECT_KEYS.items()}
 
     def load_project(self, data):
-        """Réapplique le plateau d'un projet ; absent (ancien projet) : taille actuelle gardée."""
+        """Reapply the bed of a project; absent (old project): current size kept."""
         return self.update(**{name: data[key] for name, key in self.PROJECT_KEYS.items() if key in data})
 
     def to_preferences(self):
-        """Réglages au format des préférences machine."""
+        """Settings in the format of the machine preferences."""
         return {key: self._values[name] for name, key in self.PREFERENCE_KEYS.items()}
 
     def load_preferences(self, get):
-        """Reprend les préférences lues par `get(clé)` ; absente (None) : valeur actuelle gardée, illisible :
-        ignorée (voir update)."""
+        """Take over the preferences read by `get(key)`; absent (None): current value kept, unreadable: ignored (see
+        update).
+        """
         values = {name: get(key) for name, key in self.PREFERENCE_KEYS.items()}
         return self.update(**{name: value for name, value in values.items() if value is not None})
 
     def to_profile(self):
-        """Réglages au format d'un profil machine enregistré."""
+        """Settings in the format of a saved machine profile."""
         return {key: self._values[name] for name, key in self.PROFILE_KEYS.items()}
 
     def apply_profile(self, profile):
-        """Réapplique un profil machine enregistré. Plateau et spot absents :
-        valeurs actuelles gardées ; vitesse et accélération absentes : valeurs
-        par défaut (profil enregistré avant leur ajout)."""
+        """Reapply a saved machine profile. Bed and spot absent: current values kept; speed and acceleration absent:
+        default values (profile saved before they were added).
+        """
         fields = {name: profile[key] for name, key in self.PROFILE_KEYS.items() if key in profile}
         for name in ("max_speed", "accel"):
             fields.setdefault(name, self.FIELDS[name][1])

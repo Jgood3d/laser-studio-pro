@@ -1,34 +1,32 @@
-"""Import SVG qui garde la structure du fichier (bouton « Importer » de l'éditeur vectoriel), d'après la
-spécification SVG du W3C (SVG 1.1, et SVG 2 quand il précise) : chaque groupe (<g>, <a>, <svg> imbriqué,
-contenu d'un <use>) devient un groupe de l'éditeur (GroupObject), chaque forme ou texte un objet.
+"""SVG import that keeps the structure of the file ("Importer" (import) button of the vector editor), according to
+the W3C SVG specification (SVG 1.1, and SVG 2 where it is more precise): each group (<g>, <a>, nested <svg>,
+content of a <use>) becomes a group of the editor (GroupObject), each shape or text an object.
 
-Rendu (ce que l'afficheur dessinerait) :
-- display:none retire l'élément et tout son contenu ; visibility (hidden, collapse) s'hérite, mais un
-  enfant peut repasser en visible ; une opacité nulle (cumulée le long des groupes) cache aussi ;
-- styles en cascade et héritage (vector/svg_style.py) : attributs de présentation, feuille <style>,
-  attribut style ; fill (noir par défaut), stroke (aucun par défaut), fill-opacity, stroke-opacity ;
-- fill-rule : la règle « nonzero » (par défaut) est convertie en un contour lisible en pair-impair, la
-  règle de remplissage de l'éditeur ;
-- <use> (href ou xlink:href, x, y, contenu d'un <symbol>), <switch> (premier enfant dessinable), <svg>
-  imbriqué (x, y, width, height, viewBox, preserveAspectRatio) ; <defs>, <symbol>, <clipPath>… ne se
-  dessinent pas par eux-mêmes.
+Rendering (what the viewer would draw):
+- display:none removes the element and all its content; visibility (hidden, collapse) is inherited, but a child
+  may switch back to visible; a zero opacity (accumulated along the groups) hides too;
+- cascading styles and inheritance (vector/svg_style.py): presentation attributes, <style> sheet, style
+  attribute; fill (black by default), stroke (none by default), fill-opacity, stroke-opacity;
+- fill-rule: the "nonzero" rule (default) is converted into a contour readable even-odd, the fill rule of the
+  editor;
+- <use> (href or xlink:href, x, y, content of a <symbol>), <switch> (first drawable child), nested <svg> (x, y,
+  width, height, viewBox, preserveAspectRatio); <defs>, <symbol>, <clipPath>… are not drawn by themselves.
 
-Ce que devient chaque élément dans l'éditeur :
-- son calque vient de sa couleur (remplissage, sinon trait), avec une tolérance sur la teinte : noir ou
-  gris foncé -> gravure, rouge -> découpe, vert -> marquage ; une autre couleur va sur le calque SVG par
-  défaut ;
-- le blanc (et les couleurs très claires) n'est pas une couleur de laser : posé sur une gravure, il la creuse
-  (les deux objets forment une Différence, que l'utilisateur peut dégrouper) ; ailleurs, l'objet arrive sur le
-  calque « Ignoré » (ni gravé ni découpé) ;
-- un texte devient un texte modifiable ;
-- ce que l'afficheur ne dessinerait pas (caché) est importé sur le calque « Ignoré » : ni affiché ni
-  gravé, avec son calque retenu ; la tête laser de la liste des objets le fait réapparaître ;
-- son nom : inkscape:label (le nom donné dans Inkscape), sinon le premier <title> de l'élément.
+What each element becomes in the editor:
+- its layer comes from its color (fill, otherwise stroke), with a tolerance on the hue: black or dark gray ->
+  engraving, red -> cut, green -> marking; another color goes to the default SVG layer;
+- white (and very light colors) is not a laser color: placed on an engraving, it hollows it (the two objects form
+  a Difference, which the user can ungroup); elsewhere, the object arrives on the "Ignoré" (ignored) layer
+  (neither engraved nor cut);
+- a text becomes an editable text;
+- what the viewer would not draw (hidden) is imported onto the "Ignoré" (ignored) layer: neither displayed nor
+  engraved, with its layer remembered; the laser head of the object list makes it reappear;
+- its name: inkscape:label (the name given in Inkscape), otherwise the first <title> of the element.
 
-    objects = import_svg_tree("dessin.svg", lambda role: layers.layer_for_role(role).id, bed_h_mm=300)
+    objects = import_svg_tree("drawing.svg", lambda role: layers.layer_for_role(role).id, bed_h_mm=300)
 
-Repère : SVG en Y vers le bas ; éditeur en Y vers le haut (origine en bas à gauche). L'appelant place
-ensuite le dessin (VectorEditorController.import_objects).
+Coordinates: SVG with Y downwards; editor with Y upwards (origin at the bottom left). The caller then places the
+drawing (VectorEditorController.import_objects).
 """
 import colorsys
 import io
@@ -84,8 +82,9 @@ SKIPPED_IMAGE, SKIPPED_HTML, SKIPPED_GRADIENT, SKIPPED_MARKER, SKIPPED_TEXT_PATH
 
 
 def color_role(color, current_color=None):
-    """Rôle d'une couleur SVG : ROLE_ENGRAVE (noir, gris foncé), ROLE_CUT (rouge), ROLE_MARK (vert), LIGHT
-    (blanc, très clair), ou None (pas de couleur, transparente, dégradé, autre teinte)."""
+    """Role of an SVG color: ROLE_ENGRAVE (black, dark gray), ROLE_CUT (red), ROLE_MARK (green), LIGHT (white, very
+    light), or None (no color, transparent, gradient, another hue).
+    """
     parsed = parse_color(color, current_color)
     if parsed is None or parsed[3] <= 0:
         return None
@@ -104,7 +103,7 @@ def color_role(color, current_color=None):
 
 
 def is_weld_color(color, current_color=None):
-    """Vrai pour un bleu franc, la couleur d'un texte soudé (voir WELD_HUE)."""
+    """True for a pure blue, the color of a welded text (see WELD_HUE)."""
     parsed = parse_color(color, current_color)
     if parsed is None or parsed[3] <= 0:
         return False
@@ -114,9 +113,10 @@ def is_weld_color(color, current_color=None):
 
 
 def element_name(elem):
-    """Nom lisible : inkscape:label, sinon le texte du premier <title> enfant, sinon l'id s'il a été donné
-    par quelqu'un (« CUT », « Coeur », « LAYER_1 ») ; « » pour un id généré par un logiciel (path42, g5,
-    layer1 : des lettres minuscules suivies de chiffres), qui n'apprend rien."""
+    """Readable name: inkscape:label, otherwise the text of the first child <title>, otherwise the id if someone
+    gave it ("CUT", "Coeur", "LAYER_1"); "" for an id generated by software (path42, g5, layer1: lowercase
+    letters followed by digits), which teaches nothing.
+    """
     label = (_attr(elem, "label") or "").strip()
     if label:
         return label
@@ -128,8 +128,9 @@ def element_name(elem):
 
 
 class _TreeImport:
-    """Parcours du document : `layer_for(rôle)` donne l'identifiant du calque d'un rôle (None : calque SVG par
-    défaut)."""
+    """Walk of the document: `layer_for(role)` gives the identifier of the layer of a role (None: default SVG
+    layer).
+    """
 
     MAX_USE_DEPTH = 16          # <use> imbriqués : au-delà, référence circulaire
 
@@ -154,8 +155,9 @@ class _TreeImport:
     # -- objets
 
     def _place(self, obj, role, hidden, name, alpha=1.0):
-        """Calque d'après le rôle ; caché ou blanc : calque « Ignoré » (le blanc retient le calque SVG par
-        défaut). `alpha` : opacité de sa peinture."""
+        """Layer according to the role; hidden or white: "Ignoré" (ignored) layer (white remembers the default SVG
+        layer). `alpha`: opacity of its paint.
+        """
         obj.layer_id = self.layer_for(None if role == LIGHT else role)
         if name:
             obj.name = name
@@ -167,7 +169,7 @@ class _TreeImport:
 
     @staticmethod
     def _make_path(world):
-        """Tracé de l'éditeur (SvgPathObject) d'un tracé monde (repère éditeur), ou None s'il est vide."""
+        """Editor path (SvgPathObject) of a world path (editor coordinates), or None if it is empty."""
         box = world.boundingRect()
         if world.isEmpty() or (box.width() <= 0 and box.height() <= 0):
             return None
@@ -175,7 +177,7 @@ class _TreeImport:
         return SvgPathObject(local_path_data=local, source_tag="svg", x_mm=box.left(), y_mm=box.top())
 
     def _path_object(self, path_mm, role, hidden, name, area=True, alpha=1.0):
-        """Objet d'un tracé en mm du document ; `area` : surface remplie (sinon contour)."""
+        """Object of a path in document mm; `area`: filled area (otherwise contour)."""
         obj = self._make_path(self.flip.map(path_mm))
         if obj is None:
             return None
@@ -200,7 +202,7 @@ class _TreeImport:
         return user_length(style.get("font-size"), "diag", self.viewport, 16.0, default=16.0)
 
     def _length_getter(self, elem, style):
-        """`length(nom, défaut)` pour _shape_path : attribut de longueur en unités utilisateur."""
+        """`length(name, default)` for _shape_path: length attribute in user units."""
         font = self._font_size(style)
 
         def length(name, default=0.0):
@@ -210,7 +212,7 @@ class _TreeImport:
         return length
 
     def _normalized(self, style, parent_style):
-        """Style dont font-size est en unités utilisateur (em et % : de la police du parent)."""
+        """Style whose font-size is in user units (em and %: of the parent font)."""
         size = style.get("font-size")
         if size is None:
             return style
@@ -223,8 +225,9 @@ class _TreeImport:
         return {**style, "font-size": f"{value:g}"}
 
     def _own_transform(self, elem, style):
-        """Transformation propre de l'élément : propriété CSS transform (SVG 2, prioritaire), sinon
-        l'attribut transform ; transform-origin pris en compte pour la propriété CSS."""
+        """Own transformation of the element: CSS transform property (SVG 2, takes priority), otherwise the
+        transform attribute; transform-origin taken into account for the CSS property.
+        """
         css = style.get("transform")
         if css and css.strip().lower() != "none":
             origin = transform_origin(style.get("transform-origin") or elem.attrib.get("transform-origin"),
@@ -235,9 +238,9 @@ class _TreeImport:
     # -- formes et textes
 
     def _shape(self, elem, tag, ctm, style, hidden, name):
-        """Objets d'une forme : son remplissage, puis son trait s'il est visible (contour de découpe ou de
-        marquage tel quel, en tirets si stroke-dasharray ; trait foncé ou blanc épaissi comme à l'écran, sur
-        la gravure)."""
+        """Objects of a shape: its fill, then its stroke if it is visible (cutting or marking contour as is, dashed
+        if stroke-dasharray; dark or white stroke thickened as on screen, on the engraving).
+        """
         geometry = _shape_path(elem, tag, self._length_getter(elem, style))
         if geometry is None or geometry.isEmpty():
             return []
@@ -280,8 +283,9 @@ class _TreeImport:
             self.skipped[SKIPPED_GRADIENT] += 1
 
     def _text(self, elem, ctm, style, hidden, name):
-        """Un texte modifiable par ligne (groupés s'il y en a plusieurs). Sa couleur : celle du remplissage,
-        ou du trait pour un texte en contour seul (lettres à découper) ; caché si aucun des deux ne se voit."""
+        """One editable text per line (grouped if there are several). Its color: that of the fill, or of the stroke
+        for an outline only text (letters to cut); hidden if neither is visible.
+        """
         if not hidden:
             self._count_skipped_paint(style)
             self.skipped[SKIPPED_TEXT_PATH] += sum(1 for child in elem.iter() if _local(child.tag) == "textPath")
@@ -316,8 +320,9 @@ class _TreeImport:
 
     @staticmethod
     def _stencil_bridge(elem):
-        """(fraction de la taille, minimum en mm) des ponts de pochoir demandés par `data-stencil-bridge` sur un
-        texte de découpe, ou None. Le minimum (`data-stencil-bridge-min`) garde un pont solide à petite taille."""
+        """(fraction of the size, minimum in mm) of the stencil bridges requested by `data-stencil-bridge` on a
+        cutting text, or None. The minimum (`data-stencil-bridge-min`) keeps a bridge solid at small size.
+        """
         ratio = (_numbers(elem.attrib.get("data-stencil-bridge")) or [0.0])[0]
         if ratio <= 0:
             return None
@@ -326,9 +331,11 @@ class _TreeImport:
 
     @staticmethod
     def _bridged(obj, width, name):
-        """Texte de découpe en pochoir : l'intérieur des lettres fermées (a, e, o, p, 0…) tomberait à la découpe,
-        il reste relié à la matière par un pont de `width` mm (même calcul que « Ponts de pochoir » de l'éditeur).
-        Le texte devient alors un tracé ; sans lettre fermée, il reste un texte modifiable."""
+        """Cutting text as a stencil: the inside of closed letters (a, e, o, p, 0…) would fall off when cutting, it
+        stays attached to the material by a bridge of `width` mm (same computation as the "Ponts de pochoir"
+        (stencil bridges) of the editor). The text then becomes a path; without closed letters, it remains an
+        editable text.
+        """
         bridged = stencil_bridges(obj.world_path(), width)
         if bridged is None:
             return obj
@@ -341,8 +348,9 @@ class _TreeImport:
 
     @staticmethod
     def _weld_bar(elem):
-        """(fraction de la taille, minimum en mm) de la barre demandée par `data-weld-bar` sur un texte soudé,
-        ou None (voir library_weld.BarSpec)."""
+        """(fraction of the size, minimum in mm) of the bar requested by `data-weld-bar` on a welded text, or None
+        (see library_weld.BarSpec).
+        """
         ratio = (_numbers(elem.attrib.get("data-weld-bar")) or [0.0])[0]
         if ratio <= 0:
             return None
@@ -361,8 +369,9 @@ class _TreeImport:
                                                                                   height or self.viewport[1])
 
     def _nested_svg(self, elem, ctm):
-        """Repère du contenu d'un <svg> imbriqué : décalé de x, y (unités du parent), puis viewBox dans
-        width × height selon preserveAspectRatio. Renvoie (repère, zone d'affichage du contenu)."""
+        """Coordinates of the content of a nested <svg>: shifted by x, y (parent units), then viewBox within width ×
+        height according to preserveAspectRatio. Return (coordinates, viewport of the content).
+        """
         t = QTransform()
         t.translate(self._number(elem, "x", "x"), self._number(elem, "y", "y"))
         vb = _numbers(elem.attrib.get("viewBox"))
@@ -373,7 +382,7 @@ class _TreeImport:
         return t * ctm, self._viewport_of(elem, width, height)
 
     def _use(self, elem, ctm, style, depth, hidden, opacity, name):
-        """Contenu d'un <use> : l'élément référencé, placé en x, y, héritant du style du <use>."""
+        """Content of a <use>: the referenced element, placed at x, y, inheriting the style of the <use>."""
         href = (_attr(elem, "href") or "").strip()
         target = self.ids.get(href[1:]) if href.startswith("#") else None
         if target is None or self._use_depth >= self.MAX_USE_DEPTH:
@@ -405,14 +414,15 @@ class _TreeImport:
     # -- clipPath, mask
 
     def _reference(self, value, tag):
-        """Élément <tag> désigné par « url(#id) », ou None."""
+        """<tag> element designated by "url(#id)", or None."""
         match = re.fullmatch(r"\s*url\(\s*['\"]?#([^'\")]+)['\"]?\s*\)\s*", value or "")
         target = self.ids.get(match.group(1)) if match else None
         return target if target is not None and _local(target.tag) == tag else None
 
     def _zone_shapes(self, container, ctm, parent_style, mask=False):
-        """[(tracé en mm du document, clair)] des formes et textes d'un <clipPath> ou d'un <mask>, en
-        respectant display, visibility, transform, clip-rule (clipPath) et fill-rule (mask)."""
+        """[(path in document mm, light)] of the shapes and texts of a <clipPath> or <mask>, respecting display,
+        visibility, transform, clip-rule (clipPath) and fill-rule (mask).
+        """
         result = []
         for child in container:
             tag = _local(child.tag)
@@ -455,8 +465,9 @@ class _TreeImport:
         return result
 
     def _zone(self, style, own, objects):
-        """Zone visible (mm du document, Y vers le bas) d'après clip-path et mask, ou None sans eux. Unités
-        objectBoundingBox : rapportées à l'encombrement des objets produits par l'élément."""
+        """Visible area (document mm, Y downwards) according to clip-path and mask, or None without them.
+        objectBoundingBox units: relative to the bounding box of the objects produced by the element.
+        """
         zone = None
         for prop, tag in (("clip-path", "clipPath"), ("mask", "mask")):
             target = self._reference(style.get(prop), tag)
@@ -487,7 +498,7 @@ class _TreeImport:
         return zone
 
     def _objects_box_user(self, objects, own):
-        """Encombrement des objets (repère éditeur) ramené dans le repère utilisateur de l'élément."""
+        """Bounding box of the objects (editor coordinates) brought back into the user coordinates of the element."""
         box = None
         for obj in objects:
             rect = full_world_path(obj).boundingRect()
@@ -502,9 +513,10 @@ class _TreeImport:
         return inverse.map(self.flip.map(QPainterPath(_rect_path(box)))).boundingRect()
 
     def _clip(self, obj, zone):
-        """L'objet restreint à la zone (repère éditeur), ou None s'il n'en reste rien. Une surface est
-        découpée ; un contour (découpe, marquage) garde ses parties dans la zone ; un texte reste modifiable
-        s'il est entièrement dans la zone, sinon il devient un tracé."""
+        """The object restricted to the area (editor coordinates), or None if nothing remains. A surface is cut; a
+        contour (cutting, marking) keeps its parts inside the area; a text remains editable if it is entirely
+        inside the area, otherwise it becomes a path.
+        """
         if isinstance(obj, GroupObject):
             children = [c for c in (self._clip(child, zone) for child in obj.children) if c is not None]
             if not children:
@@ -534,8 +546,9 @@ class _TreeImport:
     # -- parcours
 
     def walk(self, elem, ctm, parent_style, depth, hidden, opacity):
-        """Objets de `elem` et de son contenu, dans l'ordre du dessin (du dessous vers le dessus).
-        `hidden` : un ancêtre ne se dessine pas (display:none) ; `opacity` : opacité cumulée des ancêtres."""
+        """Objects of `elem` and of its content, in drawing order (from bottom to top). `hidden`: an ancestor is not
+        drawn (display:none); `opacity`: accumulated opacity of the ancestors.
+        """
         tag = _local(elem.tag)
         if tag in NON_RENDERED:
             return []
@@ -589,10 +602,11 @@ class _TreeImport:
 
 
 def hollow(objects):
-    """Les objets d'un import (du dessous vers le dessus, groupes compris), où chaque gravure recouverte par du
-    blanc devient une Différence : elle, moins les objets blancs posés dessus. Un blanc qui creuse quitte le
-    calque « Ignoré » pour cette Différence (une copie par gravure s'il en recouvre plusieurs) ; une gravure
-    entièrement recouverte passe sur « Ignoré », comme tout ce qui ne se voit pas."""
+    """The objects of an import (from bottom to top, groups included), where each engraving covered by white becomes
+    a Difference: it, minus the white objects placed on top. A white that hollows leaves the "Ignoré" (ignored)
+    layer for this Difference (one copy per engraving if it covers several); an entirely covered engraving moves
+    to "Ignoré", like everything that is not seen.
+    """
     leaves, paints = [], []
 
     def collect(siblings):
@@ -652,14 +666,14 @@ def _rect_path(rect):
 
 
 def full_world_path(obj):
-    """Tracé monde de l'objet, objets ignorés d'un groupe compris (encombrement pour objectBoundingBox)."""
+    """World path of the object, ignored objects of a group included (bounding box for objectBoundingBox)."""
     if isinstance(obj, GroupObject):
         return obj.world_transform().map(obj.full_local_path())
     return obj.world_path()
 
 
 def _without_transform(elem):
-    """Copie de l'élément sans son attribut transform (remplacé par la propriété CSS transform)."""
+    """Copy of the element without its transform attribute (replaced by the CSS transform property)."""
     copy = ET.Element(elem.tag, {k: v for k, v in elem.attrib.items() if k != "transform"})
     copy.text, copy.tail = elem.text, elem.tail
     copy.extend(list(elem))
@@ -672,9 +686,10 @@ ILLUSTRATOR_PX = 72.0     # Adobe Illustrator
 
 
 def document_px_mm(path, root):
-    """Taille d'un px du document en mm : 25,4 / 96 (CSS, la règle), sauf pour les fichiers d'Inkscape
-    antérieurs à 0.92 (90 px par pouce) et d'Adobe Illustrator (72 px par pouce), qui ne la suivaient pas.
-    Ne compte que pour un document dont la taille est en px ou sans unité."""
+    """Size of a px of the document in mm: 25.4 / 96 (CSS, the rule), except for Inkscape files older than 0.92 (90
+    px per inch) and Adobe Illustrator ones (72 px per inch), which did not follow it. Only counts for a document
+    whose size is in px or without unit.
+    """
     inkscape = next((v for k, v in root.attrib.items() if k.endswith("}version") and "inkscape" in k), "")
     match = re.match(r"\s*(\d+)\.(\d+)", inkscape or "")
     if match and (int(match.group(1)), int(match.group(2))) < (0, 92):
@@ -692,12 +707,12 @@ def document_px_mm(path, root):
 
 
 def import_svg_tree(path, layer_for, bed_h_mm, welds=None, skipped=None):
-    """Objets du SVG `path`, du dessous vers le dessus : un groupe par groupe du fichier. `layer_for(rôle)` :
-    identifiant du calque d'un rôle (ROLE_ENGRAVE, ROLE_CUT, ROLE_MARK) ou, pour None, du calque SVG par
-    défaut. Lève SvgImportError si le fichier est illisible. `welds` : liste qui reçoit les textes bleus (non
-    importés), pour que l'appelant les soude aux découpes (import_library_svg) ; None : ils sont importés
-    comme les autres textes. `skipped` : Counter qui reçoit ce que l'éditeur ne sait pas lire et qui se voyait
-    dans le fichier (SKIPPED_IMAGE…)."""
+    """Objects of the SVG `path`, from bottom to top: one group per group of the file. `layer_for(role)`: identifier
+    of the layer of a role (ROLE_ENGRAVE, ROLE_CUT, ROLE_MARK) or, for None, of the default SVG layer. Raise
+    SvgImportError if the file is unreadable. `welds`: list receiving the blue texts (not imported), so that the
+    caller welds them to the cuts (import_library_svg); None: they are imported like the other texts. `skipped`:
+    Counter receiving what the editor cannot read and that was visible in the file (SKIPPED_IMAGE…).
+    """
     root = _parse(path)
     walker = _TreeImport(root, layer_for, bed_h_mm, welds, skipped)
     px_mm = document_px_mm(path, root)
@@ -712,8 +727,9 @@ def import_svg_tree(path, layer_for, bed_h_mm, welds=None, skipped=None):
 
 
 def svg_tree_counts(objects, layers):
-    """{"count": objets importés, "hidden": dont cachés ou blancs (calque « Ignoré »), "layers": calques utilisés}
-    pour le message de fin d'import ; `layers` : LayersModel."""
+    """{"count": imported objects, "hidden": of which hidden or white ("Ignoré" (ignored) layer), "layers": layers
+    used} for the end of import message; `layers`: LayersModel.
+    """
     leaves = []
 
     def collect(obj):
@@ -736,11 +752,12 @@ def svg_tree_counts(objects, layers):
 
 
 def import_library_svg(path, layer_for, bed_h_mm, variants=None, texts=None, images=None, raster_algo=""):
-    """Modèle de la bibliothèque : les options choisies (`variants`) et les textes saisis (`texts`) sont
-    appliqués au fichier (svg_import.svg_preview), qui est ensuite lu comme un SVG ordinaire. Ce qui est caché
-    (options non choisies) en est retiré avant : rien n'arrive sur le calque « Ignoré ». `images` : {zone image:
-    fichier} (library_image.py), des images gravées en plus du dessin, sur le calque de la gravure, avec le
-    tramage `raster_algo`."""
+    """Library model: the chosen options (`variants`) and the entered texts (`texts`) are applied to the file
+    (svg_import.svg_preview), which is then read like an ordinary SVG. What is hidden (unchosen options) is
+    removed from it beforehand: nothing arrives on the "Ignoré" (ignored) layer. `images`: {image area: file}
+    (library_image.py), engraved images in addition to the drawing, on the engraving layer, with the
+    `raster_algo` dithering.
+    """
     data = svg_preview(path, variants, texts, drop_hidden=True)
     welds = []
     objects = import_svg_tree(io.BytesIO(data), layer_for, bed_h_mm, welds=welds)

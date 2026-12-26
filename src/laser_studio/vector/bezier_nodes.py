@@ -1,13 +1,13 @@
-"""Nœuds d'un tracé, comme dans Inkscape : chaque nœud a son point et, de part et d'autre, une poignée de
-courbe (ou aucune). Un segment entre deux nœuds est une droite si aucun des deux n'a de poignée de son côté,
-sinon une courbe de Bézier cubique (une poignée absente vaut le point du nœud).
+"""Nodes of a path, as in Inkscape: each node has its point and, on either side, a curve handle (or none). A segment
+between two nodes is a straight line if neither has a handle on its side, otherwise a cubic Bézier curve (an
+absent handle is worth the node point).
 
-Type d'un nœud (`kind`) : "cusp" (dur, poignées indépendantes), "smooth" (doux, poignées alignées),
-"symmetric" (alignées et de même longueur) ou "auto" (lissage automatique : poignées recalculées d'après les
-voisins quand l'un d'eux bouge). Il n'est pas enregistré : `infer_kinds` le déduit de la forme.
+Type of a node (`kind`): "cusp" (hard, independent handles), "smooth" (soft, aligned handles), "symmetric"
+(aligned and of the same length) or "auto" (automatic smoothing: handles recomputed from the neighbours when one
+of them moves). It is not saved: `infer_kinds` deduces it from the shape.
 
-Calcul pur, sans Qt : la conversion depuis et vers un QPainterPath est dans vector/path_ops.py. Coordonnées en
-mm, dans le repère local du tracé.
+Pure computation, without Qt: the conversion from and to a QPainterPath is in vector/path_ops.py. Coordinates in
+mm, in the local coordinates of the path.
 """
 import math
 from dataclasses import dataclass, field, replace
@@ -20,7 +20,7 @@ _EPS = 1e-9
 
 @dataclass
 class Node:
-    """Un nœud : son point et ses deux poignées."""
+    """A node: its point and its two handles."""
     x: float
     y: float
     handle_in: tuple | None = None       # poignée vers le nœud précédent
@@ -30,24 +30,24 @@ class Node:
 
 @dataclass
 class Subpath:
-    """Une suite de nœuds, ouverte ou fermée."""
+    """A series of nodes, open or closed."""
     nodes: list = field(default_factory=list)
     closed: bool = False
 
     def segment_count(self):
-        """Nombre de segments, celui de fermeture compris."""
+        """Number of segments, the closing one included."""
         n = len(self.nodes)
         return n if self.closed and n > 1 else max(n - 1, 0)
 
     def neighbours(self, i):
-        """(nœud précédent, nœud suivant) de i, None au bout d'un tracé ouvert."""
+        """(previous node, next node) of i, None at the end of an open path."""
         n = len(self.nodes)
         prev = self.nodes[i - 1] if i > 0 or self.closed else None
         nxt = self.nodes[(i + 1) % n] if i < n - 1 or self.closed else None
         return prev, nxt
 
     def segment(self, i):
-        """(p0, c1, c2, p3) du segment qui part du nœud i ; c1 et c2 valent None pour une droite."""
+        """(p0, c1, c2, p3) of the segment starting at node i; c1 and c2 are None for a straight line."""
         a, b = self.nodes[i], self.nodes[(i + 1) % len(self.nodes)]
         if a.handle_out is None and b.handle_in is None:
             return (a.x, a.y), None, None, (b.x, b.y)
@@ -55,7 +55,7 @@ class Subpath:
 
 
 def point_at(segment, t):
-    """Point du segment au paramètre `t` (0 au début, 1 à la fin)."""
+    """Point of the segment at parameter `t` (0 at the start, 1 at the end)."""
     p0, c1, c2, p3 = segment
     if c1 is None:
         return p0[0] + (p3[0] - p0[0]) * t, p0[1] + (p3[1] - p0[1]) * t
@@ -66,8 +66,9 @@ def point_at(segment, t):
 
 
 def nearest_t(segment, x, y, samples=32):
-    """(t, distance²) du point du segment le plus proche de (x, y) : projection exacte sur une droite,
-    échantillonnage affiné sur une courbe."""
+    """(t, distance²) of the point of the segment closest to (x, y): exact projection on a straight line, refined
+    sampling on a curve.
+    """
     p0, c1, _c2, p3 = segment
     if c1 is None:
         dx, dy = p3[0] - p0[0], p3[1] - p0[1]
@@ -91,8 +92,9 @@ def _lerp(p, q, t):
 
 
 def split_segment(sub, i, t):
-    """Ajoute un nœud au point t du segment i sans changer la forme (de Casteljau pour une courbe). Renvoie
-    l'indice du nouveau nœud."""
+    """Add a node at point t of segment i without changing the shape (de Casteljau for a curve). Return the index of
+    the new node.
+    """
     p0, c1, c2, p3 = sub.segment(i)
     a, b = sub.nodes[i], sub.nodes[(i + 1) % len(sub.nodes)]
     if c1 is None:
@@ -107,8 +109,7 @@ def split_segment(sub, i, t):
 
 
 def sub_curve(segment, t0, t1):
-    """(p0, c1, c2, p3) de la portion t0 -> t1 de la courbe `segment` (de Casteljau ; t0 > t1 la parcourt à
-    l'envers)."""
+    """(p0, c1, c2, p3) of the t0 -> t1 portion of the `segment` curve (de Casteljau; t0 > t1 travels it backwards)."""
     if t0 > t1:
         p0, c1, c2, p3 = sub_curve(segment, t1, t0)
         return p3, c2, c1, p0
@@ -126,15 +127,16 @@ def sub_curve(segment, t0, t1):
 
 
 def _curve_points(curves, t):
-    """Points des courbes (n, 4, 2) aux paramètres t (n, k) : (n, k, 2)."""
+    """Points of the curves (n, 4, 2) at parameters t (n, k): (n, k, 2)."""
     u = 1.0 - t
     weights = np.stack([u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t], axis=2)
     return weights @ curves
 
 
 def _curves_through(points, curves, tolerance):
-    """[{courbe: t}] : pour chaque point, les `curves` qui passent à `tolerance` près, et où (nearest_t, pour tous
-    les points à la fois)."""
+    """[{curve: t}]: for each point, the `curves` passing within `tolerance`, and where (nearest_t, for all points
+    at once).
+    """
     found = [{} for _ in points]
     points, curves = np.asarray(points, dtype=float).reshape(-1, 2), np.asarray(curves, dtype=float)
     low, high = curves.min(axis=1) - tolerance, curves.max(axis=1) + tolerance
@@ -163,10 +165,11 @@ def _curves_through(points, curves, tolerance):
 
 
 def restore_curves(subpaths, curves, tolerance=0.02):
-    """Rend leurs courbes aux `subpaths` aplatis (résultat d'une opération booléenne de Qt, en petites
-    droites) : une suite de nœuds posés sur une même courbe de `curves` [(p0, c1, c2, p3)…], dans un sens, est
-    remplacée par la portion de cette courbe. `tolerance` : écart admis (mm) d'un nœud à la courbe (les
-    points de croisement calculés par Qt sont sur les petites droites, pas tout à fait sur la courbe)."""
+    """Give their curves back to the flattened `subpaths` (result of a Qt boolean operation, in small straight
+    lines): a series of nodes lying on a same curve of `curves` [(p0, c1, c2, p3)…], in one direction, is
+    replaced by the portion of that curve. `tolerance`: allowed deviation (mm) of a node from the curve (the
+    crossing points computed by Qt are on the small straight lines, not exactly on the curve).
+    """
     if not curves:
         return subpaths
     all_hits = iter(_curves_through([(node.x, node.y) for sub in subpaths for node in sub.nodes], curves, tolerance))
@@ -206,7 +209,7 @@ def restore_curves(subpaths, curves, tolerance=0.02):
 
 
 def move_node(sub, i, x, y):
-    """Déplace le nœud i ; ses poignées le suivent. Lui et ses voisins en lissage automatique se relissent."""
+    """Move node i; its handles follow it. It and its neighbours in automatic smoothing are smoothed again."""
     node = sub.nodes[i]
     dx, dy = x - node.x, y - node.y
     node.x, node.y = x, y
@@ -221,10 +224,11 @@ def move_node(sub, i, x, y):
 
 
 def delete_node(sub, i):
-    """Retire le nœud i en gardant la forme, comme Inkscape : la courbe qui passait par lui est remplacée par
-    une seule courbe ajustée au plus près (même départ et même arrivée, mêmes tangentes aux deux voisins). Un
-    tracé fermé de moins de trois nœuds s'ouvre, et un tracé de moins de deux nœuds n'a plus de raison d'être :
-    renvoie False dans ce cas."""
+    """Remove node i while keeping the shape, like Inkscape: the curve going through it is replaced by a single
+    curve fitted as closely as possible (same start and end, same tangents at the two neighbours). A closed path
+    with fewer than three nodes opens, and a path with fewer than two nodes has no reason to exist: returns False
+    in that case.
+    """
     n = len(sub.nodes)
     interior = sub.closed or 0 < i < n - 1
     if interior and n > 2:
@@ -243,9 +247,10 @@ def delete_node(sub, i):
 
 
 def slide_sides(sub, chosen):
-    """{nœud: côtés} où chaque nœud de `chosen` peut glisser le long du tracé : "prev" et "next" pour un nœud
-    seul, le seul côté extérieur pour les bouts d'une suite de nœuds choisis (un segment glisse ainsi entre ses
-    deux voisins), aucun pour ceux du milieu."""
+    """{node: sides} where each node of `chosen` can slide along the path: "prev" and "next" for a lone node, the
+    outer side only for the ends of a series of chosen nodes (a segment thus slides between its two neighbours),
+    none for the middle ones.
+    """
     n = len(sub.nodes)
     sides = {}
     for i in chosen:
@@ -256,9 +261,10 @@ def slide_sides(sub, chosen):
 
 
 def slide_node(sub, i, side, t):
-    """Le nœud i avance de la part t (0 à 1) du segment de son côté `side` ("prev" ou "next"), sur le segment
-    lui-même. Un nœud doux garde au mieux la forme de la courbe ; un coin se déplace avec son angle. L'indice du
-    nœud ne change pas."""
+    """Node i advances by share t (0 to 1) of the segment on its side `side` ("prev" or "next"), on the segment
+    itself. A smooth node keeps the shape of the curve as well as possible; a corner moves with its angle. The
+    index of the node does not change.
+    """
     if t <= 0:
         return
     closed, old, n = sub.closed, sub.nodes[i], len(sub.nodes)
@@ -282,9 +288,10 @@ def slide_node(sub, i, side, t):
 
 
 def delete_segments(sub, indices):
-    """Sous-tracés qui restent quand on retire de `sub` les segments `indices` (segment i : du nœud i au
-    suivant) : un contour fermé s'ouvre là, un tracé ouvert s'y coupe en morceaux. Un morceau réduit à un seul
-    nœud disparaît, et les poignées tournées vers un segment retiré aussi."""
+    """Subpaths remaining when segments `indices` are removed from `sub` (segment i: from node i to the next one): a
+    closed contour opens there, an open path is cut into pieces there. A piece reduced to a single node
+    disappears, and the handles turned towards a removed segment too.
+    """
     n = len(sub.nodes)
     removed = {i for i in indices if 0 <= i < sub.segment_count()}
     if not removed:
@@ -320,10 +327,11 @@ def _unit(v):
 
 
 def fit_cubic(points, t1, t2, iterations=10):
-    """Poignées (c1, c2) de la cubique qui part de points[0] dans la direction t1, arrive à points[-1] depuis
-    la direction t2 (vecteur unitaire vers l'intérieur de la courbe) et passe au plus près des autres points :
-    moindres carrés sur la longueur des deux poignées (méthode de Schneider), puis recalage des paramètres. Le
-    recalage peut s'éloigner quand une seule courbe ne peut pas suivre les points : la meilleure est gardée."""
+    """Handles (c1, c2) of the cubic that leaves points[0] in direction t1, arrives at points[-1] from direction t2
+    (unit vector towards the inside of the curve) and passes as close as possible to the other points: least
+    squares on the length of both handles (Schneider's method), then readjustment of the parameters. The
+    readjustment may drift away when a single curve cannot follow the points: the best one is kept.
+    """
     p0, p3 = points[0], points[-1]
     chord = math.hypot(*_sub(p3, p0))
     lengths = [0.0]
@@ -367,7 +375,9 @@ def fit_cubic(points, t1, t2, iterations=10):
 # -- types de nœud et poignées ------------------------------------------------------------------------------
 
 def _tangents(sub, i):
-    """Directions (vers le nœud précédent, vers le suivant) au nœud i : sa poignée, sinon le voisin (droite)."""
+    """Directions (towards the previous node, towards the next one) at node i: its handle, otherwise the neighbour
+    (straight line).
+    """
     node = sub.nodes[i]
     prev, nxt = sub.neighbours(i)
     back = node.handle_in or ((prev.x, prev.y) if prev else None)
@@ -377,8 +387,9 @@ def _tangents(sub, i):
 
 
 def infer_kinds(sub, tolerance=1e-3):
-    """Type de chaque nœud d'après sa forme : doux si ses deux tangentes sont opposées (et qu'il a au moins une
-    poignée), symétrique si en plus ses deux poignées ont la même longueur, dur sinon."""
+    """Type of each node from its shape: smooth if its two tangents are opposite (and it has at least one handle),
+    symmetric if in addition its two handles have the same length, hard otherwise.
+    """
     for i, node in enumerate(sub.nodes):
         node.kind = "cusp"
         back, ahead = _tangents(sub, i)
@@ -393,9 +404,10 @@ def infer_kinds(sub, tolerance=1e-3):
 
 
 def set_kind(sub, i, kind):
-    """Change le type du nœud i. Doux ou symétrique : ses poignées sont alignées (direction moyenne, longueurs
-    gardées, ou leur moyenne en symétrique) ; une poignée absente est créée au tiers du segment, qui devient
-    une courbe, comme dans Inkscape."""
+    """Change the type of node i. Smooth or symmetric: its handles are aligned (average direction, lengths kept, or
+    their average in symmetric); an absent handle is created at a third of the segment, which becomes a curve, as
+    in Inkscape.
+    """
     node = sub.nodes[i]
     node.kind = kind
     if kind == "auto":
@@ -426,8 +438,9 @@ def set_kind(sub, i, kind):
 
 
 def _auto_smooth(sub, i):
-    """Lissage automatique d'Inkscape : poignées alignées sur la bissectrice des directions des voisins, chacune
-    au tiers de la distance à son voisin (les poignées actuelles sont ignorées)."""
+    """Inkscape's automatic smoothing: handles aligned on the bisector of the directions of the neighbours, each at
+    a third of the distance to its neighbour (the current handles are ignored).
+    """
     node = sub.nodes[i]
     here = (node.x, node.y)
     prev, nxt = sub.neighbours(i)
@@ -453,9 +466,10 @@ def _add(p, v):
 
 
 def move_handle(sub, i, side, x, y):
-    """Place la poignée `side` ("in" ou "out") du nœud i en (x, y). Nœud doux : l'autre poignée reste alignée
-    (sa longueur gardée) ; symétrique : elle est son reflet. Dur : elle ne bouge pas. Un nœud en lissage
-    automatique devient doux."""
+    """Place handle `side` ("in" or "out") of node i at (x, y). Smooth node: the other handle stays aligned (its
+    length kept); symmetric: it is its reflection. Hard: it does not move. A node in automatic smoothing becomes
+    smooth.
+    """
     node = sub.nodes[i]
     if node.kind == "auto":
         node.kind = "smooth"                 # tirée à la main, comme dans Inkscape
@@ -474,8 +488,9 @@ def move_handle(sub, i, side, x, y):
 
 
 def drawn_subpath(points, smooth):
-    """Sous-tracé ouvert qui passe par `points` [(x, y)…] : droites, ou courbe lissée (`smooth`, nœuds en lissage
-    automatique) comme le tracent les outils Courbe et Trait de l'éditeur."""
+    """Open subpath going through `points` [(x, y)…]: straight lines, or smoothed curve (`smooth`, nodes in
+    automatic smoothing) as drawn by the Curve and Stroke tools of the editor.
+    """
     sub = Subpath([Node(x, y) for x, y in points])
     for i in range(len(sub.nodes)) if smooth else ():
         set_kind(sub, i, "auto")
@@ -483,14 +498,15 @@ def drawn_subpath(points, smooth):
 
 
 def can_close(sub):
-    """Le sous-tracé ouvert peut-il être fermé ? Il faut 3 nœuds, ou 2 reliés par une courbe."""
+    """Can the open subpath be closed? It takes 3 nodes, or 2 linked by a curve."""
     n = len(sub.nodes)
     return not sub.closed and (n >= 3 or n == 2 and sub.segment(0)[1] is not None)
 
 
 def close_subpaths(subpaths):
-    """Ferme les sous-tracés ouverts (le dernier nœud est relié au premier) ; renvoie vrai si l'un l'a été. Une
-    courbe se ferme en courbe : ses deux bouts passent en lissage automatique ; un tracé droit, par une droite."""
+    """Close the open subpaths (the last node is linked to the first); returns true if one was. A curve closes as a
+    curve: its two ends switch to automatic smoothing; a straight path closes with a straight line.
+    """
     closed = False
     for sub in subpaths:
         if not can_close(sub):
@@ -504,8 +520,9 @@ def close_subpaths(subpaths):
 
 
 def set_segment(sub, i, curve):
-    """Le segment qui part du nœud i devient une droite (`curve` faux : poignées retirées) ou une courbe
-    (poignées au tiers de la droite, la forme ne change pas encore)."""
+    """The segment starting at node i becomes a straight line (`curve` false: handles removed) or a curve (handles
+    at a third of the line, the shape does not change yet).
+    """
     a, b = sub.nodes[i], sub.nodes[(i + 1) % len(sub.nodes)]
     if not curve:
         a.handle_out = b.handle_in = None
@@ -517,7 +534,7 @@ def set_segment(sub, i, curve):
 # -- sauvegarde (projet JSON) ----------------------------------------------------------------------------
 
 def to_data(subpaths):
-    """[{"closed": bool, "nodes": [[x, y, in, out], …]}, …], in et out valant [x, y] ou None."""
+    """`[{"closed": bool, "nodes": [[x, y, in, out], …]}, …]`, in and out being `[x, y]` or None."""
     def handle(h):
         return None if h is None else [h[0], h[1]]
     return [{"closed": sub.closed, "nodes": [[n.x, n.y, handle(n.handle_in), handle(n.handle_out)]
@@ -525,7 +542,7 @@ def to_data(subpaths):
 
 
 def from_data(data):
-    """Sous-tracés reconstruits depuis les données enregistrées."""
+    """Subpaths rebuilt from the saved data."""
     def handle(h):
         return None if h is None else (float(h[0]), float(h[1]))
     return [Subpath([Node(float(x), float(y), handle(h_in), handle(h_out)) for x, y, h_in, h_out in sub["nodes"]],
@@ -536,9 +553,10 @@ def from_data(data):
 # -- arcs tangents (outil Trait, touche A) -------------------------------------------------------------------
 
 def tangent_arc(p0, direction, p1):
-    """Arc de cercle qui part de `p0` tangent à `direction` et arrive en `p1` : [(c1, c2, fin)] en courbes de
-    Bézier cubiques (une par quart de tour au plus), et la direction d'arrivée. Une droite (aucune courbe) si
-    `p1` est dans le prolongement de `direction`."""
+    """Circular arc leaving `p0` tangent to `direction` and arriving at `p1`: [(c1, c2, end)] as cubic Bézier curves
+    (one per quarter turn at most), and the arrival direction. A straight line (no curve) if `p1` is in the
+    extension of `direction`.
+    """
     tx, ty = _unit(direction)
     cx, cy = p1[0] - p0[0], p1[1] - p0[1]
     chord = math.hypot(cx, cy)
@@ -569,8 +587,9 @@ def tangent_arc(p0, direction, p1):
 
 
 def polyline_with_arcs(points, arcs):
-    """Sous-tracé ouvert par `points` [(x, y)…] : droites, sauf les segments d'arrivée aux indices `arcs`, qui
-    sont des arcs tangents au segment précédent (le premier segment reste droit : il n'a pas de tangente)."""
+    """Open subpath through `points` [(x, y)…]: straight lines, except the arriving segments at indices `arcs`,
+    which are arcs tangent to the previous segment (the first segment stays straight: it has no tangent).
+    """
     sub = Subpath([Node(*points[0])] if points else [])
     direction = None
     for i in range(1, len(points)):

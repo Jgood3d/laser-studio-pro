@@ -1,9 +1,9 @@
-"""État du graveur vu par l'application, et ce qu'on a le droit de lui envoyer dans chaque état. Une seule
-table décide pour tous : les contrôleurs y demandent la permission avant d'envoyer, et les boutons s'activent
-ou se grisent d'après elle. Sans Qt, testable seul.
+"""State of the engraver as seen by the application, and what may be sent to it in each state. A single table
+decides for all: the controllers ask it for permission before sending, and the buttons are enabled or grayed out
+according to it. Without Qt, testable alone.
 
-L'état n'est jamais enregistré à part : il se déduit de ce qui est vrai à l'instant (port ouvert, activité en
-cours, dernier état rapporté par GRBL), il ne peut donc pas diverger de la réalité.
+The state is never saved separately: it is deduced from what is true at the moment (port open, activity in
+progress, last state reported by GRBL), so it cannot diverge from reality.
 
     state = machine_state(connected=True, activity=None, grbl_state="Idle")    # READY
     allowed(state, JOG)                                                          # True
@@ -59,9 +59,10 @@ BUSY = {COMMANDS, HOMING, STREAMING, RECONNECTING}
 
 
 def machine_state(connected, activity=None, grbl_state=None, reconnecting=False, unresponsive=False):
-    """État du graveur : `connected` (port ouvert), `activity` (ACTIVITY_*, ou None), `grbl_state` (dernier
-    état rapporté par GRBL : « Idle », « Run », « Alarm »…), `reconnecting` (réouverture du port en cours),
-    `unresponsive` (plus de réponse aux demandes d'état)."""
+    """State of the engraver: `connected` (port open), `activity` (ACTIVITY_*, or None), `grbl_state` (last state
+    reported by GRBL: "Idle", "Run", "Alarm"…), `reconnecting` (port being reopened), `unresponsive` (no more
+    reply to status requests).
+    """
     if reconnecting:
         return RECONNECTING
     if not connected:
@@ -80,5 +81,5 @@ def machine_state(connected, activity=None, grbl_state=None, reconnecting=False,
 
 
 def allowed(state, action):
-    """Vrai si `action` est permise dans l'état `state`."""
+    """True if `action` is allowed in state `state`."""
     return action in ALLOWED.get(state, ())

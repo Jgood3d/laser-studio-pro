@@ -1,24 +1,24 @@
-"""Matières des images du canevas : des jeux de réglages de CORRECTION de l'image (fond, négatif,
-luminosité, contraste, gamma, netteté, algorithme de tramage). Sans Qt.
+"""Materials of the canvas images: sets of image CORRECTION settings (background, negative, brightness, contrast,
+gamma, sharpness, dithering algorithm). Without Qt.
 
-Ni la puissance ni la vitesse n'en font partie : elles dépendent de la machine et restent dans le calque
-de gravure (profils matériaux de l'onglet Calques).
+Neither power nor speed are part of them: they depend on the machine and remain in the engraving layer (material
+profiles of the Layers tab).
 
-Deux sources, qui ne se mélangent jamais :
+Two sources, which never mix:
 
-- BUILTIN : les matières fournies. Elles ne se modifient pas ; leur nom affiché vient des traductions
-  `img.mat.<clé>` ;
-- les matières de l'utilisateur, enregistrées dans un fichier JSON de son dossier de données. Enregistrer
-  des réglages sous le nom d'une matière fournie crée une matière à soi : la fournie reste intacte.
+- BUILTIN: the supplied materials. They are not modifiable; their displayed name comes from the translations
+  `img.mat.<key>`;
+- the user materials, saved in a JSON file of their data folder. Saving settings under the name of a supplied
+  material creates one's own material: the supplied one remains intact.
 
     library = ImageMaterials()
-    library.get("wood")                   # réglages d'une matière fournie
-    key = library.save_user("Mon bois", settings.material_preset())    # -> "user:Mon bois"
+    library.get("wood")                   # settings of a supplied material
+    key = library.save_user("My wood", settings.material_preset())    # -> "user:My wood"
     library.get(key)
     library.delete_user(key)
 
-La clé d'une matière est ce que mémorise `ImageSettings.material` : la clé d'une matière fournie ou
-« user:<nom> » ("" tant qu'aucune n'est choisie).
+The key of a material is what `ImageSettings.material` remembers: the key of a supplied material or "user:<name>"
+("" as long as none is chosen).
 """
 import json
 import os
@@ -43,7 +43,7 @@ RANGES = {"brightness": (-100, 100), "contrast": (-100, 100), "gamma": (10, 300)
 
 
 def _preset(bg, brightness, contrast, sharpness, algorithm, gamma=100):
-    """Matière fournie : le négatif suit le fond (fond noir : le laser éclaircit ce qu'il brûle)."""
+    """Supplied material: the negative follows the background (black background: the laser lightens what it burns)."""
     return {"material_bg": bg, "invert": bg == "dark", "brightness": brightness, "contrast": contrast,
             "gamma": gamma, "sharpness": sharpness, "algorithm": algorithm}
 
@@ -67,6 +67,7 @@ BUILTIN = {
 
 
 def default_path():
+    """Path of the user materials file."""
     from laser_studio.core.paths import get_autosave_dir
     return os.path.join(get_autosave_dir(), PRESET_FILE)
 
@@ -80,8 +81,9 @@ def _algorithms():
 
 
 def clean(data):
-    """Réglages valides d'une matière : seuls les champs connus, au bon type et dans leurs bornes ; un
-    algorithme inconnu est ignoré. Le fond manquant vaut « light », le négatif manquant suit le fond."""
+    """Valid settings of a material: only the known fields, of the right type and within their bounds; an unknown
+    algorithm is ignored. A missing background is "light", a missing negative follows the background.
+    """
     if not isinstance(data, dict):
         return {}
     out = {}
@@ -108,7 +110,7 @@ def clean(data):
 
 
 def load_user(path=None):
-    """{nom: réglages} lu dans le fichier ; vide si le fichier manque ou est abîmé."""
+    """{name: settings} read from the file; empty if the file is missing or damaged."""
     path = path or default_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -121,7 +123,7 @@ def load_user(path=None):
 
 
 def _write(path, data):
-    """Écriture atomique : un disque plein ou un arrêt en cours d'écriture laisse l'ancien fichier intact."""
+    """Atomic write: a full disk or a stop during writing leaves the old file intact."""
     try:
         atomic_write_json(path, data, ensure_ascii=False, indent=1)
     except (OSError, TypeError, ValueError):
@@ -130,13 +132,14 @@ def _write(path, data):
 
 
 class ImageMaterials:
-    """Matières fournies et matières de l'utilisateur (fichier lu une fois, réécrit à chaque changement)."""
+    """Supplied materials and user materials (file read once, rewritten at each change)."""
 
     def __init__(self, path=None):
         self._path = path
         self._user = None
 
     def path(self):
+        """Path of the file of the user materials."""
         return self._path or default_path()
 
     def _users(self):
@@ -145,20 +148,21 @@ class ImageMaterials:
         return self._user
 
     def user_names(self):
-        """Noms des matières de l'utilisateur, par ordre alphabétique."""
+        """Names of the user materials, in alphabetical order."""
         return sorted(self._users(), key=str.casefold)
 
     @staticmethod
     def is_user(key):
+        """True if `key` designates a user material."""
         return isinstance(key, str) and key.startswith(USER_PREFIX) and len(key) > len(USER_PREFIX)
 
     @staticmethod
     def user_name(key):
-        """Nom de la matière de l'utilisateur de clé `key` (\"\" si ce n'en est pas une)."""
+        """Name of the user material with key `key` ("" if it is not one)."""
         return key[len(USER_PREFIX):] if ImageMaterials.is_user(key) else ""
 
     def get(self, key):
-        """Réglages de la matière `key` (copie), ou None pour une clé inconnue."""
+        """Settings of material `key` (copy), or None for an unknown key."""
         if key in BUILTIN:
             return dict(BUILTIN[key])
         if self.is_user(key):
@@ -167,8 +171,9 @@ class ImageMaterials:
         return None
 
     def save_user(self, name, settings):
-        """Enregistre (ou remplace) la matière `name` de l'utilisateur ; renvoie sa clé, ou None si le nom
-        est vide ou si l'écriture échoue (rien n'est alors changé)."""
+        """Save (or replace) the user material `name`; returns its key, or None if the name is empty or writing
+        fails (nothing is then changed).
+        """
         name = str(name).strip()
         preset = clean(settings)
         if not name or not preset:
@@ -181,7 +186,7 @@ class ImageMaterials:
         return USER_PREFIX + name
 
     def delete_user(self, key):
-        """Supprime une matière de l'utilisateur ; les matières fournies ne se suppriment pas."""
+        """Delete a user material; the supplied materials cannot be deleted."""
         name = self.user_name(key)
         data = dict(self._users())
         if name not in data:
@@ -199,9 +204,10 @@ NEUTRAL = {"material": "", "material_bg": "light", "invert": False, "brightness"
 
 
 def project_material_fields(key):
-    """Réglages que le préréglage `key`, proposé par le matériau du projet (controllers/materials.image_preset),
-    donne à une image jamais retouchée : ceux du préréglage fourni, avec son algorithme ; sinon ("", fond clair)
-    les neutres, sans algorithme (l'image garde le sien)."""
+    """Settings that the preset `key`, proposed by the material of the project (controllers/materials.image_preset),
+    gives to an image never retouched: those of the supplied preset, with its algorithm; otherwise ("", light
+    background) the neutral ones, without algorithm (the image keeps its own).
+    """
     if key not in BUILTIN:
         return dict(NEUTRAL)
     return {**NEUTRAL, "material": key, **BUILTIN[key]}

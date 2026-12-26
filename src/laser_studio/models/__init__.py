@@ -1,3 +1,3 @@
-"""Modèles de données (au sens MVC) : ils portent les données et préviennent
-de chaque changement par des signaux Qt. Ni fenêtre, ni fichier : les vues
-s'y abonnent, les contrôleurs les enregistrent et les rechargent."""
+"""Data models (in the MVC sense): they hold the data and report every change through Qt signals. Neither window nor
+file: the views subscribe to them, the controllers save and reload them.
+"""

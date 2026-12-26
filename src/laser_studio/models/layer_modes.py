@@ -1,17 +1,14 @@
-"""Modes des calques : des codes indépendants de la langue, sans Qt.
+"""Layer modes: language independent codes, without Qt.
 
-Aussi la lecture, sans Qt, de la commande laser et du surbalayage d'un calque
-(objet LaserLayer ou dictionnaire to_dict) : utilisée par la génération du
-G-Code (paquet gcode/).
+Also the reading, without Qt, of the laser command and overscan of a layer (LaserLayer object or to_dict
+dictionary): used by the G-Code generation (gcode/ package).
 
-Les codes sont enregistrés dans les projets, les profils machine et les
-commentaires du G-Code (« ; --- CALQUE 'Nom' [cut] --- »), et comparés par
-la génération. Seul leur AFFICHAGE est traduit (LAYER_MODE_TR_KEYS).
+The codes are saved in projects, machine profiles and G-Code comments ("; --- CALQUE 'Name' [cut] --- "), and
+compared by the generation. Only their DISPLAY is translated (LAYER_MODE_TR_KEYS).
 
-Jusqu'à la version 2.5, les modes étaient enregistrés sous leur libellé
-français (« Gravure Remplie », « Découpe », « Marquage (Contour) ») :
-normalize_mode() les convertit à la lecture (projets, profils, matériaux,
-G-Code rechargé).
+Up to version 2.5, modes were saved under their French label ("Gravure Remplie" (filled engraving), "Découpe"
+(cutting), "Marquage (Contour)" (marking, contour)): normalize_mode() converts them on reading (projects,
+profiles, materials, reloaded G-Code).
 """
 
 MODE_FILL = "engrave_fill"     # gravure remplie (balayage)
@@ -39,9 +36,9 @@ LEGACY_MODE_CODES = {
 
 
 def normalize_mode(value):
-    """Code du mode `value` : un code est rendu tel quel, un ancien libellé
-    français est converti ; toute autre valeur est rendue inchangée (elle
-    sera refusée par la validation des calques)."""
+    """Code of mode `value`: a code is returned as is, an old French label is converted; any other value is returned
+    unchanged (it will be refused by the validation of the layers).
+    """
     if isinstance(value, str):
         return LEGACY_MODE_CODES.get(value, value)
     return value
@@ -53,21 +50,23 @@ LAYER_LASER_CMDS = ("", "M4", "M3")
 
 
 def _layer_value(layer, key, default):
-    """Réglage `key` d'un calque donné comme objet (LaserLayer) ou comme dictionnaire (to_dict) ;
-    `default` si le calque ne l'a pas (projet enregistré avant l'ajout du réglage)."""
+    """Setting `key` of a layer given as an object (LaserLayer) or as a dictionary (to_dict); `default` if the layer
+    does not have it (project saved before the setting was added).
+    """
     if isinstance(layer, dict):
         return layer.get(key, default)
     return getattr(layer, key, default)
 
 
 def layer_overscan_enabled(layer, global_enabled):
-    """True si le surbalayage s'applique à ce calque : activé dans Configuration GRBL (`global_enabled`)
-    ET pour le calque. Un calque sans ce réglage (ancien projet) suit le réglage global."""
+    """True if overscan applies to this layer: enabled in GRBL Configuration (`global_enabled`) AND for the layer. A
+    layer without this setting (old project) follows the global setting.
+    """
     return bool(global_enabled) and bool(_layer_value(layer, "overscan", True))
 
 
 def layer_laser_cmd(layer, global_cmd):
-    """Commande laser ("M4" ou "M3") de ce calque : la sienne, sinon celle de Configuration GRBL."""
+    """Laser command ("M4" or "M3") of this layer: its own, otherwise that of GRBL Configuration."""
     cmd = _layer_value(layer, "laser_cmd", "")
     return cmd if cmd in ("M4", "M3") else global_cmd
 
@@ -79,7 +78,7 @@ SCAN_ANGLE_PRESETS = (0.0, 45.0, 90.0, 135.0)
 
 
 def normalize_scan_angle(value):
-    """Angle de balayage (degrés) ramené dans [0, 180[ ; ValueError si `value` n'est pas un nombre fini."""
+    """Scan angle (degrees) brought into [0, 180[; ValueError if `value` is not a finite number."""
     angle = float(value)
     if angle != angle or angle in (float("inf"), float("-inf")):
         raise ValueError(value)
@@ -88,8 +87,7 @@ def normalize_scan_angle(value):
 
 
 def layer_scan_angle(layer):
-    """Angle de balayage (degrés, [0, 180[) de ce calque ; 0 s'il n'en a pas (ancien projet) ou si la valeur
-    est inutilisable."""
+    """Scan angle (degrees, [0, 180[) of this layer; 0 if it has none (old project) or if the value is unusable."""
     try:
         return normalize_scan_angle(_layer_value(layer, "scan_angle", 0.0))
     except (TypeError, ValueError):

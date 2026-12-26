@@ -1,10 +1,10 @@
-"""Réglages de tramage d'une image : luminosité, contraste, gamma, netteté, effets bande dessinée et fusain, négatif,
-matière, miroirs, algorithme. Une image du canevas les garde dans `RasterObject.settings` ; ce modèle les montre
-dans le panneau des propriétés (ui/binding.py), qui renvoie les changements à l'image sélectionnée.
+"""Dithering settings of an image: brightness, contrast, gamma, sharpness, comic and charcoal effects, negative,
+material, mirrors, algorithm. A canvas image keeps them in `RasterObject.settings`; this model shows them in the
+properties panel (ui/binding.py), which sends the changes back to the selected image.
 
     settings = ImageSettings(parent)
     settings.update(brightness=20)      # signal changed({"brightness": 20})
-    project_values(data)                # réglages d'un ancien projet (onglet « Graver une image »)
+    project_values(data)                # settings of an old project ("Graver une image" (engrave an image) tab)
 """
 from laser_studio.models.settings import SettingsModel
 
@@ -34,32 +34,29 @@ PROJECT_KEYS = {
 
 
 def processing_params(values):
-    """Réglages `values` (noms de ImageSettings) au format des paramètres de ImageProcessingWorker
-    (bright, contrast, gamma, sharp, cartoon_r, cartoon_k, charcoal_r, charcoal_k, charcoal_s, invert, mirror_h,
-    mirror_v, algo)."""
+    """Settings `values` (names of ImageSettings) in the format of the parameters of ImageProcessingWorker (bright,
+    contrast, gamma, sharp, cartoon_r, cartoon_k, charcoal_r, charcoal_k, charcoal_s, invert, mirror_h, mirror_v,
+    algo).
+    """
     return {key: values[name] for name, key in PROJECT_KEYS.items() if name not in ("material_bg", "material")}
 
 class ImageSettings(SettingsModel):
-    """Réglages du tramage.
+    """Settings of the dithering.
 
-    - brightness, contrast : -100 à 100 ; gamma : × 100 (100 = 1,0) ;
-      sharpness : 0 à 100 ;
-    - cartoon_radius : rayon du masque de l'effet bande dessinée, en dixièmes
-      de mm (0 = pas d'effet, 50 = 5 mm) ; cartoon_black : pourcentage de noir
-      (0 à 100) ;
-    - charcoal_radius : rayon du trait de l'effet fusain, en dixièmes de mm (0 = pas d'effet) ; charcoal_black :
-      noirceur du trait (0 à 100) ; charcoal_smudge : estompage, part des tons de la photo gardée (0 à 100).
-      Un seul filtre à la fois : celui de la liste « Appliquer un filtre » ;
-    - invert : négatif ; material_bg : "dark" (fond noir) ou "light" (fond
-      clair) ; choisir une matière coche ou décoche le négatif (voir
-      choose_material), qui reste modifiable à part ;
-    - material : matière choisie dans la liste — clé d'une matière fournie ou « user:<nom> »
-      (models/image_materials.py), "" tant qu'aucune n'est choisie ; elle ne fait que s'afficher, les
-      réglages qu'elle a posés restent modifiables à part. Un changement de fond venu d'ailleurs (Séparation)
-      la remet à "" ;
-    - mirror_h, mirror_v : miroirs ;
-    - algorithm : nom de l'algorithme de tramage (liste de l'onglet) ;
-    - as_is : image déjà tramée (Image-R…), gravée telle quelle : tons, netteté et tramage sont ignorés.
+    - brightness, contrast: -100 to 100; gamma: × 100 (100 = 1.0); sharpness: 0 to 100;
+    - cartoon_radius: radius of the mask of the comic effect, in tenths of mm (0 = no effect, 50 = 5 mm);
+      cartoon_black: percentage of black (0 to 100);
+    - charcoal_radius: radius of the stroke of the charcoal effect, in tenths of mm (0 = no effect);
+      charcoal_black: blackness of the stroke (0 to 100); charcoal_smudge: smudging, share of the photo tones
+      kept (0 to 100). A single filter at a time: that of the "Appliquer un filtre" (apply a filter) list;
+    - invert: negative; material_bg: "dark" (black background) or "light" (light background); choosing a material
+      ticks or unticks the negative (see choose_material), which remains separately modifiable;
+    - material: material chosen in the list — key of a supplied material or "user:<name>"
+      (models/image_materials.py), "" as long as none is chosen; it is only displayed, the settings it set remain
+      separately modifiable. A background change coming from elsewhere (Separation) resets it to "";
+    - mirror_h, mirror_v: mirrors;
+    - algorithm: name of the dithering algorithm (list of the tab);
+    - as_is: already dithered image (Image-R…), engraved as is: tones, sharpness and dithering are ignored.
     """
 
     LABEL = "Image"
@@ -87,9 +84,10 @@ class ImageSettings(SettingsModel):
     MATERIAL_FIELDS = ("material_bg", "invert", "brightness", "contrast", "gamma", "sharpness", "algorithm")
 
     def update(self, **fields):
-        """Comme SettingsModel.update ; un nouveau fond posé seul (Séparation, ancien code) efface la matière
-        affichée, sinon la liste montrerait une matière qui n'est plus la bonne. « dark » / « light » (anciennes
-        entrées de la liste, retirées) ne sont plus des matières : ils valent « aucune »."""
+        """Like SettingsModel.update; a new background set alone (Separation, old code) erases the displayed
+        material, otherwise the list would show a material that is no longer the right one. "dark" / "light" (old
+        entries of the list, removed) are no longer materials: they are worth "none".
+        """
         if fields.get("material") in ("dark", "light"):
             fields["material"] = ""
         if "material_bg" in fields and "material" not in fields:
@@ -99,13 +97,14 @@ class ImageSettings(SettingsModel):
         return super().update(**fields)
 
     def choose_material(self, material, preset=None):
-        """Matière choisie par l'utilisateur dans la liste.
+        """Material chosen by the user in the list.
 
-        Avec `preset` (réglages d'une matière fournie ou de l'utilisateur) : fond, négatif, luminosité,
-        contraste, gamma, netteté et algorithme, en un seul changement (une seule étape d'annulation). Le
-        miroir n'est pas touché. Sans `preset` : « dark » / « light » règlent seulement le fond et le négatif
-        (fond noir -> négatif activé, le laser éclaircit ce qu'il brûle ; fond clair -> désactivé), sans
-        matière affichée ; une clé inconnue (matière de l'utilisateur disparue) ne change rien d'autre."""
+        With `preset` (settings of a supplied or user material): background, negative, brightness, contrast,
+        gamma, sharpness and algorithm, in a single change (a single undo step). The mirror is not touched.
+        Without `preset`: "dark" / "light" only set the background and the negative (black background -> negative
+        enabled, the laser lightens what it burns; light background -> disabled), without displayed material; an
+        unknown key (user material gone) changes nothing else.
+        """
         if not preset:
             if material in self.CHOICES["material_bg"]:
                 return self.update(material="", material_bg=material, invert=(material == "dark"))
@@ -116,17 +115,19 @@ class ImageSettings(SettingsModel):
         return self.update(material=material, **fields)
 
     def material_preset(self):
-        """Réglages actuels au format d'une matière, pour les enregistrer comme matière de l'utilisateur."""
+        """Current settings in the format of a material, to save them as a user material."""
         return {name: self._values[name] for name in self.MATERIAL_FIELDS}
 
     def processing_params(self):
-        """Réglages au format des paramètres de ImageProcessingWorker (voir processing_params)."""
+        """Settings in the format of the parameters of ImageProcessingWorker (see processing_params)."""
         return processing_params(self._values)
 
 
 def project_values(data):
-    """Réglages de l'image d'un ancien projet (onglet « Graver une image »), aux noms de ImageSettings ; une clé
-    absente prend sa valeur par défaut. Sans « material_bg », la matière est déduite du négatif enregistré."""
+    """Image settings of an old project ("Graver une image" (engrave an image) tab), with the names of
+    ImageSettings; an absent key takes its default value. Without "material_bg", the material is deduced from the
+    saved negative.
+    """
     values = {name: data.get(key, ImageSettings.FIELDS[name][1]) for name, key in PROJECT_KEYS.items()}
     if "material_bg" not in data:
         values["material_bg"] = "dark" if data.get("invert", False) else "light"

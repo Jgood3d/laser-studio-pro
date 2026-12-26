@@ -1,16 +1,16 @@
-"""Contrôle de la géométrie sur le canevas, objet par objet, sans Qt : ce qui gravera mal, montré avant la
-génération (vue laser de l'éditeur). Le contrôle du G-Code (vector/path_checks.py, gcode/preflight.py) reste ; ici
-chaque problème désigne l'objet en cause, pour le retrouver d'un clic.
+"""Checking of the geometry on the canvas, object by object, without Qt: what will engrave badly, shown before
+generation (laser view of the editor). The check of the G-Code (vector/path_checks.py, gcode/preflight.py)
+remains; here each problem designates the object concerned, to find it in one click.
 
-    issues = object_issues(entries, bed_w, bed_h, spot=0.1)      # [(indice, code)]
+    issues = object_issues(entries, bed_w, bed_h, spot=0.1)      # [(index, code)]
 
-`entries` : un dict par objet, dans l'ordre du document — "mode" (mode de son calque), "polylines" (ses contours,
-listes de points (x, y) en mm, monde), "box" (xmin, ymin, xmax, ymax).
+`entries`: one dict per object, in document order — "mode" (mode of its layer), "polylines" (its contours, lists
+of (x, y) points in mm, world), "box" (xmin, ymin, xmax, ymax).
 
-Codes : "outside" (dépasse du plateau), "open_fill" (tracé ouvert sur un calque de remplissage : il ne sera pas
-rempli), "duplicate" (même tracé qu'un objet précédent : coupé deux fois), "crossing" (contours de découpe qui se
-croisent : la pièce tombera en morceaux), "too_fine" (détail plus fin que le spot du laser : un trait à remplir plus
-mince que lui, ou un contour à découper plus petit que deux fois lui, qui ne sera qu'un point brûlé).
+Codes: "outside" (sticks out of the bed), "open_fill" (open path on a fill layer: it will not be filled),
+"duplicate" (same path as a previous object: cut twice), "crossing" (cutting contours that cross: the part will
+fall into pieces), "too_fine" (detail finer than the laser spot: a stroke to fill thinner than it, or a contour
+to cut smaller than twice it, which will only be a burnt dot).
 """
 import math
 
@@ -28,7 +28,7 @@ def _outside(box, bed_w, bed_h):
 
 
 def _thickness(poly):
-    """Épaisseur d'un contour fermé : 2 × aire / périmètre (la largeur d'une bande, le rayon d'un disque)."""
+    """Thickness of a closed contour: 2 × area / perimeter (the width of a band, the radius of a disc)."""
     area = sum(x1 * y2 - x2 * y1 for (x1, y1), (x2, y2) in zip(poly, poly[1:])) / 2
     perimeter = sum(math.hypot(x2 - x1, y2 - y1) for (x1, y1), (x2, y2) in zip(poly, poly[1:]))
     return 2 * abs(area) / perimeter if perimeter else 0.0
@@ -49,8 +49,9 @@ def _boxes_meet(a, b):
 
 
 def _proper_cross(p1, p2, p3, p4, eps=1e-6):
-    """Vrai si [p1 p2] et [p3 p4] se croisent franchement : ni parallèles (une arête commune n'est pas un
-    croisement), ni seulement touchés par un bout (deux pièces jointives)."""
+    """True if [p1 p2] and [p3 p4] cross properly: neither parallel (a common edge is not a crossing), nor only
+    touched by an end (two adjoining parts).
+    """
     d1 = (p2[0] - p1[0], p2[1] - p1[1])
     d2 = (p4[0] - p3[0], p4[1] - p3[1])
     den = d1[0] * d2[1] - d1[1] * d2[0]
@@ -63,7 +64,7 @@ def _proper_cross(p1, p2, p3, p4, eps=1e-6):
 
 
 def _lines_cross(lines_a, lines_b):
-    """Vrai si un contour de `lines_a` croise un contour de `lines_b`."""
+    """True if a contour of `lines_a` crosses a contour of `lines_b`."""
     for a in lines_a:
         for b in lines_b:
             for p1, p2 in zip(a, a[1:]):
@@ -74,8 +75,9 @@ def _lines_cross(lines_a, lines_b):
 
 
 def object_issues(entries, bed_w, bed_h, spot=0.0):
-    """[(indice de l'objet, code)] des problèmes trouvés, dans l'ordre des objets puis de ISSUE_CODES ; `spot` :
-    taille du spot du laser (mm), 0 pour ne pas chercher les détails trop fins."""
+    """[(object index, code)] of the problems found, in the order of the objects then of ISSUE_CODES; `spot`: size
+    of the laser spot (mm), 0 to not look for details that are too fine.
+    """
     found = set()
     for i, entry in enumerate(entries):
         if _outside(entry["box"], bed_w, bed_h):

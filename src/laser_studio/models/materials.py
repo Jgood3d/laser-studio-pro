@@ -1,10 +1,8 @@
-"""Modèle des profils matériaux : chaque matériau est une liste de réglages
-de calques (clé "layers"), plus les anciennes valeurs de gravure image et de
-découpe SVG (sp_e, pw_e, sp_c, pw_c, pass_c).
+"""Model of the material profiles: each material is a list of layer settings ("layers" key), plus the old values of
+image engraving and SVG cutting (sp_e, pw_e, sp_c, pw_c, pass_c).
 
-Le matériau choisi (`current`) suit les calques : chaque changement de
-calque y est enregistré aussitôt par la fenêtre (store), il n'y a plus de
-bouton « Enregistrer ».
+The chosen material (`current`) follows the layers: each layer change is immediately saved in it by the window
+(store), there is no "Enregistrer" (save) button any more.
 """
 import copy
 
@@ -18,8 +16,7 @@ log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
 
 def _layers_diff(old, new):
-    """Résumé lisible des réglages de calques qui diffèrent entre deux
-    matériaux (pour le journal)."""
+    """Readable summary of the layer settings that differ between two materials (for the log)."""
     def key(entry):
         return entry.get("role") or entry.get("id") or entry.get("name")
     before = {key(e): e for e in (old or {}).get("layers") or []}
@@ -45,22 +42,21 @@ BUILTIN_LABELS = {
 
 
 def material_label(name):
-    """Nom affiché du matériau `name` : traduit pour un profil fourni, tel quel pour un profil de l'utilisateur."""
+    """Displayed name of material `name`: translated for a supplied profile, as is for a user profile."""
     return tr(BUILTIN_LABELS[name]) if name in BUILTIN_LABELS else name
 
 
 class MaterialsModel(QObject):
-    """Liste des matériaux (nom -> réglages) et matériau choisi.
+    """List of materials (name -> settings) and chosen material.
 
-    Signaux, émis après la modification :
-    - materials_reset() : liste entièrement remplacée (profil machine, projet,
-      import) ;
-    - material_added(nom), material_removed(nom), material_changed(nom) ;
-    - current_changed(nom) : autre matériau choisi ;
-    - changed() : après chacun des signaux précédents.
+    Signals, emitted after the change:
+    - materials_reset(): list entirely replaced (machine profile, project, import);
+    - material_added(name), material_removed(name), material_changed(name);
+    - current_changed(name): another material chosen;
+    - changed(): after each of the previous signals.
 
-    `complete` : fonction qui complète un matériau (les trois calques de base,
-    voir controllers.materials.complete_material).
+    `complete`: function that completes a material (the three base layers, see
+    controllers.materials.complete_material).
     """
 
     materials_reset = pyqtSignal()
@@ -81,23 +77,27 @@ class MaterialsModel(QObject):
     # -- lecture
 
     def names(self):
+        """Names of the materials, in order."""
         return list(self.materials.keys())
 
     def get(self, name):
+        """Settings of material `name`, or None."""
         return self.materials.get(name)
 
     def current_material(self):
+        """Settings of the chosen material, or None."""
         return self.materials.get(self.current)
 
     def to_dict(self):
-        """Copie de la liste (pour l'enregistrer dans un profil, un projet)."""
+        """Copy of the list (to save it in a profile, a project)."""
         return copy.deepcopy(self.materials)
 
     # -- modification
 
     def set_materials(self, materials, current=None):
-        """Remplace toute la liste. Le matériau choisi devient `current` s'il
-        existe, sinon le précédent s'il existe encore, sinon le premier."""
+        """Replace the whole list. The chosen material becomes `current` if it exists, otherwise the previous one if
+        it still exists, otherwise the first.
+        """
         self.materials = {name: self._complete(m) for name, m in (materials or {}).items()
                           if isinstance(m, dict)}
         wanted = current if current in self.materials else self.current
@@ -108,7 +108,7 @@ class MaterialsModel(QObject):
         self.changed.emit()
 
     def select(self, name):
-        """Choisit le matériau `name`. Renvoie True s'il a changé."""
+        """Choose material `name`. Return True if it changed."""
         if name not in self.materials or name == self.current:
             return False
         old, self.current = self.current, name
@@ -118,8 +118,9 @@ class MaterialsModel(QObject):
         return True
 
     def store(self, name, material):
-        """Enregistre `material` sous `name` : ajouté s'il n'existe pas,
-        remplacé sinon. Renvoie True si quelque chose a changé."""
+        """Save `material` under `name`: added if it does not exist, replaced otherwise. Return True if something
+        changed.
+        """
         material = self._complete(material)
         old = self.materials.get(name)
         if old == material:
@@ -135,6 +136,7 @@ class MaterialsModel(QObject):
         return True
 
     def remove(self, name):
+        """Delete material `name`; False if it does not exist."""
         if name not in self.materials:
             return False
         del self.materials[name]

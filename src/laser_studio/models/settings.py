@@ -1,11 +1,9 @@
-"""Base des modèles de réglages « à plat » (un nom -> une valeur) : réglages
-machine (MachineConfig), configuration GRBL (GrblConfig)…
+"""Base of the "flat" settings models (one name -> one value): machine settings (MachineConfig), GRBL configuration
+(GrblConfig)…
 
-Chaque sous-classe déclare ses champs dans FIELDS. Les valeurs se lisent
-comme des attributs (`machine.bed_w`) et ne se modifient que par
-`update(...)`, qui convertit les types, n'émet `changed` que pour ce qui a
-vraiment changé, et écrit l'ancienne et la nouvelle valeur dans le journal
-de débogage (LASER_STUDIO_DEBUG=1).
+Each subclass declares its fields in FIELDS. The values are read as attributes (`machine.bed_w`) and are only
+modified through `update(...)`, which converts types, emits `changed` only for what really changed, and writes
+the old and new value to the debug log (LASER_STUDIO_DEBUG=1).
 """
 
 from PyQt6.QtCore import QObject, pyqtSignal
@@ -18,15 +16,13 @@ log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
 
 class SettingsModel(QObject):
-    """Réglages nommés, avec leur type et leur valeur par défaut.
+    """Named settings, with their type and default value.
 
-    FIELDS : {nom: (type, valeur par défaut)}.
-    CHOICES : {nom: valeurs permises} (facultatif).
-    TYPED_FIELDS : réglages saisis au clavier (textes), écrits dans le
-    journal une seule fois à la fin de la saisie (voir change_log.py).
-    LABEL : préfixe des lignes du journal.
+    FIELDS: {name: (type, default value)}. CHOICES: {name: allowed values} (optional). TYPED_FIELDS: settings
+    typed on the keyboard (texts), written to the log only once at the end of typing (see change_log.py). LABEL:
+    prefix of the log lines.
 
-    Signal changed({nom: nouvelle valeur}) : seulement ce qui a changé.
+    Signal changed({name: new value}): only what changed.
     """
 
     FIELDS = {}
@@ -49,9 +45,11 @@ class SettingsModel(QObject):
         raise AttributeError(f"{type(self).__name__} n'a pas de réglage « {name} »")
 
     def get(self, name):
+        """Value of the setting `name`."""
         return self._values[name]
 
     def to_dict(self):
+        """All the settings as a {name: value} dictionary."""
         return dict(self._values)
 
     def _validated(self, fields):
@@ -71,10 +69,9 @@ class SettingsModel(QObject):
         return values
 
     def update(self, **fields):
-        """Modifie des réglages. Renvoie ce qui a changé ({nom: valeur}), vide
-        si rien n'a changé (aucun signal n'est alors émis). Un nom inconnu est
-        une erreur de programmation (KeyError) ; une valeur inutilisable est
-        ignorée."""
+        """Change settings. Return what changed ({name: value}), empty if nothing changed (no signal is then
+        emitted). An unknown name is a programming error (KeyError); an unusable value is ignored.
+        """
         unknown = set(fields) - set(self.FIELDS)
         if unknown:
             raise KeyError(f"{self.LABEL} : réglages inconnus : {sorted(unknown)}")
@@ -95,12 +92,13 @@ class SettingsModel(QObject):
         return changes
 
     def flush_log(self):
-        """Écrit tout de suite les saisies en cours dans le journal."""
+        """Write the typing in progress to the log right away."""
         self._log.flush()
 
     def load(self, data):
-        """Reprend les réglages connus de `data` (dictionnaire d'un profil, d'un
-        fichier) ; les autres clés sont ignorées. Renvoie ce qui a changé."""
+        """Take over the known settings of `data` (dictionary of a profile, of a file); the other keys are ignored.
+        Return what changed.
+        """
         if not isinstance(data, dict):
             return {}
         return self.update(**{k: v for k, v in data.items() if k in self.FIELDS})

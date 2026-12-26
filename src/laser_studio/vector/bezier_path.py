@@ -1,5 +1,6 @@
-"""Conversion entre les nœuds d'un tracé (vector/bezier_nodes.py, calcul pur) et le QPainterPath que dessine le
-canevas et qu'enregistre le projet. Les courbes restent des courbes, dans les deux sens."""
+"""Conversion between the nodes of a path (vector/bezier_nodes.py, pure computation) and the QPainterPath that the
+canvas draws and the project saves. Curves remain curves, in both directions.
+"""
 from PyQt6.QtGui import QPainterPath
 
 from laser_studio.vector.bezier_nodes import Node, Subpath, infer_kinds
@@ -8,9 +9,10 @@ _SAME_POINT = 1e-9
 
 
 def path_to_subpaths(path, kinds=True):
-    """Nœuds (vector/bezier_nodes.py) d'un QPainterPath, courbes comprises : une courbe garde ses poignées au
-    lieu d'être découpée en petites droites. Un sous-tracé qui revient à son départ est fermé. `kinds` : déduire
-    le type des nœuds (inutile pour enregistrer, il n'est pas gardé)."""
+    """Nodes (vector/bezier_nodes.py) of a QPainterPath, curves included: a curve keeps its handles instead of being
+    cut into small straight lines. A subpath coming back to its start is closed. `kinds`: deduce the type of the
+    nodes (useless for saving, it is not kept).
+    """
     subpaths = []
     i, count = 0, path.elementCount()
     while i < count:
@@ -39,7 +41,7 @@ def path_to_subpaths(path, kinds=True):
 
 
 def subpaths_to_path(subpaths):
-    """QPainterPath des sous-tracés."""
+    """QPainterPath of the subpaths."""
     path = QPainterPath()
     for sub in subpaths:
         if len(sub.nodes) < 2:

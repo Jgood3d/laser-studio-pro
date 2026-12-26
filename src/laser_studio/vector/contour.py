@@ -1,9 +1,8 @@
-"""Géométrie des contours fermés, sans Qt : fermeture, points, périmètre et point de départ.
+"""Geometry of closed contours, without Qt: closing, points, perimeter and starting point.
 
-Fonctions communes aux traitements des découpes : ponts de maintien (`tabs.py`), kerf (`kerf.py`), arcs
-d'entrée et de sortie (`lead.py`), perforation (`perforate.py`) et G-Code des passes (`gcode/vector.py`).
-Un contour est une liste de points (x, y) en mm ; il est fermé quand son dernier point revient sur le
-premier.
+Functions common to the processing of cuts: holding tabs (`tabs.py`), kerf (`kerf.py`), lead in and lead out arcs
+(`lead.py`), perforation (`perforate.py`) and G-Code of the passes (`gcode/vector.py`). A contour is a list of
+(x, y) points in mm; it is closed when its last point comes back to the first.
 """
 import math
 
@@ -12,14 +11,14 @@ CLOSED_TOLERANCE_MM = 0.01
 
 
 def is_closed(poly, tolerance=CLOSED_TOLERANCE_MM):
-    """True si le tracé revient à son point de départ (au plus `tolerance` mm d'écart)."""
+    """True if the path comes back to its starting point (at most `tolerance` mm apart)."""
     if len(poly) < 3:
         return False
     return math.hypot(poly[0][0] - poly[-1][0], poly[0][1] - poly[-1][1]) <= tolerance
 
 
 def closed_points(poly):
-    """Points du contour fermé, premier point répété à la fin, sans doublon consécutif."""
+    """Points of the closed contour, first point repeated at the end, without consecutive duplicate."""
     pts = [tuple(poly[0])]
     for p in poly[1:]:
         if math.hypot(p[0] - pts[-1][0], p[1] - pts[-1][1]) > 1e-9:
@@ -30,19 +29,20 @@ def closed_points(poly):
 
 
 def perimeter(poly):
-    """Longueur (mm) du contour fermé `poly`."""
+    """Length (mm) of the closed contour `poly`."""
     pts = closed_points(poly)
     return sum(math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]) for i in range(len(pts) - 1))
 
 
 def lerp(a, b, t):
-    """Point situé à la fraction `t` du segment allant de `a` à `b`."""
+    """Point located at fraction `t` of the segment going from `a` to `b`."""
     return (a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t)
 
 
 def _restart_on_edge(pts, i, t):
-    """Le contour fermé `pts` (voir `closed_points`) reparti du point situé à la fraction `t` de son côté
-    `i`, dans le même sens de parcours."""
+    """The closed contour `pts` (see `closed_points`) restarted from the point located at fraction `t` of its side
+    `i`, in the same direction of travel.
+    """
     start = lerp(pts[i], pts[i + 1], t)
     body = pts[:-1]                                            # sommets sans le point de fermeture répété
     rotated = [start] + [body[(i + 1 + k) % len(body)] for k in range(len(body))] + [start]
@@ -57,16 +57,17 @@ def _restart_on_edge(pts, i, t):
 
 
 def restart_at(poly, fraction, snap_edge_mm=1.0):
-    """Le même contour fermé, reparti d'un autre point : celui qui se trouve à `fraction` (0 à 1) du périmètre
-    depuis le départ d'origine. Le tracé garde son sens et sa forme ; seul le point de départ (et d'arrivée)
-    change, pour que des passes successives ne démarrent pas, et ne finissent pas, toujours au même endroit
-    (le départ et l'arrivée sont les deux points qui reçoivent le plus d'énergie : la tête y accélère, y
-    ralentit, et le point de fermeture est touché deux fois).
+    """The same closed contour, restarted from another point: the one located at `fraction` (0 to 1) of the
+    perimeter from the original start. The path keeps its direction and shape; only the starting (and arrival)
+    point changes, so that successive passes do not always start, and end, at the same place (start and arrival
+    are the two points receiving the most energy: the head accelerates there, slows down there, and the closing
+    point is hit twice).
 
-    Si le point tombe sur un côté droit d'au moins `snap_edge_mm`, le départ est ramené au milieu de ce côté
-    (jamais dans un coin, où la tête ralentit encore plus et où un arc d'entrée n'a pas de place). Sur une
-    courbe faite de petits côtés, le point est pris tel quel. Un tracé ouvert, ou `fraction` nulle, renvoie
-    le tracé d'origine, inchangé."""
+    If the point falls on a straight side of at least `snap_edge_mm`, the start is brought back to the middle of
+    that side (never in a corner, where the head slows down even more and where a lead in arc has no room). On a
+    curve made of small sides, the point is taken as is. An open path, or a zero `fraction`, returns the original
+    path unchanged.
+    """
     if not is_closed(poly):
         return poly
     frac = fraction % 1.0
@@ -91,9 +92,10 @@ def restart_at(poly, fraction, snap_edge_mm=1.0):
 
 
 def restart_mid_longest_edge(pts):
-    """Le contour fermé `pts` (voir `closed_points`) reparti du milieu de son plus long côté : un départ au
-    milieu d'un côté droit laisse la place à l'arc d'entrée des deux côtés (au coin d'un trou, il sortirait
-    du trou)."""
+    """The closed contour `pts` (see `closed_points`) restarted from the middle of its longest side: a start in the
+    middle of a straight side leaves room for the lead in arc on both sides (at the corner of a hole, it would go
+    out of the hole).
+    """
     n = len(pts) - 1
     i = max(range(n), key=lambda k: math.hypot(pts[k + 1][0] - pts[k][0], pts[k + 1][1] - pts[k][1]))
     return _restart_on_edge(pts, i, 0.5)
