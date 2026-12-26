@@ -6,6 +6,40 @@ objects on the same sheet…
 
 If the idea of a vector is new to you, start with the page [Vector images](images-vectorielles.md).
 
+## Where to start
+
+New to this? Here is the shortest path, from the idea to the piece:
+
+1. **Put a drawing on the canvas**: import a file (see
+   [Importing a drawing](#importing-a-drawing)), start from a design of the
+   [library](outil-bibliotheque.md) or from a [generator](outils.md), or draw
+   with the tools of the left bar (see [Adding and drawing](#adding-and-drawing)).
+2. **Tell the laser what to do with each element** by giving it a layer:
+   engraving, marking or cutting (see [Assigning a layer](#assigning-a-layer)).
+3. **Check** with the [Laser view](#laser-view): the cutting order and the
+   problems (object off the bed, open path…) show on the drawing.
+4. Go to the **Configure** step to set the speed and power of each layer (see
+   [Layers and materials](calques-et-materiaux.md)), then to the **Engrave**
+   step.
+
+A few words come up often on this page (the others are in the
+[glossary](../glossaire.md)):
+
+- **object**: anything placed on the canvas (shape, text, imported path,
+  image, group);
+- **shape**: a rectangle, a circle, a polygon… which keeps its settings (size,
+  number of sides, corner radius) as long as you don't touch its nodes;
+- **path**: an outline made of **nodes** (the points) joined by **segments**,
+  straight or curved. The curves are **Bézier curves**: each node has two
+  **handles** that set the curvature;
+- **closed outline**: a path whose end joins its start. Only a closed outline
+  can be engraved filled.
+
+Already know a vector drawing program? The shortcuts are close to those of
+Inkscape, and those of the nodes follow Blender. Every command, with where to
+find it and its shortcut, is gathered in the
+[command reference](#command-reference), at the end of the page.
+
 ## The principle: one layer per element
 
 Each element of the drawing sits on a **layer**, and it is the layer that decides what the laser does:
@@ -115,6 +149,8 @@ makes an ignored object reappear on that layer (for a group, on all its objects)
 Changing the layer of a group (**Layer** list of the properties, or right-click › **Assign to layer**)
 changes it for all the objects of the group.
 
+## Grouping and combining (Boolean operations)
+
 The buttons under the list:
 
 - **Move up** / **Move down**: changes the object's place in the stack.
@@ -172,6 +208,8 @@ editable.
 
 ## The editor's tools
 
+### Right-click, editing bar and search
+
 **Right-clicking a selection stays short**: Cut, Copy, Paste, Duplicate, **Layer**, **Order**, one line
 specific to what is chosen (**Edit nodes** on a shape, **Group** on several objects, **Ungroup** on a
 group, **Crop the image** on an image, **Edit the sketch** on a sketch), then **Delete**. All the other
@@ -179,7 +217,9 @@ actions (Path, Transform, Combine, Lock, Select…) are in the editing bar, at t
 in its **More** menu; the **F3** search finds them too: type a few letters of their name. In empty
 space, right-clicking offers to add a shape or a guide, select, the zooms and **Delete all**.
 
-**The same keys for every tool.** Under the canvas, a line says what the tool expects and which keys are
+### The same keys for every tool
+
+Under the canvas, a line says what the tool expects and which keys are
 useful at that moment.
 
 - **Esc** cancels what has been started (the tool stays selected); a second Esc goes back to selection;
@@ -195,7 +235,9 @@ useful at that moment.
   ellipse, **L** line, **B** curve, **M** measure, **K** modify, **S** scissors, **T** text. Each button's
   tooltip reminds you.
 
-**Cut, copy, group with the keyboard.** On the chosen objects:
+### Cut, copy, group with the keyboard
+
+On the chosen objects:
 
 | Key | Effect |
 | --- | --- |
@@ -211,6 +253,8 @@ These keys also work when you have just clicked in the object list. In nodes, **
 chosen nodes; it only cuts whole objects. In the list, **Del** on an object of a group only removes that
 object; on the canvas, it deletes the group.
 
+### Shift, Alt and Ctrl during a gesture
+
 **Shift, Alt and Ctrl** mean the same thing everywhere, and are read during the gesture: pressing or
 releasing them changes the preview.
 
@@ -225,7 +269,9 @@ releasing them changes the preview.
 | Arrows | 10 mm | 0.1 mm | — |
 | Wheel | horizontal scrolling | — | — |
 
-**Snapping.** While drawing or measuring, the cursor snaps to the points of objects, each with its symbol
+### Snapping
+
+While drawing or measuring, the cursor snaps to the points of objects, each with its symbol
 and name next to it: end or corner (square), middle of a side or an arc (triangle), center (circle),
 quadrant of a circle or an ellipse (diamond), intersection of two outlines (cross). Otherwise, it lines
 up with the vertical or horizontal of one of these points (dotted pink line), then with a guide, then
@@ -239,7 +285,9 @@ cursor is attracted) and the shape of the **magnetic grid**: square, **isometric
 perspective) or **polar** (circles and rays every 15° around the center of the bed). The nodes of the
 isometric and polar grids show faintly when the magnetic grid is ticked.
 
-**Rulers and guides.** Rulers in mm border the canvas, with the cursor position marked in red. Dragging
+### Rulers and guides
+
+Rulers in mm border the canvas, with the cursor position marked in red. Dragging
 from the top ruler places a horizontal guide, from the left one a vertical guide; a guide is moved with
 the mouse and disappears if released outside the bed. **Double-clicking** a guide lets you type its
 position and angle; right-click > **Add a guide…** places one at the clicked point, horizontal (0°),
@@ -247,7 +295,9 @@ vertical (90°) or **slanted** (any other angle), which snaps the drawing like t
 saved with the project and are never engraved. On Linux, Alt + drag sometimes moves the whole window: the
 desktop (KDE, GNOME) keeps this gesture; it can be changed in its settings.
 
-**Transform box.** The selection is surrounded by a blue box with eight square handles and a circle
+### Transform box
+
+The selection is surrounded by a blue box with eight square handles and a circle
 above:
 
 - a **corner** changes width and height together (**Shift**: keeping the proportions), a **middle** only
@@ -265,14 +315,18 @@ above:
 numbers. With **copies**, each copy gets the transformation of the previous one: a row of pieces getting
 smaller, a spiral of rotating copies.
 
-**Scaling from a measurement.** A plan imported at the wrong scale: measure a known dimension with the
+### Scaling from a measurement
+
+A plan imported at the wrong scale: measure a known dimension with the
 **Measure** tool, select the drawing, then **More › Transform** › *Scale from measurement…* and type the
 real length.
 
 With the keyboard: **Shift+H** left-right mirror, **Shift+V** top-bottom mirror (around the center of
 the selection), **Shift+R** quarter turn, **[** and **]** rotate by 15° (also in **More › Transform**).
 
-**Preview and typed dimensions.** While drawing, the final shape shows dotted, filled with the layer's
+### Preview and typed dimensions
+
+While drawing, the final shape shows dotted, filled with the layer's
 color, and turns **red** if it goes past the bed. Next to the cursor, its dimensions follow the mouse.
 Just type a number to set the dimension in brackets: the mouse then only sets the others. **Tab** (or
 **x**) moves to the next dimension, **Shift+Tab** goes back to the previous one, **Enter** applies.
@@ -286,7 +340,7 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
 - Units are typed after the number (**mm** by default, **cm**, **m**, **in**, **°**), a comma counts as
   a decimal point, and calculations are allowed: "2.5cm", "1in+3", "120/4".
 
-**Adding and drawing**
+## Adding and drawing
 
 - **+ Text** (or **T**): click on the canvas where you want to write and type directly; **Enter**,
   **Esc** or a click elsewhere finishes (**Shift + Enter**: new line). Double-clicking the text then opens
@@ -295,9 +349,6 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
   **Variable text**: fields in braces are replaced on the drawing and when engraving: `{date}`
   (12/12/2026), `{heure}` (time), `{annee}` (year) and `{n}`, the copy number in **Duplicate in series**
   (`{n:03}` writes it with three digits: 001, 002…). "Batch {n} — {date}" updates by itself.
-- **Stencil bridges** (**More › Path**, on text or a shape): for a stencil, the inside of closed letters
-  (O, A, B, D…) would fall out when cutting; a bar of material, of the chosen width, connects it to the
-  rest. The text becomes a path.
 - The toolbar to the left of the canvas starts with the tools that act on the drawing: **Select**,
   **Nodes** and **Sketch**; after a separator come those that add: **Text**, then the shapes.
 - Shapes, in the toolbar to the left of the canvas: **Rectangle**, **Polygon**, **Circle** and
@@ -338,8 +389,6 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
   selection, **More › Path** also offers **Concentric circles…** (around a circle: number and gap,
   negative towards the inside) and **Add notches…** on a rectangle (interlocking crenels: width of the
   crenels, depth equal to the material thickness).
-- **Close shape** (**More**, on an open line or curve): joins the last point to the first, with a
-  straight line for a polyline, with a curve for a curve.
 - **Measure**: measure a distance on the canvas.
 - **Modify** (**K**, under Measure) retouches paths with a click, like Fusion's Modify menu. On hover,
   what will change shows in red; the tool stays active, and each click can be undone with Ctrl+Z. Its
@@ -359,26 +408,10 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
   - **Fill a region**: a click in an area enclosed by several crossing lines (even separate objects)
     creates the shape of that area, on the layer of drawn shapes.
   A retouched shape becomes a path.
-- **Retouching a whole path** (**More › Path**):
-  - **Simplify** (**Ctrl + L**, to repeat): fewer nodes, to within a tenth of a millimeter; useful after
-    a vectorization or an import;
-  - **Smooth**: an angular path becomes a soft curve through the same nodes;
-  - **Reverse direction**: the laser follows the outline the other way round;
-  - **Close gaps…**: joins ends that almost meet (a DXF imported line by line becomes a closed outline,
-    which can be fill engraved);
-  - **Stroke to path…**: a line becomes the area of its width, to engrave or cut.
-- **Start point** (nodes bar): the chosen node becomes the point where the laser enters the outline.
-- **Offset outline…** also asks for a number of copies: 3 copies at 2 mm give outlines at 2, 4 and 6 mm.
-  The corners of the enlarged outline are rounded, whatever the shape (a rectangle too), shapes that
-  touch make a single outline and holes shrink. On text, the enlarged outline surrounds all the letters,
-  with holes filled, like the base of a keychain.
-- **Ctrl + )** grows the outline of the chosen object by 1 mm, **Ctrl + (** shrinks it (also in **More ›
-  Path**): the first press creates the outline under the object, the next ones grow or shrink that same
-  outline, whether the object or its outline is chosen. Back at 0 mm, the outline disappears. Presses in
-  quick succession are undone with a single **Ctrl+Z**.
-- **Convert to path** (editing bar, when text is chosen; also in **More › Path** for a shape): the text
-  becomes an ordinary path with editable nodes, in the same place, with the same size, rotation and
-  layer; the holes of the letters stay holes. It can no longer be retyped.
+- **Scissors** (**S**): a click cuts a path at the clicked point, with no
+  crossing needed. The piece between two cuts is selected: **Del** removes
+  it. **Shift + click** removes the segment up to the next node or crossing.
+  **Esc** goes back to selection.
 - **Library** (*Tools* menu) and **Generators** (at the start of the editing bar, at the top of the
   canvas: box, puzzle, Christmas ornament, keychain, coaster, garland): see [The tools](outils.md).
 - **Vectorize an image**, next to *Import SVG / DXF / image*: opens the *Image Vectorization* tab, to
@@ -396,7 +429,52 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
   You can also drag a file anywhere into the window. To vectorize a photo, use **Vectorize an image**, at
   the top, or import the image.
 
-**Editing**
+## Retouching a path
+
+These commands change a whole path, without going through its nodes. They
+are in the **More › Path** menu of the editing bar, which only shows those
+that apply to the selection, and in the **F3** search.
+
+- **Simplify** (**Ctrl + L**, to repeat): fewer nodes, to within a tenth of a
+  millimeter; useful after a vectorization or an import.
+- **Smooth**: an angular path becomes a soft curve through the same nodes.
+- **Reverse direction**: the laser follows the outline the other way round.
+- **Close gaps…**: joins ends that almost meet (a DXF imported line by line
+  becomes a closed outline, which can be fill engraved).
+- **Close shape** (**More**, on an open line or curve): joins the last point
+  to the first, with a straight line for a polyline, with a curve for a
+  curve.
+- **Stroke to path…**: a line becomes the area of its width, to engrave or
+  cut.
+- **Offset outline…** (also in the **Paths and text** menu) adds an outline at
+  the chosen distance, outwards or inwards, and asks for a number of copies:
+  3 copies at 2 mm give outlines at 2, 4 and 6 mm. The corners of the
+  enlarged outline are rounded, whatever the shape (a rectangle too), shapes
+  that touch make a single outline and holes shrink. On text, the enlarged
+  outline surrounds all the letters, with holes filled, like the base of a
+  keychain. To offset with the mouse, see the **Offset** mode of the
+  **Modify** tool (**K**).
+- **Grow the outline** (**Ctrl + )**) and **Shrink the outline**
+  (**Ctrl + (**): the first press creates an outline 1 mm around the chosen
+  object, the next ones grow or shrink that same outline by 1 mm, whether
+  the object or its outline is chosen. Back at 0 mm, the outline disappears.
+  Presses in quick succession are undone with a single **Ctrl+Z**.
+- **Stencil bridges…** (on text or a shape): for a stencil, the inside of
+  closed letters (O, A, B, D…) would fall out when cutting; a bar of
+  material, of the chosen width, connects it to the rest. The text becomes a
+  path.
+- **Convert to path** (editing bar, when text is chosen; also in **More ›
+  Path** for a shape): the text becomes an ordinary path with editable
+  nodes, in the same place, with the same size, rotation and layer; the
+  holes of the letters stay holes. It can no longer be retyped.
+
+**Weld overlapping parts**, **Concentric circles…**, **Add notches…** and
+**Make parametric (sketch)** are in the same menu: see
+[Grouping and combining](#grouping-and-combining-boolean-operations),
+[Adding and drawing](#adding-and-drawing) and
+[The parametric sketch](#the-parametric-sketch).
+
+## Editing
 
 - An object in **fill engraving** has a grayed inside and is selected with a click anywhere inside it.
   An object in **cut**, **marking** or **perforation** is selected with a click on its line: a click
@@ -427,78 +505,135 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
   Shift, or the 4 of the numeric keypad), next to the **−** and **+** buttons: the zoom adjusts to show
   all the pieces of the scene, with a small margin, even if an object is chosen; on an empty canvas, the
   whole bed.
-- **Edit nodes** to move the points of a path, or **Explode into segments** to cut it into pieces: the
-  **Paths and text** menu of the editing bar (with text on a path and medal text). Shorter: a
-  **double-click on a path**, or **Enter** on the selected object, switches to node editing; **Enter** or
-  **Esc** to leave; choosing another object (click on the canvas, object list, **Tab**) also leaves,
-  keeping the changes. The **Nodes** button, under the **Select** arrow of the canvas toolbar, does the
-  same (without a selection, then a click on a path); the arrow goes back to selection. A shape only
-  becomes a path if you change its nodes: leaving without changing anything leaves it as it was. The path
-  keeps its name, layer and place in the stack, and **Ctrl+Z** gives back the shape. In a group, click the
-  object to edit (to melt a combined group into a single path: **More** › **Flatten to path**); text only
-  opens this way with right-click › **Edit nodes**. Once its nodes are changed, it can no longer be
-  retyped: the help line, under the drawing, warns you. Double-clicking text opens its Text window; a
-  shape is set in the properties, under the object list; the properties of an imported path stay in
-  **Edit**.
-  In node editing, a curve shows its real nodes (four for an ellipse): dragging it by a node keeps the
-  curve, and a double-click on it adds a node without distorting it. A click on a node chooses it (it
-  turns blue) and shows its **curve handles**: dragging them changes the curve. **Shift + click** adds or
-  removes a node from the choice, a box drawn in empty space chooses the nodes it contains and **Ctrl +
-  A** chooses them all; dragging one of them moves them together. **Del** removes the chosen nodes while
-  keeping the shape as well as possible. A click on a **segment** (the line between two nodes) chooses it
-  with its two nodes: it thickens in blue, dragging it moves it, and **Del** (or right-click › Delete
-  segment) removes it: a closed outline opens at that place, an open path is cut in two there. **Shift +
-  click** chooses several segments.
-  **Right-clicking** a segment also offers **Dissolve** (its two nodes are removed, the outline stays
-  closed and the curve passes as best it can where they were) and **Divide**: white dots show the nodes
-  to add, at regular intervals; the **wheel** adds or removes some, **Enter** adds them (without changing
-  the shape), **Esc** cancels.
-  The **X** and **Y** fields of the properties then show the position of the chosen nodes, on the bed:
-  typing a value there places them there. With several nodes, a value in **red** is the first one's, the
-  others differ; typing one puts them all on it, which lines them up in one go.
-  A dragged node **snaps** as when drawing: to other nodes, to middles, centers and intersections, then
-  to guides and the magnetic grid; a dotted pink line shows that it lines up with another node. While
-  dragging, **Shift** keeps it on the horizontal or vertical of its start and **Ctrl** turns snapping off;
-  **Alt** while dragging a curve handle moves it alone (the node becomes a cusp). The **arrows** move the
-  chosen nodes by 1 mm (**Shift**: 10 mm, **Alt**: 0.1 mm), like objects.
-  **Keys, the same as in Blender**, act on the chosen nodes or segments. The mouse sets the gesture
-  without a button held down; a click or **Enter** confirms it, a right-click or **Esc** cancels it:
 
-  | Key | Effect |
-  | --- | --- |
-  | **G** | move with the mouse; **X** or **Y** then: on one axis only |
-  | **G** then **G** | slide along the path, straight or curved |
-  | **S** | bring the nodes closer to or further from their middle; **X** or **Y**: on one axis only |
-  | **B** | cut a corner between two straight segments; the **wheel** adds points to round it |
-  | **R** | rotate around the middle of the chosen nodes; **Shift**: in 15° steps |
-  | **O** | proportional editing: during **G**, **S** or **R**, the neighboring nodes follow smoothly, up to the radius set with the **wheel**; **O** again stops it |
-  | **E** | extend an open path: a new node starts from the chosen end |
-  | **F** | join two ends with a straight line; with a single node chosen, close its path |
-  | **L** | choose the whole path under the mouse |
-  | **P** | detach the chosen segments into a new object |
-  | **Ctrl + R** | divide the segment under the mouse (or the chosen segments) |
-  | **X** | delete: the node goes with the segments touching it, the path opens |
-  | **Ctrl + X** | dissolve: the node goes, its neighbors stay connected (like **Del** on a node) |
-  | **M** | merge two neighboring nodes, or two ends: in the middle, on the first or on the last chosen |
+## Editing nodes (Bézier curves)
 
-  A **value typed** during the gesture replaces the mouse: **G X 10** then **Enter** moves 10 mm to the
-  right, **G Y -5** 5 mm down, **R 45** rotates by 45°, **S 2** doubles the gap and **S X 0** lines the
-  nodes up on the same vertical.
+A path is made of **nodes** joined by **segments**. Editing its nodes
+changes its shape point by point: move a corner, round a curve, add or
+remove points.
 
-  So the letters **R**, **P**, **E**, **L**, **B**, **M** and **S** don't choose a tool during node
-  editing: leave it first (**V** or **Enter**).
+### Entering and leaving
 
-  The bar that appears at the top of the canvas changes the chosen nodes, as in Inkscape:
-  - **Cusp node**: its two handles move separately (an angle);
-  - **Smooth node**: its handles stay aligned (the curve passes without an angle); on a corner, handles
-    appear and round it;
-  - **Symmetric node**: aligned and of the same length;
-  - **Auto-smooth**: handles placed according to the neighboring nodes, and placed again when they move
-    (dragging a handle by hand makes it a smooth node);
-  - **Segments to lines** or **Segments to curves**: the segments between two chosen nodes, or failing
-    that those touching the chosen node.
+- **Enter**: a **double-click on a path**, or **Enter** on the selected
+  object; or the **Nodes** button (**N**), under the **Select** arrow of the
+  left bar, then a click on a path; or **Paths and text › Edit nodes** in the
+  editing bar. Text only opens this way with right-click › **Edit nodes**: a
+  double-click on text opens its Text window.
+- **Leave**: **Enter** or **Esc**, the **Select** arrow (**V**), or choose
+  another object (click on the canvas, object list, **Tab**): the changes are
+  kept.
+- A shape only becomes a path if you change its nodes: leaving without
+  changing anything leaves it as it was. The path keeps its name, layer and
+  place in the stack, and **Ctrl+Z** gives back the shape. The settings of a
+  shape (size, sides, corners) are better changed in the properties, under
+  the object list.
+- Text whose nodes have been changed can no longer be retyped: the help line,
+  under the drawing, warns you.
+- In a group, click the object to edit. To melt a combined group into a
+  single path: **More › Flatten to path**.
+- **Explode into segments** (**Paths and text** menu) cuts a path into
+  separate pieces, without going through the nodes.
 
-**Laser view**
+### Choosing nodes and segments
+
+- A curve shows its real nodes (four for an ellipse): dragging it by a node
+  keeps the curve, and a **double-click** on it adds a node without
+  distorting it.
+- A **click on a node** chooses it (it turns blue) and shows its **curve
+  handles**: dragging them changes the curve.
+- **Shift + click** adds or removes a node from the choice, a **box** drawn
+  in empty space chooses the nodes it contains, **Ctrl + A** chooses them all
+  and **L** chooses the whole path under the mouse. Dragging one of them
+  moves them together.
+- A **click on a segment** (the line between two nodes) chooses it with its
+  two nodes: it thickens in blue, and dragging it moves it. **Shift + click**
+  chooses several segments.
+
+### Removing, splitting, joining
+
+The right-click offers the actions that apply to the choice; each also has
+its key:
+
+- **Del** (or **Ctrl + X**, "dissolve") removes the chosen nodes while
+  keeping the shape as well as possible; **X** removes the node with the
+  segments touching it: the path opens.
+- **Del** on a segment (right-click › **Delete segment**) removes it: a
+  closed outline opens at that place, an open path is cut in two there.
+- **Dissolve segment** (**Ctrl + X**): its two nodes are removed, the outline
+  stays closed and the curve passes as best it can where they were.
+- **Split segment…** (**Ctrl + R**): white dots show the nodes to add, at
+  regular intervals; the **wheel** adds or removes some, **Enter** adds them
+  (without changing the shape), **Esc** cancels.
+- Two nodes chosen: **Merge the two nodes** (**M**), in the middle, on the
+  first or on the last chosen; **Join the two ends** (**F**) links them with
+  a straight line (with a single node chosen, **F** closes its path).
+- **Separate into a new object** (**P**): the chosen segments become an
+  object of their own.
+
+### Placing to the millimeter and snapping
+
+- The **X** and **Y** fields of the properties show the position of the
+  chosen nodes, on the bed: typing a value there places them there. With
+  several nodes, a value in **red** is the first one's, the others differ;
+  typing one puts them all on it, which lines them up in one go.
+- A dragged node **snaps** as when drawing: to other nodes, to middles,
+  centers and intersections, then to guides and the magnetic grid; a dotted
+  pink line shows that it lines up with another node.
+- While dragging, **Shift** keeps it on the horizontal or vertical of its
+  start and **Ctrl** turns snapping off; **Alt** while dragging a curve
+  handle moves it alone (the node becomes a cusp).
+- The **arrows** move the chosen nodes by 1 mm (**Shift**: 10 mm, **Alt**:
+  0.1 mm), like objects.
+
+### The Blender keys
+
+**Keys, the same as in Blender**, act on the chosen nodes or segments. The
+mouse sets the gesture without a button held down; a click or **Enter**
+confirms it, a right-click or **Esc** cancels it:
+
+| Key | Effect |
+| --- | --- |
+| **G** | move with the mouse; **X** or **Y** then: on one axis only |
+| **G** then **G** | slide along the path, straight or curved |
+| **S** | bring the nodes closer to or further from their middle; **X** or **Y**: on one axis only |
+| **B** | cut a corner between two straight segments; the **wheel** adds points to round it |
+| **R** | rotate around the middle of the chosen nodes; **Shift**: in 15° steps |
+| **O** | proportional editing: during **G**, **S** or **R**, the neighboring nodes follow smoothly, up to the radius set with the **wheel**; **O** again stops it |
+| **E** | extend an open path: a new node starts from the chosen end |
+| **F** | join two ends with a straight line; with a single node chosen, close its path |
+| **L** | choose the whole path under the mouse |
+| **P** | detach the chosen segments into a new object |
+| **Ctrl + R** | divide the segment under the mouse (or the chosen segments) |
+| **X** | delete: the node goes with the segments touching it, the path opens |
+| **Ctrl + X** | dissolve: the node goes, its neighbors stay connected (like **Del** on a node) |
+| **M** | merge two neighboring nodes, or two ends: in the middle, on the first or on the last chosen |
+
+A **value typed** during the gesture replaces the mouse: **G X 10** then
+**Enter** moves 10 mm to the right, **G Y -5** 5 mm down, **R 45** rotates by
+45°, **S 2** doubles the gap and **S X 0** lines the nodes up on the same
+vertical.
+
+So the letters **R**, **P**, **E**, **L**, **B**, **M** and **S** don't
+choose a tool during node editing: leave it first (**V** or **Enter**).
+
+### Node and segment types
+
+The bar that appears at the top of the canvas during node editing (and the
+right-click on a node) changes the chosen nodes, as in Inkscape:
+
+- **Cusp node**: its two handles move separately (an angle);
+- **Smooth node**: its handles stay aligned (the curve passes without an
+  angle); on a corner, handles appear and round it;
+- **Symmetric node**: aligned and of the same length;
+- **Auto-smooth**: handles placed according to the neighboring nodes, and
+  placed again when they move (dragging a handle by hand makes it a smooth
+  node);
+- **Segments to lines** or **Segments to curves**: the segments between two
+  chosen nodes, or failing that those touching the chosen node;
+- **Start point**: the chosen node becomes the point where the laser enters
+  the outline.
+
+## Laser view
 
 The **Laser view** switch, at the top right of the canvas (next to the **View** menu), shows over the
 drawing what the machine will do, and updates while you draw:
@@ -513,7 +648,7 @@ drawing what the machine will do, and updates while you draw:
   machine settings), **duplicate** object (cut twice), **crossing cut outlines**. Click the object to
   choose it and fix it.
 
-**Organizing**
+## Organizing
 
 - **Choosing with the mouse**: a **box dragged to the right** (blue) chooses the objects entirely inside
   it; **to the left** (green), those it touches. **Alt + drag** in empty space draws a freehand
@@ -549,6 +684,12 @@ drawing what the machine will do, and updates while you draw:
 - **Snap to grid** (**View › Snapping** menu, with its step) to place objects to the millimeter.
 - **Duplicate in series**, **Auto-nesting** and **Placement jig**: the **Arrange** menu of the editing
   bar. These tools and **text along an object** are described in [The tools](outils.md).
+- **Circular array…** (**Arrange** menu, or **More › Transform**): copies
+  the selection around a circle, like the hours of a clock. Set the
+  **Copies (original included)**, the **Radius** (0: around the center of the
+  selection), the **Arc covered** (360° for a full turn, less for a fan) and
+  **Rotate the copies with the circle**. The original stays at the top, the
+  center of the circle is below the selection.
 - **Full Screen** to work more comfortably.
 
 ## The parametric sketch
@@ -622,3 +763,156 @@ of names: one object per name, laid out on the sheet.
 **Marking without cutting**
 To check a position before cutting an expensive material, temporarily put the outline on **Marking**: the
 laser draws a light line instead of going through.
+
+## Command reference
+
+Every command of the editor, with where to find it and its shortcut. A command greyed out in the **F3** search says why it is not possible at that moment (nothing chosen, two objects needed…).
+
+**Tools of the left bar**
+
+| Tool | Key |
+| --- | --- |
+| Select | **V** |
+| Nodes | **N** |
+| Polyline | **L** |
+| Bézier curve | **B** |
+| Rectangle | **R** |
+| Polygon | **P** |
+| Circle | **C** |
+| Ellipse | **E** |
+| Measure | **M** |
+| Modify | **K** |
+| Scissors | **S** |
+| + Text | **T** |
+| Sketch | |
+
+| Command | Where to find it | Shortcut |
+| --- | --- | --- |
+| Crop the image | edit bar (image chosen) |  |
+| Rotate Image 90° Left | edit bar (image chosen) |  |
+| Rotate Image 90° Right | edit bar (image chosen) |  |
+| Horizontal Mirror | edit bar (image chosen) |  |
+| Vertical Mirror | edit bar (image chosen) |  |
+| Reset image settings | edit bar (image chosen) |  |
+| Dithering Algorithm | edit bar (image chosen) |  |
+| Delete | edit bar | **Del** |
+| Generators | edit bar |  |
+| Undo | edit bar | **Ctrl+Z** |
+| Redo | edit bar | **Ctrl+Y** |
+| Edit selection | edit bar |  |
+| Rotate 90° | edit bar | **Shift+R** |
+| Duplicate | edit bar | **Ctrl+D** |
+| Convert to path | edit bar |  |
+| Duplicate in series… | edit bar › Arrange |  |
+| Circular array… | edit bar › Arrange |  |
+| Auto-nesting | edit bar › Arrange |  |
+| Placement jig… | edit bar › Arrange |  |
+| Union | edit bar › Combine | **Alt++** |
+| Difference | edit bar › Combine | **Alt+-** |
+| Intersection | edit bar › Combine | **Alt+\*** |
+| Exclusion | edit bar › Combine | **Alt+^** |
+| Divide | edit bar › Combine | **Alt+/** |
+| Cut around… | edit bar › More |  |
+| Cut with the line | edit bar › More |  |
+| Flatten to path | edit bar › More |  |
+| Close shape | edit bar › More |  |
+| Lock | edit bar › More |  |
+| Construction line (never engraved) | edit bar › More | **X** |
+| Resync the text with its object | edit bar › More |  |
+| Punch with the top object | edit bar › More › Combine |  |
+| Weld overlapping parts | edit bar › More › Path |  |
+| Stencil bridges… | edit bar › More › Path |  |
+| Concentric circles… | edit bar › More › Path |  |
+| Add notches… | edit bar › More › Path |  |
+| Make parametric (sketch) | edit bar › More › Path |  |
+| Simplify | edit bar › More › Path | **Ctrl+L** |
+| Smooth | edit bar › More › Path |  |
+| Reverse direction | edit bar › More › Path |  |
+| Close gaps… | edit bar › More › Path |  |
+| Stroke to path… | edit bar › More › Path |  |
+| Grow the outline | edit bar › More › Path | **Ctrl+)** |
+| Shrink the outline | edit bar › More › Path | **Ctrl+(** |
+| Resize… | edit bar › More › Transform |  |
+| Transform… | edit bar › More › Transform | **Ctrl+Shift+M** |
+| Scale from measurement… | edit bar › More › Transform |  |
+| Flip horizontally | edit bar › More › Transform | **Shift+H** |
+| Flip vertically | edit bar › More › Transform | **Shift+V** |
+| Explode into segments | edit bar › Paths and text |  |
+| Offset outline… | edit bar › Paths and text |  |
+| Edit nodes | edit bar › Paths and text | **N** |
+| Bend text along the curve | edit bar › Paths and text |  |
+| Medal text (top + bottom)… | edit bar › Paths and text |  |
+| Union | edit bar › Shift + click (editable group) |  |
+| Difference | edit bar › Shift + click (editable group) |  |
+| Intersection | edit bar › Shift + click (editable group) |  |
+| Exclusion | edit bar › Shift + click (editable group) |  |
+| Zoom out | above the drawing | **Ctrl+-** |
+| Zoom in | above the drawing | **Ctrl++** |
+| Fit all pieces | above the drawing | **4** |
+| Align left | Alignment / distribution | **Ctrl+Alt+←** |
+| Center horizontally | Alignment / distribution |  |
+| Align right | Alignment / distribution | **Ctrl+Alt+→** |
+| Align top | Alignment / distribution | **Ctrl+Alt+↑** |
+| Center vertically | Alignment / distribution |  |
+| Align bottom | Alignment / distribution | **Ctrl+Alt+↓** |
+| Distribute horizontally | Alignment / distribution |  |
+| Distribute vertically | Alignment / distribution |  |
+| Align to the whole selection | Alignment / distribution |  |
+| Align to the first chosen object | Alignment / distribution |  |
+| Align to the bed | Alignment / distribution |  |
+| Distribute horizontally with a gap… | Alignment / distribution |  |
+| Distribute vertically with a gap… | Alignment / distribution |  |
+| Cusp node | node bar |  |
+| Smooth node | node bar |  |
+| Symmetric node | node bar |  |
+| Auto-smooth | node bar |  |
+| Segments to lines | node bar |  |
+| Segments to curves | node bar |  |
+| Start point | node bar |  |
+| Group | right click | **Ctrl+G** |
+| Ungroup | right click | **Ctrl+Shift+G** |
+| Unlock all | right click |  |
+| Edit the sketch | right click |  |
+| Show the whole bed | right click | **Ctrl+0** |
+| Delete all | right click |  |
+| + Sketch | right click › Add shape |  |
+| At the centre | right click › Merge the two nodes (in node editing) |  |
+| At the first selected | right click › Merge the two nodes (in node editing) |  |
+| At the last selected | right click › Merge the two nodes (in node editing) |  |
+| Bring to front | right click › Order | **Home** |
+| Bring forward | right click › Order | **Page Up** |
+| Send backward | right click › Order | **Page Down** |
+| Send to back | right click › Order | **End** |
+| Same layer | right click › Select |  |
+| Same type | right click › Select |  |
+| Same size | right click › Select |  |
+| Invert selection | right click › Select | **Ctrl+I** |
+| Open paths | right click › Select |  |
+| Exit node editing | right click (in node editing) |  |
+| Delete segment (opens the path) | right click (in node editing) | **Del** |
+| Dissolve segment (removes its two nodes) | right click (in node editing) | **Ctrl+X** |
+| Split segment… (wheel: number of nodes, Enter: confirm) | right click (in node editing) | **Ctrl+R** |
+| Delete node (opens the path) | right click (in node editing) | **X** |
+| Dissolve node (keeps the shape) | right click (in node editing) | **Ctrl+X** |
+| Join the two ends | right click (in node editing) | **F** |
+| Separate into a new object | right click (in node editing) | **P** |
+| Horizontal | right click (in a sketch) | **Shift+H** |
+| Vertical | right click (in a sketch) | **Shift+V** |
+| Parallel | right click (in a sketch) | **Shift+P** |
+| Perpendicular | right click (in a sketch) | **Shift+L** |
+| Equal length (or equal diameter) | right click (in a sketch) | **Shift+E** |
+| At the middle of the line | right click (in a sketch) | **Shift+M** |
+| Fix the point | right click (in a sketch) | **Shift+F** |
+| Dimension… | right click (in a sketch) | **D** |
+| Remove the constraints of the selection | right click (in a sketch) | **Del** |
+| Parameters… | right click (in a sketch) |  |
+| Leave the sketch | right click (in a sketch) |  |
+| Copy | keyboard | **Ctrl+C** |
+| Cut (to the clipboard) | keyboard | **Ctrl+X** |
+| Paste | keyboard | **Ctrl+V** |
+| Paste in place | keyboard | **Ctrl+Shift+V** |
+| Select the next object | keyboard |  |
+| Select the previous object | keyboard |  |
+| Centre horizontally and vertically | keyboard | **Ctrl+Alt+C** |
+| Rotate 15° to the left | keyboard | **[** |
+| Rotate 15° to the right | keyboard | **]** |
