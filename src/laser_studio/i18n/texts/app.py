@@ -1240,6 +1240,41 @@ TEXTS = {
         "fr": "aucune", "en": "none",
         "de": "keine", "es": "ninguna",
     },
+    "error_report.title": {
+        "fr": "Erreur inattendue",
+        "en": "Unexpected error",
+        "de": "Unerwarteter Fehler",
+        "es": "Error inesperado",
+    },
+    "error_report.text": {
+        "fr": "Une erreur inattendue est survenue. Laser Studio Pro continue de fonctionner, mais enregistrez "
+              "votre travail par précaution. « Copier le rapport » copie la description de l'erreur : collez-la "
+              "dans votre message au support.",
+        "en": "An unexpected error occurred. Laser Studio Pro keeps running, but save your work to be safe. "
+              "“Copy report” copies the description of the error: paste it into your message to support.",
+        "de": "Ein unerwarteter Fehler ist aufgetreten. Laser Studio Pro läuft weiter, speichern Sie Ihre Arbeit "
+              "aber vorsichtshalber. „Bericht kopieren“ kopiert die Fehlerbeschreibung: Fügen Sie sie in Ihre "
+              "Nachricht an den Support ein.",
+        "es": "Se ha producido un error inesperado. Laser Studio Pro sigue funcionando, pero guarde su trabajo "
+              "por precaución. «Copiar el informe» copia la descripción del error: péguela en su mensaje al "
+              "soporte.",
+    },
+    "error_report.previous_crash": {
+        "fr": "Laser Studio Pro s'est fermé brutalement lors de la dernière utilisation. « Copier le rapport » "
+              "copie ce qui a été enregistré : collez-le dans votre message au support.",
+        "en": "Laser Studio Pro closed abruptly the last time it was used. “Copy report” copies what was "
+              "recorded: paste it into your message to support.",
+        "de": "Laser Studio Pro wurde bei der letzten Verwendung abrupt beendet. „Bericht kopieren“ kopiert die "
+              "aufgezeichneten Informationen: Fügen Sie sie in Ihre Nachricht an den Support ein.",
+        "es": "Laser Studio Pro se cerró de forma abrupta la última vez que se usó. «Copiar el informe» copia lo "
+              "que se registró: péguelo en su mensaje al soporte.",
+    },
+    "error_report.copy": {
+        "fr": "Copier le rapport",
+        "en": "Copy report",
+        "de": "Bericht kopieren",
+        "es": "Copiar el informe",
+    },
     "first_steps.title": {
         "fr": "Premiers pas",
         "en": "First steps",

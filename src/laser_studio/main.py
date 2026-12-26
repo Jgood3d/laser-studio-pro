@@ -24,11 +24,14 @@ except ImportError:
     pass
 
 from laser_studio.core.constants import SPLASH_SCREEN_DURATION
-from laser_studio.core.debug_log import get_logger, setup_debug_logging
+from laser_studio.core.debug_log import (enable_crash_trace, error_report, get_logger, install_error_file_log,
+                                        setup_debug_logging, take_previous_crash)
 from laser_studio.core.paths import find_resource
 from laser_studio.core.version import APP_ID
 from laser_studio.i18n import tr
+from laser_studio.ui.app.error_guard import ErrorGuard, open_diagnostic_log
 from laser_studio.ui.app.qt_messages import install_qt_message_filters
+from laser_studio.ui.dialogs.error_report import show_error_report
 from laser_studio.ui.splashscreen import StartupSplash
 from laser_studio.ui.app.theme import apply_saved_theme, install_breeze_icon_theme
 from laser_studio.core.preferences import ui_preferences
@@ -62,8 +65,13 @@ def main():
     # turn, default value, poorly shared with Qt): the window seemed frozen.
     sys.setswitchinterval(0.0002)
     install_qt_message_filters()
+    # Read before faulthandler empties the file: the trace of a fatal error of the previous launch.
+    previous_crash = take_previous_crash()
+    enable_crash_trace()
+    install_error_file_log()
     setup_debug_logging()
     app = QApplication(sys.argv)
+    ErrorGuard(app).install()
     atexit.register(_quit_before_pyqt_cleanup)
     # On Linux, the window is attached to its .desktop file (dock icon under Wayland).
     app.setDesktopFileName(APP_ID)
@@ -78,6 +86,8 @@ def main():
     # google-rubik-fonts package, which FreeType cannot read: empty texts).
     from laser_studio.ui.fonts import load_bundled_fonts
     log = get_logger()
+    if previous_crash:
+        log.warning("Plantage lors du lancement précédent :\n%s", previous_crash)
     log.info("Démarrage : %d famille(s) de polices embarquées chargée(s)", len(load_bundled_fonts()))
 
     # 1. Show the splash screen as early as possible (it loads
@@ -148,6 +158,9 @@ def main():
             if window.first_steps.should_show_at_launch():
                 open_first_steps(window, window.first_steps)
             splash.finish(window)
+            if previous_crash:     # non modal: the user goes on working
+                show_error_report(window, tr("error_report.previous_crash"), error_report(previous_crash),
+                                  open_diagnostic_log)
 
         remaining_ms = round(SPLASH_SCREEN_DURATION * 1000) - startup_timer.elapsed()
         QTimer.singleShot(max(0, remaining_ms), show_main_window)
