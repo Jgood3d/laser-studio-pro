@@ -42,6 +42,7 @@ class LiensCassesTests(unittest.TestCase):
             self.assertIn("nav = [", texte)                            # menu traduit
             self.assertNotIn('{ "Accueil" =', texte)
             self.assertNotIn("exclude_docs =", texte)
+            self.assertNotIn("code/reference.md", texte)                   # référence en français seulement
             self.assertIn('link = "../en/"', texte)                    # sélecteur de langue décalé
             self.assertIn('link = "https://github.com/', texte)        # liens externes intacts
             self.assertTrue((build_docs.SOURCE / langue / "index.md").is_file(), langue)
@@ -52,8 +53,15 @@ class LiensCassesTests(unittest.TestCase):
         pages = re.findall(r'"([^"]+\.md)"', menu)
         self.assertIn("aide/outil-boite.md", pages)
         for langue in build_docs.LANGUES:
-            manquantes = [page for page in pages if not (build_docs.SOURCE / langue / page).is_file()]
+            manquantes = [page for page in pages
+                          if page != "code/reference.md" and not (build_docs.SOURCE / langue / page).is_file()]
             self.assertEqual(manquantes, [], langue)
+
+    def test_modules_de_la_reference(self):
+        noms = [nom for paquet in build_docs.PAQUETS_REFERENCE for nom, _ in build_docs.modules_reference(paquet)]
+        self.assertIn("laser_studio.plugin_api", noms)
+        self.assertIn("laser_studio.vector.kerf", noms)
+        self.assertFalse([nom for nom in noms if "._" in nom or nom.endswith("__init__")])
 
     def test_images_copiees_existent(self):
         for origine in build_docs.IMAGES:

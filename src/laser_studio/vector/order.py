@@ -80,7 +80,7 @@ def order_polygons_inner_first(polygons):
 
 
 def order_layers_for_cutting(items):
-    """items : [(id, données)] où données["layer"]["mode"] est le mode du calque.
+    """items : [(id, données)] où `données["layer"]["mode"]` est le mode du calque.
     Renvoie les calques de gravure / marquage d'abord, puis les calques de découpe, chaque groupe gardant
     l'ordre choisi par l'utilisateur."""
     non_cut = [it for it in items if it[1]["layer"]["mode"] != CUT_MODE]

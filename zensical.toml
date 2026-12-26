@@ -99,6 +99,9 @@ nav = [
   { "Contribuer" = [
     { "Contribuer au projet" = "contribuer/CONTRIBUTING.md" },
     { "Architecture du code" = "contribuer/ARCHITECTURE.md" },
+    # En français seulement (retirée du menu des traductions) ; ses pages de modules sont générées
+    # par tools/build_docs.py, et atteintes par la liste de cette page.
+    { "Référence du code" = "code/reference.md" },
     { "Compiler" = "contribuer/BUILD.md" },
     { "Signature du code" = "contribuer/CODE_SIGNING.md" },
     { "Paquet Fedora (RPM, Copr)" = "contribuer/paquet-fedora.md" },
@@ -107,6 +110,25 @@ nav = [
     { "Modèles de la bibliothèque" = "contribuer/modeles-bibliotheque.md" },
   ] },
 ]
+
+# Référence du code : mkdocstrings lit les sources de src/ sans les importer (PyQt6 n'est pas nécessaire).
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+# Docstrings en prose : le style « sphinx » n'y cherche aucune rubrique (« Args: »…), le texte reste tel quel.
+docstring_style = "sphinx"
+filters = ["!^_"]
+members_order = "source"
+show_source = false
+show_root_heading = false
+show_root_toc_entry = false
+show_if_no_docstring = true
+show_labels = false
+show_symbol_type_toc = true
+separate_signature = true
+show_signature_annotations = true
+line_length = 100
 
 [project.theme]
 language = "fr"
