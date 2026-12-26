@@ -22,7 +22,9 @@ La bibliothèque de modèles et les générateurs ont chacun leur page :
 - [Porte-clés](outil-porte-cles.md) : prénom ou image, en série ;
 - [Dessous de verre](outil-dessous-de-verre.md) : rond ou carré, texte ou
   image ;
-- [Guirlande / Prénom](outil-guirlande.md) : lettres à suspendre ou à poser.
+- [Guirlande / Prénom](outil-guirlande.md) : lettres à suspendre ou à poser ;
+- [Stencil Studio](outil-stencil.md) : une photo ou un dessin devient une
+  plaque à découper.
 
 ### La fenêtre des générateurs
 
@@ -405,5 +407,6 @@ ensuite (en pause, GRBL refuse de les donner).
 
 ---
 
-*Stencil Studio, l'atelier de pochoirs et d'effets lumineux, fait l'objet
-d'une documentation séparée.*
+*La version précédente de Stencil Studio (menu **Outils › Stencil
+Studio**), l'atelier de pochoirs et d'effets lumineux, fait l'objet d'une
+documentation séparée.*

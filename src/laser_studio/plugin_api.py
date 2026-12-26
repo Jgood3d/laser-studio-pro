@@ -51,7 +51,7 @@ __all__ = [
     "get_logger",
     "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
     "piece_images", "place_at_job_offset", "polygon_path", "raster_algo", "sheet_choice", "subject_mask",
-    "svg_file_objects",
+    "stencil_export_objects", "svg_file_objects",
     "text_object", "tr", "ui_preferences", "user_data_dir", *LENT_MODULES,
     "cap_height_ratio", "missing_glyphs", "parse_names", "text_path",
 ]
@@ -387,6 +387,15 @@ def svg_file_objects(path, layer_id, bed_h_mm):
     `layer_id` : [objet], ou [] s'il est vide."""
     from laser_studio.vector.importers import svg_file_objects as read   # Qt : chargé à la première pièce
     return read(path, layer_id, bed_h_mm)
+
+
+def stencil_export_objects(ctx, path):
+    """Le SVG ou DXF exporté par Stencil Studio en objets de l'éditeur, rangés dans les calques comme un export de la
+    page web (CUT, FRAME, ENGRAVE ; LAYER_n : calque créé au besoin), pas encore posés : (objets, message de
+    résumé). Les passer à `ctx.import_objects`. Lève une erreur si le fichier est illisible ou vide."""
+    from laser_studio.controllers.stencil_import import import_summary   # Qt : chargé à la première pose
+    objects, stats = ctx.editor.importer.stencil_objects(path)
+    return objects, import_summary(path, stats)
 
 
 def user_data_dir():

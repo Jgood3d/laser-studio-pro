@@ -1,7 +1,9 @@
 """Stencil Studio en widgets Qt (ui/qt/page.py) : contrat de page des générateurs, parcours principal (image, style
 choisi d'office, aperçu en arrière-plan, alertes de solidité, import), rubriques selon le rendu, réglages gardés,
-cadre et sujet sur la photo, annuler. La page web reste à côté (test_stencil_import, test_main_window)."""
+cadre et sujet sur la photo, annuler, place dans la fenêtre des générateurs. La page web reste à côté
+(test_stencil_import, test_main_window)."""
 import os
+import shutil
 import sys
 import time
 import unittest
@@ -138,25 +140,46 @@ class StencilPageTests(unittest.TestCase):
         page.redo()
         self.assertEqual(page.state["size_mm"], 150)
 
-    def test_alone_in_the_generators_window(self):
-        """WindowForms.stencil_qt : la page seule dans la fenêtre des générateurs ; « Importer » du pied commun."""
+    def test_in_the_generators_window_with_the_other_tools(self):
+        """L'outil « stencil » : sa page dans la liste de la fenêtre des générateurs, « Importer » du pied commun ;
+        le choix rend le SVG exporté et les réglages."""
         from PyQt6.QtCore import QTimer
-        from laser_studio.ui.app.window_forms import WindowForms
+        from laser_studio.plugin_loader import tool_plugins
         from laser_studio.ui.dialogs.generators import GeneratorsDialog
+        from laser_studio.ui.vector_editor.forms import EditorForms
+
+        self.assertIn("stencil", [tool.key for tool in tool_plugins()])
+        seen = {}
 
         def drive():
             dialog = next(w for w in QApplication.topLevelWidgets() if isinstance(w, GeneratorsDialog))
-            self.assertTrue(dialog.list.isHidden())                        # un seul outil : pas de liste
-            page = dialog.page("stencil_qt")
+            seen["listed"] = not dialog.list.isHidden()
+            page = dialog.page("stencil")
             page.open_path(IMAGE)
             self.wait_preview(page)
-            self.assertTrue(page.style_auto.isVisible())                    # « Style choisi d'après l'image »
+            seen["auto"] = page.style_auto.isVisible()                   # « Style choisi d'après l'image »
             dialog.import_button.click()
         QTimer.singleShot(0, drive)
-        path, settings, geometry = WindowForms(None).stencil_qt(None, None)
-        self.assertTrue(path.endswith("_cut.svg"))
-        self.assertEqual(settings["image"], IMAGE)
-        self.assertTrue(geometry)
+        key, choice = EditorForms(None).generators("stencil", {"stencil": (None,)})
+        self.assertEqual(key, "stencil")
+        self.assertTrue(seen["listed"] and seen["auto"])
+        self.addCleanup(shutil.rmtree, os.path.dirname(choice.path), True)
+        self.assertTrue(choice.path.endswith("_cut.svg"))
+        self.assertEqual(choice.settings["image"], IMAGE)
+
+    def test_settings_of_the_trial_entry_are_taken_back(self):
+        """Réglages de l'ancienne entrée « nouvelle version, essai » (stencil_qt/settings) : repris tant que l'outil
+        n'a pas les siens ; illisibles : ignorés."""
+        from laser_studio.core import preferences
+        from laser_studio.plugin_loader import tool_plugin
+        request = tool_plugin("stencil").request
+        with preferences.in_memory():
+            self.assertEqual(request(None, None), (None,))
+            preferences.ui_preferences().set("stencil_qt/settings", '{"values": {"size_mm": 150}}')
+            self.assertEqual(request(None, None), ({"values": {"size_mm": 150}},))
+            self.assertEqual(request(None, {"image": ""}), ({"image": ""},))      # les siens d'abord
+            preferences.ui_preferences().set("stencil_qt/settings", "{pas du json")
+            self.assertEqual(request(None, None), (None,))
 
     def test_qr_code_needs_no_photo(self):
         page = self.page()

@@ -57,7 +57,7 @@ données (un dossier par modèle dans `resources/library/`, `.svg` +
 l'utilisateur, y charger du code reviendrait à exécuter n'importe quel fichier
 déposé.
 
-Ce qui **n'est pas** un plugin : les onglets Séparation, PNG→SVG, Matrice de test, Stencil Studio, la caméra,
+Ce qui **n'est pas** un plugin : les onglets Séparation, PNG→SVG, Matrice de test, la version web de Stencil Studio, la caméra,
   le Compagnon et le gabarit de placement (qui part de la sélection) : liés à
   la fenêtre principale ou à la machine.
 
@@ -67,7 +67,9 @@ Vérifiées par `tests/test_tool_plugins.py` (les tests échouent sinon) :
 
 1. **Un plugin n'importe de l'application que `laser_studio.plugin_api` et
    `laser_studio.plugin_ui`.** PyQt6, numpy, PIL, la bibliothèque standard et
-   `laser_common` sont permis.
+   `laser_common` sont permis, ainsi que `stencil_studio` (outil `stencil`) :
+   paquet indépendant qui se lance seul et dont la page Qt ne prend de
+   `laser_studio` que `plugin_api` / `plugin_ui` (`test_stencil_import`).
 2. **Les plugins ne s'importent pas entre eux.** Du code utile à deux outils va
    dans l'application et passe par `plugin_api` / `plugin_ui`.
 3. **`laser_studio` n'importe aucun plugin.** `plugin_loader` les trouve par
@@ -143,7 +145,7 @@ quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), 
 `select(éléments)` (sélectionne les éléments posés), `nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
 `sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
-`compound_path_object`, `group_piece_image`, `polygon_path`, `bridge_islands(chemin, largeur)` (ponts
+`compound_path_object`, `group_piece_image`, `polygon_path`, `stencil_export_objects(ctx, chemin)` (export de Stencil Studio en objets rangés dans les calques, à passer à `import_objects`), `bridge_islands(chemin, largeur)` (ponts
 communs : relie au reste de la pièce chaque morceau détaché par le trait le plus court ; sur la pièce entière,
 avant oreilles, trous et encoches), `get_logger`, `MODE_CUT`, `MODE_FILL`,
 `generator_error_text`, `format_numbers(texte, **valeurs)` (nombres à virgule sauf en anglais), `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,

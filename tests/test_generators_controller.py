@@ -312,7 +312,7 @@ class GeneratorsTests(unittest.TestCase):
                                                                    engrave_layer=None, decors=[], settings={}))
         self.generators.open_generators("puzzle")                       # l'utilisateur valide la boîte
         self.generators.open_generators()                               # rouvre sur la boîte
-        kinds = ["box", "coaster", "garland", "keychain", "library", "ornament", "puzzle"]
+        kinds = ["box", "coaster", "garland", "keychain", "library", "ornament", "puzzle", "stencil"]
         self.assertEqual(self.forms.opened, [("puzzle", kinds), ("box", kinds), ("puzzle", kinds), ("box", kinds)])
         self.assertEqual(len(self.document.objects), 10)                # deux boîtes de 5 faces
 
