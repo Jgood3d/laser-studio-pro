@@ -309,7 +309,9 @@ class ImageObjectActions:
         v = self.values(obj)
         return comparison_thumbnails(Image.fromarray(gray), v["brightness"], v["contrast"], v["gamma"],
                                      v["sharpness"], v["invert"],
-                                     cartoon=(v["cartoon_radius"], v["cartoon_black"], obj.width_mm))
+                                     cartoon=(v["cartoon_radius"], v["cartoon_black"], obj.width_mm),
+                                     charcoal=(v["charcoal_radius"], v["charcoal_black"], v["charcoal_smudge"],
+                                               obj.width_mm))
 
     def compare(self):
         """Bouton « Comparer les algorithmes » : une vignette par tramage ; un clic choisit l'algorithme."""

@@ -23,7 +23,7 @@ try:
         DELETE_COLUMN, EYE_COLUMN, IGNORE_COLUMN, LAYER_COLUMN, NAME_COLUMN, ObjectsPanel, object_label)
     from laser_studio.vector import arrange, boolean_ops
     from laser_studio.vector.layer_data import extract_vector_layer_data
-    from job_fakes import FakeDialogs
+    from job_fakes import FakeDialogs, memory_preferences
 except ImportError:  # PyQt6 manquant
     GroupObject = None
 
@@ -296,6 +296,7 @@ class EditorGroupTests(unittest.TestCase):
     def test_size_in_the_properties_with_ratio(self):
         from laser_studio.ui.vector_editor.tab import VectorEditorTab
         from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
+        memory_preferences(self)                                      # le bouton mémorise son état : rien d'écrit
         tab = VectorEditorTab(self.canvas)
         self.addCleanup(tab.deleteLater)
         panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)  # noqa: F841
@@ -324,6 +325,34 @@ class EditorGroupTests(unittest.TestCase):
         self.assertTrue(w.ratio_lock.isChecked() and not w.ratio_lock.isEnabled())
         self.canvas.select_objects([self.a])                          # puis le choix de l'utilisateur revient
         self.assertTrue(w.ratio_lock.isEnabled() and not w.ratio_lock.isChecked())
+
+    def test_ratio_lock_is_on_at_first_and_remembers_the_last_choice(self):
+        from laser_studio.ui.vector_editor.tab import VectorEditorTab
+        from laser_studio.ui.vector_editor.properties_panel import KEEP_RATIO_PREF, VectorPropertiesPanel
+        stored = memory_preferences(self)["UIConfig"].values
+
+        def panel_with_selection():
+            tab = VectorEditorTab(self.canvas)
+            self.addCleanup(tab.deleteLater)
+            panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)
+            self.canvas.select_objects([])
+            self.canvas.select_objects([self.a])
+            return tab.properties_widgets, panel
+
+        w, panel = panel_with_selection()
+        self.assertTrue(w.ratio_lock.isChecked())                     # rien de mémorisé : proportions liées
+        old_width = w.width.value()
+        old_height = w.height.value()
+        w.width.setValue(2 * old_width)
+        self.assertAlmostEqual(w.height.value(), 2 * old_height, places=2)          # dès la première sélection
+        w.ratio_lock.setChecked(False)                                # le choix est gardé
+        self.assertFalse(stored[KEEP_RATIO_PREF])
+        w2, panel2 = panel_with_selection()                           # nouvelle session : même choix
+        self.assertFalse(w2.ratio_lock.isChecked())
+        w2.ratio_lock.setChecked(True)
+        w3, panel3 = panel_with_selection()
+        self.assertTrue(w3.ratio_lock.isChecked())
+        self.assertTrue(panel and panel2 and panel3)
 
     def test_node_bar_shows_only_while_editing_nodes(self):
         from laser_studio.ui.vector_editor.tab import NODE_ACTIONS, VectorEditorTab

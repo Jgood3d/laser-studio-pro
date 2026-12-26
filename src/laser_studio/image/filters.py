@@ -68,3 +68,35 @@ def cartoon_radius_px(radius_mm, lines_per_mm):
 
 def cartoon_detail_px(lines_per_mm):
     return max(_CARTOON_DETAIL_MM * float(lines_per_mm or 0), 0.5)
+
+
+# -- Effet fusain : traits gras et estompés, comme un dessin au fusain ----------------------------------------
+
+CHARCOAL_RADIUS_MAX_MM = 5.0     # rayon du trait, en mm sur la pièce gravée
+CHARCOAL_BLACK_DEFAULT = 60      # noirceur par défaut (%)
+CHARCOAL_SMUDGE_DEFAULT = 30     # estompage par défaut (%)
+# Plus la noirceur monte, plus l'exposant qui fonce les demi-teintes du trait est grand (1 à 5).
+_CHARCOAL_POWER_PER_PERCENT = 0.04
+
+
+def charcoal_filter(arr, radius_px, black_percent, smudge_percent, tone_px=1.0):
+    """Effet fusain sur une image en niveaux de gris (tableau float 0–255, 255 = blanc) : le dessin au trait
+    d'une « esquisse au crayon » (l'image divisée par le négatif flouté de rayon `radius_px` : les contours
+    ressortent en foncé sur fond blanc), foncé par la noirceur `black_percent` (0 : trait fin et pâle, 100 :
+    trait gras et noir), puis estompé : `smudge_percent` % des tons de la photo (adoucie, `tone_px`) remplissent
+    les ombres, comme un fusain passé au doigt. 0 % d'estompage : traits seuls sur fond blanc.
+    Renvoie un nouveau tableau float ; l'image d'entrée n'est pas modifiée."""
+    from scipy.ndimage import gaussian_filter     # importé ici : scipy n'est chargé qu'à la première utilisation
+
+    arr = np.asarray(arr, dtype=np.float32)
+    if radius_px <= 0 or arr.size == 0:
+        return arr.copy()
+    black = max(0.0, min(float(black_percent), 100.0))
+    smudge = max(0.0, min(float(smudge_percent), 100.0)) / 100.0
+    blurred_negative = gaussian_filter(255.0 - arr, sigma=max(float(radius_px), 1.0) / 2.0)
+    sketch = np.clip(arr * 255.0 / np.maximum(255.0 - blurred_negative, 1.0), 0.0, 255.0)
+    lines = 255.0 * (sketch / 255.0) ** (1.0 + black * _CHARCOAL_POWER_PER_PERCENT)
+    if smudge > 0:
+        tones = gaussian_filter(arr, sigma=max(float(tone_px), 0.5) / 2.0)
+        lines = lines * ((1.0 - smudge) + smudge * np.clip(tones, 0.0, 255.0) / 255.0)
+    return np.clip(lines, 0.0, 255.0).astype(np.float32)

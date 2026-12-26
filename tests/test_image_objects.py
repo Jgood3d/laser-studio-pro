@@ -210,7 +210,7 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.canvas.select_objects([])
         self.assertFalse(tab.image_actions["image_crop"].isVisible())
 
-    def test_show_original_ignores_the_settings(self):
+    def test_show_original_ignores_the_negative(self):
         from laser_studio.gcode.preview import PREVIEW_MATERIALS
 
         def rgb(image):
@@ -226,6 +226,25 @@ class ImageObjectActionsTests(unittest.TestCase):
         image = item._images[0][0]
         # en négatif, il ne brûle plus : le fond de la matière sombre, aux couleurs échangées (voir _preview_colors)
         self.assertEqual(rgb(image), PREVIEW_MATERIALS["acrylic_black"]["burn_rgb"])
+
+    def test_show_original_keeps_the_photo_adjustments_and_the_filter(self):
+        """L'originale montre l'effet des tons et du filtre (sans négatif ni tramage), pour les régler à l'œil."""
+        gradient = np.tile(np.linspace(40, 215, 40).astype(np.uint8), (20, 1))   # des gris, que les réglages bougent
+        gradient[5:15, 15:25] = 20                                               # un motif sombre : des contours
+        self.image.set_image(gradient)
+
+        def picture(settings):
+            self.image.settings = settings
+            self.canvas.show_original_images(True)
+            image = self.canvas.item_for(self.image)._images[0][0]
+            self.canvas.show_original_images(False)
+            return hash(image.constBits().asstring(image.sizeInBytes()))
+
+        plain = picture({})
+        self.assertNotEqual(plain, picture({"brightness": 60}))
+        self.assertNotEqual(plain, picture({"charcoal_radius": 10, "charcoal_black": 60, "charcoal_smudge": 0}))
+        self.assertNotEqual(plain, picture({"cartoon_radius": 50, "cartoon_black": 40}))
+        self.assertEqual(plain, picture({"invert": True}))              # le négatif n'y est pas
 
     def test_negative_shows_an_inverted_picture_whatever_the_material(self):
         """Le négatif se voit : l'image est inversée par rapport à la photo, sur une matière claire comme sur une
