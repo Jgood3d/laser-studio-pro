@@ -1,13 +1,27 @@
-"""Texte des statistiques sous l'aperçu, comme la page web (renderStats) : avertissements d'abord (texte du
-caisson, QR code, sujet, IA…), puis les chiffres du résultat selon son type (gravure, trame / lignes, pochoir).
-Sans Qt : `tr(texte, **valeurs)` traduit avec le catalogue de la page.
+"""Text of the statistics under the preview, as in the web page (`renderStats`).
+
+Warnings first (text of the box, QR code, subject, AI...), then the figures of the result according to its
+type (engraving, dot screen / lines, stencil). Without Qt: `tr(text, **values)` translates with the catalogue
+of the page.
 
     warnings, parts = stats_message(stats, state, subject_box, box_messages, tr, version)
 """
 
 
 def stats_message(s, state, subject_box, box_messages, tr, version=""):
-    """(avertissements, chiffres) : deux listes de textes déjà traduits."""
+    """Build the statistics of a result.
+
+    Args:
+        s: Statistics of the computation (`Result.stats`).
+        state: Settings of the page.
+        subject_box: Rectangle of the subject, or None.
+        box_messages: Messages of the light box notes, by note key.
+        tr: Translation function `tr(text, **values)`.
+        version: Version of the computation appended to the figures, "" for none.
+
+    Returns:
+        The pair (warnings, figures): two lists of translated texts.
+    """
     infos, extras = [], []
     box = s.get("box")
     if s.get("eng_px"):

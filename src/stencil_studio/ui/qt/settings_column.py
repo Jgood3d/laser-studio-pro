@@ -1,19 +1,22 @@
-"""Colonne de réglages de la page Qt de Stencil Studio, sur la norme des outils (briques de plugin_ui : Section,
-ChoiceButtons, with_slider, Alert) : peu de rubriques ouvertes, le reste replié, et une seule rubrique « Réglages
-avancés » qui réunit les réglages avancés (ADV de la page web) des rubriques affichées.
+"""Settings column of the Qt page of Stencil Studio, built on the standard of the tools.
 
-Les réglages viennent de spec.py (settings_spec.py) : une ligne par réglage, le widget selon son type (range :
-curseur et champ ; number : champ ; select : boutons de choix s'il y a 3 options courtes au plus, sinon liste ;
-check : case ; text : champ ; color : bouton couleur). Les rubriques et l'ordre des lignes sont ceux de RUBRICS.
+It uses the bricks of `plugin_ui` (`Section`, `ChoiceButtons`, `with_slider`, `Alert`): few sections open, the
+others folded, and a single "Advanced settings" section gathering the advanced settings (`ADV` of the web
+page) of the displayed sections.
+
+The settings come from `spec.py` (`settings_spec.py`): one row per setting, the widget according to its type
+(range: slider and field; number: field; select: choice buttons for at most 3 short options, else a list;
+check: check box; text: field; color: colour button). The sections and the order of the rows are those of
+`RUBRICS`.
 
     column = SettingsColumn(spec.load(), tr)
     column.changed.connect(lambda key, value: ...)
-    column.show_mode("halftone", state)      # lignes de ce mode, grisées / masquées selon les autres réglages
-    column.set_value("rot", 15)              # sans émettre changed
-    column.set_filter("pont")                # recherche : lignes trouvées seulement, leurs rubriques dépliées
+    column.show_mode("halftone", state)      # rows of this mode, greyed / hidden according to the other settings
+    column.set_value("rot", 15)              # without emitting changed
+    column.set_filter("pont")                # search: matching rows only, their sections unfolded
 
-Un réglage modifié montre ↺ à droite de son champ (le remet à sa valeur de départ) et sa rubrique un « • »,
-comme la page web (markModified).
+A modified setting shows ↺ on the right of its field (puts it back to its starting value) and its section a
+"•", as in the web page (`markModified`).
 """
 import unicodedata
 
@@ -58,13 +61,23 @@ SHORT_CHOICE = 14            # au-delà (caractères), un choix à 2 ou 3 option
 
 
 def normalize(text):
-    """Text made comparable for the search: lower case, without accents (norm of the web page)."""
+    """Text made comparable for the search: lower case, without accents (`norm` of the web page).
+
+    Args:
+        text: Text, or None.
+
+    Returns:
+        The normalised text.
+    """
     decomposed = unicodedata.normalize("NFD", str(text or "").lower())
     return "".join(ch for ch in decomposed if not unicodedata.combining(ch))
 
 
 class SettingsColumn(QWidget):
-    """`spec` : spec.Spec ; `tr(texte)` : traduction du catalogue de la page. Émet changed(clé, valeur)."""
+    """Column of the settings, by section.
+
+    `spec` is a `spec.Spec`; `tr(text)` translates with the catalogue of the page. Emits `changed(key, value)`.
+    """
 
     changed = pyqtSignal(str, object)
 
@@ -110,6 +123,14 @@ class SettingsColumn(QWidget):
     # -- valeurs
 
     def value(self, key):
+        """Value shown by a setting.
+
+        Args:
+            key: Key of the setting.
+
+        Returns:
+            The value in the unit of the computation (percentages as fractions); its type depends on the setting.
+        """
         widget, item = self.widgets[key], self.items[key]
         kind = item["t"]
         if kind in ("range", "number"):
@@ -126,7 +147,12 @@ class SettingsColumn(QWidget):
         return widget.text()
 
     def set_value(self, key, value):
-        """Valeur affichée du réglage `key`, sans émettre changed (style appliqué, cadre recalé…)."""
+        """Change the value shown by a setting without emitting `changed` (style applied, frame adjusted…).
+
+        Args:
+            key: Key of the setting; an unknown one is ignored.
+            value: Value in the unit of the computation.
+        """
         widget = self.widgets.get(key)
         if widget is None:
             return
@@ -150,9 +176,15 @@ class SettingsColumn(QWidget):
             widget.blockSignals(blocked)
 
     def show_mode(self, mode, state):
-        """Lignes du mode `mode` (groupes et lignes propres à un mode), grisées ou masquées selon les autres réglages
-        (spec.row_states) ; une rubrique sans ligne visible disparaît (sauf Image et Rendu, hors recherche). Avec une
-        recherche (set_filter), seules les lignes trouvées restent, et leurs rubriques se déplient."""
+        """Show the rows of a mode, greyed or hidden according to the other settings (`spec.row_states`).
+
+        A section without visible row disappears (except Image and Rendering, outside a search). With a search
+        (`set_filter`), only the matching rows stay, and their sections unfold.
+
+        Args:
+            mode: Output mode (stencil, halftone, lines…).
+            state: Settings of the page.
+        """
         self._mode, self._state = mode, state
         query = normalize(self.query.strip())
         shown_groups = {g["g"] for g in self.spec.groups_for(mode)}
@@ -193,18 +225,33 @@ class SettingsColumn(QWidget):
             self.widgets["zoom"].setMaximum(round((10 if free else 1) * factor))
 
     def set_filter(self, query):
-        """Search in the settings (label, tooltip and rubric, case and accents ignored): only the matching rows stay
-        and their rubrics unfold; an empty `query` folds the rubrics back as they were before the search."""
+        """Search in the settings (label, tooltip and section, case and accents ignored).
+
+        Only the matching rows stay and their sections unfold; an empty query folds the sections back as they were
+        before the search.
+
+        Args:
+            query: Searched text, "" or None to end the search.
+        """
         self.query = query or ""
         self.show_mode(self._mode, self._state)
 
     def expanded(self):
-        """{rubrique: dépliée} : gardé dans les réglages de la page (pendant une recherche, l'état d'avant)."""
+        """Unfolded state of the sections, kept in the settings of the page.
+
+        Returns:
+            `{section key: unfolded}`; during a search, the state from before it.
+        """
         if self._expanded_before_search is not None:
             return dict(self._expanded_before_search)
         return {key: section.is_expanded() for key, section in self.sections.items()}
 
     def set_expanded(self, states):
+        """Fold or unfold the sections.
+
+        Args:
+            states: `{section key: unfolded}`, or None; unknown keys are ignored.
+        """
         for key, on in (states or {}).items():
             if key in self.sections and isinstance(on, bool):
                 self.sections[key].set_expanded(on)
@@ -246,8 +293,7 @@ class SettingsColumn(QWidget):
         self._rows[key] = (form, row)
 
     def _reset_button(self, key):
-        """↺ of the setting `key` (none for NO_RESET): shown only when the setting is modified, puts it back to its
-        starting value."""
+        """↺ of the setting `key` (none for `no_reset`): shown only when the setting is modified."""
         if key in self.spec.no_reset:
             return None
         button = QToolButton()
@@ -268,14 +314,22 @@ class SettingsColumn(QWidget):
         self.changed.emit(key, self.value(key))
 
     def is_modified(self, key, value):
-        """True if the setting `key` differs from its starting value (isMod of the web page)."""
+        """Tell whether a setting differs from its starting value (`isMod` of the web page).
+
+        Args:
+            key: Key of the setting.
+            value: Current value.
+
+        Returns:
+            True if modified.
+        """
         if self._group[key] is not None:
             return self.spec.is_modified(key, value)
         return value != self.items[key].get("def")              # réglage propre à la version Qt
 
     @staticmethod
     def _scale(item):
-        """Crans du curseur par unité du champ."""
+        """Slider steps per unit of the field."""
         step = float(item.get("step", 1) or 1) * (100 if item.get("fmt") == "pct" else 1)
         return max(1, round(1 / step)) if step < 1 else 1
 
@@ -330,6 +384,12 @@ class SettingsColumn(QWidget):
 
     @staticmethod
     def set_value_widget(widget, item):
+        """Put a numeric field on the default value of its setting.
+
+        Args:
+            widget: `QSpinBox` or `QDoubleSpinBox`.
+            item: Description of the setting (`def`, `fmt`).
+        """
         factor = 100 if item.get("fmt") == "pct" else 1
         number = float(item.get("def") or 0) * factor
         widget.setValue(number if isinstance(widget, QDoubleSpinBox) else round(number))

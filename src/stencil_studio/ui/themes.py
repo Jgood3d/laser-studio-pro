@@ -1,9 +1,8 @@
-"""Couleurs de la page Stencil Studio : dictionnaire {bg, panel, panel2,
-line, fg, mut, acc, acc2, onacc} passé à window.setTheme() de la page.
+"""Colours of the Stencil Studio page.
 
-Dans Laser Studio Pro, ces couleurs viennent du thème de LSP
-(laser_studio.ui.app.theme.page_colors) ; ici, seulement le thème par
-défaut, celui du Studio lancé seul.
+A dictionary `{bg, panel, panel2, line, fg, mut, acc, acc2, onacc}` passed to `window.setTheme()` of the
+page. In Laser Studio Pro these colours come from its theme (`laser_studio.ui.app.theme.page_colors`); here is
+only the default theme, that of the Studio started alone.
 """
 
 # Thème sombre de LSP : couleurs par défaut de la fenêtre.
@@ -17,6 +16,13 @@ LOADING_TEXT = {"fr": "Chargement de Stencil Studio…", "en": "Loading Stencil 
 
 
 def loading_text(language):
-    """Texte affiché pendant que la page web se charge."""
+    """Text shown while the web page loads.
+
+    Args:
+        language: Language code (fr, en, de, es).
+
+    Returns:
+        The message, without "Loading" for an unknown language.
+    """
     return LOADING_TEXT.get(language, "Stencil Studio…")
 

@@ -1,20 +1,22 @@
-"""Photo et cadre de découpe, comme la vue source de la page web (drawSource, computeView, souris).
+"""Photo and cutting frame, as the source view of the web page (`drawSource`, `computeView`, mouse).
 
-Outils (`tool`, comme les boutons de la page) :
-- « move » : glisser déplace le cadre, la poignée au-dessus le fait tourner (Maj : crans de 15°) ; la molette
-  change sa taille, Alt + molette le fait tourner ; en format personnalisé, les poignées des coins et des côtés
-  le redimensionnent (Maj : proportions gardées) et le double-clic lui donne toute la photo (custom_size_changed) ;
-- « box » : rectangle autour du sujet (subject_box_drawn) ;
-- « fg » / « bg » / « erase » : repères peints, vert = sujet, rouge = fond, gomme (hints_painted, PNG à la
-  taille de la photo affichée, comme la page l'envoie à /api/hints).
-Ce qui sort du cadre est assombri ; les repères s'affichent en transparence.
+Tools (`tool`, like the buttons of the page):
+
+- "move": dragging moves the frame, the handle above rotates it (Shift: 15° steps); the wheel changes its
+  size, Alt + wheel rotates it; in custom format, the corner and side handles resize it (Shift: proportions
+  kept) and a double click gives it the whole photo (`custom_size_changed`);
+- "box": rectangle around the subject (`subject_box_drawn`);
+- "fg" / "bg" / "erase": painted marks, green = subject, red = background, eraser (`hints_painted`, PNG at
+  the size of the displayed photo, as the page sends it to `/api/hints`).
+
+What is outside the frame is darkened; the marks are shown translucent.
 
     view = SourceView(state)
-    view.frame_changed.connect(lambda moving: ...)       # moving : glissement en cours
+    view.frame_changed.connect(lambda moving: ...)       # moving: drag in progress
     view.rotation_changed.connect(lambda deg: ...)
 
-Le cadre ({"cx", "cy", "w"}, fractions de la photo) appartient à la fenêtre (`frame()` / `set_frame()`) ;
-les limites et les dimensions viennent de models/frame.py, comme dans la page.
+The frame (`{"cx", "cy", "w"}`, fractions of the photo) belongs to the window (`frame()` / `set_frame()`);
+limits and dimensions come from `models/frame.py`, as in the page.
 """
 import math
 
@@ -28,7 +30,16 @@ HANDLES = ((-1, -1), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0))
 
 
 def shape_path(shape, w, h):
-    """Contour de la forme du pochoir (framePath de la page), centré sur l'origine, de taille w × h."""
+    """Outline of the stencil shape (`framePath` of the page), centred on the origin.
+
+    Args:
+        shape: Shape of the plate; an unknown one gives a rectangle.
+        w: Width.
+        h: Height.
+
+    Returns:
+        The `QPainterPath`.
+    """
     path = QPainterPath()
     x, y = -w / 2, -h / 2
     if shape in ("circle", "oval"):
@@ -45,8 +56,13 @@ def shape_path(shape, w, h):
 
 
 class SourceView(QWidget):
-    """`state` : réglages de la fenêtre (dict partagé, lu à chaque dessin). Émet frame_changed(glissement en
-    cours) et rotation_changed(degrés)."""
+    """Photo with its cutting frame, subject rectangle and painted marks.
+
+    `state` holds the settings of the window (shared dictionary, read at each drawing). Signals:
+    `frame_changed(drag in progress)`, `rotation_changed(degrees)`, `subject_box_drawn(box in fractions, or
+    None)`, `hints_painted(PNG)`, `custom_size_changed`, `message(English text to translate)` and
+    `point_picked(x, y in px of the photo)`.
+    """
 
     frame_changed = pyqtSignal(bool)
     rotation_changed = pyqtSignal(float)
@@ -78,7 +94,11 @@ class SourceView(QWidget):
     # -- image et cadre
 
     def set_image(self, qimage):
-        """Nouvelle photo : cadre de départ, centré (loadDisplay de la page)."""
+        """Show a new photo with the starting frame, centred (`loadDisplay` of the page).
+
+        Args:
+            qimage: Displayed version of the photo.
+        """
         self.pixmap = QPixmap.fromImage(qimage)
         self.iw, self.ih = qimage.width(), qimage.height()
         self.subject_box = None
@@ -87,16 +107,25 @@ class SourceView(QWidget):
         self.set_frame({"cx": 0.5, "cy": 0.5, "w": 1.0})
 
     def frame(self):
+        """Current frame.
+
+        Returns:
+            A copy of `{cx, cy, w}`, in fractions of the photo.
+        """
         return dict(self._frame)
 
     def set_frame(self, f):
-        """Cadre ramené dans ses limites (clampFrame) puis redessiné."""
+        """Bring the frame within its limits (`clampFrame`) and redraw.
+
+        Args:
+            f: Frame `{cx, cy, w}`.
+        """
         if self.iw:
             self._frame = frame_model.clamp(self.state, self.iw, self.ih, f)
         self.update()
 
     def refresh_frame(self):
-        """Un réglage (forme, format, taille, rotation, placement libre) a changé : cadre recalé."""
+        """Re-adjust the frame after a change of shape, format, size, rotation or free placement."""
         if frame_model.is_full(self.state):
             self._frame = {"cx": 0.5, "cy": 0.5, "w": 1.0}        # image complète : toute la photo
         self.set_frame(self._frame)
@@ -104,7 +133,7 @@ class SourceView(QWidget):
     # -- géométrie de l'affichage (computeView)
 
     def _view(self):
-        """(échelle, décalage x, décalage y) de la photo dans le widget."""
+        """(scale, x offset, y offset) of the photo in the widget."""
         W, H = self.width(), self.height()
         if not frame_model.free_on(self.state):
             s = min(W / self.iw, H / self.ih)
@@ -128,6 +157,11 @@ class SourceView(QWidget):
     # -- dessin
 
     def paintEvent(self, event):
+        """Draw the photo, marks, frame, handles and subject rectangle.
+
+        Args:
+            event: Paint event.
+        """
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if self.pixmap is None:
@@ -176,7 +210,7 @@ class SourceView(QWidget):
         return s.get("aspect") == "custom" and s.get("shape") != "circle" and not frame_model.is_full(s)
 
     def _handle_at(self, x, y, scale):
-        """Poignée (coin / côté) sous le point (x, y) de la photo, ou None (frameHit)."""
+        """Handle (corner or side) under the point (x, y) of the photo, or None (`frameHit`)."""
         fw, fh = frame_model.dims(self.state, self.iw, self.ih, self._frame)
         local = self._outline().inverted()[0].map(QPointF(x, y))
         best, distance = None, 11 / scale
@@ -187,14 +221,14 @@ class SourceView(QWidget):
         return best
 
     def _outline(self):
-        """Repère du cadre : son centre, tourné."""
+        """Coordinate system of the frame: its centre, rotated."""
         t = QTransform()
         t.translate(self._frame["cx"] * self.iw, self._frame["cy"] * self.ih)
         t.rotate(frame_model.rotation(self.state))
         return t
 
     def _rotation_handle(self, scale):
-        """(haut du cadre, poignée) en pixels de la photo : 22 px d'écran au-dessus du cadre."""
+        """(top of the frame, handle) in px of the photo: 22 screen px above the frame."""
         _fw, fh = frame_model.dims(self.state, self.iw, self.ih, self._frame)
         t = self._outline()
         return t.map(QPointF(0, -fh / 2)), t.map(QPointF(0, -fh / 2 - 22 / scale))
@@ -202,6 +236,11 @@ class SourceView(QWidget):
     # -- souris (glisser : déplacer ; molette : taille ; Alt + molette : rotation)
 
     def mousePressEvent(self, event):
+        """Start the action of the current tool, or pick a point.
+
+        Args:
+            event: Mouse event.
+        """
         if self.pixmap is None or event.button() != Qt.MouseButton.LeftButton:
             return
         x, y = self._to_image(event.position())
@@ -232,6 +271,11 @@ class SourceView(QWidget):
             self._paint(x, y, x, y)
 
     def mouseMoveEvent(self, event):
+        """Move, resize, rotate, draw or paint according to the action in progress.
+
+        Args:
+            event: Mouse event.
+        """
         if self.pixmap is None:
             return
         x, y = self._to_image(event.position())
@@ -259,6 +303,11 @@ class SourceView(QWidget):
             self.setCursor(Qt.CursorShape.OpenHandCursor if move else Qt.CursorShape.CrossCursor)
 
     def mouseReleaseEvent(self, event):
+        """End the action in progress and announce its result.
+
+        Args:
+            event: Mouse event.
+        """
         if self._resize is not None:
             self._resize = None
             self.frame_changed.emit(False)
@@ -280,8 +329,10 @@ class SourceView(QWidget):
             self.hints_painted.emit(self.hints_png())
 
     def _resize_to(self, x, y, keep_ratio):
-        """Redimensionne le cadre par la poignée tenue (rsDrag de la page) : le côté opposé reste en place ;
-        20 à 400 mm pour le plus grand côté, 5 mm au moins pour le plus petit."""
+        """Resize the frame with the held handle (`rsDrag` of the page).
+
+        The opposite side stays in place; 20 to 400 mm for the longest side, at least 5 mm for the shortest.
+        """
         d = self._resize
         rr = math.radians(frame_model.rotation(self.state))
         dx, dy = x - d["cx"], y - d["cy"]
@@ -309,7 +360,11 @@ class SourceView(QWidget):
         self.frame_changed.emit(True)
 
     def mouseDoubleClickEvent(self, event):
-        """Format personnalisé : le cadre prend toute la photo, à l'échelle actuelle (dblclick de la page)."""
+        """Custom format: the frame takes the whole photo, at the current scale (`dblclick` of the page).
+
+        Args:
+            event: Mouse event.
+        """
         if self.pixmap is None or self.tool != "move" or not self._resizable():
             return
         mm = frame_model.image_width_mm(self.state, self.iw, self.ih, self._frame) / self.iw
@@ -325,8 +380,7 @@ class SourceView(QWidget):
     # -- repères peints
 
     def _paint(self, x0, y0, x1, y1):
-        """Trait de pinceau sur les repères (brushStyle / paintLine de la page) : vert, rouge ou gomme, de la
-        largeur « brush » en pixels d'écran."""
+        """Brush stroke on the marks: green, red or eraser, `brush` screen px wide (`paintLine` of the page)."""
         painter = QPainter(self.hints)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         if self.tool == "erase":
@@ -339,6 +393,11 @@ class SourceView(QWidget):
         self.update()
 
     def hints_png(self):
+        """Painted marks as a PNG.
+
+        Returns:
+            The PNG bytes, at the size of the displayed photo.
+        """
         data = QByteArray()
         buffer = QBuffer(data)
         buffer.open(QIODevice.OpenModeFlag.WriteOnly)
@@ -346,6 +405,11 @@ class SourceView(QWidget):
         return bytes(data)
 
     def wheelEvent(self, event):
+        """Change the size of the frame, or its rotation with Alt.
+
+        Args:
+            event: Wheel event.
+        """
         if self.pixmap is None:
             return
         delta = -event.angleDelta().y() * 100 / 120           # même sens et même pas que la page (deltaY)

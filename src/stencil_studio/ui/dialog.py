@@ -1,14 +1,12 @@
-"""Fenêtre Qt de Stencil Studio : la page web du Studio dans un
-QWebEngineView, aux couleurs de Laser Studio Pro.
+"""Qt window of Stencil Studio: the web page of the Studio in a QWebEngineView, with the colours of the application.
 
     dialog = StudioDialog(parent, theme, loading_text("fr"))
     dialog.export_downloaded.connect(import_in_lsp)
     dialog.load("http://127.0.0.1:8765/")
 
-C'est une vue : le serveur et l'ouverture sont dans
-controllers/studio.py. Les exports SVG / DXF de la page sont téléchargés
-dans un dossier temporaire puis annoncés par `export_downloaded(chemin)` ;
-les autres fichiers (PDF, PNG...) ouvrent « Enregistrer sous ».
+It is a view: the server and the opening are in `controllers/studio.py`. The SVG / DXF exports of the page
+are downloaded into a temporary folder then announced by `export_downloaded(path)`; the other files (PDF,
+PNG...) open "Save as".
 """
 import json
 import os
@@ -36,8 +34,11 @@ IMPORTED_EXTENSIONS = (".svg", ".dxf")
 
 
 class StudioDialog(QDialog):
-    """`theme` : couleurs de la page (voir ui/themes.py) ; `loading` : texte
-    affiché pendant le chargement de la page."""
+    """Window of the Studio web page.
+
+    `theme` holds the colours of the page (see `ui/themes.py`); `loading` is the text shown while the page loads.
+    The signal `export_downloaded` carries the path of a downloaded SVG or DXF file.
+    """
 
     export_downloaded = pyqtSignal(str)
 
@@ -65,11 +66,22 @@ class StudioDialog(QDialog):
         self._paint_background()           # la fenêtre apparaît tout de suite aux couleurs du thème LSP
 
     def has_page(self):
+        """Tell whether the web view exists.
+
+        Returns:
+            True once `load` has been called.
+        """
         return self.view is not None
 
     def load(self, url):
-        """Crée la vue web et y charge `url` (la partie lente). Séparé de __init__ pour que la fenêtre puisse
-        s'afficher AVANT, au lieu de laisser l'écran figé pendant la création."""
+        """Create the web view and load `url` in it (the slow part).
+
+        Apart from `__init__` so that the window can be displayed first, instead of leaving the screen frozen during
+        the creation. Does nothing if the view already exists.
+
+        Args:
+            url: Address of the local server.
+        """
         if self.view is not None:
             return
         store = os.path.join(QStandardPaths.writableLocation(QStandardPaths.StandardLocation.AppDataLocation),
@@ -92,12 +104,16 @@ class StudioDialog(QDialog):
         log("chargement de la page lancé")
 
     def set_theme(self, theme):
-        """Nouvelles couleurs (LSP a changé de thème)."""
+        """Apply new colours (the application changed its theme).
+
+        Args:
+            theme: Colours of the page (see `ui/themes.py`).
+        """
         self.theme = theme
         self._apply_theme(True)
 
     def _paint_background(self):
-        """Fond de la fenêtre et de la page aux couleurs du thème LSP (avant tout rendu de la page)."""
+        """Background of the window and page in the theme colours (before any rendering of the page)."""
         bg = self.theme.get("bg", "#232323")
         self.setStyleSheet(f"QDialog {{ background-color: {bg}; }}")
         pal = self.palette()                           # fond sombre dès le premier rendu (pas de blanc)
@@ -108,8 +124,10 @@ class StudioDialog(QDialog):
             self.view.page().setBackgroundColor(QColor(bg))
 
     def show_splash(self):
-        """Petit message « Chargement… » (fenêtre Qt simple, sans web) pendant que la fenêtre du Studio, encore
-        invisible, charge sa page : rien du chargement (blanc, rectangle, barres...) n'est montré à l'écran."""
+        """Show a small "Loading..." message while the window of the Studio, still invisible, loads its page.
+
+        It is a plain Qt window, without web content: nothing of the loading is shown on screen.
+        """
         t = self.theme
         lbl = QLabel(self._loading_text, None, Qt.WindowType.SplashScreen | Qt.WindowType.FramelessWindowHint)
         lbl.setStyleSheet(f"background-color: {t.get('panel', '#303030')}; color: {t.get('fg', '#f2f2f2')};"
@@ -128,7 +146,7 @@ class StudioDialog(QDialog):
             lbl.close()
 
     def _reveal_view(self):
-        """Affiche la page web à la place du message de chargement (une seule fois)."""
+        """Show the web page instead of the loading message (only once)."""
         if self.view is not None and not self.revealed:
             self.revealed = True
             log("page affichée")
@@ -137,7 +155,7 @@ class StudioDialog(QDialog):
             self.setWindowOpacity(1.0)       # la fenêtre était invisible pendant le chargement
 
     def _on_load_finished(self, ok=True):
-        """Page chargée : on applique le thème LSP, puis on la rend visible."""
+        """Page loaded: apply the theme, then make it visible."""
         if ok is False:
             self._reveal_view()
             return
@@ -146,7 +164,7 @@ class StudioDialog(QDialog):
         self._apply_theme(True, reveal=True)
 
     def _apply_theme(self, ok=True, reveal=False):
-        """Couleurs du thème passées à la page (window.setTheme)."""
+        """Pass the theme colours to the page (`window.setTheme`)."""
         if ok is False:
             return
         try:
@@ -188,6 +206,12 @@ class StudioDialog(QDialog):
         self.downloaded(os.path.join(req.downloadDirectory(), req.downloadFileName()))
 
     def downloaded(self, path):
-        """Export SVG / DXF prêt : on revient à LSP (le Studio garde son état, réouverture instantanée)."""
+        """SVG / DXF export ready: go back to the application.
+
+        The Studio is only hidden and keeps its state, so it reopens at once.
+
+        Args:
+            path: Downloaded file.
+        """
         self.hide()
         self.export_downloaded.emit(path)
