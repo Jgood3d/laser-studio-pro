@@ -10,7 +10,7 @@ import argparse
 import json
 import sys
 
-# Préfixe de la ligne qui annonce un export à LSP.
+# Prefix of the line that announces an export to LSP.
 EXPORT_PREFIX = "STENCIL_EXPORT:"
 
 
@@ -24,13 +24,13 @@ def main(argv=None):
         The exit code.
     """
     ap = argparse.ArgumentParser(prog="stencil_studio.ui.window")
-    ap.add_argument("--stencil-studio", action="store_true", help=argparse.SUPPRESS)   # LSP compilé
+    ap.add_argument("--stencil-studio", action="store_true", help=argparse.SUPPRESS)   # compiled LSP
     ap.add_argument("--theme", default="", help="couleurs de la page (JSON)")
     ap.add_argument("--lang", default="fr")
     args = ap.parse_args(sys.argv[1:] if argv is None else argv)
 
     from PyQt6.QtCore import Qt, QCoreApplication
-    from PyQt6 import QtWebEngineWidgets  # noqa: F401  (avant la création de QApplication)
+    from PyQt6 import QtWebEngineWidgets  # noqa: F401  (before QApplication is created)
     QCoreApplication.setAttribute(Qt.ApplicationAttribute.AA_ShareOpenGLContexts)
     from PyQt6.QtWidgets import QApplication
     app = QApplication(sys.argv[:1])
@@ -48,7 +48,7 @@ def main(argv=None):
         app.quit()
 
     win.export_downloaded.connect(exported)
-    win.showMaximized()  # ouverture en plein écran (fenêtre maximisée)
+    win.showMaximized()  # full screen opening (maximised window)
     win.load(f"http://127.0.0.1:{port}/")
     code = app.exec()
     srv.shutdown()

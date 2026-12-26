@@ -5,7 +5,7 @@ page. In Laser Studio Pro these colours come from its theme (`laser_studio.ui.ap
 only the default theme, that of the Studio started alone.
 """
 
-# Thème sombre de LSP : couleurs par défaut de la fenêtre.
+# LSP dark theme: default colours of the window.
 DEFAULT_THEME = {
     "bg": "#232323", "panel": "#303030", "panel2": "#3b3b3b", "line": "#4d4d4d",
     "fg": "#f2f2f2", "mut": "#a8a8a8", "acc": "#3a5b89", "acc2": "#6dbef9", "onacc": "#ffffff",

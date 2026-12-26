@@ -82,8 +82,8 @@ class ImagePreview(ZoomablePreview):
 
 
 GUIDE_COLOR, BRIDGE_COLOR = QColor("#35d0ff"), QColor("#d83a3a")
-CLICK_PX = 6                      # en dessous, un glisser est un clic
-NEAR_PX = 10                      # distance (px d'écran) pour attraper un pont ou un guide
+CLICK_PX = 6                      # below this, a drag is a click
+NEAR_PX = 10                      # distance (screen px) to grab a bridge or a guide
 
 
 def segment_distance(p, s, w, h):
@@ -121,7 +121,7 @@ class ResultView(ImagePreview):
         self.show_guides = False
         self.bridges = []                # [[x1, y1, x2, y2]]
         self.guides = {"pts": [], "edges": []}
-        self._trace = None               # [départ, point courant, pont déplacé ou None, ponts avant]
+        self._trace = None               # [start, current point, moved bridge or None, bridges before]
         self.setMouseTracking(True)
 
     def _fraction(self, pos):
@@ -149,7 +149,7 @@ class ResultView(ImagePreview):
 
         def point(x, y):
             return QPointF(r.x() + x * r.width(), r.y() + y * r.height())
-        if self.mode == "bridge":        # ponts posés : visibles tout de suite, avant le calcul suivant
+        if self.mode == "bridge":        # placed bridges: visible right away, before the next computation
             painter.setPen(QPen(BRIDGE_COLOR, 3, cap=Qt.PenCapStyle.RoundCap))
             for s in self.bridges:
                 painter.drawLine(point(s[0], s[1]), point(s[2], s[3]))
@@ -194,7 +194,7 @@ class ResultView(ImagePreview):
         p = self._fraction(event.position())
         self._trace[1] = p
         start, _p, moved, before = self._trace
-        if moved is not None:            # pont déplacé : il suit la souris
+        if moved is not None:            # moved bridge: it follows the mouse
             dx, dy = p[0] - start[0], p[1] - start[1]
             s = before[moved]
             self.bridges[moved] = [round(min(1.0, max(0.0, v + (dx if i % 2 == 0 else dy))), 4)
@@ -217,15 +217,15 @@ class ResultView(ImagePreview):
         click = math.hypot((bx - ax) * w, (by - ay) * h) < CLICK_PX
         f = lambda v: round(v, 4)                       # noqa: E731
         if self.mode == "bridge":
-            if moved is not None and click:             # clic sur un pont : retiré
+            if moved is not None and click:             # click on a bridge: removed
                 self.bridges = [s for i, s in enumerate(before) if i != moved]
-            elif moved is None and click:               # clic dans le vide : rien
+            elif moved is None and click:               # click in empty space: nothing
                 self.update()
                 return
             elif moved is None:
                 self.bridges.append([f(ax), f(ay), f(bx), f(by)])
         else:
-            if click:                                   # clic : retire un sommet ou une arête, sinon pose un sommet
+            if click:                                   # click: removes a vertex or an edge, otherwise places a vertex
                 pts, edges = self.guides["pts"], self.guides["edges"]
                 pi = next((i for i, q in enumerate(pts) if math.hypot((q[0] - ax) * w, (q[1] - ay) * h) < NEAR_PX),
                           None)

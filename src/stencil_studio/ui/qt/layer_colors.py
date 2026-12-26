@@ -17,8 +17,8 @@ from PyQt6.QtWidgets import QGridLayout, QHBoxLayout, QLabel, QToolButton, QVBox
 
 HEX = re.compile(r"#[0-9a-fA-F]{6}")
 MAX_PICKS = 8
-# Pastilles par rangée, comme la page (flex-wrap) : la rangée passe à la ligne au lieu d'élargir le volet des
-# réglages (sinon les champs de valeur, à droite des titres, sortaient de l'écran).
+# Swatches per row, like the page (flex-wrap): the row wraps instead of widening the settings
+# pane (otherwise the value fields, right of the titles, went off screen).
 SWATCH_COLUMNS = 4
 
 
@@ -90,7 +90,7 @@ class LayerColorsPanel(QWidget):
         self.tr = tr
         self.picking, self.target = False, None
         self.picks = []
-        self.arrows = []                  # flèches des plaques, grisées entre un clic et le calcul suivant
+        self.arrows = []                  # plate arrows, greyed out between a click and the next computation
         self._layout = QVBoxLayout(self)
         self._layout.setContentsMargins(0, 0, 0, 0)
 
@@ -136,7 +136,7 @@ class LayerColorsPanel(QWidget):
             caption = self.tr("{n} colours picked; number of plates: {p}", n=len(picks), p=plates)
         label = QLabel(caption)
         label.setWordWrap(True)
-        label.setEnabled(False)                        # texte d'aide, en gris
+        label.setEnabled(False)                        # help text, in grey
         self._layout.addWidget(label)
         picked = []
         for i, color in enumerate(picks):
@@ -200,7 +200,7 @@ class LayerColorsPanel(QWidget):
         return grid
 
     def _move(self, order_ids, i, step):
-        # Un seul échange par calcul : les flèches restent grisées jusqu'à la nouvelle palette (show_colors).
+        # A single swap per computation: the arrows stay greyed out until the new palette (show_colors).
         for arrow in self.arrows:
             arrow.setEnabled(False)
         ids = list(order_ids)

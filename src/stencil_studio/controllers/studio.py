@@ -173,7 +173,7 @@ class StencilStudioController(QObject):
         proc.setWorkingDirectory(os.path.dirname(package_dir))
         proc.setProgram(sys.executable)
         args = ["--theme", json.dumps(self._theme()), "--lang", self.language]
-        if getattr(sys, "frozen", False):      # compiled LSP: the executable is relaunched with an argument (see main.py)
+        if getattr(sys, "frozen", False):      # compiled LSP: the executable is relaunched with an argument (main.py)
             proc.setArguments(["--stencil-studio", *args])
         else:
             proc.setArguments(["-m", f"{os.path.basename(package_dir)}.ui.window", *args])
