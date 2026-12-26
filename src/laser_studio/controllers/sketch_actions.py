@@ -33,7 +33,11 @@ class SketchActions:
         return self.editor.document.parameters
 
     def commands(self):
-        """Actions of the sketch commands of the tab."""
+        """Actions of the sketch commands of the tab.
+
+        Returns:
+            Functions by command name.
+        """
         commands = {f"sketch_{kind}": (lambda kind=kind: self.constrain(kind))
                     for kind in ("horizontal", "vertical", "parallel", "perpendicular", "equal", "midpoint", "fix")}
         commands.update({"sketch_new": self.new_sketch, "sketch_toggle": self.toggle,
@@ -48,6 +52,9 @@ class SketchActions:
     def make_from_selection(self):
         """The chosen objects (straight lines, rectangles, polygons, circles) become a sketch, at the same place:
         shared ends merged, horizontal and vertical lines constrained. A curved path is not converted.
+
+        Returns:
+            The sketch, or None.
         """
         editor = self.editor
         objects = [o for o in editor.selected_objects() if not isinstance(o, (TextObject, RasterObject, GroupObject,
@@ -87,6 +94,9 @@ class SketchActions:
     def toggle(self):
         """Sketch button of the toolbar: open an empty sketch, or leave the open one (like Esc). Return the open
         sketch, or None.
+
+        Returns:
+            The open sketch, or None.
         """
         if self.tool.active:
             self.editor.canvas.set_draw_tool(None)
@@ -97,6 +107,9 @@ class SketchActions:
     def new_sketch(self):
         """"Nouveau croquis" (new sketch): an empty sketch opens, the Line tool ready; the drawn shapes fill it.
         Left empty, it disappears.
+
+        Returns:
+            The sketch, or None without layer.
         """
         editor = self.editor
         if not editor.require_layers():
@@ -110,7 +123,11 @@ class SketchActions:
         return obj
 
     def edit_selection(self):
-        """Edit the first selected sketch; False if no sketch is selected."""
+        """Edit the first selected sketch; False if no sketch is selected.
+
+        Returns:
+            True if a sketch was opened.
+        """
         sketches = [o for o in self.editor.selected_objects() if isinstance(o, SketchObject)]
         return bool(sketches) and self.tool.enter(sketches[0])
 
@@ -131,7 +148,14 @@ class SketchActions:
         return [ref for ref in self.tool.chosen_refs() if ref[0] == kind]
 
     def constrain(self, kind):
-        """Set the constraint `kind` on the selection of the edited sketch; a message says what must be chosen."""
+        """Set the constraint `kind` on the selection of the edited sketch; a message says what must be chosen.
+
+        Args:
+            kind: name of the constraint.
+
+        Returns:
+            True if it was set.
+        """
         obj = self.tool.obj
         if obj is None:
             return False
@@ -162,6 +186,9 @@ class SketchActions:
     def dimension(self):
         """Dimension of the selection: a line (length), two points (distance) or a circle (diameter); typed value or
         expression, with the named parameters.
+
+        Returns:
+            True if the dimension was set.
         """
         obj = self.tool.obj
         if obj is None:
@@ -183,7 +210,14 @@ class SketchActions:
         return self._apply(sk.add_constraint(obj.sketch, kind, refs, value, self.params))
 
     def edit_dimension(self, index):
-        """Double click on the dimension number `index` of the edited sketch: new value or expression."""
+        """Double click on the dimension number `index` of the edited sketch: new value or expression.
+
+        Args:
+            index: number of the dimension in the constraints.
+
+        Returns:
+            True if it was changed.
+        """
         obj = self.tool.obj
         if obj is None or index >= len(obj.sketch["constraints"]):
             return False
@@ -216,7 +250,11 @@ class SketchActions:
         return tr("sketch.parameters_list").format(names=", ".join(self.params))
 
     def unconstrain(self):
-        """Remove the constraints and dimensions which apply to the selection."""
+        """Remove the constraints and dimensions which apply to the selection.
+
+        Returns:
+            True if something was removed.
+        """
         obj = self.tool.obj
         refs = self.tool.chosen_refs()
         if obj is None or not refs:
@@ -231,6 +269,9 @@ class SketchActions:
     def edit_parameters(self):
         """"Paramètres…" (parameters): one "name = value" line per parameter; all sketches are recomputed. A sketch
         which the new values make impossible keeps its shape, and the message says so.
+
+        Returns:
+            False if cancelled or invalid, True otherwise.
         """
         editor = self.editor
         text = editor.dialogs.ask_lines(tr("sketch.parameters_title"), tr("sketch.parameters_label"),
@@ -258,5 +299,9 @@ class SketchActions:
         return True
 
     def on_state(self, dof):
-        """Bottom bar: what remains free in the edited sketch."""
+        """Bottom bar: what remains free in the edited sketch.
+
+        Args:
+            dof: number of degrees of freedom left.
+        """
         self.editor.status.emit(tr("sketch.state_done") if dof == 0 else tr("sketch.state_free").format(count=dof))

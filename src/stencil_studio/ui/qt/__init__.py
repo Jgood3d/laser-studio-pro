@@ -1,4 +1,4 @@
-"""Stencil Studio en widgets Qt : une page au contrat des pages des générateurs (page.py), à côté de la page web.
+"""Stencil Studio in Qt widgets: a page following the contract of the generator pages (`page.py`), next to the web page.
 
     from stencil_studio.ui.qt import StencilPage
 """

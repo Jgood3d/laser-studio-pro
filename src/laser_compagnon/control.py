@@ -47,12 +47,28 @@ class MachineControl:
     def _last_reset(self, machine_id):
         """Last requested reset, noted before the checks: an emergency stop happening since then cancels what
         follows (LaserUSBController.send_command).
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The mark of the last requested reset, or None.
         """
         return getattr(self.registry.get(machine_id).usb, "last_reset", None)
 
     def _ready(self, machine_id, states):
         """Connected, free machine, in one of the `states` (state asked to GRBL; None: any state, for the console);
         returns the machine.
+
+        Args:
+            machine_id: identifier of the machine.
+            states: accepted GRBL states, None for any.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: disconnected, busy, silent or in another state.
         """
         machine = self.registry.get(machine_id)
         if not machine.connected:
@@ -99,7 +115,14 @@ class MachineControl:
         machine.grbl_settings = read_grbl_settings(machine.usb.send_command(READ_SETTINGS))
 
     def ensure_settings(self, machine_id):
-        """GRBL settings, read again if missing (Machine.read_missing_settings), outside engraving and command."""
+        """GRBL settings, read again if missing (Machine.read_missing_settings), outside engraving and command.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The GRBL settings, possibly still empty.
+        """
         machine = self.registry.get(machine_id)
         if machine.grbl_settings or not machine.connected or machine.job is not None or machine.activity:
             return machine.grbl_settings
@@ -116,6 +139,16 @@ class MachineControl:
     def console(self, machine_id, line):
         """Raw G-Code line (administrator), in any GRBL state ($X in alarm…); returns the answer. "$H" goes through
         home(): direct, it would keep the port up to 90 s and block the emergency stop.
+
+        Args:
+            machine_id: identifier of the machine.
+            line: single G-Code or GRBL line.
+
+        Returns:
+            The answer of GRBL, "ok" for "$H" which starts homing.
+
+        Raises:
+            MachineError: invalid line or machine not available.
         """
         line = (line or "").strip()
         if not line or "\n" in line or "\r" in line or len(line) > MAX_CONSOLE_LINE:
@@ -131,6 +164,16 @@ class MachineControl:
     def write_settings(self, machine_id, settings):
         """Write numeric GRBL settings ({"$110": "3000", …}; never $RST, $N0…); returns the settings read again.
         Refused if a single setting does not have the form "$N" / number.
+
+        Args:
+            machine_id: identifier of the machine.
+            settings: dictionary of "$N" keys to numbers.
+
+        Returns:
+            The settings read again.
+
+        Raises:
+            MachineError: invalid setting or machine not available.
         """
         # Contrôle strict avant envoi : « $N » et un nombre, rien d'autre (setting_lines est plus permissif).
         if not settings or not all(_SETTING_KEY_RE.match(str(key)) and _NUMBER_RE.match(str(value))
@@ -146,18 +189,47 @@ class MachineControl:
     def run_macro(self, machine_id, macro):
         """Send the lines of the macro (idle only). The confirmation of a macro which turns on the laser is asked by
         the client before the call.
+
+        Args:
+            machine_id: identifier of the machine.
+            macro: macro whose `gcode` lines are sent.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: machine not idle or not available.
         """
         return self._command(machine_id, ("Idle",), list(macro.gcode))
 
     # --- commandes
 
     def unlock(self, machine_id):
-        """Unlock an alarm ($X)."""
+        """Unlock an alarm ($X).
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: machine not available.
+        """
         return self._command(machine_id, ("Alarm", "Idle"), [UNLOCK])
 
     def resume(self, machine_id):
         """Leave a pause outside engraving (Hold state: engraver already paused at connection, pause left by another
         software); during an engraving, resuming goes through jobs/current/resume.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: machine not paused or not available.
         """
         machine = self._ready(machine_id, ("Hold",))
         machine.usb.send_raw_byte(CYCLE_START)
@@ -165,22 +237,65 @@ class MachineControl:
         return machine
 
     def set_work_zero(self, machine_id):
-        """Set the work origin at the current position."""
+        """Set the work origin at the current position.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: machine not idle or not available.
+        """
         return self._command(machine_id, ("Idle",), [SET_WORK_ZERO])
 
     def go_to_work_zero(self, machine_id):
-        """Move to the work origin."""
+        """Move to the work origin.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: machine not idle or not available.
+        """
         return self._command(machine_id, ("Idle",), [GO_TO_WORK_ZERO])
 
     def jog(self, machine_id, dx, dy, speed):
-        """Relative move (JOG)."""
+        """Relative move (JOG).
+
+        Args:
+            machine_id: identifier of the machine.
+            dx: relative move along X in mm.
+            dy: relative move along Y in mm.
+            speed: feed rate in mm/min.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: zero move or machine not available.
+        """
         if not dx and not dy:
             raise MachineError("invalid_jog", "déplacement nul", 400)
         # Plusieurs appuis de suite : un JOG peut suivre un autre encore en cours (état Jog).
         return self._command(machine_id, ("Idle", "Jog"), [jog_command(dx, dy, speed)])
 
     def jog_cancel(self, machine_id):
-        """Stop the running JOG."""
+        """Stop the running JOG.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: disconnected or engraving.
+        """
         machine = self.registry.get(machine_id)
         if machine.job is not None or not machine.connected:
             raise MachineError("machine_busy" if machine.job else "machine_not_connected", "rien à annuler")
@@ -190,6 +305,19 @@ class MachineControl:
     def frame(self, machine_id, bounds, power_pct, speed, paths=None):
         """Trace of the rectangle `bounds` (xmin, ymin, xmax, ymax, mm), or of the paths `paths` ([[x, y]…], tight
         trace of the parts, `bounds` then being their extent), laser at `power_pct` % of the S-Max ($30).
+
+        Args:
+            machine_id: identifier of the machine.
+            bounds: dictionary xmin, ymin, xmax, ymax in mm.
+            power_pct: laser power in % of the S-Max, at most `MAX_FRAME_POWER_PCT`.
+            speed: feed rate in mm/min.
+            paths: paths of points (x, y) in mm traced instead of the rectangle, None for the rectangle.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: invalid power, frame larger than the machine or machine not available.
         """
         if not 0 <= power_pct <= MAX_FRAME_POWER_PCT:
             raise MachineError("invalid_power", f"puissance du cadrage : 0 à {MAX_FRAME_POWER_PCT:g} %", 400)
@@ -220,6 +348,19 @@ class MachineControl:
     def point(self, machine_id, x, y, power_pct, seconds=POINT_SECONDS):
         """Laser on at `power_pct` % of the S-Max, still at (`x`, `y`) (centre of a part, to locate it), switched
         off by the Compagnon after `seconds` seconds (POINT_SECONDS at most), or earlier by point_off.
+
+        Args:
+            machine_id: identifier of the machine.
+            x: X in mm.
+            y: Y in mm.
+            power_pct: laser power in % of the S-Max, at most `MAX_FRAME_POWER_PCT`.
+            seconds: duration before switching off, at most `POINT_SECONDS`.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: invalid power or duration, or machine not available.
         """
         if not 0 <= power_pct <= MAX_FRAME_POWER_PCT:
             raise MachineError("invalid_power", f"puissance du pointage : 0 à {MAX_FRAME_POWER_PCT:g} %", 400)
@@ -244,6 +385,15 @@ class MachineControl:
     def point_off(self, machine_id):
         """Switch off the pointing laser (M5). Nothing during an engraving: it drives the laser itself, and a line
         slipped into its sending would spoil the count of the GRBL buffer.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: unknown machine.
         """
         timer = self._point_timers.pop(machine_id, None)
         if timer is not None:
@@ -254,7 +404,17 @@ class MachineControl:
         return machine
 
     def home(self, machine_id):
-        """Start homing in the background; returns the machine ("homing" activity)."""
+        """Start homing in the background; returns the machine ("homing" activity).
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The machine, in "homing" activity.
+
+        Raises:
+            MachineError: homing disabled or machine not available.
+        """
         machine = self.registry.get(machine_id)
         support = homing_support(self.ensure_settings(machine_id))
         if support is not None and not support[0]:          # inconnu : GRBL décide (error:5 s'il refuse)
@@ -288,6 +448,15 @@ class MachineControl:
     def reset(self, machine_id):
         """Software reset outside engraving (during an engraving: /stop). Done while the machine moves, it loses the
         position: homing to be done again.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The machine.
+
+        Raises:
+            MachineError: disconnected or engraving.
         """
         machine = self.registry.get(machine_id)
         if not machine.connected:

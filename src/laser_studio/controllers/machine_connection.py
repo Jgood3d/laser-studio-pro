@@ -61,7 +61,14 @@ class RemoteStream:
         self.position_lost = False
 
     def apply_record(self, record):
-        """End of the engraving on the Compagnon (history record); return True for a clean end."""
+        """End of the engraving on the Compagnon (history record); return True for a clean end.
+
+        Args:
+            record: history record of the engraving.
+
+        Returns:
+            True for a clean end.
+        """
         error = record.get("error")
         self.acked = record.get("acked", self.acked)
         self.stopped_by_user = record.get("status") == "cancelled" or error == "emergency_stop"
@@ -74,6 +81,13 @@ def resumed_offset(job, text):
     """Compagnon engraving resumed in the middle of a file (`start_line`): number of lines of the file `text` before
     the first line it engraved, taking into account the return to the stop point added at the head (same
     computation as EngraverController.resume_job). 0 for a whole engraving.
+
+    Args:
+        job: summary of the engraving on the Compagnon.
+        text: G-Code of the file.
+
+    Returns:
+        The number of lines before the first engraved one.
     """
     start = job.get("start_line", 1) - 1
     if start <= 0:
@@ -158,7 +172,11 @@ class MachineConnection(QObject):
     # -- état
 
     def is_connected(self):
-        """True if the engraver is connected (USB port open, or Compagnon machine connected)."""
+        """True if the engraver is connected (USB port open, or Compagnon machine connected).
+
+        Returns:
+            True if connected.
+        """
         if self.remote is not None:
             return bool(self._remote_status.get("connected"))
         return self.usb.is_connected()
@@ -180,6 +198,9 @@ class MachineConnection(QObject):
     def simulation_speed(self):
         """Speed factor of the simulated engraver one is connected to (LASER_STUDIO_SIMULATION), or None on a real
         machine: an engraving simulated at ×20 lasts twenty times less than on the machine.
+
+        Returns:
+            The speed factor, or None.
         """
         if not self.is_connected():
             return None
@@ -200,15 +221,30 @@ class MachineConnection(QObject):
         return ms.machine_state(self.is_connected(), activity, self.last_state, self._reconnecting, unresponsive)
 
     def can(self, action):
-        """True if `action` (ms.JOG, ms.SEND_JOB…) is allowed in the current state."""
+        """True if `action` (ms.JOG, ms.SEND_JOB…) is allowed in the current state.
+
+        Args:
+            action: one of the actions of `models.machine_state`.
+
+        Returns:
+            True if allowed.
+        """
         return ms.allowed(self.state, action)
 
     def is_streaming(self):
-        """True while a job is being sent."""
+        """True while a job is being sent.
+
+        Returns:
+            True during a job.
+        """
         return self._activity == ms.ACTIVITY_STREAMING
 
     def is_busy(self):
-        """True during a job, a homing or a sending of commands: nothing else can be sent."""
+        """True during a job, a homing or a sending of commands: nothing else can be sent.
+
+        Returns:
+            True if busy.
+        """
         return self._activity is not None
 
     def _refresh_state(self, *_args):
@@ -228,6 +264,13 @@ class MachineConnection(QObject):
     def connect(self, port, baudrate=115200):
         """Open `port` at `baudrate` bauds (no effect for a Compagnon machine, which has its own) and start polling
         the state. False if the port does not open.
+
+        Args:
+            port: serial port or port of a Compagnon machine.
+            baudrate: serial speed.
+
+        Returns:
+            False if the connection failed.
         """
         if is_remote_port(port):
             return self._connect_remote(port)
@@ -253,6 +296,9 @@ class MachineConnection(QObject):
         """Hand the open serial link to a new MachineConnection (follow tab of a USB engraving), without closing the
         port: many GRBL boards restart when it is opened and would lose the work origin. This one starts again
         disconnected, ready for another machine. Return the new connection.
+
+        Returns:
+            The new connection, which holds the serial link.
         """
         self.stop_status_poll()
         taken = MachineConnection(self.usb, parent=self.parent())
@@ -266,6 +312,12 @@ class MachineConnection(QObject):
     def take_back(self, other):
         """Take back the serial link held by `other` (follow tab closed, engraving finished), without closing the
         port, if this panel is free. Return True if the link is taken back.
+
+        Args:
+            other: connection that holds the link.
+
+        Returns:
+            True if the link was taken back.
         """
         if self.is_connected() or not other.is_connected():
             return False
@@ -281,6 +333,12 @@ class MachineConnection(QObject):
     def send_command(self, cmd):
         """Send `cmd` and wait for the reply of GRBL (blocking, a few seconds at most). May raise an exception (port
         closed...).
+
+        Args:
+            cmd: GRBL command.
+
+        Returns:
+            The text of the reply.
         """
         if self.remote is not None:
             if cmd.strip() == READ_SETTINGS:                 # « Lire » de la configuration GRBL
@@ -292,6 +350,9 @@ class MachineConnection(QObject):
     def read_settings(self):
         """Engraver settings ($$): {"$22": "1", ...}; {} if the engraver does not answer, or not to the end. May
         raise an exception (port closed...).
+
+        Returns:
+            Values by setting name, empty on failure.
         """
         if self.remote is not None:
             return self.remote.settings()
@@ -304,6 +365,13 @@ class MachineConnection(QObject):
         sent) if a sending of commands or a job is already running: a command slipped into the middle of a job
         would distort the count of the GRBL buffer, and its "ok" or "error" would be taken for that of a line of
         the job.
+
+        Args:
+            commands: command or list of commands.
+            activity: activity shown while they are sent.
+
+        Returns:
+            False if nothing was sent.
         """
         if self.is_busy():
             log.warning("Connexion : commande %r refusée, graveur occupé", commands)
@@ -331,6 +399,9 @@ class MachineConnection(QObject):
     def home(self):
         """Homing cycle ($H). The position is referenced only once the "ok" of GRBL is received: a homing refused,
         in alarm (limit switch not reached) or not sent (engraver busy) leaves it unknown.
+
+        Returns:
+            False if nothing was sent.
         """
         self.homed = False
         if self.remote is not None:
@@ -341,7 +412,13 @@ class MachineConnection(QObject):
         return self.run_commands(HOME, activity=ms.ACTIVITY_HOMING)
 
     def jog(self, dx_mm, dy_mm, speed):
-        """Relative move by `dx_mm`, `dy_mm`, at `speed` mm/min."""
+        """Relative move by `dx_mm`, `dy_mm`, at `speed` mm/min.
+
+        Args:
+            dx_mm: move along X in mm.
+            dy_mm: move along Y in mm.
+            speed: speed in mm/min.
+        """
         self.run_commands(jog_command(dx_mm, dy_mm, speed))
 
     def unlock(self):
@@ -375,6 +452,9 @@ class MachineConnection(QObject):
         nothing.
 
         Return True if the position was lost.
+
+        Returns:
+            True if the position was lost.
         """
         streaming = self.is_streaming()
         was_idle = (not streaming) and self.last_state == "Idle"
@@ -410,6 +490,9 @@ class MachineConnection(QObject):
     def _on_port_lost(self, poll):
         """Port lost outside a job (unplugged cable, driver dropping out): close it. The resume point of an
         interrupted job (EngraverController.resume_point) is kept.
+
+        Args:
+            poll: polling thread that reported it, ignored if it is an old one.
         """
         if poll is not self._status_poll:
             return
@@ -421,6 +504,10 @@ class MachineConnection(QObject):
     def _on_unresponsive(self, poll, silent):
         """Port open but silent engraver (switched off, board stuck), then back again: GRBL restarted, the position
         is to be established again.
+
+        Args:
+            poll: polling thread that reported it, ignored if it is an old one.
+            silent: True when the engraver stops answering.
         """
         if poll is not self._status_poll:
             return
@@ -458,6 +545,14 @@ class MachineConnection(QObject):
         `on_finished(clean_end)` is called at the end. Progress, state and messages go through the stream_*,
         status_updated and log signals. None (nothing is sent) if a job or commands are already running: two
         sendings would mix their lines in GRBL.
+
+        Args:
+            gcode_text: G-Code of the job.
+            on_finished: called with True for a clean end.
+            stream_text: G-Code really sent, or None for `gcode_text`.
+
+        Returns:
+            The streaming object, or None if nothing was sent.
         """
         if self.is_busy():
             log.warning("Connexion : job refusé, graveur occupé")
@@ -487,6 +582,9 @@ class MachineConnection(QObject):
     def check_position_after_stream(self):
         """After a job stopped on a GRBL error: if the reset happened while the machine was still moving, the
         position is no longer reliable (position_lost signal). Return True in that case.
+
+        Returns:
+            True if the position was lost.
         """
         if self.streamer is not None and getattr(self.streamer, "position_lost", False):
             self._forget_homing()
@@ -561,6 +659,10 @@ class MachineConnection(QObject):
     def frame_remote(self, paths, power_pct):
         """Framing by the Compagnon: go round the paths `paths` ([(x, y)…] in mm: rectangle, or closest outline of
         the parts), laser at `power_pct` % of S-Max.
+
+        Args:
+            paths: paths as lists of (x, y) in mm.
+            power_pct: laser power in percent of S-Max.
         """
         self.remote.command("frame", {"paths": [[[round(x, 3), round(y, 3)] for x, y in path] for path in paths],
                                       "power_pct": power_pct})
@@ -568,11 +670,20 @@ class MachineConnection(QObject):
     def point_remote(self, x, y, power_pct):
         """Pointing by the Compagnon: laser at `power_pct` % of S-Max, still at (`x`, `y`); the Compagnon switches
         it off itself after 30 s (point_off before that).
+
+        Args:
+            x: X in mm.
+            y: Y in mm.
+            power_pct: laser power in percent of S-Max.
         """
         self.remote.command("point", {"x": round(x, 3), "y": round(y, 3), "power_pct": power_pct})
 
     def point_off(self):
-        """Switch off the pointing laser (M5); False if nothing was sent (command still running)."""
+        """Switch off the pointing laser (M5); False if nothing was sent (command still running).
+
+        Returns:
+            False if nothing was sent.
+        """
         if self.remote is not None:
             self.remote.command("point/off")
             return True
@@ -582,6 +693,12 @@ class MachineConnection(QObject):
         """Commands of the application to the Compagnon. A known single command (homing, unlock, zero, jog) goes
         through its route, allowed to the operator; any other sequence (console, macro) goes line by line through
         the console of the Compagnon, reserved to the administrator.
+
+        Args:
+            commands: command or list of commands.
+
+        Returns:
+            True.
         """
         commands = [c.strip() for c in (commands if isinstance(commands, list) else [commands]) if c.strip()]
         if len(commands) == 1:
@@ -665,6 +782,9 @@ class MachineConnection(QObject):
     def _find_remote_job(self, job):
         """Engraving running on the Compagnon which this computer does not follow: its file is downloaded (once) for
         the 2D preview and the follow (remote_job_running).
+
+        Args:
+            job: summary of the engraving found running.
         """
         remote = self.remote
         if remote is None or not job.get("file_id") or job.get("id") == self._remote_found_job:
@@ -683,6 +803,12 @@ class MachineConnection(QObject):
         """Follow the engraving `job` already running on the Compagnon like a sending of this computer: progress
         (stream_* signals), pause, stop, end (`on_finished(clean_end)`). `text`: G-Code of its file; `offset`:
         lines of the file before the first engraved one (resume).
+
+        Args:
+            job: summary of the engraving.
+            text: G-Code of its file.
+            offset: lines before the first engraved one.
+            on_finished: called with True for a clean end.
         """
         streamer = self.streamer = RemoteStream(text)
         streamer.job_id, streamer.offset = job.get("id"), offset

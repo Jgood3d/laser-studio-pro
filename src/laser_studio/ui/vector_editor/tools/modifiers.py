@@ -15,22 +15,52 @@ ANGLE_STEP = 15.0
 
 
 def shift(event):
-    """True if Shift is held."""
+    """True if Shift is held.
+
+    Args:
+        event: Qt mouse or key event.
+
+    Returns:
+        True if Shift is held.
+    """
     return bool(event.modifiers() & Qt.KeyboardModifier.ShiftModifier)
 
 
 def alt(event):
-    """True if Alt is held."""
+    """True if Alt is held.
+
+    Args:
+        event: Qt mouse or key event.
+
+    Returns:
+        True if Alt is held.
+    """
     return bool(event.modifiers() & Qt.KeyboardModifier.AltModifier)
 
 
 def ctrl(event):
-    """True if Ctrl is held."""
+    """True if Ctrl is held.
+
+    Args:
+        event: Qt mouse or key event.
+
+    Returns:
+        True if Ctrl is held.
+    """
     return bool(event.modifiers() & Qt.KeyboardModifier.ControlModifier)
 
 
 def snap_angle(start, end, step_deg=ANGLE_STEP):
-    """`end` rotated around `start` to the closest multiple of `step_deg`, at the same distance."""
+    """`end` rotated around `start` to the closest multiple of `step_deg`, at the same distance.
+
+    Args:
+        start: centre of the rotation, QPointF.
+        end: point to rotate, QPointF.
+        step_deg: angle step in degrees.
+
+    Returns:
+        The rotated QPointF, at the same distance from `start`.
+    """
     dx, dy = end.x() - start.x(), end.y() - start.y()
     length = math.hypot(dx, dy)
     if length == 0:
@@ -41,5 +71,13 @@ def snap_angle(start, end, step_deg=ANGLE_STEP):
 
 
 def along_axis(dx, dy):
-    """Move (dx, dy) brought back to the axis where it is largest (Shift during a move)."""
+    """Move (dx, dy) brought back to the axis where it is largest (Shift during a move).
+
+    Args:
+        dx: move along X.
+        dy: move along Y.
+
+    Returns:
+        The move (dx, dy) reduced to its largest axis.
+    """
     return (dx, 0.0) if abs(dx) >= abs(dy) else (0.0, dy)

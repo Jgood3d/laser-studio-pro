@@ -75,6 +75,9 @@ class ImageSettingsPanel(QWidget):
     def bind_settings(self, settings):
         """Bind the dithering fields (sliders, negative, material, algorithm) to the model `settings`
         (ImageSettings). The mirrors are in the bar of the image, at the top of the canvas.
+
+        Args:
+            settings: ImageSettings model.
         """
         self.model = settings
         for widget, field in (
@@ -145,7 +148,12 @@ class ImageSettingsPanel(QWidget):
         return self.filter_combo
 
     def show_filter(self, cartoon_active, charcoal_active=False):
-        """Filter shown in the list, without emitting a request."""
+        """Filter shown in the list, without emitting a request.
+
+        Args:
+            cartoon_active: True if the cartoon effect is on.
+            charcoal_active: True if the charcoal effect is on ; the cartoon one wins if both.
+        """
         blocked = self.filter_combo.blockSignals(True)
         name = FILTER_CARTOON if cartoon_active else FILTER_CHARCOAL if charcoal_active else FILTER_NONE
         self.filter_combo.setCurrentIndex(self.filter_combo.findData(name))
@@ -174,6 +182,9 @@ class ImageSettingsPanel(QWidget):
     def set_user_materials(self, names):
         """Materials of the user shown after the supplied ones; the material of the model stays displayed (the
         prompt text if it no longer exists).
+
+        Args:
+            names: names of the materials of the user.
         """
         combo = self.material_combo
         combo.set_materials(names)
@@ -200,6 +211,9 @@ class ImageSettingsPanel(QWidget):
     def _resolution_box(self):
         """Resolution: its signals are relayed by the panel, and its fields keep their names here
         (lines_per_mm_spin, dpi_spin...).
+
+        Returns:
+            The new ResolutionBox, its signals relayed by the panel.
         """
         box = ResolutionBox()
         box.resolution_changed.connect(self.resolution_changed)

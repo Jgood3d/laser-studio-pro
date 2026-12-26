@@ -53,7 +53,16 @@ def _heart_pts(cx, cy, w, h, n=96):
 
 
 def tag_points(shape, cx, cy):
-    """Contour (mm) of the tag of shape `shape` (0 ellipse, 1 heart) centred at (cx, cy)."""
+    """Contour (mm) of the tag of shape `shape` (0 ellipse, 1 heart) centred at (cx, cy).
+
+    Args:
+        shape: 0 for an ellipse, 1 for a heart.
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+
+    Returns:
+        The list of (x, y) points of the contour.
+    """
     if shape == 1:
         return _heart_pts(cx, cy, *HEART_MM)
     return _ellipse_pts(cx, cy, *ELLIPSE_MM)
@@ -77,7 +86,15 @@ def _name(k, cx, cy, shape):
 
 
 def arbre_de_vie_personnalisable(values):
-    """SVG of the family tree for the settings `values` (count, mode, shape)."""
+    """SVG of the family tree for the settings `values` (count, mode, shape).
+
+    Args:
+        values: settings `count` (names), `mode` (0.5 or more: loose tags) and `shape` (0.5 or more:
+            hearts).
+
+    Returns:
+        The SVG document.
+    """
     shape = 1 if float(values.get("shape", 0)) >= 0.5 else 0
     loose = float(values.get("mode", 0)) >= 0.5
     count = max(1, min(MAX_NAMES, int(round(float(values.get("count", 5))))))

@@ -42,6 +42,18 @@ def chessboard_pages(
     """One page: the chessboard (inner corners `pattern_size`), centred, as large as possible (squares of
     MAX_SQUARE_MM at most, rounded down to the half mm). `caption(square_mm)` gives the caption at the bottom of
     the page. Return (pages, side of a square in mm).
+
+    Args:
+        pattern_size: inner corners (columns, rows).
+        page_w_mm: page width in mm.
+        page_h_mm: page height in mm.
+        caption: gives the caption from the side of a square in mm.
+
+    Returns:
+        The pair (pages, side of a square in mm).
+
+    Raises:
+        ValueError: the page is too small for the chessboard.
     """
     cols, rows = pattern_size[0] + 1, pattern_size[1] + 1
     legend_h = 12.0
@@ -76,6 +88,19 @@ def apriltag_pages(
     Each tag has its light area, a cutting frame, marks in the middle of its sides (to centre it on its position)
     and its caption (identifier and position of the centre on the bed, `label(target)`). `footer(tag)`: line at the
     bottom of the page (reminder to print at 100 %).
+
+    Args:
+        targets: tags to print, all of the size of the first one.
+        page_w_mm: page width in mm.
+        page_h_mm: page height in mm.
+        label: gives the caption of a tag.
+        footer: gives the line at the bottom of the page.
+
+    Returns:
+        The pages, empty without targets.
+
+    Raises:
+        ValueError: the page is too small for the tag size.
     """
     if not targets:
         return []
@@ -111,6 +136,14 @@ def apriltag_pages(
 def _add_tag(page, target, cx, cy, side, text):
     """A tag centred at (cx, cy), its cutting square (of side `side`, dotted on the edge of the tag) and its caption
     below the tag. The paper around stays white.
+
+    Args:
+        page: page that receives the items.
+        target: tag to draw.
+        cx: centre X on the page in mm.
+        cy: centre Y on the page in mm, downwards.
+        side: side of the cutting square in mm.
+        text: caption below the tag.
     """
     local = AlignmentTarget(target.tag_id, 0.0, 0.0, target.size_mm)
     for polygon in apriltag_engrave_polygons(local):

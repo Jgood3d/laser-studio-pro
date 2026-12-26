@@ -45,6 +45,17 @@ def scale_factors(handle, bounds, cursor_mm, proportional=False, from_center=Fal
     """(x factor, y factor, fixed point) of a drag of the handle `handle` (ix, iy) to `cursor_mm`, for a frame
     `bounds` (x, y, width, height) mm. The fixed point is the opposite side, or with `from_center` the anchor
     point `anchor` (the centre of the frame if not given). Without flipping: the size stays at least MIN_SIZE_MM.
+
+    Args:
+        handle: (ix, iy) of the dragged handle, each -1, 0 or 1.
+        bounds: frame (x, y, width, height) in mm.
+        cursor_mm: cursor (x, y) in mm.
+        proportional: True keeps the ratio on a corner.
+        from_center: True keeps the anchor fixed.
+        anchor: anchor point (x, y) in mm, None for the centre of the frame.
+
+    Returns:
+        The tuple (X factor, Y factor, fixed point).
     """
     x, y, width, height = bounds
     ix, iy = handle
@@ -69,6 +80,14 @@ def scale_factors(handle, bounds, cursor_mm, proportional=False, from_center=Fal
 def skew_angles(handle, bounds, cursor_mm):
     """(x skew, y skew, fixed point) in degrees of a Ctrl + drag of the middle of a side: the opposite side stays in
     place, the dragged side follows the cursor along its direction.
+
+    Args:
+        handle: (ix, iy) of the middle of the dragged side.
+        bounds: frame (x, y, width, height) in mm.
+        cursor_mm: cursor (x, y) in mm.
+
+    Returns:
+        The tuple (X skew, Y skew, fixed point), angles in degrees.
     """
     x, y, width, height = bounds
     ix, iy = handle
@@ -95,7 +114,11 @@ class TransformFrame:
     # -- objets concernés
 
     def objects(self):
-        """Transformable objects: the selection, if none is locked, hidden, ignored nor outside the open group."""
+        """Transformable objects: the selection, if none is locked, hidden, ignored nor outside the open group.
+
+        Returns:
+            The objects the frame can transform, empty if the selection cannot be transformed.
+        """
         canvas = self.canvas
         if canvas.draw_tool or canvas.nodes.active:
             return []
@@ -160,7 +183,14 @@ class TransformFrame:
         return points
 
     def anchor(self, bounds):
-        """Anchor point (mm): the one placed by hand, otherwise the centre of the frame `bounds`."""
+        """Anchor point (mm): the one placed by hand, otherwise the centre of the frame `bounds`.
+
+        Args:
+            bounds: frame (x, y, width, height) in mm.
+
+        Returns:
+            The anchor point (x, y) in mm.
+        """
         if self.pivot is not None:
             return self.pivot
         x, y, width, height = bounds
@@ -191,7 +221,14 @@ class TransformFrame:
             self.handles[key].setPos(point)
 
     def handle_at(self, view_pos):
-        """Handle under `view_pos` (view coordinates), or None."""
+        """Handle under `view_pos` (view coordinates), or None.
+
+        Args:
+            view_pos: QPoint in view coordinates.
+
+        Returns:
+            The key of the handle there, or None.
+        """
         best, best_d = None, HIT_PX + 1
         frame = self.canvas.mapFromScene(self.frame.rect()).boundingRect() if self.frame is not None else None
         small = frame is None or min(frame.width(), frame.height()) < PIVOT_MIN_FRAME_PX
@@ -206,7 +243,14 @@ class TransformFrame:
         return best
 
     def hover(self, event):
-        """Suited cursor above a handle; True if the cursor was chosen here."""
+        """Suited cursor above a handle; True if the cursor was chosen here.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the cursor was chosen here.
+        """
         if self.drag is not None or not self.handles:
             return False
         key = self.handle_at(event.position().toPoint())
@@ -218,7 +262,14 @@ class TransformFrame:
     # -- glissé
 
     def press(self, event):
-        """Left click on a handle: start of the gesture. True if the event is handled."""
+        """Left click on a handle: start of the gesture. True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if event.button() != Qt.MouseButton.LeftButton or not self.handles:
             return False
         key = self.handle_at(event.position().toPoint())
@@ -248,7 +299,14 @@ class TransformFrame:
         return True
 
     def move(self, event):
-        """Drag of a handle: objects transformed live. True if the event is handled."""
+        """Drag of a handle: objects transformed live. True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.drag is None:
             return False
         canvas = self.canvas
@@ -326,6 +384,12 @@ class TransformFrame:
     def key(self, event):
         """During a gesture: digits, units, Tab and Backspace go to the typed values, Enter finishes. True if the
         key is handled.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the key is handled.
         """
         if self.drag is None or self.drag["key"] == PIVOT:
             return False
@@ -342,7 +406,14 @@ class TransformFrame:
         return True
 
     def release(self, event):
-        """End of the gesture: one undo step if it changed something. True if the event is handled."""
+        """End of the gesture: one undo step if it changed something. True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.drag is None or event.button() != Qt.MouseButton.LeftButton:
             return False
         self.finish()
@@ -375,7 +446,11 @@ class TransformFrame:
         self.sync()
 
     def cancel(self):
-        """Esc during a gesture: the objects take their starting place again."""
+        """Esc during a gesture: the objects take their starting place again.
+
+        Returns:
+            False without gesture in progress.
+        """
         if self.drag is None:
             return False
         drag, self.drag = self.drag, None

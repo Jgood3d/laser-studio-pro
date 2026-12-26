@@ -1,6 +1,7 @@
-"""Calcul complet d'un pochoir (process) : enchaîne cadrage, sujet, tons, plaque et sortie demandée.
+"""Full computation of a stencil (`process`): framing, subject, tones, plate and requested output.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import time
 from dataclasses import replace
@@ -23,6 +24,18 @@ from .quality import thicken
 
 
 def layers_result(rgb, p, subject=None, valid=None):
+    """Compute a multilayer stencil: every plate, laid out on one cutting sheet.
+
+    Args:
+        rgb: Framed image as an RGB uint8 array.
+        p: Settings (`Params`); the ring is widened if needed to hold the alignment holes.
+        subject: Mask of the subject, or None.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+
+    Returns:
+        A `Result` describing the whole sheet; `layers`, `layer_polys`, `layer_colors` and `layer_boxes` give
+        each plate.
+    """
     t0 = time.time()
     # Trous de repérage : la bordure s'élargit d'elle-même pour les porter (diamètre + 2 mm), comme pour le texte
     # de l'anneau ; sinon le relief en couches s'ouvrait sur une erreur (bordure de 4 mm, trous de 3 mm).
@@ -162,6 +175,21 @@ def layers_result(rgb, p, subject=None, valid=None):
 
 
 def process(rgb, p, subject=None, valid=None, manual=None, guides=None, raw_override=None):
+    """Compute a stencil, whatever the requested output.
+
+    Args:
+        rgb: Framed image as an RGB uint8 array.
+        p: Settings (`Params`); `output` chooses the computation.
+        subject: Mask of the subject (non zero = subject), or None.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+        manual: Hand placed bridges, segments (x1, y1, x2, y2) in fractions of the result, or None.
+        guides: Hand placed vertices and edges of the low poly mesh (see `lowpoly_mask`), or None.
+        raw_override: Material mask used instead of the one computed from the image (plates of a multilayer
+            stencil), or None.
+
+    Returns:
+        The `Result`.
+    """
     if p.output == "layers" and raw_override is None:
         return layers_result(rgb, p, subject, valid)
     if p.output in ("halftone", "lines"):

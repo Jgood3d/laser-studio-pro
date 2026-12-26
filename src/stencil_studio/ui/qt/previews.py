@@ -1,9 +1,12 @@
-"""Aperçus de la page Qt de Stencil Studio : une image calculée (pochoir, rendu) dans un ZoomablePreview de
-plugin_ui (zoom, molette, glisser, double-clic), et la conversion d'un tableau RGB en QImage.
+"""Previews of the Qt page of Stencil Studio.
 
-ResultView ajoute ce qui se trace sur le pochoir, comme la page web (MB, GV, segDist) : ponts manuels (trait court en
-travers d'une découpe à garder ; ici on peut aussi les déplacer) et guides du low poly (sommets et arêtes), en
-fractions de l'image (0..1), comme le calcul les reçoit (« mbr », « lpg »)."""
+A computed image (stencil, rendering) in a `ZoomablePreview` of `plugin_ui` (zoom, wheel, drag, double
+click), and the conversion of an RGB array to a QImage.
+
+`ResultView` adds what is drawn on the stencil, as in the web page (`MB`, `GV`, `segDist`): hand placed
+bridges (short line across a cut to keep; here they can also be moved) and low poly guides (vertices and
+edges), as fractions of the image (0..1), as the computation receives them (`mbr`, `lpg`).
+"""
 import math
 
 import numpy as np
@@ -14,14 +17,21 @@ from laser_studio.plugin_ui import ZoomablePreview, theme_color
 
 
 def to_qimage(rgb):
-    """Tableau RGB (h, w, 3) -> QImage (copie : indépendante du tableau)."""
+    """Convert an RGB array to a QImage.
+
+    Args:
+        rgb: uint8 array (h, w, 3); extra channels are ignored.
+
+    Returns:
+        A QImage that does not depend on the array (copy).
+    """
     rgb = np.ascontiguousarray(rgb[..., :3])
     h, w = rgb.shape[:2]
     return QImage(rgb.data, w, h, 3 * w, QImage.Format.Format_RGB888).copy()
 
 
 class ImagePreview(ZoomablePreview):
-    """Image calculée, cadrée dans la zone (zoom 1), sur le fond des aperçus ; texte d'attente sans image."""
+    """Computed image, fitted in the area (zoom 1) on the preview background; waiting text without image."""
 
     def __init__(self, placeholder="", parent=None):
         super().__init__(parent)
@@ -30,21 +40,36 @@ class ImagePreview(ZoomablePreview):
         self.setMinimumSize(240, 200)
 
     def set_image(self, qimage):
+        """Show an image.
+
+        Args:
+            qimage: Image to show.
+        """
         self.image = qimage
         self.update()
 
     def clear(self):
+        """Remove the image and show the waiting text."""
         self.image = None
         self.update()
 
     def image_rect(self):
-        """Place de l'image dans la zone (px), avec le zoom et le déplacement."""
+        """Place of the image in the widget, with zoom and pan.
+
+        Returns:
+            The rectangle in px; an image must be set.
+        """
         w, h = self.image.width(), self.image.height()
         s = min((self.width() - 16) / w, (self.height() - 16) / h) * self.zoom
         return QRectF((self.width() - w * s) / 2 + self.pan.x(), (self.height() - h * s) / 2 + self.pan.y(),
                       w * s, h * s)
 
     def paintEvent(self, _event):
+        """Draw the image, or the waiting text.
+
+        Args:
+            _event: Paint event, unused.
+        """
         painter = QPainter(self)
         painter.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
         if self.image is None:
@@ -62,7 +87,17 @@ NEAR_PX = 10                      # distance (px d'écran) pour attraper un pont
 
 
 def segment_distance(p, s, w, h):
-    """Distance en pixels d'écran du point `p` (x, y) au segment `s` (x1, y1, x2, y2), en fractions (segDist)."""
+    """Distance in screen pixels from a point to a segment (`segDist`).
+
+    Args:
+        p: Point (x, y) in fractions of the image.
+        s: Segment (x1, y1, x2, y2) in fractions of the image.
+        w: Width of the displayed image in px.
+        h: Height of the displayed image in px.
+
+    Returns:
+        The distance in px.
+    """
     ax, ay, bx, by, px, py = s[0] * w, s[1] * h, s[2] * w, s[3] * h, p[0] * w, p[1] * h
     dx, dy = bx - ax, by - ay
     length = dx * dx + dy * dy or 1
@@ -71,11 +106,12 @@ def segment_distance(p, s, w, h):
 
 
 class ResultView(ImagePreview):
-    """Pochoir calculé, sur lequel on trace (mode « bridge » ou « guide », None : zoom et glisser seulement).
+    """Computed stencil, on which one draws.
 
-    Pont : glisser dans le vide en pose un ; glisser un pont le déplace ; un clic dessus le retire. Guide : un clic
-    pose un sommet (ou retire le sommet / l'arête sous la souris), glisser pose une arête. `edited` : ponts ou
-    guides changés."""
+    `mode` is "bridge", "guide" or None (zoom and drag only). Bridge: dragging in an empty place adds one;
+    dragging a bridge moves it; a click on it removes it. Guide: a click adds a vertex (or removes the vertex or
+    edge under the mouse), dragging adds an edge. The signal `edited` is emitted when bridges or guides change.
+    """
 
     edited = pyqtSignal()
 
@@ -99,6 +135,11 @@ class ResultView(ImagePreview):
         return min(near)[1] if near else None
 
     def paintEvent(self, event):
+        """Draw the stencil, then the bridges, guides and the line being traced.
+
+        Args:
+            event: Paint event.
+        """
         super().paintEvent(event)
         if self.image is None:
             return
@@ -128,6 +169,11 @@ class ResultView(ImagePreview):
             painter.drawLine(point(ax, ay), point(bx, by))
 
     def mousePressEvent(self, event):
+        """Start tracing or moving a bridge or a guide.
+
+        Args:
+            event: Mouse event.
+        """
         if self.mode is None or self.image is None or event.button() != Qt.MouseButton.LeftButton:
             super().mousePressEvent(event)
             return
@@ -136,6 +182,11 @@ class ResultView(ImagePreview):
         self._trace = [p, p, moved, [list(s) for s in self.bridges]]
 
     def mouseMoveEvent(self, event):
+        """Follow the line being traced or the bridge being moved.
+
+        Args:
+            event: Mouse event.
+        """
         if self._trace is None:
             super().mouseMoveEvent(event)
             self.setCursor(Qt.CursorShape.CrossCursor if self.mode else Qt.CursorShape.ArrowCursor)
@@ -151,6 +202,11 @@ class ResultView(ImagePreview):
         self.update()
 
     def mouseReleaseEvent(self, event):
+        """Apply the click or the drag: add, move or remove a bridge, vertex or edge.
+
+        Args:
+            event: Mouse event.
+        """
         if self._trace is None:
             super().mouseReleaseEvent(event)
             return

@@ -14,6 +14,12 @@ TITLE_BAR = 31
 def title_bar_height(window):
     """Height of the title bar of `window` (frame included): the one measured once the window is shown, at least
     TITLE_BAR (before display, the frame is not yet known).
+
+    Args:
+        window: top level window.
+
+    Returns:
+        The height in pixels, at least TITLE_BAR.
     """
     return max(window.frameGeometry().height() - window.geometry().height(), TITLE_BAR)
 
@@ -21,6 +27,12 @@ def title_bar_height(window):
 def available_size(window):
     """Size that the content of `window` can take: the available area of its screen (task bar removed), minus its
     title bar.
+
+    Args:
+        window: top level window.
+
+    Returns:
+        The QSize left to its content.
     """
     area = window.screen().availableGeometry()
     return QSize(area.width(), area.height() - title_bar_height(window))
@@ -32,6 +44,11 @@ def fit_to_screen(window, width=None, height=None):
     brought back to the screen (the content scrolls or tightens instead of leaving the screen). A window not yet
     placed (neither move nor restoreGeometry) is centred on its parent window, title bar included in the screen:
     Qt does not count a frame it does not know yet.
+
+    Args:
+        window: top level window.
+        width: wanted width in pixels, None for the current one.
+        height: wanted height in pixels, None for the current one.
     """
     available = available_size(window)
     minimum = window.minimumSizeHint().expandedTo(window.minimumSize())

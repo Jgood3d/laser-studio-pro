@@ -1,12 +1,13 @@
-"""Couleurs du relief en couches (séparation par couleur), comme la page web (pickAt, setPicks, renderPick,
-renderPalette) : pipette sur la photo (jusqu'à 8 couleurs préférées), couleurs piquées retirables, et plaques
-du dernier calcul (de l'arrière vers l'avant) à réordonner ou à affiner à la pipette. Repris de la branche
-feat/stencil ; textes au vouvoiement (ceux de la page web tutoient).
+"""Colours of the layered relief (split by colour), as in the web page.
+
+Same as `pickAt`, `setPicks`, `renderPick` and `renderPalette`: eyedropper on the photo (up to 8 preferred
+colours), removable picked colours, and plates of the last computation (from back to front) that can be
+reordered or refined with the eyedropper. Taken from the branch `feat/stencil`.
 
     panel = LayerColorsPanel(tr)
-    panel.picker_requested.connect(...)      # (active, plaque à affiner ou None)
-    panel.picks_changed.connect(...)         # liste de couleurs « #rrggbb »
-    panel.order_changed.connect(...)         # « ml_order » : identifiants des plaques, de l'arrière vers l'avant
+    panel.picker_requested.connect(...)      # (active, plate to refine or None)
+    panel.picks_changed.connect(...)         # list of "#rrggbb" colours
+    panel.order_changed.connect(...)         # "ml_order": identifiers of the plates, from back to front
 """
 import re
 
@@ -22,12 +23,26 @@ SWATCH_COLUMNS = 4
 
 
 def picks_list(text):
-    """Couleurs piquées valides de « ml_picks » (picksList)."""
+    """Valid picked colours of the `ml_picks` setting (`picksList`).
+
+    Args:
+        text: Comma separated "#rrggbb" colours, or None.
+
+    Returns:
+        The list of colours.
+    """
     return [t.strip() for t in str(text or "").split(",") if HEX.fullmatch(t.strip())]
 
 
 def merge_picks(colors):
-    """Couleurs sans doublons trop proches (distance RGB < 35), 8 au plus (setPicks)."""
+    """Colours without near duplicates (RGB distance under 35), 8 at most (`setPicks`).
+
+    Args:
+        colors: "#rrggbb" colours; malformed ones are dropped.
+
+    Returns:
+        The colours kept, in order.
+    """
     kept = []
     for c in colors:
         if not HEX.fullmatch(c):
@@ -40,8 +55,16 @@ def merge_picks(colors):
 
 
 def pick_color(rgb, x, y):
-    """Couleur « #rrggbb » au point (x, y) de la photo : médiane 7 × 7, qui résiste à l'anticrénelage (pickAt) ;
-    None hors de la photo."""
+    """Colour at a point of the photo: 7 x 7 median, which resists anti-aliasing (`pickAt`).
+
+    Args:
+        rgb: Photo as an RGB uint8 array.
+        x: Abscissa in px.
+        y: Ordinate in px.
+
+    Returns:
+        The "#rrggbb" colour, or None outside the photo.
+    """
     h, w = rgb.shape[:2]
     x, y = int(round(x)), int(round(y))
     if not (0 <= x < w and 0 <= y < h):
@@ -52,7 +75,11 @@ def pick_color(rgb, x, y):
 
 
 class LayerColorsPanel(QWidget):
-    """`tr(texte, **valeurs)` : traduction du catalogue de la page."""
+    """Eyedropper, picked colours and plates of the layered relief.
+
+    `tr(text, **values)` translates with the catalogue of the page. Signals: `picker_requested(active, plate to
+    refine or None)`, `picks_changed(list of colours)` and `order_changed(comma separated plate identifiers)`.
+    """
 
     picker_requested = pyqtSignal(bool, object)
     picks_changed = pyqtSignal(list)
@@ -68,7 +95,14 @@ class LayerColorsPanel(QWidget):
         self._layout.setContentsMargins(0, 0, 0, 0)
 
     def show_colors(self, picks, plates, palette, order_ids):
-        """Redessine le panneau : couleurs piquées, nombre de plaques, palette du dernier calcul."""
+        """Redraw the panel.
+
+        Args:
+            picks: Picked colours.
+            plates: Number of plates.
+            palette: Colours of the plates of the last computation, from back to front, or None / empty.
+            order_ids: Identifiers of these plates, in the same order.
+        """
         self.picks = list(picks)
         while self._layout.count():
             item = self._layout.takeAt(0)
@@ -131,8 +165,16 @@ class LayerColorsPanel(QWidget):
             self._layout.addLayout(self._grid(plates))
 
     def request_picker(self, active, target, palette=None):
-        """Pipette en marche (ajout, ou plaque `target` à affiner) ; avec moins de 2 couleurs piquées, on part de
-        la palette du calcul pour pouvoir en remplacer une (renderPalette de la page)."""
+        """Start or stop the eyedropper (to add a colour, or to refine a plate).
+
+        With fewer than 2 picked colours, refining starts from the palette of the computation so that one of them can
+        be replaced (`renderPalette` of the page).
+
+        Args:
+            active: True to start the eyedropper.
+            target: Index of the plate to refine, or None to add a colour.
+            palette: Palette of the last computation, or None.
+        """
         self.picking, self.target = bool(active), target if active else None
         self.picker_requested.emit(self.picking, self.target)
         if palette and self.picking and len(self.picks) < 2:
@@ -140,7 +182,7 @@ class LayerColorsPanel(QWidget):
 
     @staticmethod
     def _grid(cells):
-        """Pastilles avec leurs boutons dessous (flèches ou ×), SWATCH_COLUMNS par rangée, comme la page."""
+        """Swatches with their buttons below (arrows or ×), `SWATCH_COLUMNS` per row, as in the page."""
         grid = QGridLayout()
         grid.setHorizontalSpacing(6)
         grid.setVerticalSpacing(4)

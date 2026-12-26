@@ -1,27 +1,30 @@
-"""Stencil Studio en widgets Qt : une page au contrat des pages des générateurs (PageState, pas de boutons à elle,
-`settings()`, `reset_settings()`, « Importer » = `accept()`), faite pour être posée telle quelle dans la fenêtre des
-générateurs : c'est la page de l'outil « stencil » (laser_studio_plugins/tools/stencil/).
+"""Stencil Studio in Qt widgets: a page following the contract of the generator pages.
 
-À gauche, la recherche dans les réglages puis la colonne de réglages (settings_column.py) : Image, Rendu (rendu et
-style en boutons, style choisi d'office d'après l'image ; les autres rendus ont leur style de la page web), Forme et
-taille, Détails, Solidité (alerte avec correction), puis les rubriques repliées. À droite, trois onglets : Photo (cadre
-et sujet, vue reprise de la branche feat/stencil ; pipette des couleurs du relief en couches), Pochoir (résultat ;
-détails retirés en orange, attaches fragiles en bleu, ponts en rouge ; ponts manuels et guides du low poly tracés à la
-souris) et Rendu (bois, rétroéclairage, plaques empilées, caisson ; matière, original et superposition pour vérifier
-le calcul) ; dessous, les statistiques complètes du dernier calcul.
+The contract: `PageState`, no buttons of its own, `settings()`, `reset_settings()`, "Import" = `accept()`. It
+is made to be put as it is in the generator window: it is the page of the "stencil" tool
+(`laser_studio_plugins/tools/stencil/`).
 
-Rubrique repliée « Caisson lumineux » : ses pièces et le test de souplesse s'ajoutent à l'import, posés à droite de la
-plaque dans le même SVG, ou s'enregistrent seuls (SVG, DXF) ; le gabarit du diffuseur s'enregistre en PDF (document à
-imprimer, pas des contours). « Mes réglages » : réglages enregistrés sous un nom (fichier JSON du dossier de données
-de l'utilisateur), exportés ou importés ; son menu ⋯ enregistre et charge aussi un fichier de réglages au format de
-la page web (réglages, cadre, sujet).
+On the left, the search in the settings then the settings column (`settings_column.py`): Image, Rendering
+(rendering and style as buttons, style chosen from the image; the other renderings have their style of the web
+page), Shape and size, Details, Solidity (alert with a correction), then the folded sections. On the right,
+three tabs: Photo (frame and subject, view taken from the branch `feat/stencil`; eyedropper for the colours of
+the layered relief), Stencil (result; removed details in orange, fragile links in blue, bridges in red; manual
+bridges and low poly guides drawn with the mouse) and Render (wood, backlight, stacked plates, box; material,
+original and overlay to check the computation); below, the full statistics of the last computation.
 
-Le calcul (controllers/service.py, le même que la page web) tourne en arrière-plan (BackgroundPreview) : 640 px
-pendant un geste (curseur, cadre), 1 200 px au repos. « Importer » écrit les contours dans un SVG temporaire
-(`export_path`), que l'outil range dans les calques de LSP comme un export de la page web.
+Folded section "Lightbox": its parts and the flexibility test are added to the import, placed to the right of
+the plate in the same SVG, or saved alone (SVG, DXF); the diffuser template is saved as a PDF (a document to
+print, not outlines). "My settings": settings saved under a name (JSON file in the user data folder), exported
+or imported; its ⋯ menu also saves and loads a settings file in the format of the web page (settings, frame,
+subject).
 
-    page = StencilPage(parent, saved=réglages_gardés, canvas_picture=ctx.image_picture)
-    page.accepted.connect(lambda: importer(page.export_path))
+The computation (`controllers/service.py`, the same as the web page) runs in the background
+(`BackgroundPreview`): 640 px during a gesture (slider, frame), 1,200 px at rest. "Import" writes the outlines
+into a temporary SVG (`export_path`), which the tool puts into the layers of the application like an export of
+the web page.
+
+    page = StencilPage(parent, saved=kept_settings, canvas_picture=ctx.image_picture)
+    page.accepted.connect(lambda: do_import(page.export_path))
 """
 import json
 import math
@@ -93,6 +96,7 @@ BOX_FILES = (("box_svg", "Export box (SVG)", "box", "_box.svg", "SVG (*.svg)"),
 
 
 def _default_settings():
+    """Starting values of every setting, web page and Qt version."""
     s = spec_module.load()
     values = s.defaults()
     values.update({item["k"]: item["def"] for item in QT_ITEMS})
@@ -104,14 +108,22 @@ DEFAULT_SETTINGS = _default_settings()
 
 
 def _rgb(color):
+    """"#rrggbb" name of an (r, g, b) tuple."""
     return "#%02x%02x%02x" % color
 
 
 class StencilPage(QDialog):
-    """`saved` : réglages gardés (settings() d'une ouverture précédente) ; `language` : langue des textes (celle de
-    LSP par défaut) ; `service` : calcul (un neuf par défaut) ; `canvas_picture(max_px)` : image du canevas (QImage
-    ou None ; None : pas de bouton actif) ; `presets_path` : fichier de « Mes réglages » (dossier de données par
-    défaut)."""
+    """Stencil Studio page.
+
+    Args:
+        parent: Parent widget.
+        saved: Settings kept from a previous opening (`settings()`), or None.
+        language: Language of the texts, or None for that of the application.
+        service: Computation service, or None for a new one.
+        canvas_picture: Function `canvas_picture(max_px)` returning the image of the canvas (QImage or None);
+            None disables the button.
+        presets_path: File of "My settings", or None for the one of the user data folder.
+    """
 
     def __init__(self, parent=None, saved=None, language=None, service=None, canvas_picture=None,
                  presets_path=None):
@@ -288,7 +300,7 @@ class StencilPage(QDialog):
         self.column.alerts["render"] = Alert(form)
 
     def _build_colors_rows(self):
-        """Pipette et plaques du relief en couches séparé par couleur, dans la rubrique Détails."""
+        """Eyedropper and plates of the relief split by colour, in the Details section."""
         self.colors_panel = LayerColorsPanel(self.tr_)
         self.colors_panel.picker_requested.connect(self._picker_requested)
         self.colors_panel.picks_changed.connect(self.set_picks)
@@ -296,7 +308,7 @@ class StencilPage(QDialog):
         self.column.sections["details"].form.addRow(self.colors_panel)
 
     def _build_box_rows(self):
-        """Fin de la rubrique « Caisson lumineux » : pièces et test de souplesse à l'import, diffuseur en PDF."""
+        """End of the "Lightbox" section: parts and flexibility test at import, diffuser as PDF."""
         form = self.column.sections["box"].form
         self.box_check = QCheckBox(self.tr_("Add the parts of the light box to the import"))
         self.box_check.setToolTip(self.tr_("Front, diffuser, frames and back, placed to the right of the plate."))
@@ -420,15 +432,21 @@ class StencilPage(QDialog):
     # -- contrat de page
 
     def settings(self):
-        """Réglages gardés pour la prochaine ouverture (valeurs simples)."""
+        """Settings kept for the next opening.
+
+        Returns:
+            A dictionary of plain values: settings, unfolded sections, image path, tab and view options.
+        """
         return {"values": dict(self.state), "expanded": self.column.expanded(), "image": self.image_path,
                 "show_quality": self.quality_check.isChecked(), "tab": TABS[self.tabs.currentIndex()],
                 "box_import": self.box_check.isChecked(), "flex_import": self.flex_check.isChecked(),
                 "render_view": self.render_views.currentData()}
 
     def reset_settings(self):
-        """« Réinitialiser » : tous les réglages à leur valeur de départ, sans ponts manuels, guides ni pièces du
-        caisson à l'import ; l'image reste, le cadre est recentré."""
+        """"Reset": every setting back to its starting value.
+
+        Manual bridges, guides and box parts at import are removed; the image stays, the frame is centred again.
+        """
         self.state.clear()
         self.state.update(DEFAULT_SETTINGS)
         self.stencil_view.bridges, self.stencil_view.guides = [], {"pts": [], "edges": []}
@@ -442,9 +460,11 @@ class StencilPage(QDialog):
         self.schedule()
 
     def accept(self):
-        """« Importer » : les contours à la résolution d'export dans un SVG temporaire (`export_path`) ; avec les
-        cases du caisson, ses pièces et le test de souplesse à droite de la plaque, dans le même fichier (une seule
-        étape d'annulation dans l'éditeur)."""
+        """"Import": write the outlines at export resolution into a temporary SVG (`export_path`).
+
+        With the box check boxes, the box parts and the flexibility test are put to the right of the plate, in the
+        same file (a single undo step in the editor). On failure the page stays open and the footer says why.
+        """
         if not self.page_state.ready or not self.service.session.has_image():
             return
         box = self._box_wanted()
@@ -470,7 +490,7 @@ class StencilPage(QDialog):
         super().accept()
 
     def _box_wanted(self):
-        """Pièces du caisson à l'import : case cochée, hors relief en couches (le caisson se fait sur une plaque)."""
+        """Box parts at import: box checked, outside the layered relief (the box is made around one plate)."""
         return self.box_check.isChecked() and self.state.get("output") != "layers"
 
     def _import_text(self, *_args):
@@ -478,8 +498,11 @@ class StencilPage(QDialog):
         self.page_state.update(import_text=self.tr_("Import the plate and the box") if extra else "")
 
     def _restore_values(self, values):
-        """Réglages venus d'ailleurs (gardés, enregistrés, fichier) : seulement les clés connues, du même type que leur
-        valeur de départ, ramenés dans leurs bornes par spec.clean (ce que leur champ montre)."""
+        """Restore settings coming from elsewhere (kept, saved, file).
+
+        Only known keys with the type of their starting value, brought within their limits by `spec.clean` (what
+        their field shows).
+        """
         if not isinstance(values, dict):
             return
         spec_keys = {item["k"] for item in self.spec.items()}
@@ -502,12 +525,19 @@ class StencilPage(QDialog):
     # -- image
 
     def open_dialog(self):
+        """Ask for an image file and open it."""
         path, _filter = QFileDialog.getOpenFileName(self, self.tr_("Choose an image..."),
                                                     os.path.dirname(self.image_path), IMAGE_FILTER)
         if path:
             self.open_path(path)
 
     def open_path(self, path, auto_style=True):
+        """Open an image file.
+
+        Args:
+            path: Image file.
+            auto_style: True to choose the stencil style from the image.
+        """
         try:
             with open(path, "rb") as f:
                 self.load_image(f.read(), os.path.basename(path), auto_style)
@@ -518,8 +548,13 @@ class StencilPage(QDialog):
             self.image_path = path
 
     def load_image(self, data, name, auto_style=True):
-        """Image de la session (octets d'un fichier image) : cadre de départ, style choisi d'après l'image (pochoir),
-        aperçu calculé."""
+        """Load the image of the session: starting frame, style chosen from the image (stencil), preview computed.
+
+        Args:
+            data: Content of an image file.
+            name: Name of the file.
+            auto_style: True to choose the stencil style from the image and show the result.
+        """
         try:
             self.service.load_image(data, name)
         except Exception as error:      # fichier illisible : message, la page reste utilisable
@@ -548,10 +583,20 @@ class StencilPage(QDialog):
         self.page_state.update(ready=False, status=self.tr_("Choose an image to start."), level="")
 
     def dragEnterEvent(self, event):
+        """Accept the drag of files.
+
+        Args:
+            event: Drag event.
+        """
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event):
+        """Open the first dropped local file.
+
+        Args:
+            event: Drop event.
+        """
         for url in event.mimeData().urls():
             if url.toLocalFile():
                 self.open_path(url.toLocalFile())
@@ -560,7 +605,7 @@ class StencilPage(QDialog):
     # -- réglages
 
     def _changed(self, key, value, from_view=False):
-        """Un réglage a changé (colonne, boutons, souris sur la photo)."""
+        """A setting changed (column, buttons, mouse on the photo)."""
         previous_ratio = frame_model.aspect(self.state, self.source_view.iw, self.source_view.ih)
         self.state[key] = value
         if from_view:
@@ -597,8 +642,14 @@ class StencilPage(QDialog):
             self.column.set_value(key, value)
 
     def apply_style(self, style, mode="stencil"):
-        """Style `style` of the rendering `mode` (presets of the web page): its settings replace the current ones;
-        « Standard » ("") puts back the starting values of the settings that the styles of this rendering change."""
+        """Apply a style of a rendering (presets of the web page): its settings replace the current ones.
+
+        "Standard" ("") puts back the starting values of the settings that the styles of this rendering change.
+
+        Args:
+            style: Name of the preset, or "" for "Standard".
+            mode: Rendering the style belongs to.
+        """
         if style:
             values = self.spec.presets.get(style, {})
         else:
@@ -616,7 +667,7 @@ class StencilPage(QDialog):
         self.schedule()
 
     def _blank_image(self):
-        """Le code QR n'a pas besoin de photo : une page blanche, comme la page web."""
+        """The QR code needs no photo: a white page, as in the web page."""
         import io
         from PIL import Image
         buf = io.BytesIO()
@@ -625,7 +676,7 @@ class StencilPage(QDialog):
         self.image_label.setText(self.tr_("QR code"))
 
     def _sync_view_controls(self):
-        """Boutons du rendu et du style, matière, rétroéclairage d'après `state`, sans émettre."""
+        """Rendering and style buttons, material and backlight from `state`, without emitting."""
         for widget, value in ((self.mode_buttons, self.state.get("output")),
                               (self.style_buttons, self.state.get("style", "")),
                               (self.material_combo, self.state.get("material"))):
@@ -644,7 +695,7 @@ class StencilPage(QDialog):
         self.light_combo.blockSignals(blocked)
 
     def _refresh(self):
-        """Lignes affichées selon le rendu, outils du sujet, légende."""
+        """Rows shown according to the rendering, subject tools, legend."""
         mode = self.state.get("output") or "stencil"
         self._sync_view_controls()
         self.column.show_mode(mode, self.state)
@@ -676,7 +727,7 @@ class StencilPage(QDialog):
         self.worker.run_now()
 
     def _render_tools(self):
-        """Matière, rétroéclairage et couleur de la lumière : seulement dans les vues où ils se voient."""
+        """Material, backlight and light colour: only in the views where they show."""
         look = self.render_views.currentData() in LOOK_VIEWS
         self.material_combo.setVisible(look)
         self.backlight_check.setVisible(look)
@@ -700,7 +751,7 @@ class StencilPage(QDialog):
     # -- cadre, sujet, visage
 
     def _sync_zoom(self):
-        """« zoom » (largeur du cadre) et « img_mm » (largeur de la photo sur la plaque) d'après le cadre."""
+        """`zoom` (frame width) and `img_mm` (width of the photo on the plate) from the frame."""
         f = self.source_view.frame()
         zoom = round(f["w"], 2)
         self.state["zoom"] = zoom
@@ -721,7 +772,7 @@ class StencilPage(QDialog):
         self._sync_zoom()
 
     def _subject_box_drawn(self, box):
-        """Rectangle du sujet tracé : le sujet est isolé et le cadre se règle sur lui (comme la page web)."""
+        """Subject rectangle drawn: the subject is isolated and the frame fits it (as in the web page)."""
         if box and not self.state.get("isolate"):
             self.state["isolate"] = True
             self.column.set_value("isolate", True)
@@ -731,7 +782,11 @@ class StencilPage(QDialog):
         self.schedule()
 
     def fit_frame_to_box(self, box):
-        """Cadre sur le rectangle du sujet, 8 % de marge ; hors cercle, au format usuel le plus proche."""
+        """Put the frame on the subject rectangle with an 8 % margin, in the closest usual format outside a circle.
+
+        Args:
+            box: Rectangle `{x, y, w, h}` in fractions of the photo.
+        """
         iw, ih = self.source_view.iw, self.source_view.ih
         if self.state.get("shape") != "circle":
             target = (box["w"] * iw) / (box["h"] * ih)
@@ -745,7 +800,7 @@ class StencilPage(QDialog):
         self._sync_zoom()
 
     def frame_on_face(self):
-        """« Cadrer sur le visage », comme la page web : le cadre englobe le visage et les cheveux."""
+        """"Frame on face", as in the web page: the frame holds the face and the hair."""
         if not self.service.session.has_image():
             return
         face = self.service.face().get("face")
@@ -765,7 +820,7 @@ class StencilPage(QDialog):
         self.schedule()
 
     def _hints_painted(self, png):
-        """Repères peints : passés au calcul sous son verrou, puis aperçu relancé."""
+        """Painted marks: passed to the computation under its lock, then preview run again."""
         with self.service.lock:
             self.service.set_hints(png)
         if self.state.get("isolate"):
@@ -787,9 +842,11 @@ class StencilPage(QDialog):
         self.redo_button.setEnabled(self.history.can_redo())
 
     def undo(self):
+        """Go back one step in the history of settings, frame and drawings."""
         self._restore(self.history.undo(self._snapshot()))
 
     def redo(self):
+        """Redo the last undone step."""
         self._restore(self.history.redo(self._snapshot()))
 
     def _restore(self, snap):
@@ -811,6 +868,7 @@ class StencilPage(QDialog):
     # -- aperçu (arrière-plan)
 
     def schedule(self, *_args):
+        """Ask for a new preview after a short delay, and record the history step."""
         self.worker.schedule()
         self._history_timer.start()
 
@@ -835,7 +893,7 @@ class StencilPage(QDialog):
                           "light": s.get("lightcolor"), "lang": get_current_language()}}
 
     def _prepare(self):
-        """Dans le fil de l'interface, après le délai : la demande, et le calcul à faire dans le fil."""
+        """In the interface thread, after the delay: the request, and the computation to run in the thread."""
         if not self.service.session.has_image():
             self._no_image()
             return None
@@ -861,7 +919,7 @@ class StencilPage(QDialog):
             self._refine.start()
 
     def _refine_preview(self):
-        """Aperçu de geste affiché : le même à 1 200 px dès que la souris est relâchée."""
+        """Gesture preview shown: the same at 1,200 px as soon as the mouse is released."""
         if QApplication.mouseButtons() != Qt.MouseButton.NoButton or self._moving:
             self._refine.start()
         else:
@@ -894,8 +952,11 @@ class StencilPage(QDialog):
         self.page_state.update(ready=True, status=" · ".join(parts), level="")
 
     def _quality_alert(self, stats):
-        """Trame et lignes (Détails) : matière entre deux trous à essayer sur une chute. Pochoir (Solidité) : détails
-        retirés (bouton : les garder avec des ponts), attaches fragiles (bouton : les élargir), morceaux qui tombent."""
+        """Alerts on the manufacturing quality.
+
+        Dot screen and lines (Details): material between two holes to try on an offcut. Stencil (Solidity): removed
+        details (button: keep them with bridges), fragile links (button: widen them), pieces falling out.
+        """
         tr = self.tr_
         q = stats.get("quality") or {}
         mode = self.state.get("output")
@@ -920,14 +981,16 @@ class StencilPage(QDialog):
         self.column.alerts["solidity"].show_alert(lines, fix)
 
     def _keep_small_details(self):
-        """Les petits détails ne sont plus retirés : ils sont reliés par des ponts quand c'est possible."""
+        """Small details are no longer removed: they are linked by bridges when possible."""
         self._changed("min_island_mm2", 0.0, from_view=True)
 
     # -- relief en couches : pipette et plaques (repris de feat/stencil)
 
     def _refresh_colors(self):
-        """Pipette et plaques : seulement en relief en couches séparé par couleur ; redessinées quand les couleurs
-        piquées ou la palette du calcul changent."""
+        """Eyedropper and plates: only for the layered relief split by colour.
+
+        Redrawn when the picked colours or the palette of the computation change.
+        """
         on = self.state.get("output") == "layers" and self.state.get("ml_sep") == "color"
         self.column.sections["details"].form.setRowVisible(self.colors_panel, on)
         panel = self.colors_panel
@@ -944,7 +1007,7 @@ class StencilPage(QDialog):
             panel.show_colors(*shown[:4])
 
     def _picker_requested(self, active, target):
-        """Pipette en marche (la photo s'affiche, un clic donne une couleur) ou arrêtée."""
+        """Eyedropper on (the photo is shown, a click gives a colour) or off."""
         panel = self.colors_panel
         panel.picking, panel.target = bool(active), target if active else None
         self.source_view.picking = bool(active)
@@ -955,7 +1018,11 @@ class StencilPage(QDialog):
         self._refresh_colors()
 
     def set_picks(self, colors):
-        """Couleurs préférées (setPicks) : sans doublons trop proches, 8 au plus ; l'ordre des plaques repart."""
+        """Set the preferred colours (`setPicks`) and reset the order of the plates.
+
+        Args:
+            colors: "#rrggbb" colours; near duplicates are removed and 8 at most are kept.
+        """
         self.state["ml_picks"] = ",".join(merge_picks(colors))
         self.state["ml_order"] = ""
         self.column.set_value("ml_picks", self.state["ml_picks"])
@@ -964,7 +1031,7 @@ class StencilPage(QDialog):
         self.schedule()
 
     def _color_picked(self, x, y):
-        """Clic à la pipette : couleur ajoutée, ou plaque affinée (pointerdown en mode pipette de la page)."""
+        """Eyedropper click: colour added, or plate refined (`pointerdown` in picker mode of the page)."""
         color = pick_color(self.service.session.disp_rgb, x, y)
         if color is None:
             return
@@ -980,7 +1047,11 @@ class StencilPage(QDialog):
             self.set_picks(picks + [color])
 
     def keyPressEvent(self, event):
-        """Échap arrête la pipette ou le tracé (sans fermer la fenêtre)."""
+        """Escape stops the eyedropper or the drawing (without closing the window).
+
+        Args:
+            event: Key event.
+        """
         if event.key() == Qt.Key.Key_Escape and (self.colors_panel.picking or self.stencil_view.mode):
             if self.colors_panel.picking:
                 self._picker_requested(False, None)
@@ -992,7 +1063,11 @@ class StencilPage(QDialog):
     # -- ponts manuels et guides du low poly (tracés sur le pochoir)
 
     def set_overlay_mode(self, mode):
-        """Pont manuel ou guides (setMode de la page) : le même bouton l'arrête."""
+        """Start manual bridges or guides (`setMode` of the page); the same button stops it.
+
+        Args:
+            mode: "bridge" or "guide".
+        """
         view = self.stencil_view
         view.mode = None if view.mode == mode else mode
         self._overlay_buttons()
@@ -1006,7 +1081,7 @@ class StencilPage(QDialog):
             self._show_stats(self.last_stats)
 
     def _overlay_buttons(self):
-        """Boutons des ponts et des guides selon le rendu et ce qui est tracé (mbSyncUI)."""
+        """Bridge and guide buttons according to the rendering and what is drawn (`mbSyncUI`)."""
         view, buttons, mode = self.stencil_view, self.overlay_buttons, self.state.get("output")
         bridges_on, lowpoly = mode in BRIDGE_MODES, mode == "lowpoly"
         if (view.mode == "bridge" and not bridges_on) or (view.mode == "guide" and not lowpoly):
@@ -1025,17 +1100,19 @@ class StencilPage(QDialog):
         self.schedule()
 
     def clear_bridges(self):
+        """Remove every manual bridge."""
         self.stencil_view.bridges = []
         self._overlay_edited()
 
     def clear_guides(self):
+        """Remove every low poly guide."""
         self.stencil_view.guides = {"pts": [], "edges": []}
         self._overlay_edited()
 
     # -- image du canevas
 
     def open_canvas_image(self):
-        """L'image posée sur le canevas de l'éditeur, comme le puzzle : copie en niveaux de gris, fond blanc."""
+        """Load the image placed on the canvas of the editor, like the puzzle does: flattened on a white background."""
         picture = self.canvas_picture(CANVAS_PX) if self.canvas_picture else None
         if picture is None or picture.isNull():
             self.page_state.update(status=self.tr_("No image on the canvas."), level="")
@@ -1056,7 +1133,11 @@ class StencilPage(QDialog):
     # -- caisson lumineux : fichiers enregistrés seuls (diffuseur en PDF, pièces, test de souplesse)
 
     def save_file(self, key):
-        """Asks where to save the file `key` of BOX_FILES, then writes it (see write_file)."""
+        """Ask where to save a file of the light box, then write it (see `write_file`).
+
+        Args:
+            key: Key of the file in `BOX_FILES`.
+        """
         if not self.service.session.has_image():
             self.page_state.update(status=self.tr_("Choose an image to start."), level="")
             return
@@ -1068,8 +1149,15 @@ class StencilPage(QDialog):
             self.write_file(key, path)
 
     def write_file(self, key, path):
-        """Writes the file `key` of BOX_FILES (box parts, flexibility test, diffuser PDF) to `path`, computed at
-        the export resolution; returns True if written, otherwise the reason is shown in the footer."""
+        """Write a file of the light box (parts, flexibility test, diffuser PDF), computed at export resolution.
+
+        Args:
+            key: Key of the file in `BOX_FILES`.
+            path: File to write.
+
+        Returns:
+            True if written, otherwise the reason is shown in the footer.
+        """
         what = next(f[2] for f in BOX_FILES if f[0] == key)
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
@@ -1106,7 +1194,14 @@ class StencilPage(QDialog):
         self.preset_combo.setCurrentIndex(self.preset_combo.findData(select) if select else -1)
 
     def save_preset(self, name):
-        """Réglages actuels enregistrés sous `name` (sans le cadre ni le sujet, propres à l'image) ; vrai si écrit."""
+        """Save the current settings under a name (without the frame and subject, which belong to the image).
+
+        Args:
+            name: Name of the settings; spaces around are removed.
+
+        Returns:
+            True if written; False for an empty name or a write error.
+        """
         name = name.strip()
         if not name:
             return False
@@ -1121,7 +1216,11 @@ class StencilPage(QDialog):
         return True
 
     def apply_preset(self, name):
-        """Réglages enregistrés `name` appliqués (clés connues, valeurs du bon type) ; le cadre reste."""
+        """Apply saved settings (known keys, values of the right type); the frame stays.
+
+        Args:
+            name: Name of the saved settings; an unknown one does nothing.
+        """
         values = self.presets.load().get(name)
         if not isinstance(values, dict):
             return
@@ -1138,6 +1237,14 @@ class StencilPage(QDialog):
         self.schedule()
 
     def delete_preset(self, name):
+        """Delete saved settings.
+
+        Args:
+            name: Name of the settings.
+
+        Returns:
+            True if deleted; False if unknown or on a write error.
+        """
         presets = self.presets.load()
         if presets.pop(name, None) is None:
             return False
@@ -1150,13 +1257,21 @@ class StencilPage(QDialog):
         return True
 
     def export_presets(self):
+        """Ask for a file and write all "My settings" to it."""
         path, _filter = QFileDialog.getSaveFileName(self, self.tr_("Export my settings..."), "laser_presets.json",
                                                     "JSON (*.json)")
         if path:
             self.write_presets(path)
 
     def write_presets(self, path):
-        """Writes all « My settings » to `path` (PresetsStore.export_to); returns True if written."""
+        """Write all "My settings" to a file (`PresetsStore.export_to`).
+
+        Args:
+            path: File to write.
+
+        Returns:
+            True if written.
+        """
         try:
             self.presets.export_to(path)
         except OSError as error:
@@ -1166,13 +1281,20 @@ class StencilPage(QDialog):
         return True
 
     def import_presets(self):
+        """Ask for an exported file and add its settings to "My settings"."""
         path, _filter = QFileDialog.getOpenFileName(self, self.tr_("Import my settings..."), "", "JSON (*.json)")
         if path:
             self.read_presets(path)
 
     def read_presets(self, path):
-        """Adds the settings of an exported file to « My settings » (PresetsStore.import_from); returns True if
-        read, otherwise says why in the footer."""
+        """Add the settings of an exported file to "My settings" (`PresetsStore.import_from`).
+
+        Args:
+            path: Exported file.
+
+        Returns:
+            True if read, otherwise the footer says why.
+        """
         try:
             names = self.presets.import_from(path)
         except PresetsFileError as error:               # un autre genre de fichier : lequel ouvrir à la place
@@ -1188,7 +1310,7 @@ class StencilPage(QDialog):
     # -- fichier de réglages (au format de la page web : « Enregistrer les réglages », « Charger les réglages »)
 
     def save_settings(self):
-        """Asks where to save the settings file, then writes it (see write_settings)."""
+        """Ask where to save the settings file, then write it (see `write_settings`)."""
         name = os.path.splitext(self.service.session.name or "stencil")[0] + "_settings.json"
         path, _filter = QFileDialog.getSaveFileName(self, self.tr_("Save settings"),
                                                     os.path.join(os.path.dirname(self.image_path), name),
@@ -1197,8 +1319,14 @@ class StencilPage(QDialog):
             self.write_settings(path)
 
     def write_settings(self, path):
-        """Writes the settings, the frame and the subject box to `path` (service.write_settings_file); returns True
-        if written."""
+        """Write the settings, frame and subject box to a file (`service.write_settings_file`).
+
+        Args:
+            path: File to write.
+
+        Returns:
+            True if written.
+        """
         try:
             write_settings_file(path, self.state, self.source_view.frame(), self.source_view.subject_box,
                                 get_current_language())
@@ -1209,14 +1337,22 @@ class StencilPage(QDialog):
         return True
 
     def load_settings(self):
+        """Ask for a settings file and apply it."""
         path, _filter = QFileDialog.getOpenFileName(self, self.tr_("Load settings"), os.path.dirname(self.image_path),
                                                     "JSON (*.json)")
         if path:
             self.open_settings(path)
 
     def open_settings(self, path):
-        """Applies the settings file `path`; returns True if applied, otherwise says why in the footer (another kind
-        of file, unreadable file) and changes nothing."""
+        """Apply a settings file.
+
+        Args:
+            path: Settings file.
+
+        Returns:
+            True if applied, otherwise the footer says why (another kind of file, unreadable file) and nothing
+            changes.
+        """
         try:
             settings = read_settings_file(path)
         except SettingsFileError as error:
@@ -1229,8 +1365,14 @@ class StencilPage(QDialog):
         return True
 
     def apply_settings(self, data):
-        """Settings of a file saved by the web page or by this page (dictionary already read); returns True if
-        applied, False if `data` is not a settings file."""
+        """Apply the content of a settings file saved by the web page or by this page.
+
+        Args:
+            data: Dictionary already read.
+
+        Returns:
+            True if applied, False if `data` is not a settings file.
+        """
         try:
             settings = parse_settings(data)
         except SettingsFileError:
@@ -1239,7 +1381,7 @@ class StencilPage(QDialog):
         return True
 
     def _apply_parsed_settings(self, settings):
-        """Known settings with values of the right type; the frame and the subject box only with an image open."""
+        """Known settings with values of the right type; frame and subject box only with an image open."""
         self._restore_values(settings["S"])
         if self.service.session.has_image():
             if settings["F"]:

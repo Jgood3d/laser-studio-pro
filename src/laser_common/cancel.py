@@ -21,7 +21,14 @@ class Cancelled(Exception):
 
 @contextmanager
 def cancellable(wanted):
-    """Within this block and this thread, checkpoint() raises Cancelled as soon as `wanted()` is true."""
+    """Within this block and this thread, checkpoint() raises Cancelled as soon as `wanted()` is true.
+
+    Args:
+        wanted: function without arguments, true when the work must be abandoned.
+
+    Yields:
+        None, once, for the duration of the block.
+    """
     _local.wanted = wanted
     try:
         yield
@@ -37,7 +44,15 @@ def checkpoint():
 
 
 def checked(items, every=4096):
-    """The items of `items`, with a checkpoint() every `every` items."""
+    """The items of `items`, with a checkpoint() every `every` items.
+
+    Args:
+        items: any iterable.
+        every: number of items between two checkpoints.
+
+    Yields:
+        The items, unchanged and in order.
+    """
     items = iter(items)
     while chunk := list(islice(items, every)):
         checkpoint()

@@ -21,6 +21,16 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
     100), optional.
 
     Return a GcodeResult.
+
+    Args:
+        processed_array: dithered image, or None.
+        params: `JobParams` of the job.
+        vector_layers_data: extracted vector layers, or None.
+        progress: progress callback (0 to 100), or None.
+        raster_items: images bound to parts, or None.
+
+    Returns:
+        A `GcodeResult`.
     """
     def report(pct):
         if progress is not None:

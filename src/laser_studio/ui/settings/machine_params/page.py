@@ -138,7 +138,11 @@ class MachineParamsPage(QScrollArea):
         )
 
     def bind_settings(self, machine):
-        """Fields bound to the model of the machine settings (MachineConfig), read by the logic."""
+        """Fields bound to the model of the machine settings (MachineConfig), read by the logic.
+
+        Args:
+            machine: MachineConfig model to bind the fields to.
+        """
         for widget, field in ((self.bed_width_spin, "bed_w"), (self.bed_height_spin, "bed_h"),
                               (self.focal_spin, "focal"), (self.max_speed_spin, "max_speed"),
                               (self.accel_spin, "accel")):

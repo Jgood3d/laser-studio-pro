@@ -8,6 +8,15 @@ from laser_studio.ui.settings.grbl_config.page import GrblConfigPage
 def build_grbl_config_page(grbl, job, engraver, machines):
     """Page bound to `grbl` (GrblConfig); round trip pattern by `job`, $$ settings by `engraver`, storage in the
     active profile by `machines` (MachineProfilesController).
+
+    Args:
+        grbl: GrblConfig model shown.
+        job: JobController generating the round trip pattern.
+        engraver: EngraverController reading and writing the $$ settings.
+        machines: MachineProfilesController storing the profile settings.
+
+    Returns:
+        The GrblConfigPage.
     """
     page = GrblConfigPage()
     page.bidir_test_requested.connect(job.generate_bidir_test)

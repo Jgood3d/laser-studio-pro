@@ -83,7 +83,14 @@ class JobFollowTab(QWidget):
         (self.resume_requested if self.state == "paused" else self.pause_requested).emit()
 
     def set_job(self, gcode_text, index, count, name):
-        """Queue: the job `index` (from 1) out of `count`, named `name`, is running; the preview shows its G-Code."""
+        """Queue: the job `index` (from 1) out of `count`, named `name`, is running; the preview shows its G-Code.
+
+        Args:
+            gcode_text: G-Code of the running job.
+            index: position in the queue, from 1.
+            count: number of jobs.
+            name: name of the job.
+        """
         self._queue_position = f"{index}/{count}"
         self.queue_label.setText(tr("follow.queue_job").format(index=index, count=count, name=name))
         self.queue_label.show()
@@ -92,7 +99,11 @@ class JobFollowTab(QWidget):
         self.progress_bar.setValue(0)
 
     def title(self):
-        """Title of the tab: the machine, its place in the queue, and the progress during the engraving."""
+        """Title of the tab: the machine, its place in the queue, and the progress during the engraving.
+
+        Returns:
+            The tab title: machine, queue position, then percentage or state.
+        """
         machine = self.machine_label if self._queue_position is None else \
             f"{self.machine_label} — {self._queue_position}"
         if self.state in ("running", "paused"):
@@ -100,7 +111,11 @@ class JobFollowTab(QWidget):
         return f"{machine} — {self.state_label.text()}"
 
     def set_state(self, state):
-        """State of the engraving (controllers/job_follow.py): text, useful buttons, end of the red path."""
+        """State of the engraving (controllers/job_follow.py): text, useful buttons, end of the red path.
+
+        Args:
+            state: state name of controllers/job_follow.py, such as "running", "paused" or "finished".
+        """
         self.state = state
         self.state_label.setText(tr(STATE_KEYS.get(state, "follow.state_running")))
         active = state in ACTIVE
@@ -126,12 +141,22 @@ class JobFollowTab(QWidget):
         self.done_box = box
 
     def set_progress(self, acked, total):
-        """Lines of the G-Code engraved (acknowledged by GRBL) out of `total`."""
+        """Lines of the G-Code engraved (acknowledged by GRBL) out of `total`.
+
+        Args:
+            acked: number of lines acknowledged by GRBL.
+            total: number of lines of the G-Code.
+        """
         self.preview.set_lines_acked(acked)
         self.progress_bar.setValue(int(100 * acked / total) if total else 0)
 
     def set_head_position(self, x, y):
-        """Position of the head: red dot, and strokes engraved so far during the engraving."""
+        """Position of the head: red dot, and strokes engraved so far during the engraving.
+
+        Args:
+            x: head X in mm.
+            y: head Y in mm.
+        """
         self.preview.set_head_position(x, y)
         if self.state in ("running", "paused"):
             self.preview.update_burn(x, y)

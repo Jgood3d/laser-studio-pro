@@ -17,7 +17,14 @@ from laser_studio.vector.plate_shapes import point_in_polygon
 
 
 def polygon_area(poly):
-    """Absolute area (shoelace formula); open or closed polygon alike."""
+    """Absolute area (shoelace formula); open or closed polygon alike.
+
+    Args:
+        poly: (x, y) points.
+
+    Returns:
+        The area.
+    """
     n = len(poly)
     if n < 3:
         return 0.0
@@ -49,6 +56,13 @@ def nesting_depths(polygons, eps=1e-9):
     A polygon contains another if its area is strictly larger, if its bounding rectangle contains that of the
     other and if all the sample points of the other are inside. Paths of fewer than 3 points (plain lines)
     contain nothing.
+
+    Args:
+        polygons: lists of points.
+        eps: area tolerance.
+
+    Returns:
+        One depth per polygon.
     """
     n = len(polygons)
     boxes = [_bbox(p) if len(p) >= 1 else (0, 0, 0, 0) for p in polygons]
@@ -72,7 +86,14 @@ def nesting_depths(polygons, eps=1e-9):
 
 
 def order_polygons_inner_first(polygons):
-    """New list: the most nested contours first. At equal depth, the original order."""
+    """New list: the most nested contours first. At equal depth, the original order.
+
+    Args:
+        polygons: lists of points.
+
+    Returns:
+        The reordered list.
+    """
     depths = nesting_depths(polygons)
     order = sorted(range(len(polygons)), key=lambda i: (-depths[i], i))
     return [polygons[i] for i in order]
@@ -81,6 +102,12 @@ def order_polygons_inner_first(polygons):
 def order_layers_for_cutting(items):
     """items: [(id, data)] where `data["layer"]["mode"]` is the mode of the layer. Return the engraving / marking
     layers first, then the cutting layers, each group keeping the order chosen by the user.
+
+    Args:
+        items: [(id, data)].
+
+    Returns:
+        The reordered list.
     """
     non_cut = [it for it in items if it[1]["layer"]["mode"] != CUT_MODE]
     cut = [it for it in items if it[1]["layer"]["mode"] == CUT_MODE]
@@ -92,6 +119,12 @@ def split_into_pieces(layers_data):
     layers_data per part, in execution order. A part is an outer contour of a cutting layer, with everything
     inside it (holes, engravings, markings); order: bottom to top then left to right (Y upwards: starting from
     the origin). What is in no part goes last. Fewer than two parts: [layers_data], unchanged.
+
+    Args:
+        layers_data: {id: {"layer", "polygons", "polygon_groups"}}.
+
+    Returns:
+        One layers_data per part.
     """
     cut = [p for d in layers_data.values() if d["layer"]["mode"] == CUT_MODE for p in d["polygons"]]
     outers = [p for p, depth in zip(cut, nesting_depths(cut)) if depth == 0 and polygon_area(p) > 0]
@@ -105,6 +138,12 @@ def split_into_pieces(layers_data):
     def piece_of(polys):
         """Part containing the centre of `polys` (the smallest, for a part placed in the hole of another); `rest` if
         none.
+
+        Args:
+            polys: contours of an object.
+
+        Returns:
+            The part index.
         """
         if len(polys) == 1 and id(polys[0]) in own:
             return own[id(polys[0])]
@@ -170,6 +209,14 @@ def _edges_cross(a, b):
 def _inside(edges, x, y):
     """True if the point is in the material of the group (even-odd rule over all its contours: a hole is not
     material).
+
+    Args:
+        edges: array of sides.
+        x: X.
+        y: Y.
+
+    Returns:
+        True in the material.
     """
     x1, y1, x2, y2 = (edges[:, k] for k in range(4))
     straddle = (y1 > y) != (y2 > y)
@@ -182,6 +229,13 @@ def groups_overlap(group_a, group_b):
     """True if the two groups of contours really overlap: their contours cross, or one is in the material of the
     other. An object placed in the hole of a ring does not overlap it, even if the bounding box of the ring
     contains it.
+
+    Args:
+        group_a: contours.
+        group_b: contours.
+
+    Returns:
+        True if they overlap.
     """
     a, b = _edge_array(group_a), _edge_array(group_b)
     if not len(a) or not len(b):
@@ -195,6 +249,12 @@ def object_batches(groups):
     together, so that their overlap remains a union and not a double engraving). An object in the hole of a ring
     stays a separate batch, even if the box of the ring encloses it. The batches are in execution order: start
     from the lowest on the left, then each time the batch closest to the previous one.
+
+    Args:
+        groups: one group of contours per object.
+
+    Returns:
+        The batches, in execution order.
     """
     boxes = []
     for group in groups:

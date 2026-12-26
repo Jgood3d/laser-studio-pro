@@ -51,6 +51,10 @@ class FileMenu(QMenu):
         """Fill the submenu of recent projects.
 
         A click emits AppActions.recent_project_requested(path).
+
+        Args:
+            paths: recent project files, most recent first; empty shows a disabled "no recent project"
+                entry.
         """
         menu = self.recent_projects_menu
         menu.clear()

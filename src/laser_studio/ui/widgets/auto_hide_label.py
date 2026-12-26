@@ -16,6 +16,10 @@ class AutoHideLabel(QLabel):
             self.hide()
 
     def setText(self, text):
-        """Set the text and hide the label if it is empty."""
+        """Set the text and hide the label if it is empty.
+
+        Args:
+            text: text to show, "" to hide the label.
+        """
         super().setText(text)
         self.setVisible(bool(text))

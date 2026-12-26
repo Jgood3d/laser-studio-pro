@@ -1,15 +1,26 @@
-"""Cadre de découpe sur la photo, comme la page web le calcule (curAspect, isFull, freeOn, frameDims, clampFrame,
-getFrame de ui/studio.html). Le cadre est {"cx", "cy", "w"} : centre et largeur en fractions de la photo.
+"""Cutting frame on the photo, computed as the web page does.
+
+Same as `curAspect`, `isFull`, `freeOn`, `frameDims`, `clampFrame` and `getFrame` of `ui/studio.html`. The
+frame is `{"cx", "cy", "w"}`: centre and width as fractions of the photo.
 
     f = clamp(state, 1600, 1200, {"cx": 0.5, "cy": 0.5, "w": 1.0})
     request_frame(state, 1600, 1200, f)            # {"cx", "cy", "w", "aspect", "full", "free", "rot"}
-    centered_frame(state, 1600, 1200)              # les deux à la fois, cadre de départ
+    centered_frame(state, 1600, 1200)              # both at once, starting frame
 """
 import math
 
 
 def aspect(state, iw, ih):
-    """Rapport largeur / hauteur du cadre (curAspect)."""
+    """Width / height ratio of the frame (`curAspect`).
+
+    Args:
+        state: Settings of the page (`shape`, `aspect`, `custom_w`, `custom_h`).
+        iw: Width of the photo in px.
+        ih: Height of the photo in px.
+
+    Returns:
+        The ratio; 1 for a circle.
+    """
     if state.get("shape") == "circle":
         return 1.0
     if state.get("aspect") == "custom":
@@ -21,21 +32,53 @@ def aspect(state, iw, ih):
 
 
 def is_full(state):
-    """Image complète (format « full », hors cercle) : le cadre prend toute la photo (isFull)."""
+    """Tell whether the frame takes the whole photo ("full" format, except for a circle) (`isFull`).
+
+    Args:
+        state: Settings of the page.
+
+    Returns:
+        True for the whole image.
+    """
     return state.get("shape") != "circle" and state.get("aspect") == "full"
 
 
 def rotation(state):
+    """Rotation of the frame.
+
+    Args:
+        state: Settings of the page.
+
+    Returns:
+        The angle in degrees, 0 for the whole image.
+    """
     return 0.0 if is_full(state) else float(state.get("rot") or 0)
 
 
 def free_on(state):
-    """Placement libre : demandé, ou cadre tourné ; le cadre peut alors déborder de la photo (freeOn)."""
+    """Tell whether the frame is placed freely, and may then extend beyond the photo (`freeOn`).
+
+    Args:
+        state: Settings of the page.
+
+    Returns:
+        True if asked for, or if the frame is rotated; never for the whole image.
+    """
     return (bool(state.get("free")) or rotation(state) != 0) and not is_full(state)
 
 
 def dims(state, iw, ih, f):
-    """Largeur et hauteur du cadre en pixels de la photo (frameDims)."""
+    """Width and height of the frame in pixels of the photo (`frameDims`).
+
+    Args:
+        state: Settings of the page.
+        iw: Width of the photo in px.
+        ih: Height of the photo in px.
+        f: Frame `{cx, cy, w}`.
+
+    Returns:
+        The pair (width, height) in px.
+    """
     a = aspect(state, iw, ih)
     fw = f["w"] * iw
     fh = fw / a
@@ -49,8 +92,19 @@ def dims(state, iw, ih, f):
 
 
 def clamp(state, iw, ih, f):
-    """Cadre ramené dans ses limites (clampFrame) : contenu dans la photo, ou largeur de 0,05 à 10 et centre
-    dans la photo en placement libre. Renvoie un nouveau cadre."""
+    """Bring the frame within its limits (`clampFrame`).
+
+    Inside the photo, or, when placed freely, width from 0.05 to 10 and centre inside the photo.
+
+    Args:
+        state: Settings of the page.
+        iw: Width of the photo in px.
+        ih: Height of the photo in px.
+        f: Frame `{cx, cy, w}`.
+
+    Returns:
+        A new frame.
+    """
     if free_on(state):
         return {"cx": min(max(f["cx"], 0.0), 1.0), "cy": min(max(f["cy"], 0.0), 1.0),
                 "w": min(10.0, max(0.05, f["w"]))}
@@ -61,34 +115,91 @@ def clamp(state, iw, ih, f):
 
 
 def request_frame(state, iw, ih, f):
-    """Cadre tel que la page l'envoie au calcul (getFrame)."""
+    """Frame as the page sends it to the computation (`getFrame`).
+
+    Args:
+        state: Settings of the page.
+        iw: Width of the photo in px.
+        ih: Height of the photo in px.
+        f: Frame `{cx, cy, w}`.
+
+    Returns:
+        The dictionary `{cx, cy, w, aspect, full, free, rot}`.
+    """
     return {"cx": f["cx"], "cy": f["cy"], "w": f["w"], "aspect": aspect(state, iw, ih), "full": is_full(state),
             "free": free_on(state), "rot": rotation(state)}
 
 
 def centered_frame(state, iw, ih, width=1.0):
-    """Cadre de départ (chargement d'une image) : centré, de largeur `width`, ramené dans ses limites."""
+    """Starting frame (loading of an image): centred, of a given width, brought within its limits.
+
+    Args:
+        state: Settings of the page.
+        iw: Width of the photo in px.
+        ih: Height of the photo in px.
+        width: Width as a fraction of the photo.
+
+    Returns:
+        The frame in the format of `request_frame`.
+    """
     return request_frame(state, iw, ih, clamp(state, iw, ih, {"cx": 0.5, "cy": 0.5, "w": width}))
 
 
 def frame_width_mm(state, iw, ih):
-    """Largeur du cadre sur la plaque, en mm (frameWidthMm) : la taille vaut pour le plus grand côté."""
+    """Width of the frame on the plate (`frameWidthMm`): the size applies to the longest side.
+
+    Args:
+        state: Settings of the page (`size_mm`, 100 by default).
+        iw: Width of the photo in px.
+        ih: Height of the photo in px.
+
+    Returns:
+        The width in mm.
+    """
     return float(state.get("size_mm") or 100) * min(1.0, aspect(state, iw, ih))
 
 
 def image_width_mm(state, iw, ih, f):
-    """Largeur de toute la photo une fois placée sur la plaque (syncImgMm), arrondie au dixième de mm."""
+    """Width of the whole photo once placed on the plate (`syncImgMm`).
+
+    Args:
+        state: Settings of the page.
+        iw: Width of the photo in px.
+        ih: Height of the photo in px.
+        f: Frame `{cx, cy, w}`.
+
+    Returns:
+        The width in mm, rounded to 0.1.
+    """
     return round(frame_width_mm(state, iw, ih) / f["w"] * 10) / 10
 
 
 def width_for_image_mm(state, iw, ih, mm):
-    """Largeur du cadre (fraction de la photo) qui donne à la photo `mm` de large sur la plaque."""
+    """Frame width that gives the photo a chosen width on the plate.
+
+    Args:
+        state: Settings of the page.
+        iw: Width of the photo in px.
+        ih: Height of the photo in px.
+        mm: Wanted width of the whole photo in mm, at least 10.
+
+    Returns:
+        The frame width as a fraction of the photo.
+    """
     return frame_width_mm(state, iw, ih) / max(10.0, float(mm))
 
 
 def unit_polygon(shape):
-    """Contour d'une forme (heart, star, tree) dans le carré unité, mêmes formules que la page (unitPoly) et que
-    core : pour dessiner le cadre."""
+    """Outline of a shape in the unit square, to draw the frame.
+
+    Same formulas as the page (`unitPoly`) and as `core`.
+
+    Args:
+        shape: "tree", "heart"; any other value gives the star.
+
+    Returns:
+        A list of (x, y) points in 0..1.
+    """
     if shape == "tree":
         half = [(0.5, 0), (0.70, 0.30), (0.60, 0.30), (0.82, 0.58), (0.70, 0.58), (0.96, 0.86), (0.58, 0.86),
                 (0.58, 1.0)]

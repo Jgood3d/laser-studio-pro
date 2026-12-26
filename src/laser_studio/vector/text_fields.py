@@ -12,12 +12,28 @@ _FIELD = re.compile(r"\{(date|heure|annee|n)(?::(0\d))?\}")
 
 
 def has_number(text):
-    """True if `text` contains the {n} field: series duplication then numbers its copies."""
+    """True if `text` contains the {n} field: series duplication then numbers its copies.
+
+    Args:
+        text: text, None accepted.
+
+    Returns:
+        True with {n}.
+    """
     return any(m.group(1) == "n" for m in _FIELD.finditer(str(text or "")))
 
 
 def expand(text, number=1, now=None):
-    """`text` with its fields replaced; `now` (datetime): the time to write, now by default."""
+    """`text` with its fields replaced; `now` (datetime): the time to write, now by default.
+
+    Args:
+        text: text with fields.
+        number: value of {n}.
+        now: `datetime` to write, None for now.
+
+    Returns:
+        The expanded text.
+    """
     text = str(text or "")
     if "{" not in text:
         return text

@@ -37,7 +37,11 @@ class ZoomableGraphicsView(QGraphicsView):
         self.customContextMenuRequested.connect(self.show_context_menu)
 
     def set_image(self, qimg):
-        """Show an image."""
+        """Show an image.
+
+        Args:
+            qimg: QImage to show.
+        """
         pixmap = QPixmap.fromImage(qimg)
         self.pixmap_item.setPixmap(pixmap)
         # Image entière dans la vue, à chaque nouvelle image (le tramage arrive en deux temps : aperçu réduit,
@@ -54,14 +58,22 @@ class ZoomableGraphicsView(QGraphicsView):
         self._autofit = True
 
     def resizeEvent(self, event):
-        """Keep the image framed while the user has not zoomed."""
+        """Keep the image framed while the user has not zoomed.
+
+        Args:
+            event: Qt resize event.
+        """
         super().resizeEvent(event)
         if self._autofit and not self.pixmap_item.pixmap().isNull():
             self.fitInView(self.pixmap_item, Qt.AspectRatioMode.KeepAspectRatio)
         self.viewport().update()
 
     def show_context_menu(self, pos):
-        """Show the context menu on right click with the Move option."""
+        """Show the context menu on right click with the Move option.
+
+        Args:
+            pos: click position in widget coordinates.
+        """
         menu = QMenu(self)
 
         move_action = QAction(tr("view.move"), self)
@@ -79,7 +91,11 @@ class ZoomableGraphicsView(QGraphicsView):
         menu.exec(self.mapToGlobal(pos))
 
     def toggle_move_mode(self, enabled):
-        """Enable or disable the Move (pan) mode of the view."""
+        """Enable or disable the Move (pan) mode of the view.
+
+        Args:
+            enabled: True to pan with the left button.
+        """
         self._is_move_mode = enabled
         if enabled:
             self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
@@ -108,13 +124,21 @@ class ZoomableGraphicsView(QGraphicsView):
         self.setTransformationAnchor(anchor)
 
     def changeEvent(self, event):
-        """Follow a theme change."""
+        """Follow a theme change.
+
+        Args:
+            event: Qt change event.
+        """
         if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
             self.setBackgroundBrush(theme_color("canvas", "#808080"))
         super().changeEvent(event)
 
     def wheelEvent(self, event: QWheelEvent):
-        """Zoom with the mouse wheel."""
+        """Zoom with the mouse wheel.
+
+        Args:
+            event: Qt wheel event.
+        """
         self._autofit = False
         if event.angleDelta().y() > 0:
             self.scale(self.zoom_factor, self.zoom_factor)
@@ -122,7 +146,11 @@ class ZoomableGraphicsView(QGraphicsView):
             self.scale(1.0 / self.zoom_factor, 1.0 / self.zoom_factor)
 
     def mousePressEvent(self, event):
-        """Start panning in Move mode or with the middle button."""
+        """Start panning in Move mode or with the middle button.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._is_move_mode or event.button() == Qt.MouseButton.MiddleButton:
             self._dragging = True
             self._last_mouse_pos = event.position().toPoint()
@@ -132,7 +160,11 @@ class ZoomableGraphicsView(QGraphicsView):
             super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
-        """Pan while dragging."""
+        """Pan while dragging.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._dragging and self._last_mouse_pos is not None:
             delta = event.position().toPoint() - self._last_mouse_pos
             self._last_mouse_pos = event.position().toPoint()
@@ -146,7 +178,11 @@ class ZoomableGraphicsView(QGraphicsView):
             super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
-        """Stop panning."""
+        """Stop panning.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._dragging and event.button() in (Qt.MouseButton.LeftButton, Qt.MouseButton.MiddleButton):
             self._dragging = False
             self._last_mouse_pos = None
@@ -159,7 +195,11 @@ class ZoomableGraphicsView(QGraphicsView):
             super().mouseReleaseEvent(event)
 
     def keyPressEvent(self, event):
-        """Allow moving the view (pan) with the keyboard arrows (faster with Shift)."""
+        """Allow moving the view (pan) with the keyboard arrows (faster with Shift).
+
+        Args:
+            event: Qt key event.
+        """
         step = 20 if (event.modifiers() & Qt.KeyboardModifier.ShiftModifier) else 5
 
         h_bar = self.horizontalScrollBar()

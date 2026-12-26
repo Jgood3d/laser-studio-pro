@@ -80,6 +80,17 @@ def _banc_tabbed_edge(x_outer, y_from, y_to, T, centers, tab_len):
     """Points of a vertical edge x = x_outer, from y_from (excluded) to y_to (included), tenons of length `tab_len`
     centred on `centers` and of depth T (outwards: sign of x_outer). The path may go up or down: the drawing is
     the same, in the other direction.
+
+    Args:
+        x_outer: X of the edge in mm, its sign giving the outward side.
+        y_from: Y where the path starts.
+        y_to: Y where the path ends.
+        T: depth of the tenons in mm.
+        centers: Y of the tenon centres.
+        tab_len: length of a tenon in mm.
+
+    Returns:
+        The list of (x, y) points, `y_from` excluded.
     """
     sign = 1.0 if x_outer >= 0 else -1.0
     x_tip = x_outer + sign * T
@@ -118,6 +129,15 @@ def _banc_arriere_tabs(pts, T, centers, tab_len):
     """Backrest, curved edge AT THE TOP (real assembly): the DXF (curve at the bottom) is flipped vertically, the
     flat edge then rests on the floor. Tenons on both uprights, centred on `centers` (heights above the flat
     edge, like the mortises of the sides above the floor).
+
+    Args:
+        pts: backrest contour of the DXF.
+        T: wood thickness in mm.
+        centers: heights of the tenons above the flat edge in mm.
+        tab_len: length of a tenon in mm.
+
+    Returns:
+        The contour with its tenons.
     """
     flipped = [(x, -y) for x, y in pts]
     y_flat = min(y for _, y in flipped)                         # bord plat (bas)
@@ -135,6 +155,13 @@ def _banc_arriere_tabs(pts, T, centers, tab_len):
 def _banc_morph_dessus(pts, T):
     """Lid after the DXF (rounded front corners, original back edge): the two pivot lugs, of depth T, are offset by
     BANC_PIVOT_SHIFT forwards, hence set back from the back edge.
+
+    Args:
+        pts: lid contour of the DXF, first point repeated at the end.
+        T: depth of the pivot lugs in mm.
+
+    Returns:
+        The new contour.
     """
     front = [p for p in pts[:-1] if p[1] <= -83.0 + 1e-6 and abs(p[0]) <= 75.0 + 1e-6]
     tab_ys = [y for x, y in pts if abs(x) > 75.0 + 1e-6]
@@ -197,6 +224,14 @@ def _banc_side_slots(T, n=3, clear=DEFAULT_CLEARANCE):
 def _banc_side_notches(T, n=3, clear=DEFAULT_CLEARANCE):
     """Open notches of the front and of the backrest: the plate comes flush with the edge of the side. Each is the
     rectangle (sx_a, sx_b, sy_edge, sy_bottom); they merge into the contour (no doubled line).
+
+    Args:
+        T: wood thickness in mm.
+        n: number of tenons per assembly.
+        clear: clearance in mm.
+
+    Returns:
+        The pair (front notches, back notches), lists of (sx_a, sx_b, sy_edge, sy_bottom).
     """
     slot_w = T + clear
     c = _banc_assembly_centers(T, n)
@@ -214,6 +249,14 @@ def _banc_side_notches(T, n=3, clear=DEFAULT_CLEARANCE):
 def _banc_side_outline(pts, T, clear=DEFAULT_CLEARANCE):
     """Contour of the side with the notches of the front (edge y = -82, increasing sx) and of the backrest (edge y =
     3, decreasing sx) built into the path.
+
+    Args:
+        pts: side contour of the DXF.
+        T: wood thickness in mm.
+        clear: clearance in mm.
+
+    Returns:
+        The contour with its notches.
     """
     front, back = _banc_side_notches(T, clear=clear)
     out = []
@@ -233,6 +276,12 @@ def _banc_side_outline(pts, T, clear=DEFAULT_CLEARANCE):
 def banc_coffre(values):
     """Child chest bench: 2 sides, bottom, front, backrest (curve + text), lid. Parametric thickness (tenons /
     mortises aligned, flush). "Name" engraving zone.
+
+    Args:
+        values: settings `thickness` in mm and `clearance`.
+
+    Returns:
+        The SVG document.
     """
     T = float(values["thickness"])
     clear = clearance(values)

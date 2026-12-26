@@ -28,12 +28,24 @@ def _round_half_up(value):
     """Standard arithmetic rounding (.5 always rounds up), unlike Python's round() which rounds .5 to the nearest even
     number (e.g. round(62.5) gives 62, not 63). Used for the power % / speed labels of the test matrix, so that an
     S625 value is indeed displayed as 63% (and S275 as 28%).
+
+    Args:
+        value: number to round.
+
+    Returns:
+        The rounded integer.
     """
     return math.floor(value + 0.5)
 
 def relief_steps(params):
     """Number of steps of the staircase of a cell in relief mode, from params['relief_steps'] brought back into
     RELIEF_STEPS_RANGE.
+
+    Args:
+        params: parameters of the matrix.
+
+    Returns:
+        The number of steps.
     """
     low, high = RELIEF_STEPS_RANGE
     try:
@@ -48,6 +60,23 @@ def _relief_cell_gcode(x0, y0, width, height, lines_mm, steps, speed, power_pct,
     k being engraved k times (pass p: all the bands from p to `steps`). On the material, the depth of each band
     gives the thickness removed by 1, 2, ... `steps` passes at this speed and this power. Return (lines, duration
     in seconds, powers in % of the engraved segments).
+
+    Args:
+        x0: left of the cell in mm.
+        y0: bottom of the cell in mm.
+        width: cell width in mm.
+        height: cell height in mm.
+        lines_mm: lines per mm.
+        steps: number of bands.
+        speed: speed in mm/min.
+        power_pct: power in %.
+        s_max: S value of 100 %.
+        laser_cmd: "M3" or "M4".
+        overscan_dist: overscan in mm.
+        scan_offset: shift of the return lines in mm.
+
+    Returns:
+        (lines, duration in seconds, powers %).
     """
     cols = max(steps, int(round(width * lines_mm)))
     rows = max(1, int(round(height * lines_mm)))
@@ -75,6 +104,12 @@ def build_test_matrix_gcode(params):
     MATRIX_RELIEF mode, which is set like engraving (speed x power).
 
     Return a GcodeResult.
+
+    Args:
+        params: dictionary with the keys listed above.
+
+    Returns:
+        A `GcodeResult`.
     """
     mode = params.get('mode', MATRIX_ENGRAVE)
     gcode = [f"; --- MATRICE DE TEST LASER ({mode.upper()}) ---"]
@@ -289,6 +324,14 @@ def matrix_cell_at(params, x_mm, y_mm):
     """Cell of the `params` matrix (those of build_test_matrix_gcode) at point (x_mm, y_mm) of the bed: (speed mm/min,
     power %) in engraving and relief, (speed mm/min, passes) in cutting, rounded values. None outside the cells
     (margins, labels, space between two cells).
+
+    Args:
+        params: parameters given to `build_test_matrix_gcode`.
+        x_mm: X on the bed in mm.
+        y_mm: Y on the bed in mm.
+
+    Returns:
+        (speed, power %) or (speed, passes), None outside the cells.
     """
     start_x = params.get('matrix_offset_x', 0.0) + LABELS_OFFSET_X
     start_y = params.get('matrix_offset_y', 0.0) + LABELS_OFFSET_Y

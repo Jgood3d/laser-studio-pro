@@ -251,6 +251,15 @@ _LAMPE_NAME_ZONE = (0.52, 0.89)
 def _lampe_name_anchor(facade, thickness, size, clear=DEFAULT_CLEARANCE):
     """(x, y) of the baseline of the "Name" text, in the reference of the placed front: in the centre of the band
     between the window slots and the edge (minus the mortise), in the middle of the zone between the knobs.
+
+    Args:
+        facade: placed front part, with its `holes` and width `w`.
+        thickness: wood thickness in mm.
+        size: text size in mm.
+        clear: clearance in mm.
+
+    Returns:
+        The pair (x, y) in mm.
     """
     window, slots = None, []
     for hole in facade["holes"]:
@@ -272,6 +281,12 @@ def lampe_tele_retro(values):
     """Retro television lamp: tenons and slots adapted to the wood thickness (3–5 mm). Parts from the original DXF
     files (designed for 3.6 mm); the thickness parameter recomputes the depth of the tenons and the width of the
     slots.
+
+    Args:
+        values: settings `thickness` in mm and `clearance`.
+
+    Returns:
+        The SVG document.
     """
     T = float(values["thickness"])
     GAP, M = 10.0, 8.0

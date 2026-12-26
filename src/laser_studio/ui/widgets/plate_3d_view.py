@@ -26,6 +26,12 @@ _MAX_PITCH = math.radians(89.0)
 def texture_from_pil(texture):
     """(PIL image "L", x, y, width, height) of `vector.plate_texture` -> (QImage, width, height, x, y) for
     `Plate3DPanel.set_faces(..., texture=)`. None -> None.
+
+    Args:
+        texture: (PIL "L" image, x, y, width, height) of vector.plate_texture, or None.
+
+    Returns:
+        The tuple (QImage, width, height, x, y) for Plate3DPanel.set_faces(), or None.
     """
     if texture is None:
         return None
@@ -58,6 +64,10 @@ class Plate3DView(QWidget):
     def set_faces(self, faces, extent=None):
         """`extent`: (centre, radius) to keep, so that the scale does not move when the part changes shape (lid
         opening); without: that of the faces.
+
+        Args:
+            faces: faces of the part.
+            extent: (centre, radius) to keep the scale, None for that of the faces.
         """
         self.faces, self._message = list(faces), ""
         self._centre, self._radius = extent or plate_3d.extent(self.faces)
@@ -66,18 +76,33 @@ class Plate3DView(QWidget):
     def set_texture(self, image, width_mm=0.0, height_mm=0.0, x0=0.0, y0=0.0):
         """Raster image (grayscale, white = not engraved) laid on top of the parts: its bottom left corner is at
         (x0, y0) in the reference of the contours, and it measures width_mm x height_mm. None: no image.
+
+        Args:
+            image: QImage in grayscale, white not engraved, or None.
+            width_mm: width of the image in mm.
+            height_mm: height of the image in mm.
+            x0: X of its bottom left corner.
+            y0: Y of its bottom left corner.
         """
         ok = image is not None and width_mm > 0 and height_mm > 0
         self._texture = (image, float(width_mm), float(height_mm), float(x0), float(y0)) if ok else None
         self.update()
 
     def set_message(self, message):
-        """Nothing to show (input error, batch…): the text replaces the part."""
+        """Nothing to show (input error, batch…): the text replaces the part.
+
+        Args:
+            message: text shown instead of the part.
+        """
         self.faces, self._message = [], message
         self.update()
 
     def set_material(self, key):
-        """Choose the material."""
+        """Choose the material.
+
+        Args:
+            key: key of view_3d.MATERIALS, unknown ones giving the default.
+        """
         self._material = key if key in view_3d.MATERIALS else view_3d.DEFAULT_MATERIAL
         self.update()
 
@@ -88,11 +113,19 @@ class Plate3DView(QWidget):
 
     # ------------------------------------------------------------------
     def mousePressEvent(self, event):
-        """Start rotating."""
+        """Start rotating.
+
+        Args:
+            event: Qt mouse event.
+        """
         self._drag = (event.position().x(), event.position().y())
 
     def mouseMoveEvent(self, event):
-        """Rotate while dragging."""
+        """Rotate while dragging.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._drag is None:
             return
         x, y = event.position().x(), event.position().y()
@@ -102,27 +135,52 @@ class Plate3DView(QWidget):
         self.update()
 
     def mouseReleaseEvent(self, _event):
-        """Stop rotating."""
+        """Stop rotating.
+
+        Args:
+            _event: Qt mouse event.
+        """
         self._drag = None
 
     def mouseDoubleClickEvent(self, _event):
-        """Reset the view."""
+        """Reset the view.
+
+        Args:
+            _event: Qt mouse event.
+        """
         self.reset_view()
 
     def wheelEvent(self, event):
-        """Zoom with the mouse wheel."""
+        """Zoom with the mouse wheel.
+
+        Args:
+            event: Qt wheel event.
+        """
         step = 1.0 + 0.0012 * event.angleDelta().y()
         self._zoom = min(max(self._zoom * step, 0.3), 6.0)
         self.update()
 
     # ------------------------------------------------------------------
     def paintEvent(self, _event):
-        """Draw the part."""
+        """Draw the part.
+
+        Args:
+            _event: Qt paint event.
+        """
         painter = QPainter(self)
         self._paint(painter, self.width(), self.height(), self.palette().window().color())
 
     def render_image(self, width=1600, height=1200, background=None):
-        """The current rendering (same angle, zoom and material) into a QImage, for the export."""
+        """The current rendering (same angle, zoom and material) into a QImage, for the export.
+
+        Args:
+            width: image width in pixels.
+            height: image height in pixels.
+            background: background QColor, None for white.
+
+        Returns:
+            The rendered QImage.
+        """
         image = QImage(int(width), int(height), QImage.Format.Format_ARGB32)
         painter = QPainter(image)
         self._paint(painter, int(width), int(height), background or QColor(255, 255, 255))
@@ -130,7 +188,16 @@ class Plate3DView(QWidget):
         return image
 
     def save_png(self, path, width=1600, height=1200):
-        """Save the current rendering as PNG."""
+        """Save the current rendering as PNG.
+
+        Args:
+            path: file to write.
+            width: image width in pixels.
+            height: image height in pixels.
+
+        Returns:
+            True if the file was written.
+        """
         return self.render_image(width, height).save(path, "PNG")
 
     def _paint(self, painter, width, height, background):
@@ -176,6 +243,12 @@ class Plate3DView(QWidget):
     def _draw_texture(self, painter, path, z, screen):
         """The raster image on a top face (z plane): the projection is affine, a QTransform is enough. Multiply:
         white leaves the wood, black burns it.
+
+        Args:
+            painter: painter of the view.
+            path: clipping path of the top face.
+            z: height of the face plane.
+            screen: converts a projected point to widget coordinates.
         """
         image, width_mm, height_mm, x0, y0 = self._texture
         pw, ph = image.width(), image.height()
@@ -267,27 +340,48 @@ class Plate3DPanel(QWidget):
         layout.addWidget(hint)
 
     def material(self):
-        """Chosen material."""
+        """Chosen material.
+
+        Returns:
+            The key of the chosen material.
+        """
         return self.combo_material.currentData()
 
     def thickness(self):
-        """Chosen thickness (mm)."""
+        """Chosen thickness (mm).
+
+        Returns:
+            The thickness in mm.
+        """
         return self.spin_thickness.value()
 
     def settings(self):
-        """Settings to remember."""
+        """Settings to remember.
+
+        Returns:
+            Dictionary with "material" and "thickness_mm".
+        """
         return {"material": self.material(), "thickness_mm": self.thickness()}
 
     def set_faces(self, faces, note="", texture=None):
         """The part to show; `note`: a remark displayed above (empty: none). `texture`: (QImage, width mm, height
         mm[, x0, y0]) of a raster image laid on top (see `texture_from_pil`), or None.
+
+        Args:
+            faces: faces of the part.
+            note: remark shown above, "" for none.
+            texture: (QImage, width mm, height mm[, x0, y0]) as given by texture_from_pil(), or None.
         """
         self.lbl_note.setText(note)
         self.view3d.set_faces(faces)
         self.view3d.set_texture(*(texture or (None, 0.0, 0.0)))
 
     def set_message(self, message):
-        """No part: `message` (input error…) takes the place of the view."""
+        """No part: `message` (input error…) takes the place of the view.
+
+        Args:
+            message: text shown instead of the view.
+        """
         self.lbl_note.setText("")
         self.view3d.set_message(message)
 

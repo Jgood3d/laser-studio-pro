@@ -37,7 +37,11 @@ class LayoutController:
         self.circular_settings = None
 
     def commands(self):
-        """Commands of the tab (VectorEditorTab.command) handled by this controller."""
+        """Commands of the tab (VectorEditorTab.command) handled by this controller.
+
+        Returns:
+            Functions by command name.
+        """
         return {"nesting": self.open_nesting, "serial": self.open_serial_duplicate,
                 "circular": self.open_circular_array}
 
@@ -57,6 +61,9 @@ class LayoutController:
     def open_circular_array(self):
         """"Réseau circulaire…" (circular array): copy the selection on a circle (vector/circular_array.py). A
         single undo step; the copies are selected with the original. Return the copies.
+
+        Returns:
+            The copies, empty if cancelled or without selection.
         """
         objects = self.editor.selected_objects()
         if not objects:
@@ -83,13 +90,21 @@ class LayoutController:
     # -- taille de feuille
 
     def sheet_default(self):
-        """Sheet size offered: the last entered (baubles or nesting), otherwise the bed of the machine."""
+        """Sheet size offered: the last entered (baubles or nesting), otherwise the bed of the machine.
+
+        Returns:
+            The pair (width, height) in mm.
+        """
         prev = self.nesting_settings or {}
         return prev.get("sheet_w", self.machine.bed_w), prev.get("sheet_h", self.machine.bed_h)
 
     def remember_sheet(self, width, height):
         """Keep the chosen sheet size for the next windows (Christmas baubles, nesting). It does not depend on the
         chosen material: the user sets it each time.
+
+        Args:
+            width: sheet width in mm.
+            height: sheet height in mm.
         """
         self.nesting_settings = {**(self.nesting_settings or {}), "sheet_w": width, "sheet_h": height}
 
@@ -191,6 +206,13 @@ class LayoutController:
     def _run_serial_duplicate(self, objects, params):
         """Place the copies (vector/serial_apply.py) and add them to the canvas, as one undoable action; everything
         is cancelled if the computation fails (the exception is raised again).
+
+        Args:
+            objects: pattern to duplicate.
+            params: settings of the serial duplication window.
+
+        Returns:
+            The result of the placement.
         """
         canvas = self.canvas
         canvas.push_undo_snapshot()
@@ -213,6 +235,12 @@ class LayoutController:
     def _existing_polygons(self, template):
         """Outlines of the objects already on the canvas (active layers) outside the duplicated pattern: obstacles
         for the nesting (for instance a batch duplicated just before).
+
+        Args:
+            template: objects of the duplicated pattern.
+
+        Returns:
+            The polygons of the other objects.
         """
         enabled = {layer.id for layer in self.layers.layers if layer.enabled}
         skip = {id(o) for o in template}
@@ -227,6 +255,13 @@ class LayoutController:
 def _texts(objects, path=()):
     """(text, place) of each text of `objects`, including inside groups (a library model arrives as "Cut" and
     "Engrave" groups): place = index, or path of indices in the groups.
+
+    Args:
+        objects: objects to walk through.
+        path: indices of the parent groups.
+
+    Yields:
+        Pairs (text, place).
     """
     for i, obj in enumerate(objects):
         here = path + (i,)

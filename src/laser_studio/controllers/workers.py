@@ -118,7 +118,11 @@ class StatusPollThread(QThread):
         self.core.resume()
 
     def poll_once(self):
-        """Query the state once."""
+        """Query the state once.
+
+        Returns:
+            What the `poll_once` of the core returns.
+        """
         return self.core.poll_once()
 
     def run(self):

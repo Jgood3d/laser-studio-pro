@@ -23,6 +23,12 @@ STALE_MARK = '<span style="color:#e6a700">⚠</span>&nbsp;'
 def status_text(text):
     """One line message for the status bar: console marks (">>> ", "!!!", "; ") and "--- … ---" frames removed,
     lines joined by "—".
+
+    Args:
+        text: message written for a log, possibly on several lines.
+
+    Returns:
+        The one line text, "" if nothing remains.
     """
     lines = []
     for line in str(text).splitlines():
@@ -119,6 +125,10 @@ class StatusBar(QStatusBar):
         """Show `text` for STATUS_BAR_MESSAGE_DURATION milliseconds.
 
         The tooltip gives `tooltip` (full text, for instance with the file path) or, failing that, `text`.
+
+        Args:
+            text: message to show, "" to clear.
+            tooltip: full text of the tooltip, None for `text`.
         """
         self.message_label.setText(text)
         self.message_label.setToolTip(tooltip or text)
@@ -129,6 +139,9 @@ class StatusBar(QStatusBar):
     def set_hint(self, text):
         """Hint of the active tool of the vector editor, on one line (shortened, whole in a tooltip); "": none
         (other tab). A message goes before it; the hint comes back when the message is erased.
+
+        Args:
+            text: hint of the active tool, "" for none.
         """
         self.hint_label.set_full_text(text)
         self._show_hint()
@@ -139,6 +152,9 @@ class StatusBar(QStatusBar):
     def show_log(self, text):
         """Message of an action written for a log (several lines, ">>> " and "; " marks, "---" frames): one line in
         the bar (status_text), the full text in a tooltip. Nothing is shown if no text remains.
+
+        Args:
+            text: message of an action, with its console marks.
         """
         short = status_text(text)
         if short:
@@ -149,6 +165,10 @@ class StatusBar(QStatusBar):
 
         Cancels a hiding still pending (hide_progress with delay): a new generation launched right after the
         previous one stays visible.
+
+        Args:
+            percent: progress from 0 to 100.
+            text: label beside the bar.
         """
         self.progress_hide_timer.stop()
         self.progress_bar.setValue(percent)
@@ -158,13 +178,20 @@ class StatusBar(QStatusBar):
     def show_busy(self, text):
         """Long task without percentage ("Lecture du G-Code…" (reading the G-Code)) instead of the progress; ""
         erases it.
+
+        Args:
+            text: label of the running task, "" to erase it.
         """
         self.progress_hide_timer.stop()
         self.progress_bar.setVisible(False)
         self.progress_label.setText(text)
 
     def hide_progress(self, delay_ms=0):
-        """Hide the progress, right away or after `delay_ms` ms."""
+        """Hide the progress, right away or after `delay_ms` ms.
+
+        Args:
+            delay_ms: delay in milliseconds, 0 to hide at once.
+        """
         if delay_ms:
             self.progress_hide_timer.start(delay_ms)
         else:
@@ -172,19 +199,31 @@ class StatusBar(QStatusBar):
             self._hide_progress_now()
 
     def set_duration(self, text):
-        """Estimated duration of the last generated G-Code (text ready to show); None hides it."""
+        """Estimated duration of the last generated G-Code (text ready to show); None hides it.
+
+        Args:
+            text: translated estimated duration, None to hide it.
+        """
         self.duration_label.setText(text or "")
         self.duration_label.setVisible(bool(text))
 
     def set_gcode_stale(self, stale):
         """"G-Code à régénérer" (to generate again): the displayed G-Code no longer matches the settings
         (JobController).
+
+        Args:
+            stale: True if the G-Code no longer matches the settings.
         """
         self.stale_label.setVisible(bool(stale))
 
     def set_machine(self, state, x=None, y=None):
         """Pill of the GRBL state (colours of the machine panel) and head position; `state` None: engraver
         disconnected (or free: its engravings have gone into their tabs, see set_engravings).
+
+        Args:
+            state: GRBL state name, or None when disconnected.
+            x: head X in mm, or None.
+            y: head Y in mm, or None.
         """
         self._machine = (state, x, y)
         engravings = ""
@@ -205,12 +244,23 @@ class StatusBar(QStatusBar):
     def set_engravings(self, count):
         """Number of engravings running in their tabs: instead of "Engraver disconnected" when the panel is free,
         otherwise added to the state of the engraver of the panel.
+
+        Args:
+            count: number of engravings running in their tabs.
         """
         self._engravings = count
         self.set_machine(*self._machine)
 
     def eventFilter(self, watched, event):
-        """Emit machine_clicked or regenerate_clicked on a click on the corresponding label."""
+        """Emit machine_clicked or regenerate_clicked on a click on the corresponding label.
+
+        Args:
+            watched: object that receives the event.
+            event: Qt event.
+
+        Returns:
+            True for a click on the machine pill or the stale label.
+        """
         if event.type() == QEvent.Type.MouseButtonRelease and watched in (self.machine_label, self.stale_label):
             (self.machine_clicked if watched is self.machine_label else self.regenerate_clicked).emit()
             return True

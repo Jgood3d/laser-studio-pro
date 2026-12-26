@@ -41,6 +41,9 @@ class WindowState(QObject):
     def job_settings(self):
         """Current settings, in the format of a material (see MaterialsController): those of each layer, and the old
         values of image engraving and SVG cutting.
+
+        Returns:
+            Dictionary with sp_e, pw_e, sp_c, pw_c, pass_c and "layers".
         """
         w = self.window
         return {
@@ -57,6 +60,10 @@ class WindowState(QObject):
         engraving has no separate setting any more: it follows the engraving layer (an old material sp_e / pw_e
         is taken into this layer, see complete_material). layers=False: machine profile which has just restored
         its own layers, not to be overwritten. The table, canvas and profile follow the layers model.
+
+        Args:
+            material: material dictionary as returned by job_settings().
+            layers: False to leave the current layers, already restored from a machine profile.
         """
         w = self.window
         w.job.set_cut_settings(material["sp_c"], material["pw_c"], material["pass_c"])
@@ -68,6 +75,9 @@ class WindowState(QObject):
     def material_autosave_paused(self):
         """During the block, layer changes are not copied into the chosen material: they come from a machine
         profile, a project or the material itself.
+
+        Yields:
+            Nothing, the autosave is suspended inside the block.
         """
         self._material_autosave_pause += 1
         try:
@@ -127,6 +137,9 @@ class WindowState(QObject):
     def capture_machine_profile(self):
         """Fields of a machine profile: Engraver settings and GRBL Configuration pages, job position, materials (a
         copy, so that modifying those of one profile does not affect the others) and layers.
+
+        Returns:
+            Dictionary of the model fields, "materials_db", "material" ("" if none) and "layers".
         """
         w = self.window
         return {
@@ -137,7 +150,11 @@ class WindowState(QObject):
         }
 
     def apply_machine_profile(self, profile):
-        """Apply again the fields of a profile (layers apart)."""
+        """Apply again the fields of a profile (layers apart).
+
+        Args:
+            profile: dictionary written by capture_machine_profile(), its layers being applied elsewhere.
+        """
         w = self.window
         with self.material_autosave_paused():
             for model in self._profile_models():
@@ -156,6 +173,9 @@ class WindowState(QObject):
     def _profile_models(self):
         """Models saved in a machine profile, each with to_profile / apply_profile: engraver, job origin, GRBL
         configuration.
+
+        Returns:
+            The tuple (machine, placement, grbl).
         """
         w = self.window
         return (w.machine, w.placement, w.grbl)
@@ -163,6 +183,9 @@ class WindowState(QObject):
     def machine_memory(self):
         """Continuously remembered in the active profile: layers, materials (with the settings of their layers) and
         chosen material, mechanical settings (offset of the return lines, overscan, homing).
+
+        Returns:
+            Dictionary of "layers", "materials_db", "material" and the mechanical settings.
         """
         w = self.window
         return {"layers": w.layer_manager.persistent_list(),
@@ -171,7 +194,12 @@ class WindowState(QObject):
                 **w.grbl.mechanical_values()}
 
     def apply_profile_layers(self, saved_layers, full=False):
-        """Apply the remembered layers again (see apply_saved_layers), then update the Layers tab."""
+        """Apply the remembered layers again (see apply_saved_layers), then update the Layers tab.
+
+        Args:
+            saved_layers: layers remembered by the profile.
+            full: True to replace the whole list of layers, False to only take back their settings.
+        """
         w = self.window
         with self.material_autosave_paused():
             if not apply_saved_layers(w.layer_manager, saved_layers, full):
@@ -194,6 +222,12 @@ class WindowState(QObject):
         """State of the project (for ProjectController): placement, machine, engraving and cutting, materials,
         layers, vector objects (images included). No separate image any more: None. `deferred`: to be formatted
         in another thread (laser_common.files.background_json), nothing is shared with the window.
+
+        Args:
+            deferred: True if the data will be written by another thread, so it is copied.
+
+        Returns:
+            The pair (project dictionary, None), the second being the former separate image.
         """
         w = self.window
         # Chaque modèle donne sa partie (to_project).
@@ -218,6 +252,10 @@ class WindowState(QObject):
         """Apply an opened project again (see _restore_project_state), without copying its layers into the chosen
         material. Unreadable project: the previous settings are put back and the error goes up; the drawing,
         replaced last and at once, has not moved.
+
+        Args:
+            data: project dictionary.
+            image: PIL image of an old project, or None.
         """
         w = self.window
         before = {key: value for model in self._project_models() for key, value in model.to_project().items()}
@@ -261,6 +299,10 @@ class WindowState(QObject):
     def _restore_project_state(self, data, image):
         """Apply an opened project again (see capture_project). Missing keys (old projects) take their default
         value.
+
+        Args:
+            data: project dictionary, missing keys taking their default.
+            image: PIL image of an old project, turned into a canvas object, or None.
         """
         w = self.window
         self._restore_settings(data)

@@ -35,19 +35,37 @@ class Subpath:
     closed: bool = False
 
     def segment_count(self):
-        """Number of segments, the closing one included."""
+        """Number of segments, the closing one included.
+
+        Returns:
+            The number of segments.
+        """
         n = len(self.nodes)
         return n if self.closed and n > 1 else max(n - 1, 0)
 
     def neighbours(self, i):
-        """(previous node, next node) of i, None at the end of an open path."""
+        """(previous node, next node) of i, None at the end of an open path.
+
+        Args:
+            i: node index.
+
+        Returns:
+            (previous, next).
+        """
         n = len(self.nodes)
         prev = self.nodes[i - 1] if i > 0 or self.closed else None
         nxt = self.nodes[(i + 1) % n] if i < n - 1 or self.closed else None
         return prev, nxt
 
     def segment(self, i):
-        """(p0, c1, c2, p3) of the segment starting at node i; c1 and c2 are None for a straight line."""
+        """(p0, c1, c2, p3) of the segment starting at node i; c1 and c2 are None for a straight line.
+
+        Args:
+            i: index of the start node.
+
+        Returns:
+            (p0, c1, c2, p3) as (x, y) tuples.
+        """
         a, b = self.nodes[i], self.nodes[(i + 1) % len(self.nodes)]
         if a.handle_out is None and b.handle_in is None:
             return (a.x, a.y), None, None, (b.x, b.y)
@@ -55,7 +73,15 @@ class Subpath:
 
 
 def point_at(segment, t):
-    """Point of the segment at parameter `t` (0 at the start, 1 at the end)."""
+    """Point of the segment at parameter `t` (0 at the start, 1 at the end).
+
+    Args:
+        segment: (p0, c1, c2, p3), see `Subpath.segment`.
+        t: parameter, 0 to 1.
+
+    Returns:
+        (x, y).
+    """
     p0, c1, c2, p3 = segment
     if c1 is None:
         return p0[0] + (p3[0] - p0[0]) * t, p0[1] + (p3[1] - p0[1]) * t
@@ -68,6 +94,15 @@ def point_at(segment, t):
 def nearest_t(segment, x, y, samples=32):
     """(t, distance²) of the point of the segment closest to (x, y): exact projection on a straight line, refined
     sampling on a curve.
+
+    Args:
+        segment: (p0, c1, c2, p3).
+        x: X of the point.
+        y: Y of the point.
+        samples: sampling of a curve.
+
+    Returns:
+        (t, distance²).
     """
     p0, c1, _c2, p3 = segment
     if c1 is None:
@@ -94,6 +129,14 @@ def _lerp(p, q, t):
 def split_segment(sub, i, t):
     """Add a node at point t of segment i without changing the shape (de Casteljau for a curve). Return the index of
     the new node.
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        i: index of the segment.
+        t: parameter of the cut, 0 to 1.
+
+    Returns:
+        Index of the new node.
     """
     p0, c1, c2, p3 = sub.segment(i)
     a, b = sub.nodes[i], sub.nodes[(i + 1) % len(sub.nodes)]
@@ -109,7 +152,16 @@ def split_segment(sub, i, t):
 
 
 def sub_curve(segment, t0, t1):
-    """(p0, c1, c2, p3) of the t0 -> t1 portion of the `segment` curve (de Casteljau; t0 > t1 travels it backwards)."""
+    """(p0, c1, c2, p3) of the t0 -> t1 portion of the `segment` curve (de Casteljau; t0 > t1 travels it backwards).
+
+    Args:
+        segment: (p0, c1, c2, p3) of a curve.
+        t0: start parameter.
+        t1: end parameter.
+
+    Returns:
+        (p0, c1, c2, p3) of the portion.
+    """
     if t0 > t1:
         p0, c1, c2, p3 = sub_curve(segment, t1, t0)
         return p3, c2, c1, p0
@@ -136,6 +188,14 @@ def _curve_points(curves, t):
 def _curves_through(points, curves, tolerance):
     """[{curve: t}]: for each point, the `curves` passing within `tolerance`, and where (nearest_t, for all points
     at once).
+
+    Args:
+        points: (x, y) points.
+        curves: (p0, c1, c2, p3) curves.
+        tolerance: distance in mm.
+
+    Returns:
+        One {curve index: t} dictionary per point.
     """
     found = [{} for _ in points]
     points, curves = np.asarray(points, dtype=float).reshape(-1, 2), np.asarray(curves, dtype=float)
@@ -169,6 +229,14 @@ def restore_curves(subpaths, curves, tolerance=0.02):
     lines): a series of nodes lying on a same curve of `curves` [(p0, c1, c2, p3)…], in one direction, is
     replaced by the portion of that curve. `tolerance`: allowed deviation (mm) of a node from the curve (the
     crossing points computed by Qt are on the small straight lines, not exactly on the curve).
+
+    Args:
+        subpaths: `Subpath` list, modified in place.
+        curves: original curves (p0, c1, c2, p3).
+        tolerance: allowed deviation in mm.
+
+    Returns:
+        The same `subpaths`.
     """
     if not curves:
         return subpaths
@@ -209,7 +277,14 @@ def restore_curves(subpaths, curves, tolerance=0.02):
 
 
 def move_node(sub, i, x, y):
-    """Move node i; its handles follow it. It and its neighbours in automatic smoothing are smoothed again."""
+    """Move node i; its handles follow it. It and its neighbours in automatic smoothing are smoothed again.
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        i: node index.
+        x: new X.
+        y: new Y.
+    """
     node = sub.nodes[i]
     dx, dy = x - node.x, y - node.y
     node.x, node.y = x, y
@@ -228,6 +303,13 @@ def delete_node(sub, i):
     curve fitted as closely as possible (same start and end, same tangents at the two neighbours). A closed path
     with fewer than three nodes opens, and a path with fewer than two nodes has no reason to exist: returns False
     in that case.
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        i: node index.
+
+    Returns:
+        False if fewer than two nodes remain, True otherwise.
     """
     n = len(sub.nodes)
     interior = sub.closed or 0 < i < n - 1
@@ -250,6 +332,13 @@ def slide_sides(sub, chosen):
     """{node: sides} where each node of `chosen` can slide along the path: "prev" and "next" for a lone node, the
     outer side only for the ends of a series of chosen nodes (a segment thus slides between its two neighbours),
     none for the middle ones.
+
+    Args:
+        sub: the `Subpath`.
+        chosen: set of chosen node indices.
+
+    Returns:
+        {node index: tuple of sides}.
     """
     n = len(sub.nodes)
     sides = {}
@@ -264,6 +353,12 @@ def slide_node(sub, i, side, t):
     """Node i advances by share t (0 to 1) of the segment on its side `side` ("prev" or "next"), on the segment
     itself. A smooth node keeps the shape of the curve as well as possible; a corner moves with its angle. The
     index of the node does not change.
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        i: node index.
+        side: "prev" or "next".
+        t: share of the segment, 0 to 1.
     """
     if t <= 0:
         return
@@ -291,6 +386,13 @@ def delete_segments(sub, indices):
     """Subpaths remaining when segments `indices` are removed from `sub` (segment i: from node i to the next one): a
     closed contour opens there, an open path is cut into pieces there. A piece reduced to a single node
     disappears, and the handles turned towards a removed segment too.
+
+    Args:
+        sub: the `Subpath`.
+        indices: segment indices to remove; out of range ones are ignored.
+
+    Returns:
+        The remaining subpaths.
     """
     n = len(sub.nodes)
     removed = {i for i in indices if 0 <= i < sub.segment_count()}
@@ -331,6 +433,15 @@ def fit_cubic(points, t1, t2, iterations=10):
     (unit vector towards the inside of the curve) and passes as close as possible to the other points: least
     squares on the length of both handles (Schneider's method), then readjustment of the parameters. The
     readjustment may drift away when a single curve cannot follow the points: the best one is kept.
+
+    Args:
+        points: (x, y) points to follow.
+        t1: unit tangent at the start.
+        t2: unit tangent at the end, towards the inside.
+        iterations: parameter readjustments.
+
+    Returns:
+        (c1, c2).
     """
     p0, p3 = points[0], points[-1]
     chord = math.hypot(*_sub(p3, p0))
@@ -377,6 +488,13 @@ def fit_cubic(points, t1, t2, iterations=10):
 def _tangents(sub, i):
     """Directions (towards the previous node, towards the next one) at node i: its handle, otherwise the neighbour
     (straight line).
+
+    Args:
+        sub: the `Subpath`.
+        i: node index.
+
+    Returns:
+        (back, ahead) vectors, None at the end of an open path.
     """
     node = sub.nodes[i]
     prev, nxt = sub.neighbours(i)
@@ -389,6 +507,10 @@ def _tangents(sub, i):
 def infer_kinds(sub, tolerance=1e-3):
     """Type of each node from its shape: smooth if its two tangents are opposite (and it has at least one handle),
     symmetric if in addition its two handles have the same length, hard otherwise.
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        tolerance: relative tolerance of the alignment.
     """
     for i, node in enumerate(sub.nodes):
         node.kind = "cusp"
@@ -407,6 +529,11 @@ def set_kind(sub, i, kind):
     """Change the type of node i. Smooth or symmetric: its handles are aligned (average direction, lengths kept, or
     their average in symmetric); an absent handle is created at a third of the segment, which becomes a curve, as
     in Inkscape.
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        i: node index.
+        kind: "cusp", "smooth", "symmetric" or "auto".
     """
     node = sub.nodes[i]
     node.kind = kind
@@ -440,6 +567,10 @@ def set_kind(sub, i, kind):
 def _auto_smooth(sub, i):
     """Inkscape's automatic smoothing: handles aligned on the bisector of the directions of the neighbours, each at
     a third of the distance to its neighbour (the current handles are ignored).
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        i: node index.
     """
     node = sub.nodes[i]
     here = (node.x, node.y)
@@ -469,6 +600,13 @@ def move_handle(sub, i, side, x, y):
     """Place handle `side` ("in" or "out") of node i at (x, y). Smooth node: the other handle stays aligned (its
     length kept); symmetric: it is its reflection. Hard: it does not move. A node in automatic smoothing becomes
     smooth.
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        i: node index.
+        side: "in" or "out".
+        x: new X of the handle.
+        y: new Y of the handle.
     """
     node = sub.nodes[i]
     if node.kind == "auto":
@@ -490,6 +628,13 @@ def move_handle(sub, i, side, x, y):
 def drawn_subpath(points, smooth):
     """Open subpath going through `points` [(x, y)…]: straight lines, or smoothed curve (`smooth`, nodes in
     automatic smoothing) as drawn by the Curve and Stroke tools of the editor.
+
+    Args:
+        points: (x, y) points.
+        smooth: draw a smoothed curve.
+
+    Returns:
+        The `Subpath`.
     """
     sub = Subpath([Node(x, y) for x, y in points])
     for i in range(len(sub.nodes)) if smooth else ():
@@ -498,7 +643,14 @@ def drawn_subpath(points, smooth):
 
 
 def can_close(sub):
-    """Can the open subpath be closed? It takes 3 nodes, or 2 linked by a curve."""
+    """Can the open subpath be closed? It takes 3 nodes, or 2 linked by a curve.
+
+    Args:
+        sub: the `Subpath`.
+
+    Returns:
+        True if it can be closed.
+    """
     n = len(sub.nodes)
     return not sub.closed and (n >= 3 or n == 2 and sub.segment(0)[1] is not None)
 
@@ -506,6 +658,12 @@ def can_close(sub):
 def close_subpaths(subpaths):
     """Close the open subpaths (the last node is linked to the first); returns true if one was. A curve closes as a
     curve: its two ends switch to automatic smoothing; a straight path closes with a straight line.
+
+    Args:
+        subpaths: `Subpath` list, modified in place.
+
+    Returns:
+        True if one was closed.
     """
     closed = False
     for sub in subpaths:
@@ -522,6 +680,11 @@ def close_subpaths(subpaths):
 def set_segment(sub, i, curve):
     """The segment starting at node i becomes a straight line (`curve` false: handles removed) or a curve (handles
     at a third of the line, the shape does not change yet).
+
+    Args:
+        sub: the `Subpath`, modified in place.
+        i: index of the segment.
+        curve: True for a curve, False for a straight line.
     """
     a, b = sub.nodes[i], sub.nodes[(i + 1) % len(sub.nodes)]
     if not curve:
@@ -534,7 +697,14 @@ def set_segment(sub, i, curve):
 # -- sauvegarde (projet JSON) ----------------------------------------------------------------------------
 
 def to_data(subpaths):
-    """`[{"closed": bool, "nodes": [[x, y, in, out], …]}, …]`, in and out being `[x, y]` or None."""
+    """`[{"closed": bool, "nodes": [[x, y, in, out], …]}, …]`, in and out being `[x, y]` or None.
+
+    Args:
+        subpaths: `Subpath` list.
+
+    Returns:
+        JSON serializable list.
+    """
     def handle(h):
         return None if h is None else [h[0], h[1]]
     return [{"closed": sub.closed, "nodes": [[n.x, n.y, handle(n.handle_in), handle(n.handle_out)]
@@ -542,7 +712,14 @@ def to_data(subpaths):
 
 
 def from_data(data):
-    """Subpaths rebuilt from the saved data."""
+    """Subpaths rebuilt from the saved data.
+
+    Args:
+        data: list made by `to_data`.
+
+    Returns:
+        The `Subpath` list.
+    """
     def handle(h):
         return None if h is None else (float(h[0]), float(h[1]))
     return [Subpath([Node(float(x), float(y), handle(h_in), handle(h_out)) for x, y, h_in, h_out in sub["nodes"]],
@@ -556,6 +733,14 @@ def tangent_arc(p0, direction, p1):
     """Circular arc leaving `p0` tangent to `direction` and arriving at `p1`: [(c1, c2, end)] as cubic Bézier curves
     (one per quarter turn at most), and the arrival direction. A straight line (no curve) if `p1` is in the
     extension of `direction`.
+
+    Args:
+        p0: start (x, y).
+        direction: tangent vector at the start.
+        p1: end (x, y).
+
+    Returns:
+        (curves [(c1, c2, end), …], arrival direction).
     """
     tx, ty = _unit(direction)
     cx, cy = p1[0] - p0[0], p1[1] - p0[1]
@@ -589,6 +774,13 @@ def tangent_arc(p0, direction, p1):
 def polyline_with_arcs(points, arcs):
     """Open subpath through `points` [(x, y)…]: straight lines, except the arriving segments at indices `arcs`,
     which are arcs tangent to the previous segment (the first segment stays straight: it has no tangent).
+
+    Args:
+        points: (x, y) points.
+        arcs: indices of the points reached by an arc.
+
+    Returns:
+        The open `Subpath`.
     """
     sub = Subpath([Node(*points[0])] if points else [])
     direction = None

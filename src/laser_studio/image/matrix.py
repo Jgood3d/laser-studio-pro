@@ -16,6 +16,12 @@ from PIL import Image
 def to_gray(img):
     """PIL image as grayscale ('L'). Transparent pixels become white (intact material), like an image without
     background.
+
+    Args:
+        img: PIL image.
+
+    Returns:
+        The "L" image.
     """
     if img.mode in ("RGBA", "LA") or "transparency" in getattr(img, "info", {}):
         rgba = img.convert("RGBA")
@@ -35,6 +41,16 @@ def _check(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm):
 def effective_tile_mm(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm):
     """Dimensions (mm) actually engraved: those requested, reduced to those of the image if the area goes beyond.
     `img_width_mm` is the real width of the whole image.
+
+    Args:
+        img_w_px: image width in pixels.
+        img_h_px: image height in pixels.
+        img_width_mm: real width of the whole image in mm.
+        tile_w_mm: requested width in mm.
+        tile_h_mm: requested height in mm.
+
+    Returns:
+        (width, height) in mm.
     """
     _check(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm)
     img_height_mm = img_width_mm * img_h_px / img_w_px
@@ -42,7 +58,18 @@ def effective_tile_mm(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm):
 
 
 def frame_fraction(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm):
-    """Size of the area frame, as a fraction of the width and height of the image."""
+    """Size of the area frame, as a fraction of the width and height of the image.
+
+    Args:
+        img_w_px: image width in pixels.
+        img_h_px: image height in pixels.
+        img_width_mm: real width of the whole image in mm.
+        tile_w_mm: requested width in mm.
+        tile_h_mm: requested height in mm.
+
+    Returns:
+        (width, height) as fractions of the image.
+    """
     eff_w, eff_h = effective_tile_mm(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm)
     img_height_mm = img_width_mm * img_h_px / img_w_px
     return eff_w / img_width_mm, eff_h / img_height_mm
@@ -54,6 +81,18 @@ def crop_box_px(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm, center_f
     `center_fx` / `center_fy`: wanted centre of the area, as a fraction of the image (0 to 1, the origin is the top
     left corner). The area is shifted if needed to stay inside the image. Return (rectangle, width_mm, height_mm);
     the dimensions in mm are those requested, unless the area is larger than the image.
+
+    Args:
+        img_w_px: image width in pixels.
+        img_h_px: image height in pixels.
+        img_width_mm: real width of the whole image in mm.
+        tile_w_mm: requested width in mm.
+        tile_h_mm: requested height in mm.
+        center_fx: wanted centre, fraction of the width.
+        center_fy: wanted centre, fraction of the height.
+
+    Returns:
+        ((left, top, right, bottom), width_mm, height_mm).
     """
     eff_w, eff_h = effective_tile_mm(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm)
     px_per_mm = img_w_px / img_width_mm
@@ -77,6 +116,23 @@ def tile_raster_gcode(arr, x0, y0, w_mm, h_mm, speed, power_pct, s_max, laser_cm
     (gcode.common.LaserMoves).
 
     Return (G-Code lines, duration in seconds, powers in % of the engraved segments).
+
+    Args:
+        arr: dithered 2D image.
+        x0: left in mm.
+        y0: bottom in mm.
+        w_mm: width in mm.
+        h_mm: height in mm.
+        speed: speed in mm/min, at least 1.
+        power_pct: power in %.
+        s_max: S value of 100 %.
+        laser_cmd: "M3" or "M4".
+        overscan_dist: overscan in mm.
+        grayscale: power follows the gray level.
+        scan_offset: shift of the return lines in mm.
+
+    Returns:
+        (lines, duration in seconds, powers %).
     """
     arr = np.asarray(arr)
     if arr.ndim != 2 or arr.size == 0:

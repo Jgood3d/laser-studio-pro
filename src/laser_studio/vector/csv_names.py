@@ -21,7 +21,14 @@ _CONTROL = re.compile(r"[\u0000-\u001f\u007f\u200b\u200c\u200d\u2060\ufeff]")
 
 
 def decode_bytes(raw):
-    """Text of a file: UTF-8 (BOM included), otherwise Windows-1252, otherwise Latin-1 (which accepts everything)."""
+    """Text of a file: UTF-8 (BOM included), otherwise Windows-1252, otherwise Latin-1 (which accepts everything).
+
+    Args:
+        raw: file content.
+
+    Returns:
+        The text.
+    """
     for encoding in ("utf-8-sig", "cp1252"):
         try:
             return raw.decode(encoding)
@@ -39,6 +46,12 @@ def _fold(text):
 def guess_delimiter(text):
     """Separator of the text: that of the csv Sniffer, otherwise the one that comes up most often in the first line,
     otherwise None (a single column).
+
+    Args:
+        text: CSV text.
+
+    Returns:
+        The separator, or None.
     """
     sample = text[:4096]
     try:
@@ -54,7 +67,14 @@ def guess_delimiter(text):
 
 
 def parse_table(text):
-    """Lines of the file, each a list of cells (spaces removed). Entirely empty lines are ignored."""
+    """Lines of the file, each a list of cells (spaces removed). Entirely empty lines are ignored.
+
+    Args:
+        text: CSV text.
+
+    Returns:
+        List of rows.
+    """
     delimiter = guess_delimiter(text)
     if delimiter is None:
         rows = [[line] for line in text.splitlines()]
@@ -65,19 +85,43 @@ def parse_table(text):
 
 
 def looks_like_header(rows):
-    """True if the first line looks like a header ("Prénom", "Name"… in one of its cells)."""
+    """True if the first line looks like a header ("Prénom", "Name"… in one of its cells).
+
+    Args:
+        rows: table from `parse_table`.
+
+    Returns:
+        True for a header.
+    """
     return bool(rows) and any(_fold(cell) in HEADER_WORDS for cell in rows[0])
 
 
 def column_labels(rows, has_header, count=None):
-    """Column labels: the header if there is one, otherwise "1", "2"…"""
+    """Column labels: the header if there is one, otherwise "1", "2"…
+
+    Args:
+        rows: table.
+        has_header: the first row is a header.
+        count: number of columns, None for the widest row.
+
+    Returns:
+        One label per column.
+    """
     width = count or max((len(row) for row in rows), default=1)
     head = rows[0] if (has_header and rows) else []
     return [head[i] if i < len(head) and head[i] else str(i + 1) for i in range(width)]
 
 
 def default_column(rows, has_header):
-    """Proposed column: the one called "Prénom" (or "First name"…), otherwise the first one."""
+    """Proposed column: the one called "Prénom" (or "First name"…), otherwise the first one.
+
+    Args:
+        rows: table.
+        has_header: the first row is a header.
+
+    Returns:
+        The column index.
+    """
     if has_header and rows:
         for i, cell in enumerate(rows[0]):
             if _fold(cell) in FIRST_NAME_WORDS:
@@ -86,7 +130,14 @@ def default_column(rows, has_header):
 
 
 def clean_cell(value):
-    """Text of a cell: without control or invisible characters, spaces reduced to one."""
+    """Text of a cell: without control or invisible characters, spaces reduced to one.
+
+    Args:
+        value: cell content.
+
+    Returns:
+        The cleaned text.
+    """
     return " ".join(_CONTROL.sub(" ", str(value)).split())
 
 
@@ -95,6 +146,16 @@ def extract_names(rows, column=0, has_header=False, unique=False, limit=MAX_NAME
 
     unique: a same name is only kept once (case and accents ignored). Beyond `limit` names, the rest is dropped
     (counted in the second result); `duplicates` counts the names removed by `unique`.
+
+    Args:
+        rows: table.
+        column: column index.
+        has_header: skip the first row.
+        unique: remove duplicates.
+        limit: maximum number of names.
+
+    Returns:
+        (names, dropped, duplicates).
     """
     names, seen, duplicates, dropped = [], set(), 0, 0
     for row in rows[1 if has_header else 0:]:

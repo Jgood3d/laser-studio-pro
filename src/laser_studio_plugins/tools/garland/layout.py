@@ -109,7 +109,11 @@ class GarlandParams:
     decor_raster: bool = False
 
     def lines(self) -> list[str]:
-        """Non empty lines of the text."""
+        """Non empty lines of the text.
+
+        Returns:
+            The list of stripped lines.
+        """
         return [line.strip() for line in (self.text or "").splitlines() if line.strip()]
 
     @property
@@ -119,7 +123,14 @@ class GarlandParams:
 
 
 def validate(p: GarlandParams) -> None:
-    """Check the parameters; raises GarlandError."""
+    """Check the parameters; raises GarlandError.
+
+    Args:
+        p: `GarlandParams` to check.
+
+    Raises:
+        GarlandError: a setting is invalid; its `code` and `info` say which.
+    """
     lines = p.lines()
     if not lines:
         raise GarlandError("empty_text")
@@ -227,6 +238,12 @@ def _validate_stand(p: GarlandParams) -> None:
 def split_suggestion(text: str) -> tuple[int, int] | None:
     """Where to cut the text for a narrower whole: (index of the line, position of the space) which cuts the longest
     line into two halves as close as possible. None: no line with several words, or already MAX_LINES lines.
+
+    Args:
+        text: full text, lines separated by newlines.
+
+    Returns:
+        The pair (line index, position of the space), or None.
     """
     lines = text.splitlines()
     if sum(1 for line in lines if line.strip()) >= MAX_LINES:
@@ -282,12 +299,34 @@ class GarlandResult:
 
 
 def rect_poly(x0: float, y0: float, x1: float, y1: float) -> Polygon:
-    """Rectangle as a polygon."""
+    """Rectangle as a polygon.
+
+    Args:
+        x0: left in mm.
+        y0: bottom in mm.
+        x1: right in mm.
+        y1: top in mm.
+
+    Returns:
+        The 4 corners, counterclockwise.
+    """
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
 def arc_points(cx: float, cy: float, r: float, a0: float, a1: float, n: int = 6) -> Polygon:
-    """Points of an arc, from angle `a0` to `a1` (degrees, counterclockwise), ends included."""
+    """Points of an arc, from angle `a0` to `a1` (degrees, counterclockwise), ends included.
+
+    Args:
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+        r: radius in mm.
+        a0: start angle in degrees.
+        a1: end angle in degrees.
+        n: number of segments.
+
+    Returns:
+        The list of n + 1 (x, y) points.
+    """
     return [(cx + r * math.cos(math.radians(a0 + (a1 - a0) * i / n)),
              cy + r * math.sin(math.radians(a0 + (a1 - a0) * i / n))) for i in range(n + 1)]
 
@@ -295,6 +334,16 @@ def arc_points(cx: float, cy: float, r: float, a0: float, a1: float, n: int = 6)
 def foot_polygon(width: float, height: float, slot_w: float, depth: float, corner_r: float = 2.0) -> Polygon:
     """Cross foot: a rectangle with rounded corners whose top edge has a centred slot (width `slot_w`, depth
     `depth`). Bottom left corner at (0, 0), counterclockwise.
+
+    Args:
+        width: width in mm.
+        height: height in mm.
+        slot_w: width of the slot in mm.
+        depth: depth of the slot in mm.
+        corner_r: corner radius in mm, reduced if it does not fit.
+
+    Returns:
+        The contour of the foot.
     """
     r = max(0.0, min(corner_r, width / 2.0 - slot_w / 2.0, height / 2.0))
     left, right = (width - slot_w) / 2.0, (width + slot_w) / 2.0
@@ -321,12 +370,28 @@ def _dedupe(points: Sequence[Point]) -> Polygon:
 
 
 def shift_polygons(polys: Sequence[Sequence[Point]], dx: float, dy: float) -> list[Polygon]:
-    """Polygons moved by (dx, dy)."""
+    """Polygons moved by (dx, dy).
+
+    Args:
+        polys: list of contours in mm.
+        dx: shift along X in mm.
+        dy: shift along Y in mm.
+
+    Returns:
+        The moved copies.
+    """
     return [[(x + dx, y + dy) for x, y in poly] for poly in polys]
 
 
 def bounds_of(polys: Sequence[Sequence[Point]]) -> tuple[float, float, float, float] | None:
-    """(xmin, ymin, xmax, ymax) of the polygons, or None if empty."""
+    """(xmin, ymin, xmax, ymax) of the polygons, or None if empty.
+
+    Args:
+        polys: list of contours in mm.
+
+    Returns:
+        The tuple (xmin, ymin, xmax, ymax), or None.
+    """
     xs = [p[0] for poly in polys for p in poly]
     ys = [p[1] for poly in polys for p in poly]
     if not xs:
@@ -340,6 +405,15 @@ def bounds_of(polys: Sequence[Sequence[Point]]) -> tuple[float, float, float, fl
 def hole_xs(x0: float, x1: float, count: int, ear_r: float) -> list[float]:
     """Abscissas of the hanging holes of a letter whose box goes from `x0` to `x1`. Two holes near the edges; if the
     letter is too narrow for two ears, only one in the centre.
+
+    Args:
+        x0: left of the letter in mm.
+        x1: right of the letter in mm.
+        count: wanted holes: 0, 1 or 2.
+        ear_r: radius of an ear in mm.
+
+    Returns:
+        The list of X of the holes in mm.
     """
     if count <= 0:
         return []
@@ -356,6 +430,13 @@ def hole_xs(x0: float, x1: float, count: int, ear_r: float) -> list[float]:
 def min_unit_width(count: int, slot_w: float) -> float:
     """Minimum width of a part which carries `count` notches of width `slot_w`: material on each side and between
     the notches.
+
+    Args:
+        count: number of notches.
+        slot_w: width of a notch in mm.
+
+    Returns:
+        The width in mm.
     """
     return count * slot_w + (count + 1) * 2.0 * MIN_WALL_MM + max(0, count - 1) * 4.0
 
@@ -363,6 +444,16 @@ def min_unit_width(count: int, slot_w: float) -> float:
 def attach_points(x0: float, x1: float, per_piece: int, slot_w: float, every_mm: float) -> list[float]:
     """Abscissas of the notches (or tenons) of a part going from `x0` to `x1`. `per_piece`: 1 or 2 at least; a long
     word gets one more every `every_mm`. Too narrow for two: a single one, in the centre.
+
+    Args:
+        x0: left of the part in mm.
+        x1: right of the part in mm.
+        per_piece: wanted notches, 1 or 2.
+        slot_w: width of a notch in mm.
+        every_mm: spacing in mm of the extra notches on a long part.
+
+    Returns:
+        The list of X in mm.
     """
     width = x1 - x0
     count = max(per_piece, int(round(width / every_mm)) + 1 if per_piece > 1 else 1)
@@ -382,6 +473,20 @@ def notch_spots(solid, x0: float, x1: float, y0: float, depth: float, slot_w: fl
     rests on the bottom of the slot of the foot). `solid(x, y)` says whether there is material. A single notch:
     the closest to the centre; two: the farthest apart, if the letter is wide enough. Empty list: no room (V,
     tip…).
+
+    Args:
+        solid: function (x, y) in mm, True where there is material.
+        x0: left of the letter in mm.
+        x1: right of the letter in mm.
+        y0: bottom of the letter in mm.
+        depth: depth of the notch in mm.
+        slot_w: width of the notch in mm.
+        count: wanted notches.
+        wall: material kept around in mm.
+        step: search step in mm.
+
+    Returns:
+        The X of at most two notches in mm, empty without room.
     """
     half = slot_w / 2.0 + wall
     ys = []
@@ -410,7 +515,15 @@ def notch_spots(solid, x0: float, x1: float, y0: float, depth: float, slot_w: fl
 
 
 def tenon_length(unit_w: float, count: int) -> float:
-    """Length of a tenon of the flat base."""
+    """Length of a tenon of the flat base.
+
+    Args:
+        unit_w: width of the part in mm.
+        count: number of tenons.
+
+    Returns:
+        The length in mm, between 6 and 24.
+    """
     return max(6.0, min(24.0, 0.3 * unit_w if count == 1 else 0.12 * unit_w))
 
 
@@ -426,6 +539,12 @@ def _bbox_area(poly: Sequence[Point]) -> float:
 def classify_contours(contours: Sequence[Polygon]) -> tuple[list[Polygon], list[Polygon]]:
     """(outer, inner): a contour is a void if it is inside an odd number of other contours (the hole of an o); the
     island placed in this void (the dot of an i inside a large o…) becomes outer again.
+
+    Args:
+        contours: closed contours that do not cross.
+
+    Returns:
+        The pair (outer contours, hole contours).
     """
     outers: list[Polygon] = []
     inners: list[Polygon] = []
@@ -437,12 +556,27 @@ def classify_contours(contours: Sequence[Polygon]) -> tuple[list[Polygon], list[
 
 
 def largest(contours: Sequence[Polygon]) -> Polygon:
-    """Contour with the largest bounding box."""
+    """Contour with the largest bounding box.
+
+    Args:
+        contours: non empty list of contours.
+
+    Returns:
+        The contour.
+    """
     return max(contours, key=_bbox_area)
 
 
 def top_y_at(outers: Sequence[Polygon], x: float) -> float | None:
-    """Ordinate of the highest point of the outer contours on the vertical `x`, or None if it misses them."""
+    """Ordinate of the highest point of the outer contours on the vertical `x`, or None if it misses them.
+
+    Args:
+        outers: outer contours.
+        x: abscissa in mm.
+
+    Returns:
+        The Y in mm, or None.
+    """
     best: float | None = None
     for poly in outers:
         n = len(poly)
@@ -459,6 +593,16 @@ def top_y_at(outers: Sequence[Polygon], x: float) -> float | None:
 def attach_point(outers: Sequence[Polygon], x: float, x0: float, x1: float, step: float = 0.25) -> Point | None:
     """Point of the top of the letter closest to the vertical `x` (that one, otherwise the closest which touches the
     letter): where the neck of an ear hooks. None if the letter is empty.
+
+    Args:
+        outers: outer contours of the letter.
+        x: wanted abscissa in mm.
+        x0: left of the letter in mm.
+        x1: right of the letter in mm.
+        step: search step in mm.
+
+    Returns:
+        The point (x, y) in mm, or None.
     """
     reach = max(x - x0, x1 - x) + step
     d = 0.0
@@ -481,6 +625,14 @@ def _segments(contours: Sequence[Polygon]):
 def depth_at(segs, px, py):
     """For each point (numpy arrays `px`, `py`): its distance to the closest edge if it is in the material (even-odd
     rule on the contours `segs`), otherwise -1. Computed in batches: little memory.
+
+    Args:
+        segs: array (n, 4) of the edges (ax, ay, bx, by).
+        px: array of X in mm.
+        py: array of Y in mm.
+
+    Returns:
+        The array of distances in mm, -1 outside the material.
     """
     import numpy as np
 
@@ -504,6 +656,13 @@ def pole_of_inaccessibility(contours: Sequence[Polygon], resolution: int = 28):
     """(x, y, distance): the point of the surface (even-odd rule) farthest from all edges, with this distance. Where
     the largest drawing fits. None if the surface is empty. Grid of `resolution` points on the long side, then a
     refinement around the best point.
+
+    Args:
+        contours: closed contours in mm.
+        resolution: grid points on the long side.
+
+    Returns:
+        The tuple (x, y, distance) in mm, or None.
     """
     import numpy as np
 
@@ -528,7 +687,16 @@ def pole_of_inaccessibility(contours: Sequence[Polygon], resolution: int = 28):
 
 
 def inside_hole_targets(x0: float, x1: float, count: int) -> list[float]:
-    """Targeted abscissas for the holes drilled IN a letter: in the centre, or at two fifths of each edge."""
+    """Targeted abscissas for the holes drilled IN a letter: in the centre, or at two fifths of each edge.
+
+    Args:
+        x0: left of the letter in mm.
+        x1: right of the letter in mm.
+        count: wanted holes.
+
+    Returns:
+        The list of X in mm.
+    """
     if count <= 0:
         return []
     if count == 1:
@@ -545,6 +713,16 @@ def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: flo
 
     The depth of each point comes from a distance map (OpenCV) of the rasterized letter: a few ms instead of 360
     ms; the chosen point is checked with the exact computation (depth_at).
+
+    Args:
+        contours: contours of the letter.
+        count: maximum number of holes.
+        hole_r: hole radius in mm.
+        wall: wanted material around each hole in mm.
+        y_target: wanted height of the holes in mm.
+
+    Returns:
+        A list of (x, y) centres, possibly empty.
     """
     import cv2
     import numpy as np
@@ -590,7 +768,17 @@ def hole_spots(contours: Sequence[Polygon], count: int, hole_r: float, wall: flo
 
 
 def heart_polygon(cx: float, cy: float, size: float, n: int = 48) -> Polygon:
-    """Heart whose box is `size` wide; centred on (cx, cy)."""
+    """Heart whose box is `size` wide; centred on (cx, cy).
+
+    Args:
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+        size: width in mm.
+        n: number of points.
+
+    Returns:
+        The contour.
+    """
     pts = []
     for i in range(n):
         t = 2.0 * math.pi * i / n
@@ -601,7 +789,16 @@ def heart_polygon(cx: float, cy: float, size: float, n: int = 48) -> Polygon:
 
 
 def snowflake_polygons(cx: float, cy: float, size: float) -> list[Polygon]:
-    """Snowflake: three crossed straight branches, plus small tips (overlapping polygons: to be welded)."""
+    """Snowflake: three crossed straight branches, plus small tips (overlapping polygons: to be welded).
+
+    Args:
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+        size: diameter in mm.
+
+    Returns:
+        A list of 3 overlapping contours.
+    """
     r = size / 2.0
     w = max(0.9, size * 0.11)
     polys: list[Polygon] = []
@@ -617,7 +814,20 @@ def snowflake_polygons(cx: float, cy: float, size: float) -> list[Polygon]:
 
 
 def motif_polygons(kind: str, cx: float, cy: float, size: float) -> list[Polygon]:
-    """Polygons of a motif of size `size` (diameter) centred on (cx, cy); several polygons = to be welded."""
+    """Polygons of a motif of size `size` (diameter) centred on (cx, cy); several polygons = to be welded.
+
+    Args:
+        kind: "stars", "dots", "hearts" or "snowflakes".
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+        size: diameter in mm.
+
+    Returns:
+        A list of contours.
+
+    Raises:
+        GarlandError: unknown kind.
+    """
     if kind == "stars":
         return [star_polygon(cx, cy, size / 2.0, 5)]
     if kind == "dots":
@@ -630,7 +840,15 @@ def motif_polygons(kind: str, cx: float, cy: float, size: float) -> list[Polygon
 
 
 def tile_centers(box: tuple[float, float, float, float], pitch: float) -> list[Point]:
-    """Centres of a staggered grid (every other row) which covers `box`."""
+    """Centres of a staggered grid (every other row) which covers `box`.
+
+    Args:
+        box: (x0, y0, x1, y1) to cover, in mm.
+        pitch: spacing of the centres in mm.
+
+    Returns:
+        The list of (x, y) centres.
+    """
     x0, y0, x1, y1 = box
     out: list[Point] = []
     row = 0

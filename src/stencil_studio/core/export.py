@@ -1,6 +1,7 @@
-"""Exports texte : SVG et DXF des contours, du cadrage et des marques gravées.
+"""Text exports: SVG and DXF of the outlines, the frame and the engraved marks.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import re
 
@@ -10,7 +11,14 @@ from .layers import LAYER_COLORS
 
 
 def polys_bbox(polys):
-    """Rectangle englobant (x0, y0, x1, y1) d'une liste de polylignes, ou None."""
+    """Compute the bounding rectangle of a list of polylines.
+
+    Args:
+        polys: Polylines, each a sequence of (x, y) points.
+
+    Returns:
+        The tuple (x0, y0, x1, y1), or None if there is no point.
+    """
     pts = [np.asarray(q, float).reshape(-1, 2) for q in polys if len(q)]
     if not pts:
         return None
@@ -19,6 +27,21 @@ def polys_bbox(polys):
 
 
 def svg_string(polys_mm, w_mm, h_mm, frame=None, marks=None, layers=None, colors=None):
+    """Build the SVG of a stencil, at scale (mm).
+
+    Args:
+        polys_mm: Closed outlines as (x, y) points in mm (layer CUT, red).
+        w_mm: Width of the document in mm.
+        h_mm: Height of the document in mm.
+        frame: Framing rectangle (x0, y0, x1, y1) in mm (layer FRAME), or None.
+        marks: Outlines of the engraved areas in mm (layer ENGRAVE), or None.
+        layers: List of (name, outlines in mm) for a multilayer stencil, one colour per layer; replaces
+            `polys_mm`. None or empty otherwise.
+        colors: (r, g, b) of each layer, or None for the default layer colours.
+
+    Returns:
+        The SVG document as text.
+    """
     if layers:       # multicouche : une couleur par couche (LSP crée un calque par couleur)
         return _layers_svg(layers, w_mm, h_mm, frame, colors, marks)
     parts = []
@@ -34,10 +57,19 @@ def svg_string(polys_mm, w_mm, h_mm, frame=None, marks=None, layers=None, colors
 
 
 def side_by_side_svg(svgs, gap_mm=10.0):
-    """Plusieurs SVG de l'export (en mm, viewBox « 0 0 l h ») réunis en un seul, posés de gauche à droite, `gap_mm`
-    entre deux : la plaque, puis les pièces du caisson, puis le test de souplesse (import de la version Qt). Les
-    groupes gardent leur nom (CUT, FRAME, front_1…) ; les étiquettes <text> des pièces sont retirées, sinon
-    l'éditeur les découperait avec elles."""
+    """Put several exported SVGs into one, side by side from left to right.
+
+    Used by the Qt version to import the plate, then the pieces of the light box, then the flex test. Groups keep
+    their names (CUT, FRAME, front_1…); the <text> labels of the pieces are removed, otherwise the editor would
+    cut them too.
+
+    Args:
+        svgs: SVG documents in mm with a viewBox starting at "0 0".
+        gap_mm: Space in mm between two documents.
+
+    Returns:
+        The combined SVG document as text.
+    """
     parts, x, height = [], 0.0, 0.0
     for svg in svgs:
         w, h = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
@@ -60,7 +92,7 @@ def _layers_svg(layers, w_mm, h_mm, frame=None, colors=None, marks=None):
 
 
 def _marks_svg(marks):
-    """Calque ENGRAVE (zones gravées pleines) : QR code gravé."""
+    """Layer ENGRAVE (filled engraved areas): engraved QR code."""
     if not marks:
         return ""
     d = " ".join("M" + " L".join(f"{x:.3f},{y:.3f}" for x, y in q) + " Z" for q in marks)
@@ -68,13 +100,29 @@ def _marks_svg(marks):
 
 
 def frame_svg(frame):
+    """Build the SVG group of the framing rectangle (layer FRAME).
+
+    Args:
+        frame: Rectangle (x0, y0, x1, y1) in mm.
+
+    Returns:
+        The `<g>` element as text.
+    """
     x0, y0, x1, y1 = frame
     return (f'<g id="FRAME" fill="none" stroke="#00aa00" stroke-width="0.1">'
             f'<path d="M{x0:.3f},{y0:.3f} L{x1:.3f},{y0:.3f} L{x1:.3f},{y1:.3f} L{x0:.3f},{y1:.3f} Z"/></g>\n')
 
 
 def frame_dxf_lines(frame, h_mm):
-    """Entités DXF du rectangle de cadrage (calque FRAME), axe Y vers le haut."""
+    """DXF entities of the framing rectangle (layer FRAME), Y axis pointing up.
+
+    Args:
+        frame: Rectangle (x0, y0, x1, y1) in mm, Y pointing down.
+        h_mm: Height of the drawing in mm, used to flip the Y axis.
+
+    Returns:
+        The list of DXF lines, to insert in the ENTITIES section.
+    """
     x0, y0, x1, y1 = frame
     L = ["0", "POLYLINE", "8", "FRAME", "66", "1", "70", "1"]
     for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1)):
@@ -83,7 +131,20 @@ def frame_dxf_lines(frame, h_mm):
 
 
 def dxf_string(polys_mm, h_mm, layer="CUT", frame=None, marks=None, layers=None):
-    """DXF R12 minimal (POLYLINE fermées), axe Y vers le haut, en mm. layers : [(nom, contours)] pour le multicouche."""
+    """Build a minimal R12 DXF (closed POLYLINE), Y axis pointing up, in mm.
+
+    Args:
+        polys_mm: Closed outlines as (x, y) points in mm, Y pointing down.
+        h_mm: Height of the drawing in mm, used to flip the Y axis.
+        layer: Layer name of `polys_mm`.
+        frame: Framing rectangle (x0, y0, x1, y1) in mm (layer FRAME), or None.
+        marks: Outlines of the engraved areas in mm (layer ENGRAVE), or None.
+        layers: List of (name, outlines in mm) for a multilayer stencil; replaces `polys_mm`. None or empty
+            otherwise.
+
+    Returns:
+        The DXF file as text.
+    """
     L = ["0", "SECTION", "2", "ENTITIES"]
     if layers:
         for name, polys in layers:

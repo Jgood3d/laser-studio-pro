@@ -34,7 +34,14 @@ _EPS = 1e-9
 
 
 def signed_area(pts):
-    """Signed area (positive if the contour runs counterclockwise); `pts` without repeated point."""
+    """Signed area (positive if the contour runs counterclockwise); `pts` without repeated point.
+
+    Args:
+        pts: (x, y) points.
+
+    Returns:
+        The area in mm².
+    """
     n = len(pts)
     s = 0.0
     for i in range(n):
@@ -70,6 +77,13 @@ def offset_polygon(poly, distance):
     """Closed contour `poly` offset by `distance` mm: outwards if positive, inwards if negative. Return the new
     closed contour (first point repeated at the end), or None if the offset is not possible (degenerate contour,
     detail finer than the offset, loop).
+
+    Args:
+        poly: closed contour.
+        distance: offset in mm.
+
+    Returns:
+        The new contour, or None.
     """
     if len(poly) < 3:
         return None
@@ -142,6 +156,13 @@ def compensate_kerf(polygons, kerf_mm):
 
     Return (new paths in the same order, number of offset contours, number of contours left unchanged because the
     offset made no sense any more). Open paths do not change.
+
+    Args:
+        polygons: list of contours.
+        kerf_mm: kerf width in mm.
+
+    Returns:
+        (paths, offset contours, failed contours).
     """
     if kerf_mm <= 0:
         return list(polygons), 0, 0

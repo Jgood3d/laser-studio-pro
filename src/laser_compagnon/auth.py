@@ -21,7 +21,15 @@ class CompagnonAuth(HTTPTokenAuth):
     """Token authentication by header or by session cookie."""
 
     def authenticate(self, auth, stored_password):
-        """Check the token of the header, or of the cookie with the CSRF header."""
+        """Check the token of the header, or of the cookie with the CSRF header.
+
+        Args:
+            auth: credentials of the header, or None.
+            stored_password: argument of the Flask-HTTPAuth interface, not used.
+
+        Returns:
+            The client returned by the token verification, or None if refused.
+        """
         token = getattr(auth, "token", None)
         if not token:
             token = request.cookies.get(SESSION_COOKIE)
@@ -36,7 +44,11 @@ auth = CompagnonAuth(scheme="Bearer", description="Token obtenu par POST /api/1/
 
 
 def auth_store():
-    """Authentication store of the application."""
+    """Authentication store of the application.
+
+    Returns:
+        The `AuthStore` of the running application.
+    """
     return current_app.extensions["compagnon_auth"]
 
 

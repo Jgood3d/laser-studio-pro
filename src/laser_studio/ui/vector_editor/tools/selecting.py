@@ -42,7 +42,14 @@ class SelectionGestures:
     # -- lasso
 
     def press(self, event):
-        """Alt + left click in empty space: start of the lasso. True if the event is taken."""
+        """Alt + left click in empty space: start of the lasso. True if the event is taken.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is taken.
+        """
         canvas = self.canvas
         if not (event.modifiers() & Qt.KeyboardModifier.AltModifier) \
                 or canvas.object_at(event.position().toPoint()) is not None:
@@ -59,12 +66,26 @@ class SelectionGestures:
         return True
 
     def current_below(self, view_pos):
-        """Topmost chosen item under `view_pos`, or None: to note before the click changes the selection."""
+        """Topmost chosen item under `view_pos`, or None: to note before the click changes the selection.
+
+        Args:
+            view_pos: QPoint in view coordinates.
+
+        Returns:
+            The topmost selected item there, or None.
+        """
         return next((item for item in self.canvas.objects_at(view_pos) if item.isSelected()), None)
 
     def pick_below(self, view_pos, current=None):
         """Choose alone, among the objects stacked under `view_pos`, the one below `current` (the first under the
         pointer if `current` is not there, in a loop). Return its item, or None without object.
+
+        Args:
+            view_pos: QPoint in view coordinates.
+            current: item whose lower neighbour is wanted, None for the topmost.
+
+        Returns:
+            The newly selected item, or None without object there.
         """
         stack = self.canvas.objects_at(view_pos)
         if not stack:
@@ -75,7 +96,14 @@ class SelectionGestures:
         return item
 
     def move(self, event):
-        """Extend the lasso; True if one is being drawn."""
+        """Extend the lasso; True if one is being drawn.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if a lasso is being drawn.
+        """
         if self.lasso is None:
             return False
         self.points.append(self.canvas.mapToScene(event.position().toPoint()))
@@ -86,6 +114,9 @@ class SelectionGestures:
     def _path(self):
         """The closed lasso, in scene coordinates (keep the points: a QPainterPath reduced to its start is returned
         empty by the QGraphicsPathItem).
+
+        Returns:
+            The closed lasso as a QPainterPath in the scene.
         """
         path = QPainterPath()
         path.addPolygon(QPolygonF(self.points))
@@ -93,7 +124,14 @@ class SelectionGestures:
         return path
 
     def release(self, event):
-        """Finish the lasso and select the objects inside; True if one was being drawn."""
+        """Finish the lasso and select the objects inside; True if one was being drawn.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if a lasso was being drawn.
+        """
         if self.lasso is None:
             return False
         canvas = self.canvas

@@ -19,7 +19,11 @@ SERVICE_TYPE = "_laserstudio._tcp.local."
 
 
 def local_addresses():
-    """IPv4 addresses of the network interfaces, without the loopback (127.x)."""
+    """IPv4 addresses of the network interfaces, without the loopback (127.x).
+
+    Returns:
+        The list of IPv4 addresses as strings, possibly empty.
+    """
     import ifaddr                                  # import local : dépendance de zeroconf, utile ici seulement
     found = []
     for adapter in ifaddr.get_adapters():
@@ -30,7 +34,17 @@ def local_addresses():
 
 
 def service_info(compagnon_id, name, port, addresses):
-    """Description of the announced service (zeroconf.ServiceInfo)."""
+    """Description of the announced service (zeroconf.ServiceInfo).
+
+    Args:
+        compagnon_id: unique identifier of the Compagnon.
+        name: displayed name.
+        port: HTTPS port.
+        addresses: IPv4 addresses to announce.
+
+    Returns:
+        The `zeroconf.ServiceInfo`.
+    """
     from zeroconf import ServiceInfo
     host = socket.gethostname().split(".")[0]
     return ServiceInfo(
@@ -54,7 +68,11 @@ class Announcer:
         self._info = None
 
     def start(self):
-        """Announce the service; False without network address."""
+        """Announce the service; False without network address.
+
+        Returns:
+            True if the service is announced, False without network address.
+        """
         addresses = self._addresses if self._addresses is not None else local_addresses()
         if not addresses:
             log.warning("mDNS : aucune adresse réseau, Compagnon non annoncé (saisie manuelle de l'adresse)")

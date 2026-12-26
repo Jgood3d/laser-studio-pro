@@ -45,6 +45,20 @@ def relief_cut_polygon(shape, x0, y0, width_mm, height_mm, margin_mm=0.0):
     """Closed contour (list of points in mm, bed: origin bottom left) of the cut around a relief whose bottom left
     corner is at (x0, y0): rectangle of the size of the relief, or inscribed ellipse (a circle if the width equals
     the height), enlarged by `margin_mm` on each side. Last point = first.
+
+    Args:
+        shape: `CUT_ELLIPSE` or `CUT_RECT`.
+        x0: left of the relief in mm.
+        y0: bottom of the relief in mm.
+        width_mm: width of the relief.
+        height_mm: height of the relief.
+        margin_mm: margin around it; negative values count as 0.
+
+    Returns:
+        The closed list of points.
+
+    Raises:
+        ValueError: unknown shape.
     """
     margin = max(float(margin_mm), 0.0)
     if shape == CUT_ELLIPSE:
@@ -73,6 +87,20 @@ def relief_gcode(level_map, params, passes_per_level=1, progress=None, cut=None,
     A relief without any point to engrave gives a G-Code without passes (header and end only).
 
     Return a GcodeResult.
+
+    Args:
+        level_map: 2D array of levels, 0 = intact.
+        params: `JobParams` of the job.
+        passes_per_level: repetitions of each layer.
+        progress: progress callback (0 to 100), or None.
+        cut: cut around the relief, or None.
+        hatch: way of alternating the passes.
+
+    Returns:
+        A `GcodeResult`.
+
+    Raises:
+        ValueError: empty level map.
     """
     level_map = np.asarray(level_map)
     if level_map.ndim != 2 or level_map.size == 0:
@@ -154,6 +182,14 @@ def relief_estimate(level_map, params, passes_per_level=1):
     the engraved length of each pass and the overscan of each line that has something to engrave, but neither
     accelerations nor idle moves: the exact time is that of the generated G-Code. The fractions of engraved points
     and lines do not depend on the resolution: a reduced map (preview) gives the same estimate.
+
+    Args:
+        level_map: 2D array of levels, 0 = intact.
+        params: `JobParams` of the job.
+        passes_per_level: repetitions of each layer.
+
+    Returns:
+        (number of passes, seconds).
     """
     level_map = np.asarray(level_map)
     if level_map.ndim != 2 or level_map.size == 0:

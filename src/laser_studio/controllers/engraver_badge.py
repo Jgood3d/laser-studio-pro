@@ -41,11 +41,19 @@ class EngraverBadgeController(QObject):
         self.refresh()
 
     def shown_follow(self):
-        """Followed engraving shown by the pill (a click opens its tab), or None (panel engraver)."""
+        """Followed engraving shown by the pill (a click opens its tab), or None (panel engraver).
+
+        Returns:
+            The job follower, or None.
+        """
         return self._follow
 
     def refresh(self, *_args):
-        """Recompute the pill and emit changed."""
+        """Recompute the pill and emit changed.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         connection = self.connection
         active = [follow for follow in self.follows.follows if follow.active]
         badge = eb.engraver_badge(

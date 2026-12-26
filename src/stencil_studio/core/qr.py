@@ -1,13 +1,21 @@
-"""QR code gravé ou découpé : contenu, matrice, masques, vérification de lecture.
+"""QR code engraved or cut: content, matrix, masks, reading check.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
 
 
 def qr_payload(p):
-    """Texte encodé dans le QR code (lien / texte libre, ou Wi-Fi au format standard)."""
+    """Text encoded in the QR code: link or free text, or Wi-Fi in the standard format.
+
+    Args:
+        p: Settings (`Params`), uses the `qr_*` fields.
+
+    Returns:
+        The text to encode, possibly empty.
+    """
     if p.qr_kind == "wifi":
         esc = lambda s: "".join("\\" + ch if ch in '\\;,:"' else ch for ch in str(s or ""))
         sec = p.qr_sec if p.qr_sec in ("WPA", "WEP", "nopass") else "WPA"
@@ -17,7 +25,18 @@ def qr_payload(p):
 
 
 def qr_matrix(text, ec="Q"):
-    """Matrice booléenne (True = module sombre) sans marge, via l'encodeur QR d'OpenCV. Lève ValueError."""
+    """Encode a text with the QR encoder of OpenCV.
+
+    Args:
+        text: Text to encode.
+        ec: Error correction level "L", "M", "Q" or "H"; another value gives "Q".
+
+    Returns:
+        A square boolean array (True = dark module), without margin.
+
+    Raises:
+        ValueError: The text is empty or too long, the encoding fails, or OpenCV is too old.
+    """
     if not text:
         raise ValueError("empty")
     if not hasattr(cv2, "QRCodeEncoder"):
@@ -37,8 +56,24 @@ def qr_matrix(text, ec="Q"):
 
 
 def qr_masks(h, w, p, ppm):
-    """Masques d'un QR code centré dans l'image : (raw = matière à découper, marks = zones gravées, info, geo).
-    engrave : plaque pleine + modules gravés ; cut : modules ajourés (matière = modules sombres, marge claire ajourée)."""
+    """Masks of a QR code centred in the image.
+
+    In "engrave" mode the plate is plain and the modules are engraved; in "cut" mode the modules are openwork
+    (material = dark modules, with a light openwork margin).
+
+    Args:
+        h: Height of the image in px.
+        w: Width of the image in px.
+        p: Settings (`Params`), uses the `qr_*` fields; the code is shrunk if it does not fit.
+        ppm: Scale in px per mm.
+
+    Returns:
+        The tuple (raw, marks, info, geo): material to cut; engraved areas or None in "cut" mode; statistics
+        (`qr_modules`, `qr_module_mm`, `qr_clamped`, `qr_small`); geometry of the code for `qr_scan_check`.
+
+    Raises:
+        ValueError: The content cannot be encoded (see `qr_matrix`).
+    """
     info = {}
     M = qr_matrix(qr_payload(p), p.qr_ec)
     n = M.shape[0]
@@ -76,7 +111,15 @@ def qr_masks(h, w, p, ppm):
 
 
 def qr_scan_check(img_black, geo):
-    """Relit le QR rendu (img_black : 1 = noir) comme un téléphone. Retourne 'ok' | 'inverted' | 'fail'."""
+    """Read the rendered QR code back, as a phone would.
+
+    Args:
+        img_black: Rendered image as a mask (1 = black).
+        geo: Geometry returned by `qr_masks`.
+
+    Returns:
+        "ok", "inverted" (readable only in negative) or "fail".
+    """
     h, w = img_black.shape
     x0, y0, S, n = geo["x0"], geo["y0"], geo["S"], geo["n"]
     cell = S / n

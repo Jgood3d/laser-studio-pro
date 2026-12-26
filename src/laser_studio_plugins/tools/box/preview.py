@@ -23,7 +23,18 @@ ENGRAVE_COLOR = "#d97706"           # gravure (motif, numéros, décors), comme 
 
 
 def fit_transform(width, height, view_w, view_h, margin=_MARGIN):
-    """(scale px/mm, x offset, y offset of the TOP edge) to centre width x height mm in the view."""
+    """(scale px/mm, x offset, y offset of the TOP edge) to centre width x height mm in the view.
+
+    Args:
+        width: drawing width in mm.
+        height: drawing height in mm.
+        view_w: view width in px.
+        view_h: view height in px.
+        margin: free border in px.
+
+    Returns:
+        The tuple (scale in px/mm, x of the left edge in px, y of the top edge in px).
+    """
     if width <= 0 or height <= 0:
         return 1.0, margin, margin
     scale = min(max(view_w - 2 * margin, 1.0) / width, max(view_h - 2 * margin, 1.0) / height)
@@ -33,6 +44,12 @@ def fit_transform(width, height, view_w, view_h, margin=_MARGIN):
 def face_rects(result):
     """{face: (x0, y0, x1, y1)} in mm (bed reference) of the faces of the box, including those carried by another
     panel (lid of a living hinge, carried by the back).
+
+    Args:
+        result: computed `BoxResult`.
+
+    Returns:
+        A dictionary {face: (x0, y0, x1, y1)} in mm.
     """
     rects = {}
     for panel in result.panels:
@@ -63,18 +80,34 @@ class BoxPreview(ZoomablePreview):
         self.setAccessibleName(tr("box.preview_accessible"))
 
     def set_result(self, result, decors=(), too_big=False, current=-1):
-        """Show a computed box and its decorations."""
+        """Show a computed box and its decorations.
+
+        Args:
+            result: `BoxResult` to draw.
+            decors: list of `BoxDecor`.
+            too_big: True if the layout does not fit the bed.
+            current: index of the decoration being edited, -1 for none.
+        """
         self._result, self._decors, self._too_big, self._error = result, list(decors), bool(too_big), ""
         self._current = current
         self.update()
 
     def set_decors(self, decors, current=-1):
-        """Replace the displayed decorations."""
+        """Replace the displayed decorations.
+
+        Args:
+            decors: list of `BoxDecor`.
+            current: index of the decoration being edited, -1 for none.
+        """
         self._decors, self._current = list(decors), current
         self.update()
 
     def set_error(self, message):
-        """Show an error message instead of the box."""
+        """Show an error message instead of the box.
+
+        Args:
+            message: text shown instead of the box.
+        """
         self._result, self._error = None, message
         self.update()
 
@@ -88,7 +121,14 @@ class BoxPreview(ZoomablePreview):
                 cy + (oy - cy) * self.zoom + self.pan.y())
 
     def face_at(self, pos):
-        """Face of the box under the screen point `pos`, or None."""
+        """Face of the box under the screen point `pos`, or None.
+
+        Args:
+            pos: point in widget coordinates (px).
+
+        Returns:
+            The face name, or None.
+        """
         if self._result is None:
             return None
         scale, ox, oy = self._view()
@@ -102,7 +142,11 @@ class BoxPreview(ZoomablePreview):
         return None
 
     def mousePressEvent(self, event):
-        """Grab a decoration, choose a face or start panning."""
+        """Grab a decoration, choose a face or start panning.
+
+        Args:
+            event: mouse event.
+        """
         for index, rect in reversed(self._decor_rects):
             if rect.contains(event.position()):
                 decor = self._decors[index]
@@ -115,7 +159,11 @@ class BoxPreview(ZoomablePreview):
         super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
-        """Drag the grabbed decoration, or pan."""
+        """Drag the grabbed decoration, or pan.
+
+        Args:
+            event: mouse event.
+        """
         if self._moving is None:
             super().mouseMoveEvent(event)
             return
@@ -125,13 +173,21 @@ class BoxPreview(ZoomablePreview):
         self.decor_moved.emit(index, round(dx + delta.x() / scale, 1), round(dy - delta.y() / scale, 1))
 
     def mouseReleaseEvent(self, event):
-        """Release the decoration or stop panning."""
+        """Release the decoration or stop panning.
+
+        Args:
+            event: mouse event.
+        """
         self._moving = None
         super().mouseReleaseEvent(event)
 
     # ------------------------------------------------------------------
     def paintEvent(self, _event):
-        """Draw the panels and decorations."""
+        """Draw the panels and decorations.
+
+        Args:
+            _event: paint event, unused.
+        """
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         painter.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))

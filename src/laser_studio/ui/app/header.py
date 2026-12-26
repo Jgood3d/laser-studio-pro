@@ -47,7 +47,15 @@ ENGRAVING = "engraving"
 
 
 def badge_text(kind, percent=None):
-    """Text of the pill: "En gravure 42 %" (engraving) when the progress is known."""
+    """Text of the pill: "En gravure 42 %" (engraving) when the progress is known.
+
+    Args:
+        kind: state of the engraver, suffix of a "badge.…" text key.
+        percent: progress from 0 to 100, None if unknown.
+
+    Returns:
+        The translated text of the pill, with the percentage only while engraving.
+    """
     if kind == eb.ENGRAVING and percent is not None:
         return tr("badge.engraving_percent").format(percent=percent)
     return tr(f"badge.{kind}")
@@ -168,6 +176,9 @@ class AppHeader(QWidget):
     def set_app_menus(self, menus):
         """Small screen: ☰ button on the left of the badge, which opens the menus `menus` (actions of the menu bar,
         AppMenuBar.fold).
+
+        Args:
+            menus: actions of the menus of the menu bar, as returned by AppMenuBar.fold().
         """
         menu = QMenu(self.menu_button)
         menu.addActions(menus)
@@ -178,6 +189,9 @@ class AppHeader(QWidget):
         """Red emergency stop button, on the right: it triggers `action` (F9, the same path as the keyboard, which
         also stops the engravings of the follow tabs), and shows as long as it is enabled (an engraver connected
         or an engraving followed). In the header, which cannot be hidden, unlike the toolbar.
+
+        Args:
+            action: emergency stop action, which the button triggers and follows for its visibility.
         """
         button = _EmergencyButton(tr("menu.job.emergency_stop_button"))
         button.setObjectName("header_emergency_stop")
@@ -198,6 +212,9 @@ class AppHeader(QWidget):
     def set_pause_action(self, step):
         """"Pause" or "Reprendre" (resume) button on the left of the emergency stop, on all pages, for all
         engravings (controllers/pause_all.py): ls.PAUSE, ls.RESUME, or None (hidden, no running engraving).
+
+        Args:
+            step: ls.PAUSE, ls.RESUME, or None to hide the button.
         """
         shown = step in (ls.PAUSE, ls.RESUME)
         self.pause_button.setVisible(shown)
@@ -206,7 +223,11 @@ class AppHeader(QWidget):
             self.pause_button.setAccessibleName(tr(f"launch.{step}"))
 
     def set_engraver_badge(self, badge):
-        """Engraver state pill: (kind, percentage or None, tooltip), or None to hide it."""
+        """Engraver state pill: (kind, percentage or None, tooltip), or None to hide it.
+
+        Args:
+            badge: (kind, percent or None, tooltip), or None to hide the pill.
+        """
         self.engraver_badge.setVisible(badge is not None)
         if badge is None:
             return
@@ -222,6 +243,12 @@ class AppHeader(QWidget):
     def set_project(self, name, path, bed_w, bed_h):
         """Name of the project (empty: "Sans titre" (untitled) greyed out); below, its file (`path`, "": not saved
         yet) and the size of the bed in mm.
+
+        Args:
+            name: project name, "" for untitled.
+            path: project file, "" if not saved yet.
+            bed_w: bed width in mm.
+            bed_h: bed height in mm.
         """
         self._shown_name = name
         if not self.name_edit.hasFocus():
@@ -246,6 +273,11 @@ class AppHeader(QWidget):
     def set_steps(self, steps, current):
         """`steps`: (tab, title, closable) of the shown tabs, in order; `current`: the displayed tab. Closable:
         False (step), True, or ENGRAVING (engraving tab).
+
+        Args:
+            steps: list of (tab widget, title, closable) of the shown tabs in order, closable being False,
+                True or ENGRAVING.
+            current: displayed tab widget.
         """
         menu = next((group.menu() for group in (self.engravings_button, self.tools_button)
                      if group is not None and group.menu().isVisible()), None)
@@ -314,6 +346,11 @@ class AppHeader(QWidget):
         button): a single "Gravures (N) ▾" or "Outils (N) ▾" button, whose menu lists them (title, with the
         progress of an engraving) and opens the chosen one; checked when one of them is displayed, with the cross
         which closes it.
+
+        Args:
+            key: "engravings_button" or "tools_button", attribute that holds the button.
+            items: list of (tab widget, title, closable) of the group.
+            current: displayed tab widget.
         """
         button = QToolButton()
         button.setObjectName("step_button")

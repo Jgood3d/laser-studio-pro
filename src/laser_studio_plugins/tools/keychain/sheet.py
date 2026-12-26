@@ -148,6 +148,21 @@ def build_sheet(entries: list[SheetEntry], sheet_w: float, sheet_h: float, gap_m
     """Arrange the keychains of `entries` on a sheet of sheet_w x sheet_h and prepare cuts, vector engravings and
     composite raster image. Default angles: 0° and 90° only, never a name upside down (180°, 270°). The copies
     without room are listed in `unplaced` (and absent from the result).
+
+    Args:
+        entries: models of the board with their number of copies.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap_mm: space between parts in mm.
+        angles: rotations allowed for the nesting in degrees.
+        cell: grid step of the nesting in mm.
+        progress: progress callback of the nesting, or None.
+
+    Returns:
+        The `SheetPlan`.
+
+    Raises:
+        SheetError: empty board, nothing fits, or unreadable image.
     """
     if not entries:
         raise SheetError("empty")
@@ -217,7 +232,15 @@ def _compose_raster(jobs, width_mm, height_mm):
 
 
 def save_image(plan: SheetPlan, folder: str | None = None) -> str:
-    """Save the composite image (PNG) and fill `plan.result.image_path`. Returns the path."""
+    """Save the composite image (PNG) and fill `plan.result.image_path`. Returns the path.
+
+    Args:
+        plan: `SheetPlan`.
+        folder: target folder, None for a temporary file deleted on exit.
+
+    Returns:
+        The path of the PNG, or "" without image.
+    """
     if plan.image is None:
         return ""
     if folder is None:

@@ -95,6 +95,12 @@ class AppearancePage(QWidget):
     def _combo(actions):
         """List of the actions: choosing an entry triggers its action; the action ticked elsewhere (controller) is
         reflected in the list.
+
+        Args:
+            actions: dictionary {code: checkable QAction}.
+
+        Returns:
+            The QComboBox following and triggering them.
         """
         combo = QComboBox()
         for code, action in actions.items():

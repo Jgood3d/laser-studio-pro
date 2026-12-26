@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
-"""Ligne de commande : photo -> silhouette de découpe laser (SVG + DXF).
-Utilise le même traitement que l'interface (paquet core). Interface : `py studio.py`."""
+"""Command line: photo to laser cutting silhouette (SVG + DXF).
+
+Uses the same processing as the interface (package `core`). Interface: `py studio.py`.
+"""
 import argparse
 import os
 import sys
@@ -28,6 +30,12 @@ def _font(size):
 
 
 def write_preview(path, res):
+    """Write an image showing the original, the material and the result side by side.
+
+    Args:
+        path: Image file to write.
+        res: `Result` of the computation.
+    """
     h, w = res.gray.shape
     panels = [
         (core.render_view(res, "original"), tr("Original")),
@@ -45,6 +53,11 @@ def write_preview(path, res):
 
 
 def build_parser():
+    """Build the argument parser, with help texts in the active language.
+
+    Returns:
+        The `argparse.ArgumentParser`.
+    """
     ap = argparse.ArgumentParser(description=tr("Photo to laser-cut stencil silhouette (prototype)."))
     ap.add_argument("image", help=tr("Input image (jpg/png)"))
     ap.add_argument("-o", "--output", help=tr("Output base name (default: image name)"))
@@ -105,6 +118,14 @@ def build_parser():
 
 
 def main(argv=None):
+    """Run the command line.
+
+    Args:
+        argv: Arguments, or None for those of the process.
+
+    Returns:
+        The exit code: 0, or 1 if the image is not found.
+    """
     pre = argparse.ArgumentParser(add_help=False)
     pre.add_argument("--lang")
     known, _ = pre.parse_known_args(argv)

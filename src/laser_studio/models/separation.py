@@ -52,16 +52,27 @@ class SeparationSettings(SettingsModel):
 
     @classmethod
     def defaults(cls):
-        """Default values of the settings that "Réinitialiser" (reset) restores."""
+        """Default values of the settings that "Réinitialiser" (reset) restores.
+
+        Returns:
+            {setting: default value}.
+        """
         return {name: default for name, (_cast, default) in cls.FIELDS.items() if name not in cls.NOT_RESET}
 
     def crop_active(self):
-        """Cropping (zoom, position) applies: free proportions and "Recadrer" (crop) framing."""
+        """Cropping (zoom, position) applies: free proportions and "Recadrer" (crop) framing.
+
+        Returns:
+            True if cropping applies.
+        """
         return not self.keep_ratio and self.framing == FRAMING_CROP
 
     def frame_args(self):
         """(framing, zoom, ox, oy) really applied. Image proportions kept, or "Étirer" (stretch): zoom and position
         ignored.
+
+        Returns:
+            (framing, zoom, ox, oy).
         """
         if self.keep_ratio:
             return (FRAMING_CROP, 1.0, 0.5, 0.5)
@@ -72,6 +83,12 @@ class SeparationSettings(SettingsModel):
     def preset_changes(self, changes):
         """Settings to change after `changes`: the preset of the chosen support, or "Personnalisé" (custom) when one
         of its settings was moved by hand. {}: nothing to do.
+
+        Args:
+            changes: settings just changed.
+
+        Returns:
+            The settings to change.
         """
         if "support" in changes:
             preset = SUPPORT_PRESETS.get(self.support)
@@ -82,9 +99,17 @@ class SeparationSettings(SettingsModel):
         return {}
 
     def fits_a4(self):
-        """The plate fits on an A4 sheet: the print PDF will be created."""
+        """The plate fits on an A4 sheet: the print PDF will be created.
+
+        Returns:
+            True if it fits.
+        """
         return tient_sur_a4(self.plate_w, self.plate_h)
 
     def collapsed_sections(self):
-        """Keys of the collapsed sections."""
+        """Keys of the collapsed sections.
+
+        Returns:
+            Set of keys.
+        """
         return {key for key in self.collapsed.split(",") if key}

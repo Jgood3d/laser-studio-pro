@@ -57,6 +57,13 @@ def painted_icon(palette, draw):
     """Drawn icon (32 px reference) in the text colour of the theme, redrawn at each display: it follows the light
     or dark theme, even changed on the fly. `draw(painter, color)` draws the content of the icon. (`palette`:
     kept for the callers; the palette of the application gives the colour.)
+
+    Args:
+        palette: ignored, the palette of the application gives the colour.
+        draw: function (painter, color) drawing on a 32 px square.
+
+    Returns:
+        The QIcon.
     """
     def render(painter, rect, color):
         painter.translate(rect.topLeft())
@@ -77,7 +84,14 @@ def _picture(painter, color):
 
 
 def picture_icon(palette):
-    """"Image" icon of the "Load an image" buttons: frame, mountains and sun, text colour of the theme."""
+    """"Image" icon of the "Load an image" buttons: frame, mountains and sun, text colour of the theme.
+
+    Args:
+        palette: passed to painted_icon(), which ignores it.
+
+    Returns:
+        The "image" QIcon.
+    """
     return painted_icon(palette, _picture)
 
 
@@ -85,6 +99,13 @@ def import_button(text, icon):
     """Big import button at the head of the import tabs: same look everywhere (main button of the theme, icon on the
     left, label on two lines: "… (or drag and drop)"). The file dropped on it is received by the window
     (FullLaserStudio.dropEvent).
+
+    Args:
+        text: label, on two lines.
+        icon: icon shown on the left.
+
+    Returns:
+        The QPushButton.
     """
     button = QPushButton(text)
     button.setIcon(icon)
@@ -99,6 +120,14 @@ def tool_button(icon, tooltip, color=None):
 
     `color`: background colour (Pause, Resume, Reset, Emergency stop and Send buttons). Without colour, the
     button is flat.
+
+    Args:
+        icon: icon of the button.
+        tooltip: label shown as a tooltip.
+        color: CSS background colour, None for a flat button.
+
+    Returns:
+        The square QToolButton.
     """
     button = QToolButton()
     button.setIcon(icon)
@@ -123,6 +152,14 @@ def palette_icon(name, palette, fallback=None):
     Redrawn at each display (_ThemedIconEngine), it stays readable on light and dark themes, even changed on the
     fly, whatever the icon theme of the desktop (Adwaita has no node, ungroup… icons). The coloured parts of the
     icon (red, blue) are kept. `fallback` if the icon is missing.
+
+    Args:
+        name: icon of the Breeze pack, without extension.
+        palette: kept for the callers, the colour follows the application.
+        fallback: QIcon returned if the icon is missing, None for an empty one.
+
+    Returns:
+        The QIcon.
     """
     path = next(
         (p for p in (find_resource(os.path.join(BREEZE_DIR, ctx, f"{name}.svg"))
@@ -153,7 +190,16 @@ def palette_icon(name, palette, fallback=None):
 
 
 def themed_icon(widget, theme_icon, fallback):
-    """Icon of the system theme, otherwise standard icon of the Qt style."""
+    """Icon of the system theme, otherwise standard icon of the Qt style.
+
+    Args:
+        widget: widget whose style gives the fallback.
+        theme_icon: name of the system theme icon.
+        fallback: QStyle standard pixmap.
+
+    Returns:
+        The QIcon.
+    """
     return QIcon.fromTheme(theme_icon, widget.style().standardIcon(fallback))
 
 
@@ -163,6 +209,14 @@ def scaled_to_width_hidpi(pixmap, width, ratio):
 
     Reducing to `width` real pixels then letting Qt enlarge the image ×ratio at display would make it blurry: it
     is therefore reduced to width × ratio real pixels, marked as such.
+
+    Args:
+        pixmap: image to reduce.
+        width: target width in logical pixels.
+        ratio: screen scale factor, values under 1 counting as 1.
+
+    Returns:
+        The reduced pixmap, its device pixel ratio set.
     """
     ratio = max(1.0, ratio)
     scaled = pixmap.scaledToWidth(
@@ -174,6 +228,10 @@ def scaled_to_width_hidpi(pixmap, width, ratio):
 def highlight(widget, focus=False):
     """Show `widget` to the user: scroll to it and surround it for two seconds, without activating it. `focus`: also
     give it the keyboard (a setting field, never a button which acts).
+
+    Args:
+        widget: widget to point out.
+        focus: True to also give it the keyboard focus.
     """
     area = widget.parentWidget()
     while area is not None:
@@ -203,7 +261,11 @@ def highlight(widget, focus=False):
 
 @contextmanager
 def busy_cursor():
-    """Wait cursor during a long computation (nesting, series, export)."""
+    """Wait cursor during a long computation (nesting, series, export).
+
+    Yields:
+        Nothing, the wait cursor shows inside the block.
+    """
     QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
     try:
         yield
@@ -214,6 +276,11 @@ def busy_cursor():
 def zoom_shortcuts(widget, zoom_in, zoom_out):
     """Ctrl++ (or Ctrl+=, the "+" key of QWERTY keyboards) and Ctrl+- call `zoom_in()` / `zoom_out()` when `widget`
     or one of its fields has the focus.
+
+    Args:
+        widget: widget, with its children, where the shortcuts act.
+        zoom_in: function called by Ctrl++.
+        zoom_out: function called by Ctrl+-.
     """
     from PyQt6.QtGui import QKeySequence, QShortcut     # importé ici : seuls quelques onglets s'en servent
 

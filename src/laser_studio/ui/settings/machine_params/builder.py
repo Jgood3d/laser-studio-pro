@@ -15,6 +15,17 @@ def build_machine_params_page(machine, state, dialogs, parent, *, link_layers_to
     """Page bound to `machine` (MachineConfig); profiles read and applied again by `state` (WindowState).
     `link_layers_to_focal()`: layers linked to the focal readjusted; `focal_changed(focal)`: focal typed. Returns
     (page, MachineProfilesController).
+
+    Args:
+        machine: MachineConfig model shown.
+        state: WindowState that reads and applies the profiles.
+        dialogs: dialogs of the application.
+        parent: parent of the profile controller.
+        link_layers_to_focal: function that readjusts the layers linked to the focal.
+        focal_changed: function (focal) called when the focal is typed.
+
+    Returns:
+        The pair (MachineParamsPage, MachineProfilesController).
     """
     page = MachineParamsPage()
     machines = MachineProfilesController(
@@ -44,6 +55,14 @@ def build_machine_params_page(machine, state, dialogs, parent, *, link_layers_to
 def open_machine_catalog(page, machines, roots=None):
     """Catalogue window (not modal, only one at a time); "Create the profile" creates a machine profile from the
     chosen model. Returns the window.
+
+    Args:
+        page: MachineParamsPage that owns the window.
+        machines: MachineProfilesController that creates the profile.
+        roots: catalogue folders, None for the standard ones.
+
+    Returns:
+        The catalogue window.
     """
     dialog = getattr(page, "_catalog_dialog", None)
     if dialog is not None and not sip.isdeleted(dialog):

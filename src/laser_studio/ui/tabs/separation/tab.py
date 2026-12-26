@@ -244,7 +244,11 @@ class SeparationTab(QWidget):
     # -- modèle et contrôleur
 
     def bind_settings(self, settings):
-        """Bind the fields of the tab to the `settings` settings (SeparationSettings)."""
+        """Bind the fields of the tab to the `settings` settings (SeparationSettings).
+
+        Args:
+            settings: SeparationSettings model to bind the fields to.
+        """
         self.settings = settings
         for widget, field in (
             (self.keep_ratio_check, "keep_ratio"),
@@ -293,12 +297,21 @@ class SeparationTab(QWidget):
         self._refresh_size()
 
     def current_preview(self):
-        """Displayed preview (index of PREVIEW_KEYS)."""
+        """Displayed preview (index of PREVIEW_KEYS).
+
+        Returns:
+            The index in PREVIEW_KEYS of the chosen preview.
+        """
         return self.preview_choice.currentIndex()
 
     def set_source(self, ratio, file_name, size=None):
         """Image loaded, rotated (proportions, file name, size in px) or removed (None):
         SeparationController.source_changed.
+
+        Args:
+            ratio: proportions of the image, None if it was removed.
+            file_name: file name, "" to keep the label.
+            size: (width, height) in pixels, or None.
         """
         self._has_image = ratio is not None
         if ratio is None:
@@ -313,7 +326,12 @@ class SeparationTab(QWidget):
         self._refresh_state()
 
     def show_preview(self, index, image):
-        """Keep the PIL image `image` of the preview `index`, and show it if it is the chosen preview."""
+        """Keep the PIL image `image` of the preview `index`, and show it if it is the chosen preview.
+
+        Args:
+            index: index of the preview in PREVIEW_KEYS.
+            image: PIL image of the preview.
+        """
         w, h = image.size
         # QImage lit `data` sans le copier : il doit vivre jusqu'au copy().
         if image.mode == "L":
@@ -337,13 +355,21 @@ class SeparationTab(QWidget):
         self.preview_tab_changed.emit(index)
 
     def set_engrave_dpi(self, dpi):
-        """Engraving resolution, that of the canvas image (according to the focal of the machine profile)."""
+        """Engraving resolution, that of the canvas image (according to the focal of the machine profile).
+
+        Args:
+            dpi: engraving resolution of the canvas image.
+        """
         self._engrave_dpi = dpi
         self.engrave_dpi_label.setText(tr("sep.engrave_dpi").format(dpi=dpi))
         self._refresh_size()
 
     def set_busy(self, busy):
-        """A computation is running (SeparationController.busy_changed): "Computing…" in the footer."""
+        """A computation is running (SeparationController.busy_changed): "Computing…" in the footer.
+
+        Args:
+            busy: True while a computation runs.
+        """
         self._busy = busy
         self._refresh_state()
 
@@ -374,12 +400,20 @@ class SeparationTab(QWidget):
     # -- glisser-déposer
 
     def dragEnterEvent(self, event):
-        """Accept dragged files."""
+        """Accept dragged files.
+
+        Args:
+            event: Qt drag event.
+        """
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event):
-        """Load the first dropped image."""
+        """Load the first dropped image.
+
+        Args:
+            event: Qt drop event.
+        """
         for url in event.mimeData().urls():
             path = url.toLocalFile()
             if path.lower().endswith(IMAGE_EXTENSIONS):

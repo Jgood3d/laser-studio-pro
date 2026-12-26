@@ -97,6 +97,14 @@ class LinuxSystemdInhibitor(_ProcessInhibitor):
 def inhibit_sleep(reason="Gravure en cours", keep_display=False, who="Laser Studio Pro"):
     """Block sleep (and, with `keep_display`, turning off the screen; on Linux, closing the lid). Return an object
     with release(); NullInhibitor if nothing worked (reason logged).
+
+    Args:
+        reason: shown by the system to explain the block.
+        keep_display: also keep the screen on (and, on Linux, ignore the lid).
+        who: name of the application, used on Linux.
+
+    Returns:
+        An inhibitor with a `release()` method; `NullInhibitor` on failure.
     """
     try:
         if sys.platform == "win32":

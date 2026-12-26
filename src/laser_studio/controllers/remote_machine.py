@@ -21,17 +21,39 @@ RETRY_SECONDS = 2.0
 
 
 def is_remote_port(port):
-    """True if `port` designates a machine of a Compagnon."""
+    """True if `port` designates a machine of a Compagnon.
+
+    Args:
+        port: port label, may be empty or None.
+
+    Returns:
+        True for a Compagnon machine.
+    """
     return bool(port) and port.startswith(REMOTE_PREFIX)
 
 
 def remote_port(compagnon_id, machine_id):
-    """Port label of the machine `machine_id` of the Compagnon `compagnon_id`."""
+    """Port label of the machine `machine_id` of the Compagnon `compagnon_id`.
+
+    Args:
+        compagnon_id: identifier of the Compagnon.
+        machine_id: identifier of the machine.
+
+    Returns:
+        The port label.
+    """
     return f"{REMOTE_PREFIX}{compagnon_id}/{machine_id}"
 
 
 def split_remote_port(port):
-    """"compagnon:<id>/<machine>" -> (Compagnon id, machine id); None if it is not one."""
+    """"compagnon:<id>/<machine>" -> (Compagnon id, machine id); None if it is not one.
+
+    Args:
+        port: port label.
+
+    Returns:
+        The pair (Compagnon id, machine id), or None.
+    """
     if not is_remote_port(port) or "/" not in port:
         return None
     compagnon_id, machine_id = port[len(REMOTE_PREFIX):].split("/", 1)
@@ -46,6 +68,12 @@ REFUSAL_KEYS = {"forbidden": "remote.admin_only", "homing_required": "remote.hom
 def refusal_text(error):
     """Refusal of the Compagnon, translated: "reserved to the administrator" for the console and the settings,
     resume refused (origin to set again, already resumed).
+
+    Args:
+        error: Compagnon error.
+
+    Returns:
+        The message.
     """
     key = REFUSAL_KEYS.get(getattr(error, "code", None))
     return tr(key) if key else tr("remote.refused").format(message=error)
@@ -78,6 +106,15 @@ class RemoteMachine(QObject):
         """Connect the machine (blocking, a few seconds at most) and start following its state; return its state.
         Raises CompagnonError if the Compagnon refuses or does not answer. Without `connect`: only follow its
         events (follow tab of an engraving), without blocking call; return None.
+
+        Args:
+            connect: False to only follow the events.
+
+        Returns:
+            The state of the machine, or None.
+
+        Raises:
+            CompagnonError: the Compagnon refuses or does not answer.
         """
         machine = self.client.connect_machine(self.machine_id) if connect else None
         self._generation += 1
@@ -89,6 +126,9 @@ class RemoteMachine(QObject):
     def close(self, disconnect=True):
         """Stop following the machine and, with `disconnect`, disconnect it on the Compagnon (in the background;
         refused by the Compagnon during an engraving, which goes on).
+
+        Args:
+            disconnect: True to also disconnect the machine.
         """
         self._listening = False
         self._generation += 1
@@ -97,7 +137,11 @@ class RemoteMachine(QObject):
             self.run(lambda: self.client.disconnect_machine(self.machine_id), report=False)
 
     def settings(self):
-        """GRBL settings ({"$22": "1", …}), blocking; {} if the Compagnon does not answer."""
+        """GRBL settings ({"$22": "1", …}), blocking; {} if the Compagnon does not answer.
+
+        Returns:
+            Values by GRBL setting name.
+        """
         try:
             return self.client.machine_settings(self.machine_id)
         except CompagnonError:
@@ -107,7 +151,13 @@ class RemoteMachine(QObject):
     # --- commandes
 
     def run(self, action, on_success=None, report=True):
-        """Run `action()` (API call) in the background; a refusal becomes the failed signal."""
+        """Run `action()` (API call) in the background; a refusal becomes the failed signal.
+
+        Args:
+            action: function without argument calling the API.
+            on_success: called when it succeeds, or None.
+            report: False to keep a refusal silent.
+        """
         def task():
             try:
                 result = action()
@@ -128,6 +178,9 @@ class RemoteMachine(QObject):
     def console(self, lines):
         """Raw lines sent in order through the console of the Compagnon (administrator); each exchange goes into the
         output signal, like the console of a USB engraver.
+
+        Args:
+            lines: lines to send.
         """
         since = self._last_stop
 
@@ -142,6 +195,12 @@ class RemoteMachine(QObject):
     def console_sync(self, line):
         """One raw line, reply awaited (blocking, a few seconds at most): text of the reply, or of the translated
         refusal.
+
+        Args:
+            line: line to send.
+
+        Returns:
+            The reply or the refusal.
         """
         try:
             return self.client.command(self.machine_id, "command", {"line": line})["response"]
@@ -149,7 +208,12 @@ class RemoteMachine(QObject):
             return refusal_text(e)
 
     def command(self, action, payload=None):
-        """Control: home, unlock, resume, jog, jog/cancel, frame, zero, goto-zero, reset."""
+        """Control: home, unlock, resume, jog, jog/cancel, frame, zero, goto-zero, reset.
+
+        Args:
+            action: name of the control.
+            payload: parameters of the action, or None.
+        """
         if action == "reset":
             self._last_stop = object()
         self.run(lambda: self.client.command(self.machine_id, action, payload))
@@ -157,6 +221,13 @@ class RemoteMachine(QObject):
     def start_job(self, gcode, name, on_started, on_refused, **info):
         """Send the G-Code and launch its engraving; `info`: thumbnail, estimated_seconds (attached to the file);
         `on_started(job)` or `on_refused(message)` (background thread).
+
+        Args:
+            gcode: G-Code to engrave.
+            name: name of the file.
+            on_started: called with the job.
+            on_refused: called with the message.
+            info: `thumbnail` and `estimated_seconds`.
         """
         since = self._last_stop
 
@@ -177,6 +248,10 @@ class RemoteMachine(QObject):
         """Resume the interrupted engraving `job_id`; the Compagnon checks the origin and that it has not already
         been resumed. `on_refused(code, translated message)` (background thread); once launched, the engraving is
         followed like any other engraving found running (job_progress).
+
+        Args:
+            job_id: identifier of the interrupted engraving.
+            on_refused: called with the code and the message.
         """
         since = self._last_stop
 
@@ -193,6 +268,9 @@ class RemoteMachine(QObject):
         """(engraving to resume or None, whether the Compagnon checks the resume itself), blocking: to call in the
         background. Only the last engraving of the machine counts: if another one followed, the part has probably
         changed; an engraving already resumed or cancelled is not resumed.
+
+        Returns:
+            The pair (job or None, True if the Compagnon checks the resume).
         """
         checks = "resume_checks" in self.client.discover().get("features", [])
         jobs = self.client.jobs(self.machine_id)
@@ -202,7 +280,11 @@ class RemoteMachine(QObject):
         return last, checks
 
     def job_action(self, action):
-        """Running engraving: pause, resume, cancel."""
+        """Running engraving: pause, resume, cancel.
+
+        Args:
+            action: "pause", "resume" or "cancel".
+        """
         self.run(lambda: self.client.job_action(self.machine_id, action))
 
     def _stop_again(self, since):

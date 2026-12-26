@@ -165,6 +165,15 @@ def _load_rgba(path: str) -> np.ndarray:
 def ai_mask(rgba: np.ndarray) -> np.ndarray:
     """Mask of the subject (255 = subject) by the common AI cut out (plugin_api.subject_mask, onnxruntime optional).
     For a photo or an illustration with a busy background, where contrast alone separates nothing.
+
+    Args:
+        rgba: RGBA image as an array.
+
+    Returns:
+        The uint8 mask, 255 on the subject.
+
+    Raises:
+        KeychainImageError: ai_unavailable or ai_failed.
     """
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
     rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)   # aplati sur fond blanc
@@ -182,6 +191,13 @@ def background_contrast_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarra
 
     Unlike Otsu on gray, this mask follows thin and coloured strokes (slogan, rules) and does not depend on a
     white background: any plain background works. Transparent pixels count as background.
+
+    Args:
+        rgba: RGBA image as an array.
+        tolerance: difference from the background colour above which a pixel is kept.
+
+    Returns:
+        The uint8 mask.
     """
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
     rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.float32)      # aplati sur blanc
@@ -195,6 +211,13 @@ def background_contrast_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarra
 def thin_feature_mask(rgba: np.ndarray, tolerance: int = 40) -> np.ndarray:
     """Thin strokes (dark on light or light on dark), independently of the background: top hat and "black-hat" on
     the gray. Also works on a gradient background, where the background colour is not a constant.
+
+    Args:
+        rgba: RGBA image as an array.
+        tolerance: contrast above which a pixel is kept.
+
+    Returns:
+        The uint8 mask.
     """
     alpha = rgba[:, :, 3:4].astype(np.float32) / 255.0
     rgb = (rgba[:, :, :3] * alpha + 255.0 * (1.0 - alpha)).astype(np.uint8)
@@ -210,6 +233,12 @@ def _drop_background_blobs(mask: np.ndarray) -> np.ndarray:
     """Remove from the contrast mask the very large areas (gradient, frame, non plain background): they are neither
     text nor a motif. An area is discarded if it covers more than 35 % of the image or if it takes almost the
     whole width AND the whole height (frame). Text and motifs remain modest components.
+
+    Args:
+        mask: uint8 mask.
+
+    Returns:
+        The mask without the very large areas.
     """
     h, w = mask.shape
     n, labels, stats, _ = cv2.connectedComponentsWithStats(mask, connectivity=8)
@@ -226,6 +255,17 @@ def _drop_background_blobs(mask: np.ndarray) -> np.ndarray:
 def _subject_mask(rgba: np.ndarray, p: ImageKeychainParams, cache: dict | None = None) -> np.ndarray:
     """Mask of the object (255 = object), at the resolution of the image: AI, or alpha / contrast (adjustable
     threshold). `cache` (entry of _MASK_CACHE) keeps the AI cut out, the longest, for the other thresholds.
+
+    Args:
+        rgba: RGBA image as an array.
+        p: `ImageKeychainParams`.
+        cache: entry of `_MASK_CACHE` that keeps the AI cut out, or None.
+
+    Returns:
+        The uint8 mask, 255 on the object.
+
+    Raises:
+        KeychainImageError: the AI cut out fails.
     """
     if p.mask_source in ("ai", "ai_text"):
         ai = cache.get("ai") if cache is not None else None
@@ -264,6 +304,16 @@ def _file_key(path: str):
 def _image_and_mask(p: ImageKeychainParams, need_mask: bool) -> tuple[np.ndarray, np.ndarray | None]:
     """Read image (RGBA) and, if `need_mask`, mask of the object at the resolution of the image: taken from
     _MASK_CACHE when the file and the settings of the mask have not changed.
+
+    Args:
+        p: `ImageKeychainParams`.
+        need_mask: False when the mask is not needed.
+
+    Returns:
+        The pair (RGBA array, mask or None).
+
+    Raises:
+        KeychainImageError: unreadable image, or failed AI cut out.
     """
     fkey = _file_key(p.image_path)
     if fkey is None:                                         # fichier absent : _load_rgba donne l'erreur claire
@@ -310,6 +360,14 @@ def _rounded_rect(mask: np.ndarray, x0: int, y0: int, x1: int, y1: int, r: int) 
 def _frame_shape(mask: np.ndarray, p: ImageKeychainParams, ox: int, oy: int, iw_px: int, ih_px: int) -> None:
     """Contour drawn from the box of the image (rectangle, rounded rectangle, ellipse) + the border: for a photo or
     a full page image, where there is no silhouette to follow.
+
+    Args:
+        mask: mask drawn in place.
+        p: `ImageKeychainParams`: `shape`, border and corner.
+        ox: left of the image in pixels.
+        oy: top of the image in pixels.
+        iw_px: image width in pixels.
+        ih_px: image height in pixels.
     """
     m = int(round(p.margin_mm * PX_PER_MM))
     x0, y0, x1, y1 = ox - m, oy - m, ox + iw_px + m - 1, oy + ih_px + m - 1
@@ -332,7 +390,14 @@ def _drop_specks(mask: np.ndarray) -> np.ndarray:
 
 
 def fill_voids(mask: np.ndarray) -> np.ndarray:
-    """Fill the inner voids (between two letters, in an "o"): the full envelope is kept."""
+    """Fill the inner voids (between two letters, in an "o"): the full envelope is kept.
+
+    Args:
+        mask: uint8 mask.
+
+    Returns:
+        The filled copy.
+    """
     inv = cv2.bitwise_not(mask)
     flood = inv.copy()
     h, w = mask.shape
@@ -344,6 +409,13 @@ def fill_voids(mask: np.ndarray) -> np.ndarray:
 def grow(mask: np.ndarray, radius_px: float) -> np.ndarray:
     """Border: every pixel at most `radius_px` from the object. The distance transform takes the same time whatever
     the radius (4 ms instead of 160 ms for a dilation by a disc of 3 mm).
+
+    Args:
+        mask: uint8 mask of the object.
+        radius_px: border width in pixels.
+
+    Returns:
+        The grown mask.
     """
     dist = cv2.distanceTransform(cv2.bitwise_not(mask), cv2.DIST_L2, cv2.DIST_MASK_PRECISE)
     return np.where(dist <= radius_px, 255, 0).astype(np.uint8)
@@ -353,6 +425,13 @@ def bridge_islands(mask: np.ndarray, width_px: int) -> np.ndarray:
     """Link each island to the largest one by the shortest stroke, from the point of the island closest to the part
     to the closest point of the part (a free island would fall at cutting): the dot of an "i" goes down onto its
     letter, a letter or a word too far apart joins its neighbour, without a stroke across the part.
+
+    Args:
+        mask: uint8 mask.
+        width_px: bridge width in pixels, at least 1 is drawn.
+
+    Returns:
+        The mask with the bridges, or `mask` itself if it has a single part.
     """
     n, labels, stats, cents = cv2.connectedComponentsWithStats(mask, connectivity=8)
     if n <= 2:
@@ -384,6 +463,13 @@ def weld_ring(base: np.ndarray, position: str, r_out: float, r_in: float, overla
     """Weld the ring to the part (in place, pixels, Y down) and drill its hole. The ring is centred on the middle of
     the box, then brought closer until it bites `overlap` into the part itself, not its box: an island or a
     slanted letter widening the box left it floating beside, and it fell at cutting.
+
+    Args:
+        base: mask of the part, modified in place.
+        position: "Gauche", "Droite" or "Haut".
+        r_out: outer radius of the ring in pixels.
+        r_in: radius of its hole in pixels.
+        overlap: depth the ring bites into the part, in pixels.
     """
     m = base.T if position == "Haut" else base               # « Haut » : en haut de l'image, colonnes <-> lignes
     if position == "Droite":
@@ -408,7 +494,16 @@ def weld_ring(base: np.ndarray, position: str, r_out: float, r_in: float, overla
 
 
 def contours_mm(mask: np.ndarray, canvas_h_mm: float, ppm: float = PX_PER_MM) -> list[Polygon]:
-    """Closed contours of the mask (outer and holes), in mm, Y up, from the largest to the smallest."""
+    """Closed contours of the mask (outer and holes), in mm, Y up, from the largest to the smallest.
+
+    Args:
+        mask: uint8 mask.
+        canvas_h_mm: height of the mask in mm.
+        ppm: pixels per mm.
+
+    Returns:
+        The list of contours, lists of (x, y) points.
+    """
     cs, _ = cv2.findContours(mask, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_NONE)
     eps = SIMPLIFY_MM * ppm
     out: list[Polygon] = []
@@ -427,7 +522,17 @@ def _area(poly: Polygon) -> float:
 
 # --------------------------------------------------------------------------------------------------------------
 def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
-    """Cutting silhouette (+ ring) and vector engraving if any, from the image of `p`."""
+    """Cutting silhouette (+ ring) and vector engraving if any, from the image of `p`.
+
+    Args:
+        p: `ImageKeychainParams`.
+
+    Returns:
+        The `ImageKeychainGeometry`, in mm.
+
+    Raises:
+        KeychainImageError: invalid settings, or unreadable, too large or empty image.
+    """
     _validate(p)
     rgba, subject = _image_and_mask(p, p.shape in ("silhouette", "envelope"))
     ih, iw = rgba.shape[:2]
@@ -556,6 +661,15 @@ def image_keychain_geometry(p: ImageKeychainParams) -> ImageKeychainGeometry:
 def build_image_keychain(p: ImageKeychainParams):
     """`KeychainResult` (the same type as the name keychain): `base_contours` as Cut, `text_contours` = vector
     engraving of the image as Engrave. Extra attributes: `image_box`, `image_path`, `engrave`.
+
+    Args:
+        p: `ImageKeychainParams`.
+
+    Returns:
+        The `KeychainResult`.
+
+    Raises:
+        KeychainError: invalid settings or image.
     """
     from .generator import KeychainError, KeychainResult
 

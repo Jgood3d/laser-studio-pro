@@ -15,12 +15,26 @@ SHEET_GAP_MM = 20.0      # écart entre deux feuilles posées côte à côte sur
 
 
 def parse_names(text):
-    """One line = one bauble (common rule of the lists of names), 100 baubles at most."""
+    """One line = one bauble (common rule of the lists of names), 100 baubles at most.
+
+    Args:
+        text: names, one per line.
+
+    Returns:
+        The list of names, at most `MAX_BALLS`.
+    """
     return parse_lines(text)[:MAX_BALLS]
 
 
 def contours_bounds(contours):
-    """(xmin, ymin, xmax, ymax) of a list of contours [(x, y), ...]; None if it is empty."""
+    """(xmin, ymin, xmax, ymax) of a list of contours [(x, y), ...]; None if it is empty.
+
+    Args:
+        contours: list of contours of (x, y) points.
+
+    Returns:
+        The tuple (xmin, ymin, xmax, ymax), or None.
+    """
     points = [pt for contour in contours for pt in contour]
     if not points:
         return None
@@ -40,6 +54,18 @@ def sheet_grid(n, cell_w, cell_h, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MAR
     """(columns, rows, sheets) for `n` baubles of `cell_w` × `cell_h` mm on sheets of `sheet_w` × `sheet_h` mm: a
     sheet holds columns × rows of them. A bauble larger than the sheet takes one for itself (it sticks out:
     `fits` says so).
+
+    Args:
+        n: number of baubles.
+        cell_w: cell width in mm.
+        cell_h: cell height in mm.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap: space between cells in mm.
+        margin: border of the sheet in mm.
+
+    Returns:
+        The tuple (columns, rows, sheets), all 0 without bauble.
     """
     if n <= 0:
         return 0, 0, 0
@@ -50,7 +76,18 @@ def sheet_grid(n, cell_w, cell_h, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MAR
 
 
 def fits(cell_w, cell_h, sheet_w, sheet_h, margin=SHEET_MARGIN_MM):
-    """True if a bauble fits on the sheet, margins included."""
+    """True if a bauble fits on the sheet, margins included.
+
+    Args:
+        cell_w: bauble width in mm.
+        cell_h: bauble height in mm.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        margin: border of the sheet in mm.
+
+    Returns:
+        True if it fits.
+    """
     return cell_w + 2 * margin <= sheet_w + 1e-9 and cell_h + 2 * margin <= sheet_h + 1e-9
 
 
@@ -60,6 +97,17 @@ def layout(boxes, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MARGIN_MM, sheet_ga
     `boxes`: bounding boxes (xmin, ymin, xmax, ymax). All cells have the size of the largest bauble; read from
     left to right, rows upwards, bottom left corner of the first sheet at (0, 0) (without the margin, which the
     generator adds by placing the baubles at 10 mm). Sheet k starts at k × (width + gap).
+
+    Args:
+        boxes: (xmin, ymin, xmax, ymax) of each bauble in mm.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap: space between cells in mm.
+        margin: border of the sheet in mm.
+        sheet_gap: space between two sheets in mm.
+
+    Returns:
+        The pair (list of (dx, dy) offsets in mm, number of sheets).
     """
     if not boxes:
         return [], 0

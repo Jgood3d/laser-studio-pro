@@ -40,7 +40,14 @@ def _evaluate(node):
 
 
 def parse_value(text):
-    """Value of a typed dimension, in mm (or in degrees), or None if it cannot be read yet ("30/")."""
+    """Value of a typed dimension, in mm (or in degrees), or None if it cannot be read yet ("30/").
+
+    Args:
+        text: typed expression, with units and calculations ; decimal comma accepted.
+
+    Returns:
+        The value in mm (or degrees), or None if it cannot be read yet.
+    """
     text = (text or "").strip().lower().replace(",", ".")
     if not text or not set(text) <= _ALLOWED:
         return None
@@ -62,18 +69,33 @@ class DimensionInput:
         self.reset(names)
 
     def reset(self, names=None):
-        """Forget the typed texts, with new dimension names if given."""
+        """Forget the typed texts, with new dimension names if given.
+
+        Args:
+            names: new dimension names, None to keep them.
+        """
         if names is not None:
             self.names = list(names)
         self.texts = [""] * len(self.names)
         self.active = 0
 
     def typed(self):
-        """True if something has been typed."""
+        """True if something has been typed.
+
+        Returns:
+            True if something has been typed in any dimension.
+        """
         return any(self.texts)
 
     def type(self, char):
-        """A typed character; "x" or Tab move to the next dimension. False if it is of no use for a dimension."""
+        """A typed character; "x" or Tab move to the next dimension. False if it is of no use for a dimension.
+
+        Args:
+            char: typed character ; "x" or Tab move to the next dimension.
+
+        Returns:
+            False if the character is of no use for a dimension.
+        """
         if not self.names:
             return False
         if char in ("x", "X", "\t"):
@@ -85,13 +107,20 @@ class DimensionInput:
         return True
 
     def tab(self, back=False):
-        """Make the next dimension active (the previous one with `back`)."""
+        """Make the next dimension active (the previous one with `back`).
+
+        Args:
+            back: True goes to the previous dimension.
+        """
         if self.names:
             self.active = (self.active + (-1 if back else 1)) % len(self.names)
 
     def backspace(self):
         """Remove the last typed character (of the active dimension, otherwise of the previous one). False if there
         is nothing.
+
+        Returns:
+            False if there was nothing to remove.
         """
         if not self.typed():
             return False
@@ -101,11 +130,25 @@ class DimensionInput:
         return True
 
     def value(self, index):
-        """Typed value of the dimension `index`, or None (nothing typed, or unreadable)."""
+        """Typed value of the dimension `index`, or None (nothing typed, or unreadable).
+
+        Args:
+            index: index of the dimension.
+
+        Returns:
+            The typed value, or None if nothing typed or unreadable.
+        """
         return parse_value(self.texts[index]) if index < len(self.texts) else None
 
     def values(self, live):
-        """The dimensions to apply: each typed value, otherwise that of the cursor (`live`)."""
+        """The dimensions to apply: each typed value, otherwise that of the cursor (`live`).
+
+        Args:
+            live: values given by the cursor, one per dimension.
+
+        Returns:
+            The list of values to apply, the typed ones taking precedence.
+        """
         result = []
         for i, current in enumerate(live):
             typed = self.value(i)
@@ -113,7 +156,14 @@ class DimensionInput:
         return result
 
     def display(self, live):
-        """Text of the dimensions: "Width 30 mm   [Height 12.5▏] mm", the active one between square brackets."""
+        """Text of the dimensions: "Width 30 mm   [Height 12.5▏] mm", the active one between square brackets.
+
+        Args:
+            live: values given by the cursor, shown where nothing is typed.
+
+        Returns:
+            The text of the dimensions, the active one between square brackets.
+        """
         parts = []
         for i, name in enumerate(self.names):
             unit = "°" if name in ANGLES else " mm"
@@ -127,6 +177,15 @@ def polar_target(canvas, start, cursor, fields):
     """Point at the end of a segment from `start` (scene): length and angle typed in `fields` ("length", "angle", in
     mm and degrees, trigonometric direction), otherwise those of the cursor. Return (point, [length, angle] of
     the cursor).
+
+    Args:
+        canvas: vector canvas.
+        start: start of the segment, scene point.
+        cursor: cursor, scene point.
+        fields: DimensionInput with "length" and "angle".
+
+    Returns:
+        The pair (end point in the scene, [length in mm, angle in degrees] of the cursor).
     """
     sx, sy = canvas.scene_to_mm(start)
     cx, cy = canvas.scene_to_mm(cursor)
@@ -148,7 +207,12 @@ class DimensionLabel:
         self.item = None
 
     def show(self, scene_pos, text):
-        """Show `text` beside `scene_pos`."""
+        """Show `text` beside `scene_pos`.
+
+        Args:
+            scene_pos: scene point beside which the label goes.
+            text: text to show.
+        """
         if self.item is None:
             self.item = QGraphicsSimpleTextItem()
             self.item.setBrush(QBrush(QColor("#ffcc66")))

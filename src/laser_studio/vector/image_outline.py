@@ -32,6 +32,12 @@ def silhouette_local(obj):
     """Outer contour of the subject of `obj` (holes filled): closed QPainterPath, in mm in the local coordinates of
     the image (origin bottom left, Y upwards on the bed side, like `obj.local_path()`); None if there is nothing
     to surround (uniform image).
+
+    Args:
+        obj: image object.
+
+    Returns:
+        The closed `QPainterPath`, or None.
     """
     gray, alpha = obj.cropped_arrays()
     mask = _mask(gray, alpha)

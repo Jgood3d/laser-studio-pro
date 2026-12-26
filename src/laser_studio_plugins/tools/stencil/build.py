@@ -14,6 +14,14 @@ OLD_SETTINGS_KEY = "stencil_qt/settings"
 def request(ctx, saved):
     """(kept settings, canvas image): `ctx.image_picture` only if there is an image on the canvas ("Canvas image"
     button of the page, like the puzzle).
+
+    Args:
+        ctx: `ToolContext` of the editor, or None.
+        saved: settings remembered from the last window; None reads those of the old interface
+            preference.
+
+    Returns:
+        The pair (settings dictionary or None, `ctx.image_picture` or None without canvas image).
     """
     if saved is None:
         try:
@@ -27,6 +35,11 @@ def request(ctx, saved):
 def build(ctx, choice):
     """Read the SVG written by the page (`choice.path`, temporary folder removed afterwards) and place its objects,
     in one undo step.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window; its `path` (SVG exported by the page, or None to do nothing) is
+            deleted with its folder.
     """
     path = getattr(choice, "path", None)
     if not path:

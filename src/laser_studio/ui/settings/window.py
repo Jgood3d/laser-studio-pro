@@ -60,6 +60,9 @@ class SettingsWindow(QDialog):
     def _content_width(self):
         """Width which shows the whole page without horizontal scroll bar: its ideal width, plus the vertical scroll
         bar, the frame and the margins. At most 90 % of the screen. None if it cannot be computed.
+
+        Returns:
+            The width in pixels, at most 90 % of the screen, or None if it cannot be computed.
         """
         try:
             content = self.scroll.widget()
@@ -78,12 +81,20 @@ class SettingsWindow(QDialog):
         ui_preferences().set(f"settings_window/{self._key}/geometry", self.saveGeometry())
 
     def closeEvent(self, event):
-        """Remember the geometry before closing."""
+        """Remember the geometry before closing.
+
+        Args:
+            event: Qt close event.
+        """
         self._remember_geometry()
         super().closeEvent(event)
 
     def done(self, result):
-        """Remember the geometry before closing."""
+        """Remember the geometry before closing.
+
+        Args:
+            result: Qt dialog result code.
+        """
         self._remember_geometry()
         super().done(result)
 

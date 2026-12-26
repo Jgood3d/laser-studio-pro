@@ -38,6 +38,13 @@ class ShapeActions:
     def add_point(self, cx_mm, cy_mm):
         """A point: small circle (shape_helpers.POINT_DIAMETER_MM) on the cutting layer, burnt at once to mark a
         drilling; X makes it a construction point, which only snaps the drawing.
+
+        Args:
+            cx_mm: centre X in mm.
+            cy_mm: centre Y in mm.
+
+        Returns:
+            The circle added, or None without layer.
         """
         if not self.editor.require_layers():
             return None
@@ -45,7 +52,15 @@ class ShapeActions:
         return self._add([_circle(shape_helpers.POINT_DIAMETER_MM, cx_mm, cy_mm, layer.id)])[0]
 
     def add_screw_hole(self, cx_mm, cy_mm):
-        """Clearance hole of a chosen metric screw (M2 to M8), on the cutting layer."""
+        """Clearance hole of a chosen metric screw (M2 to M8), on the cutting layer.
+
+        Args:
+            cx_mm: centre X in mm.
+            cy_mm: centre Y in mm.
+
+        Returns:
+            The circle added, or None if cancelled or without layer.
+        """
         editor = self.editor
         if not editor.require_layers():
             return None
@@ -60,7 +75,11 @@ class ShapeActions:
         return self._add([_circle(shape_helpers.SCREW_HOLES[choice], cx_mm, cy_mm, layer.id)])[0]
 
     def concentric_selection(self):
-        """Concentric circles (or ellipses) around each chosen circle: count and gap entered."""
+        """Concentric circles (or ellipses) around each chosen circle: count and gap entered.
+
+        Returns:
+            The objects added, empty if nothing was done.
+        """
         editor = self.editor
         circles = [obj for obj in editor.selected_objects() if getattr(obj, "shape_type", None) == "Ellipse"]
         if not circles:
@@ -89,6 +108,9 @@ class ShapeActions:
     def notch_selection(self):
         """Notches on each chosen rectangle (width of the crenels, depth = thickness of the material): the rectangle
         becomes a crenellated path, at its place.
+
+        Returns:
+            The paths created, empty if nothing was done.
         """
         editor = self.editor
         rectangles = [obj for obj in editor.selected_objects() if getattr(obj, "shape_type", None) == "Rectangle"]

@@ -32,6 +32,13 @@ def _turn_deg(a, b, c):
 def corner_indices(points, closed):
     """Indices of the corners of a polyline: its ends (open) and the vertices where it turns by more than
     CORNER_DEG. The points of a flattened curve are not corners.
+
+    Args:
+        points: (x, y) points.
+        closed: closed contour.
+
+    Returns:
+        The indices.
     """
     n = len(points)
     if n < 2:
@@ -64,6 +71,14 @@ def _point_at_length(points, target):
 def run_midpoints(points, corners, closed):
     """Midpoint (at half length) of each side or arc between two consecutive corners; a closed contour without
     corner (circle) has none.
+
+    Args:
+        points: (x, y) points.
+        corners: corner indices.
+        closed: closed contour.
+
+    Returns:
+        The midpoints.
     """
     if len(corners) < (1 if closed else 2):
         return []
@@ -81,7 +96,17 @@ def run_midpoints(points, corners, closed):
 
 
 def segment_intersection(p1, p2, p3, p4):
-    """Intersection point of segments [p1 p2] and [p3 p4], or None (parallel or disjoint)."""
+    """Intersection point of segments [p1 p2] and [p3 p4], or None (parallel or disjoint).
+
+    Args:
+        p1: start of the first segment.
+        p2: its end.
+        p3: start of the second segment.
+        p4: its end.
+
+    Returns:
+        (x, y), or None.
+    """
     d1 = (p2[0] - p1[0], p2[1] - p1[1])
     d2 = (p4[0] - p3[0], p4[1] - p3[1])
     den = d1[0] * d2[1] - d1[1] * d2[0]
@@ -95,7 +120,14 @@ def segment_intersection(p1, p2, p3, p4):
 
 
 def object_targets(obj):
-    """(points [(x, y, kind)], polylines `[[(x, y)…]]`) of an object, world coordinates (mm)."""
+    """(points [(x, y, kind)], polylines `[[(x, y)…]]`) of an object, world coordinates (mm).
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        (points, polylines).
+    """
     path = obj.world_path()
     points, polylines = [], []
     for poly in path.toSubpathPolygons(QTransform()):
@@ -134,7 +166,14 @@ class SnapTargets:
 
     @classmethod
     def build(cls, objects):
-        """Snap targets of all the given objects."""
+        """Snap targets of all the given objects.
+
+        Args:
+            objects: drawing objects.
+
+        Returns:
+            A `SnapTargets`.
+        """
         points, polylines = [], []
         for obj in objects:
             try:
@@ -146,7 +185,16 @@ class SnapTargets:
         return cls(points, polylines)
 
     def nearest(self, pos, radius, kinds):
-        """((x, y), kind) of the target closest to `pos` within `radius`, among `kinds`, or None."""
+        """((x, y), kind) of the target closest to `pos` within `radius`, among `kinds`, or None.
+
+        Args:
+            pos: (x, y) in mm.
+            radius: snap distance in mm.
+            kinds: accepted kinds.
+
+        Returns:
+            ((x, y), kind), or None.
+        """
         best, best_d = None, radius
         for x, y, kind in self.points:
             if kind in kinds:
@@ -180,6 +228,14 @@ class SnapTargets:
     def align(self, pos, radius, kinds=(END, MID, CENTER, QUADRANT)):
         """Alignment on the targets: ((x, y) adjusted, [(x, y) of the aligned targets]) if `pos` falls within
         `radius` of the vertical or horizontal of a target, otherwise None.
+
+        Args:
+            pos: (x, y) in mm.
+            radius: snap distance in mm.
+            kinds: accepted kinds.
+
+        Returns:
+            ((x, y), aligned targets), or None.
         """
         best_x = best_y = None
         dx_best = dy_best = radius
@@ -197,7 +253,14 @@ class SnapTargets:
 
 
 def box_lines(box):
-    """(left x, centre, right), (bottom y, centre, top) of a bounding box (x, y, width, height)."""
+    """(left x, centre, right), (bottom y, centre, top) of a bounding box (x, y, width, height).
+
+    Args:
+        box: (x, y, width, height).
+
+    Returns:
+        (x positions, y positions).
+    """
     x, y, w, h = box
     return (x, x + w / 2, x + w), (y, y + h / 2, y + h)
 
@@ -205,6 +268,14 @@ def box_lines(box):
 def align_box(moving, others, tolerance):
     """Adjustment of a moved bounding box `moving` (x, y, width, height) on the edges and centres of the `others`
     boxes: (dx, dy, aligned x or None, aligned y or None), each axis within `tolerance`.
+
+    Args:
+        moving: moved box (x, y, width, height).
+        others: other boxes.
+        tolerance: snap distance.
+
+    Returns:
+        (dx, dy, aligned x, aligned y).
     """
     xs, ys = box_lines(moving)
     result = []
@@ -228,7 +299,17 @@ _ISO_ROW = math.sqrt(3) / 2
 
 
 def grid_point(pos, step, kind="square", center=(0.0, 0.0)):
-    """Node of the snap grid closest to `pos` (x, y) mm."""
+    """Node of the snap grid closest to `pos` (x, y) mm.
+
+    Args:
+        pos: (x, y) in mm.
+        step: grid step in mm.
+        kind: "square", "iso" or polar.
+        center: centre of a polar grid.
+
+    Returns:
+        (x, y).
+    """
     x, y = pos
     if kind == "iso":
         row_h = step * _ISO_ROW
@@ -252,6 +333,14 @@ def equal_gap(moving, others, tolerance):
     """Equal spacings (like Figma): a moved bounding box `moving` (x, y, width, height) snaps so as to leave, with a
     neighbour of its row (or column), the same gap as between two other objects. Return [(offset, [(start, end)
     of the two equal gaps in mm]) or None] for x then y.
+
+    Args:
+        moving: moved box (x, y, width, height).
+        others: other boxes.
+        tolerance: snap distance.
+
+    Returns:
+        One entry for x and one for y, each None without a match.
     """
     result = []
     for axis in (0, 1):

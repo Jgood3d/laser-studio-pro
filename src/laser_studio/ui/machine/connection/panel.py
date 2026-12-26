@@ -23,7 +23,14 @@ DISCONNECTED_COLOR = "#e74c3c"
 
 
 def status_dot_icon(color):
-    """Round dot of the given colour (connection state)."""
+    """Round dot of the given colour (connection state).
+
+    Args:
+        color: colour of the dot, as accepted by QColor.
+
+    Returns:
+        The 16 px QIcon.
+    """
     pixmap = QPixmap(16, 16)
     pixmap.fill(Qt.GlobalColor.transparent)
     painter = QPainter(pixmap)
@@ -96,6 +103,9 @@ class ConnectionPanel(QGroupBox):
     def set_connected(self, connected):
         """"Disconnect" / green dot if connected, "Connect GRBL" / red dot otherwise. The console is only enabled
         when connected.
+
+        Args:
+            connected: True if the engraver is connected.
         """
         self.console.set_connected(connected)
         self.connect_button.setText(
@@ -118,13 +128,22 @@ class ConnectionPanel(QGroupBox):
         button.setStyleSheet(f"min-width: {width}px")
 
     def changeEvent(self, event):
-        """Fit the connect button again when the style or font changes."""
+        """Fit the connect button again when the style or font changes.
+
+        Args:
+            event: Qt change event.
+        """
         super().changeEvent(event)
         if event.type() in (QEvent.Type.StyleChange, QEvent.Type.FontChange) and hasattr(self, "connect_button"):
             self._fit_connect_button()              # autre thème, autre police
 
     def set_ports(self, labels, index=0):
-        """Replace the list of ports and select the label `index`."""
+        """Replace the list of ports and select the label `index`.
+
+        Args:
+            labels: port labels to list.
+            index: position of the label to select, ignored if `labels` is empty.
+        """
         self.ports_combo.clear()
         self.ports_combo.addItems(labels)
         if labels:
@@ -133,6 +152,9 @@ class ConnectionPanel(QGroupBox):
     def set_busy_ports(self, ports):
         """Grey out the machines `ports` (busy with a follow tab): they can no longer be chosen; if the displayed
         machine is one of them, the first available one replaces it.
+
+        Args:
+            ports: machines busy with a follow tab, as port names.
         """
         model, busy = self.ports_combo.model(), set(ports)
         for row in range(model.rowCount()):
@@ -146,21 +168,37 @@ class ConnectionPanel(QGroupBox):
             self.ports_combo.setCurrentIndex(free_rows[0] if free_rows else -1)
 
     def set_baudrate(self, baudrate):
-        """Show the speed `baudrate` (baud), common or not."""
+        """Show the speed `baudrate` (baud), common or not.
+
+        Args:
+            baudrate: serial speed in baud.
+        """
         self.baud_combo.setCurrentText(str(baudrate))
 
     def selected_baudrate(self):
-        """Chosen or typed speed (baud); 115200 if the field is empty or out of range."""
+        """Chosen or typed speed (baud); 115200 if the field is empty or out of range.
+
+        Returns:
+            The speed in baud, 115200 if the field is unusable.
+        """
         text = self.baud_combo.currentText().strip()
         valid = self.baud_combo.validator().validate(text, 0)[0] == QIntValidator.State.Acceptable
         return int(text) if valid else DEFAULT_BAUDRATE
 
     def selected_port(self):
-        """Label of the chosen port ("/dev/ttyUSB0 - USB Serial"), "" if none."""
+        """Label of the chosen port ("/dev/ttyUSB0 - USB Serial"), "" if none.
+
+        Returns:
+            The label of the chosen port, "" if none.
+        """
         return self.ports_combo.currentText()
 
     def set_state(self, state):
-        """GRBL state received from the engraver ("Idle", "Alarm"…), None if disconnected."""
+        """GRBL state received from the engraver ("Idle", "Alarm"…), None if disconnected.
+
+        Args:
+            state: GRBL state name, or None when disconnected.
+        """
         self.state_view.set_state(state)
 
     # -- construction

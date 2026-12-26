@@ -16,7 +16,14 @@ CONTOUR_MAX_CELLS = 4000
 
 
 def burn_extent(segments):
-    """(x min, y min, x max, y max) of the burnt strokes, or None if there are none."""
+    """(x min, y min, x max, y max) of the burnt strokes, or None if there are none.
+
+    Args:
+        segments: burnt strokes, one (x0, y0, x1, y1) row each, in mm.
+
+    Returns:
+        (x min, y min, x max, y max) in mm, None without any stroke.
+    """
     seg = np.asarray(segments, dtype=np.float64).reshape(-1, 4)
     if not seg.size:
         return None
@@ -27,6 +34,12 @@ def burn_extent(segments):
 def box_path(extent):
     """Outline of the `extent` rectangle (x min, y min, x max, y max) from its bottom left corner: to X max, up to Y
     max, back to X min, down to Y min.
+
+    Args:
+        extent: (x min, y min, x max, y max) in mm.
+
+    Returns:
+        The five points (x, y) of the closed rectangle.
     """
     x0, y0, x1, y1 = extent
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
@@ -50,6 +63,13 @@ def contour_paths(segments, step=FRAME_STEP_MM):
     mm are closed (lines of an image, letters of a text), then the outer edge of each part is followed (inner holes
     do not count) and simplified to within `step` / 2. Follows the hollows (L-shaped part, star). List of closed
     paths [(x, y)…] in mm, from the largest to the smallest; None if there is no burnt stroke.
+
+    Args:
+        segments: burnt strokes, one (x0, y0, x1, y1) row each, in mm.
+        step: width in mm of the gaps to close; also sets the simplification tolerance.
+
+    Returns:
+        Closed paths [(x, y), …] in mm, largest first; None without any stroke.
     """
     import cv2   # ici : chargé au premier cadrage du contour, pas au démarrage
     seg = np.asarray(segments, dtype=np.float64).reshape(-1, 4)

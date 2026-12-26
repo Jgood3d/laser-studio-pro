@@ -40,7 +40,11 @@ class JobPositionBox(QGroupBox):
         return spin
 
     def bind_placement(self, placement):
-        """Bind the origin (by code, whatever the displayed language) and the offset to `placement`."""
+        """Bind the origin (by code, whatever the displayed language) and the offset to `placement`.
+
+        Args:
+            placement: JobPlacement model holding origin and offsets.
+        """
         combo = self.origin_combo
         bind(combo, placement, "origin", to_widget=combo.findData, from_widget=combo.itemData)
         bind(self.offset_x_spin, placement, "offset_x")

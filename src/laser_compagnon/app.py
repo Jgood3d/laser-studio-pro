@@ -95,7 +95,11 @@ pairing = APIBlueprint("pairing", __name__, url_prefix=API_PREFIX, tag="Appairag
           description="Sans authentification : sert à confirmer un Compagnon trouvé sur le réseau. "
                       "Ne révèle ni fichiers ni état des machines.")
 def discover():
-    """Return the public information of the Compagnon."""
+    """Return the public information of the Compagnon.
+
+    Returns:
+        Identifier, name, version, API version, features and certificate fingerprint (None if unknown).
+    """
     config = current_app.config["COMPAGNON"]
     return {"id": current_app.config["COMPAGNON_ID"], "name": config["name"], "version": __version__,
             "api_version": API_VERSION, "features": FEATURES, "cert_sha256": current_app.config["CERT_SHA256"]}
@@ -105,7 +109,11 @@ def discover():
 @info.output(HealthOut)
 @info.doc(summary="Le service répond", description="Sans authentification, pour la supervision.")
 def health():
-    """Say that the service answers."""
+    """Say that the service answers.
+
+    Returns:
+        The JSON body {"status": "ok"}.
+    """
     return {"status": "ok"}
 
 
@@ -117,7 +125,17 @@ def health():
                          "une seule fois ; annulé après 5 essais faux.",
              responses={403: "Code faux, expiré ou annulé (code : pairing_refused)"})
 def pair(json_data):
-    """Exchange the pairing code for a token."""
+    """Exchange the pairing code for a token.
+
+    Args:
+        json_data: validated request body, with "code" and "client_name".
+
+    Returns:
+        The JSON body with the "token" and the record of the "client".
+
+    Raises:
+        HTTPError: wrong or expired code (403) or invalid client name (400).
+    """
     try:
         token, client = auth_store().pair(json_data["code"], json_data["client_name"])
     except PairingRefused as e:
@@ -132,7 +150,11 @@ def pair(json_data):
 @pairing.output(ClientsOut)
 @pairing.doc(summary="Clients appairés (administrateur)")
 def list_tokens():
-    """List the paired clients."""
+    """List the paired clients.
+
+    Returns:
+        The JSON body with the "clients".
+    """
     return {"clients": auth_store().clients()}
 
 
@@ -141,7 +163,17 @@ def list_tokens():
 @pairing.output({}, status_code=204)
 @pairing.doc(summary="Révoque un client (administrateur)", responses={404: "Client inconnu"})
 def revoke_token(client_id):
-    """Revoke a client."""
+    """Revoke a client.
+
+    Args:
+        client_id: identifier of the client.
+
+    Returns:
+        An empty body.
+
+    Raises:
+        HTTPError: unknown client (404).
+    """
     if not auth_store().revoke(client_id):
         abort(404, "client inconnu", extra_data={"code": "client_not_found"})
     return ""
@@ -165,6 +197,15 @@ def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
     """Application for the configuration `config` (config.load_config); `cert_sha256`: fingerprint of the served
     certificate (tls.fingerprint), announced by /discover; `registry`: machines (MachineRegistry, created from
     data_dir if absent); `camera_manager`: cameras (CameraManager, likewise).
+
+    Args:
+        config: configuration returned by `config.load_config`.
+        cert_sha256: fingerprint of the served certificate, or None.
+        registry: MachineRegistry, None to create it from the data directory.
+        camera_manager: CameraManager, None to create it.
+
+    Returns:
+        The APIFlask application.
     """
     app = APIFlask("laser_compagnon", title="Laser Studio Compagnon", version=__version__,
                    docs_path=f"{API_PREFIX}/docs", spec_path=f"{API_PREFIX}/openapi.json")
@@ -214,7 +255,11 @@ def create_app(config, cert_sha256=None, registry=None, camera_manager=None):
 
 
 def shutdown(app):
-    """Stop of the service: engravings stopped as an emergency (never a laser left on), then links closed."""
+    """Stop of the service: engravings stopped as an emergency (never a laser left on), then links closed.
+
+    Args:
+        app: application returned by `create_app`.
+    """
     app.extensions["compagnon_jobs"].shutdown()
     app.extensions["compagnon_events"].close()
     app.extensions["compagnon_machines"].shutdown()

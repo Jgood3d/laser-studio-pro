@@ -90,7 +90,11 @@ class StartHint(QWidget):
                 grid.addWidget(button, index // columns, index % columns, align)
 
     def refresh(self, *_args):
-        """Visible if the area is empty, centred on it."""
+        """Visible if the area is empty, centred on it.
+
+        Args:
+            _args: ignored arguments of the connected signals.
+        """
         self.setVisible(self._is_empty())
         self._arrange()
         self.layout().activate()
@@ -100,7 +104,15 @@ class StartHint(QWidget):
         self.raise_()
 
     def eventFilter(self, watched, event):
-        """Refresh when the host is resized or shown."""
+        """Refresh when the host is resized or shown.
+
+        Args:
+            watched: the host widget.
+            event: Qt event.
+
+        Returns:
+            The result of the parent filter.
+        """
         if event.type() in (QEvent.Type.Resize, QEvent.Type.Show):
             self.refresh()
         return super().eventFilter(watched, event)

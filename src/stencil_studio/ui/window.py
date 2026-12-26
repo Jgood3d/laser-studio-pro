@@ -1,10 +1,10 @@
-"""Stencil Studio dans un processus séparé (repli quand Qt refuse QtWebEngine dans LSP).
+"""Stencil Studio in a separate process (fallback when Qt refuses QtWebEngine inside Laser Studio Pro).
 
-Lancé par controllers/studio.py :  python -m stencil_studio.ui.window --theme '{...}' --lang fr
-(LSP compilé : LaserStudioPro --stencil-studio ..., géré en tête de laser_studio/main.py).
-Ce processus a son propre QApplication, créé dans le bon ordre (QtWebEngineWidgets importé avant).
-Quand un export SVG / DXF est terminé, il écrit « STENCIL_EXPORT:<chemin> » sur sa sortie standard
-(LSP l'importe) puis se ferme.
+Started by `controllers/studio.py`: `python -m stencil_studio.ui.window --theme '{...}' --lang fr` (frozen
+application: `LaserStudioPro --stencil-studio ...`, handled at the top of `laser_studio/main.py`). This
+process has its own QApplication, created in the right order (QtWebEngineWidgets imported before). When an
+SVG / DXF export is done, it writes "STENCIL_EXPORT:<path>" on its standard output (the application imports
+it) then closes.
 """
 import argparse
 import json
@@ -15,6 +15,14 @@ EXPORT_PREFIX = "STENCIL_EXPORT:"
 
 
 def main(argv=None):
+    """Run the Studio window in its own application.
+
+    Args:
+        argv: Command line arguments, or None for those of the process.
+
+    Returns:
+        The exit code.
+    """
     ap = argparse.ArgumentParser(prog="stencil_studio.ui.window")
     ap.add_argument("--stencil-studio", action="store_true", help=argparse.SUPPRESS)   # LSP compilé
     ap.add_argument("--theme", default="", help="couleurs de la page (JSON)")

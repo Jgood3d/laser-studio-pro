@@ -24,7 +24,13 @@ IGNORED_QT_MESSAGES = (
 
 
 def qt_message_handler(mode, context, message):
-    """Print the Qt messages as usual, except those of IGNORED_QT_MESSAGES."""
+    """Print the Qt messages as usual, except those of IGNORED_QT_MESSAGES.
+
+    Args:
+        mode: severity given by Qt, unused.
+        context: Qt message context, whose category prefixes the text.
+        message: text, dropped if it contains a fragment of IGNORED_QT_MESSAGES.
+    """
     if any(ignored in message for ignored in IGNORED_QT_MESSAGES):
         return
     category = context.category

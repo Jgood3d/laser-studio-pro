@@ -47,6 +47,12 @@ def _xor(a, b):
 def _united(paths):
     """Union of the paths, two by two: one after the other, each union would process again everything already
     merged.
+
+    Args:
+        paths: non empty list of paths.
+
+    Returns:
+        Their union.
     """
     while len(paths) > 1:
         paths = [a.united(b) for a, b in zip(paths[::2], paths[1::2])] + (paths[-1:] if len(paths) % 2 else [])
@@ -56,6 +62,17 @@ def _united(paths):
 def combine(paths, operation, curves=True):
     """Path resulting from `paths` (from bottom to top) for `operation`. GROUP juxtaposes the paths without merging
     them. `curves` false: curves left as small straight lines, five times faster (preview).
+
+    Args:
+        paths: `QPainterPath` list, from bottom to top.
+        operation: one of `OPERATIONS`.
+        curves: find the curves again.
+
+    Returns:
+        The resulting path, empty without paths.
+
+    Raises:
+        ValueError: unknown operation.
     """
     if operation not in OPERATIONS:
         raise ValueError(f"opération inconnue : {operation!r}")
@@ -83,6 +100,14 @@ def combine(paths, operation, curves=True):
 def _with_curves(result, sources, factor):
     """`result`, flattened into small straight lines by Qt, with the Bézier curves of the `sources` paths (at scale
     `factor`) found again where it follows them: a union of curves remains editable curve by curve.
+
+    Args:
+        result: path flattened by Qt.
+        sources: original paths.
+        factor: scale of `result` relative to `sources`.
+
+    Returns:
+        The path with its curves, or `result`.
     """
     curves = [seg for path in sources for sub in bezier_path.path_to_subpaths(_scaled(path, factor), kinds=False)
               for seg in (sub.segment(i) for i in range(sub.segment_count())) if seg[1] is not None]
@@ -97,6 +122,12 @@ def paint_region(items):
     """Area painted by superimposed paths, in drawing order: [(path, erases)]; a path adds itself, or erases what is
     below (used for the content of an SVG <mask>: light visible, dark hidden). Each path with the even-odd rule;
     empty path if nothing remains.
+
+    Args:
+        items: (path, light) pairs, in drawing order.
+
+    Returns:
+        The painted area, possibly empty.
     """
     region = None
     for path, light in items:
@@ -120,6 +151,13 @@ def divide(paths, curves=True):
     """All the distinct regions cut out by overlapping paths (like "Division" in Inkscape): each area covered by a
     same combination of paths becomes a separate path. Used for marquetry and stencils. Regions in mm, even-odd
     rule; the order of the paths does not count. `curves`: see combine.
+
+    Args:
+        paths: overlapping paths.
+        curves: see `combine`.
+
+    Returns:
+        One path per region.
     """
     sources = [_scaled(_even_odd(p), BOOLEAN_SCALE) for p in paths]
     regions, covered = [], QPainterPath()
@@ -138,6 +176,12 @@ def divide(paths, curves=True):
 def islands(path):
     """The separate parts of a path, each with its holes: an outer contour (even depth) keeps the contours it
     directly contains. Used by "Couper avec le trait" (cut with the line), whose result falls into pieces.
+
+    Args:
+        path: path with several contours.
+
+    Returns:
+        One path per part.
     """
     polygons = [poly for poly in path.toSubpathPolygons() if len(poly) >= 3]
 
@@ -167,6 +211,13 @@ def stencil_bridges(path, width):
     """Stencil: each island (the inside of an "O", of an "A") would fall off when cutting. A vertical bar of `width`
     mm, removed from the path, connects it to the surrounding material, at the top and bottom. None without
     island.
+
+    Args:
+        path: the area.
+        width: bridge width in mm.
+
+    Returns:
+        The path with bridges, None without island.
     """
     polygons = [poly for poly in path.toSubpathPolygons() if len(poly) >= 3]
     bars = QPainterPath()
@@ -184,6 +235,14 @@ def stencil_bridges(path, width):
 def cut_with_lines(path, lines, width=0.02):
     """`path` (area) cut along the strokes `lines` (open QPainterPaths): its pieces, separated by a slit of `width`
     mm (invisible to the laser). Empty list if the strokes do not cross it.
+
+    Args:
+        path: the area.
+        lines: open paths.
+        width: slit width in mm.
+
+    Returns:
+        The pieces, or an empty list.
     """
     stroker = QPainterPathStroker()
     stroker.setWidth(width * BOOLEAN_SCALE)

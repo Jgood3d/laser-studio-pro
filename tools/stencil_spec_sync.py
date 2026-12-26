@@ -111,9 +111,9 @@ def read_page(path=UI_FILE):
 
 
 def module_text(constants):
-    head = ('"""Réglages de Stencil Studio (version Qt) : liste des réglages, modes, styles, bulles d\'aide.\n\n'
-            "Écrit par tools/stencil_spec_sync.py depuis la page web (ui/studio.html), qui garde les siens tant\n"
-            "qu\'elle existe : ne pas modifier à la main, relancer le script.\n\"\"\"\n")
+    head = ('"""Settings of Stencil Studio (Qt version): list of settings, modes, styles, tooltips.\n\n'
+            "Written by `tools/stencil_spec_sync.py` from the web page (`ui/studio.html`), which keeps its own\n"
+            "as long as it exists: do not edit by hand, run the script again.\n\"\"\"\n")
     body = "".join(f"\n{name} = {pprint.pformat(value, width=110, sort_dicts=False)}\n"
                    for name, value in constants.items())
     return head + body

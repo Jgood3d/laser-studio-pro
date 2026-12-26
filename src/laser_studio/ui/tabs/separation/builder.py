@@ -16,6 +16,17 @@ def build_separation_tab(image, job, dialogs, image_actions, parent, current_gco
     `job`, after a question if "Engrave" already shows a G-Code (`current_gcode()`). Rotate, mirrors, delete:
     registered in `image_actions`. Settings kept in the preferences. Returns (SeparationTab,
     SeparationController); the settings are `controller.settings`.
+
+    Args:
+        image: SeparationImage canvas image receiving the tone.
+        job: JobController generating the thickening test grid.
+        dialogs: dialogs of the application.
+        image_actions: ImageToolbarActions where the image actions are registered.
+        parent: parent of the settings and controller.
+        current_gcode: function returning the G-Code shown in "Engrave", "" if none.
+
+    Returns:
+        The pair (SeparationTab, SeparationController).
     """
     tab = SeparationTab()
     settings = SeparationSettings(parent)

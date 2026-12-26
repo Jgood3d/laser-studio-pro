@@ -108,6 +108,14 @@ def _bars(welds, paths, openings):
     """Bars of the texts that ask for one (`weld_bar` attribute set on import, see BarSpec): a rectangle below the
     baseline, going from one edge to the other of the openings the text overlaps. `paths`: shape of each text;
     `openings`: contours (lists of points) of the openings of the cut.
+
+    Args:
+        welds: text objects.
+        paths: shape of each text.
+        openings: contours of the openings.
+
+    Returns:
+        The bar paths.
     """
     bars = []
     for obj, path in zip(welds, paths):
@@ -133,6 +141,14 @@ def weld_names(objects, welds, cut_layer_id):
     drawing). An opening is a cutting contour of odd depth (contained in an odd number of others: the hole of a
     part); only those the text overlaps are redone. `objects`: import of the model (modified in place: the
     affected cutting paths change shape). Return the number of modified openings.
+
+    Args:
+        objects: imported objects, modified in place.
+        welds: text objects, not placed.
+        cut_layer_id: cutting layer.
+
+    Returns:
+        Number of modified openings.
     """
     paths = [_simplified(obj.world_path()) for obj in welds]
     name = paths[0] if paths else QPainterPath()

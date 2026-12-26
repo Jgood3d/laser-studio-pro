@@ -17,13 +17,29 @@ _CLOSE_TOL_MM = 0.01         # un tracé qui revient à son départ à moins de 
 
 
 def segments_extent(segments):
-    """Rectangle (xmin, ymin, xmax, ymax) of the strokes (x1, y1, x2, y2); None if there are none."""
+    """Rectangle (xmin, ymin, xmax, ymax) of the strokes (x1, y1, x2, y2); None if there are none.
+
+    Args:
+        segments: strokes (x1, y1, x2, y2) in mm.
+
+    Returns:
+        (xmin, ymin, xmax, ymax), or None.
+    """
     return burn_extent(segments)
 
 
 def outside_bed(extent, bed_w, bed_h, tol=BED_TOL_MM):
     """Overshoots (mm) of a rectangle (xmin, ymin, xmax, ymax) outside the bed [0, bed_w] x [0, bed_h]: {"left",
     "right", "bottom", "top"} reduced to the sides that stick out by more than `tol`; empty if everything fits.
+
+    Args:
+        extent: (xmin, ymin, xmax, ymax) in mm, or None.
+        bed_w: bed width in mm.
+        bed_h: bed height in mm.
+        tol: tolerated overshoot in mm.
+
+    Returns:
+        Overshoot in mm by side.
     """
     if extent is None:
         return {}
@@ -60,6 +76,13 @@ def _contains_point(poly, x, y):
 def small_inner_contours(polygons, max_size=SMALL_INNER_MM):
     """Indices of the closed contours whose largest dimension is at most `max_size` mm and which are inside another
     closed contour (the scrap of a hole: once cut, it falls or moves).
+
+    Args:
+        polygons: lists of (x, y) points in mm.
+        max_size: largest dimension in mm of a "small" contour.
+
+    Returns:
+        Indices into `polygons`.
     """
     closed = [i for i, poly in enumerate(polygons) if _closed(poly)]
     boxes = np.array([_box(polygons[i]) for i in closed]).reshape(-1, 4)

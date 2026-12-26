@@ -1,13 +1,15 @@
-"""Réglages de Stencil Studio pour la fenêtre Qt, lus dans le module Python settings_spec.py (recopié de la page
-web par tools/stencil_spec_sync.py) : la liste des réglages (SPEC : clé, type, libellé, valeur par défaut, bornes,
-options, groupe), les modes (MODES, avec leur icône), les groupes affichés par mode (MODE_COMMON, MODE_EXTRA,
-MODE_NOT, MODE_ROWS) et les bulles d'aide (TIPS). Les deux interfaces ont ainsi les mêmes réglages et les mêmes
-valeurs par défaut (qui ne sont pas toujours celles de core.Params : la page envoie toujours tous ses réglages).
+"""Settings of Stencil Studio for the Qt window, read from the Python module `settings_spec.py`.
+
+That module is copied from the web page by `tools/stencil_spec_sync.py`: the list of settings (`SPEC`: key,
+type, label, default value, bounds, options, group), the modes (`MODES`, with their icon), the groups shown
+per mode (`MODE_COMMON`, `MODE_EXTRA`, `MODE_NOT`, `MODE_ROWS`) and the tooltips (`TIPS`). Both interfaces
+thus have the same settings and the same default values (which are not always those of `core.Params`: the
+page always sends all its settings).
 
     spec = load()
-    spec.defaults()["dot_gamma"]          # 1.2, comme la page
-    spec.request_params(state)            # ce que la page envoie dans « params »
-    spec.groups_for("halftone")           # groupes affichés pour ce mode, dans l'ordre de la page
+    spec.defaults()["dot_gamma"]          # 1.2, as in the page
+    spec.request_params(state)            # what the page sends in "params"
+    spec.groups_for("halftone")           # groups shown for this mode, in the order of the page
 """
 import re
 from dataclasses import dataclass
@@ -27,6 +29,8 @@ def decimals(step):
 
 @dataclass
 class Spec:
+    """Description of the settings of the web page (see `load`)."""
+
     groups: list          # [{"g": nom du groupe, "items": [réglage, ...]}]
     modes: list           # [{"id", "label", "tip", "ic" (tracé SVG 24 px)}]
     mode_common: list
@@ -43,32 +47,82 @@ class Spec:
     default_open: list    # groupes ouverts au départ, les autres repliés (DEF_OPEN)
 
     def items(self):
+        """Every setting.
+
+        Returns:
+            The descriptions of all groups, in order.
+        """
         return [item for group in self.groups for item in group["items"]]
 
     def item(self, key):
+        """Description of a setting.
+
+        Args:
+            key: Key of the setting.
+
+        Returns:
+            Its dictionary.
+
+        Raises:
+            StopIteration: Unknown key.
+        """
         return next(item for item in self.items() if item["k"] == key)
 
     def defaults(self):
-        """Valeur de départ de chaque réglage, comme la page (DEFAULTS)."""
+        """Starting value of every setting, as in the page (`DEFAULTS`).
+
+        Returns:
+            The values by key.
+        """
         return {item["k"]: item.get("def") for item in self.items()}
 
     def request_params(self, state):
-        """« params » d'une demande, comme la page (getParams) : tous les réglages sauf ceux de l'interface."""
+        """"params" of a request, as the page builds it (`getParams`): every setting except those of the interface.
+
+        Args:
+            state: Current settings; a missing one takes its default.
+
+        Returns:
+            The values by key.
+        """
         return {item["k"]: state.get(item["k"], item.get("def")) for item in self.items() if not item.get("ui")}
 
     def groups_for(self, mode):
-        """Groupes affichés pour le mode `mode`, dans l'ordre de la page (groupOK)."""
+        """Groups shown for a mode, in the order of the page (`groupOK`).
+
+        Args:
+            mode: Output mode; an unknown one is taken as "stencil".
+
+        Returns:
+            The list of groups.
+        """
         mode = mode if any(m["id"] == mode for m in self.modes) else "stencil"
         return [g for g in self.groups
                 if g["g"] not in self.mode_not.get(mode, [])
                 and (g["g"] in self.mode_common or g["g"] in self.mode_extra.get(mode, []))]
 
     def row_shown(self, key, mode):
-        """Réglage propre à certains modes (MODE_ROWS) : affiché pour `mode` ?"""
+        """Tell whether a setting is shown in a mode (settings specific to some modes, `MODE_ROWS`).
+
+        Args:
+            key: Key of the setting.
+            mode: Output mode.
+
+        Returns:
+            True if shown.
+        """
         return key not in self.mode_rows or mode in self.mode_rows[key]
 
     def is_modified(self, key, value):
-        """Réglage changé par rapport à sa valeur de départ (isMod de la page)."""
+        """Tell whether a setting differs from its starting value (`isMod` of the page).
+
+        Args:
+            key: Key of the setting.
+            value: Current value.
+
+        Returns:
+            True if modified.
+        """
         default = self.item(key).get("def")
         if isinstance(default, (int, float)) and not isinstance(default, bool):
             try:
@@ -78,9 +132,19 @@ class Spec:
         return value != default
 
     def clean(self, key, value):
-        """`value` made valid for the setting `key`, as its field shows it: a number is brought back between its
-        bounds and rounded like its field (percentages included), an unknown choice or colour takes the starting
-        value, a text is cut to its maximum length. The type is checked by the caller."""
+        """Make a value valid for a setting, as its field shows it.
+
+        A number is brought back within its bounds and rounded like its field (percentages included), an unknown
+        choice or colour takes the starting value, a text is cut to its maximum length. The type is checked by the
+        caller.
+
+        Args:
+            key: Key of the setting.
+            value: Value of the right type.
+
+        Returns:
+            The valid value.
+        """
         item = self.item(key)
         kind = item["t"]
         if kind in ("range", "number"):
@@ -99,13 +163,28 @@ class Spec:
         return value
 
     def presets_for(self, mode):
-        """Styles proposés dans « Partir d'un style » pour `mode` (PRESET_MODE), dans l'ordre de la liste."""
+        """Styles offered in "Start from a style" for a mode (`PRESET_MODE`), in the order of the list.
+
+        Args:
+            mode: Output mode.
+
+        Returns:
+            The names of the presets.
+        """
         return [value for value, _label in self.item("preset")["opts"]
                 if value and self.preset_mode.get(value) == mode]
 
     def row_states(self, state):
-        """(grisés, masqués) : réglages qui ne s'appliquent pas avec les autres réglages, comme la page
-        (refreshDisabled). Les groupes et lignes propres à un mode sont à part (groups_for, row_shown)."""
+        """Settings that do not apply with the other settings, as in the page (`refreshDisabled`).
+
+        The groups and rows specific to a mode are apart (`groups_for`, `row_shown`).
+
+        Args:
+            state: Current settings.
+
+        Returns:
+            The pair (greyed, hidden): two sets of keys.
+        """
         s, o = state, state.get("output")
         disabled, hidden = set(), set()
 
@@ -175,6 +254,11 @@ class Spec:
 
 @lru_cache(maxsize=1)
 def load():
+    """Settings read from `settings_spec.py`.
+
+    Returns:
+        The `Spec`, always the same object.
+    """
     d = settings_spec
     return Spec(groups=d.SPEC, modes=d.MODES, mode_common=d.MODE_COMMON, mode_extra=d.MODE_EXTRA,
                 mode_not=d.MODE_NOT, mode_rows=d.MODE_ROWS, tips=d.TIPS, presets=d.PRESETS,

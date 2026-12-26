@@ -53,6 +53,14 @@ class _Seg:
 def _overlap(a, b, tol):
     """Overlap intervals of two segments: ((t0, t1) on `a`, (t0, t1) on `b`), fractions of their length, or None if
     they are not common edges.
+
+    Args:
+        a: segment.
+        b: segment.
+        tol: distance tolerance in mm.
+
+    Returns:
+        ((t0, t1) on `a`, (t0, t1) on `b`), or None.
     """
     # Le plus court des deux est comparé à la droite du plus long.
     if a.length >= b.length:
@@ -128,6 +136,13 @@ def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
     Return (new paths, removed length in mm, number of removed sections). The paths are in the same order; a
     partly removed contour is replaced, at its place, by its remaining sections (one open path if the removed
     section is in one piece), an entirely duplicated contour disappears.
+
+    Args:
+        polygons: contours, in cutting order.
+        tol: distance tolerance in mm.
+
+    Returns:
+        (paths, removed length in mm, removed sections).
     """
     rings = [_ring(p) for p in polygons]
     segs = []

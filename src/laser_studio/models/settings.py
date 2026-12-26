@@ -45,11 +45,22 @@ class SettingsModel(QObject):
         raise AttributeError(f"{type(self).__name__} n'a pas de réglage « {name} »")
 
     def get(self, name):
-        """Value of the setting `name`."""
+        """Value of the setting `name`.
+
+        Args:
+            name: setting name.
+
+        Returns:
+            Its value.
+        """
         return self._values[name]
 
     def to_dict(self):
-        """All the settings as a {name: value} dictionary."""
+        """All the settings as a {name: value} dictionary.
+
+        Returns:
+            A copy of the values.
+        """
         return dict(self._values)
 
     def _validated(self, fields):
@@ -71,6 +82,15 @@ class SettingsModel(QObject):
     def update(self, **fields):
         """Change settings. Return what changed ({name: value}), empty if nothing changed (no signal is then
         emitted). An unknown name is a programming error (KeyError); an unusable value is ignored.
+
+        Args:
+            **fields: settings to change.
+
+        Returns:
+            The changed settings.
+
+        Raises:
+            KeyError: unknown setting name.
         """
         unknown = set(fields) - set(self.FIELDS)
         if unknown:
@@ -98,6 +118,12 @@ class SettingsModel(QObject):
     def load(self, data):
         """Take over the known settings of `data` (dictionary of a profile, of a file); the other keys are ignored.
         Return what changed.
+
+        Args:
+            data: dictionary of settings.
+
+        Returns:
+            The changed settings.
         """
         if not isinstance(data, dict):
             return {}

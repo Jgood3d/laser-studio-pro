@@ -40,6 +40,15 @@ class ImageChoice(NamedTuple):
 def open_image(path):
     """Image of the file `path` in grayscale (PIL, "L"), rotated as the file indicates; a transparent image is laid
     on white. SvgImportError if it is unreadable.
+
+    Args:
+        path: image file.
+
+    Returns:
+        The "L" image.
+
+    Raises:
+        SvgImportError: unreadable file.
     """
     from laser_studio.image.size import open_grayscale_image   # PIL et numpy : au premier import d'une image
 
@@ -51,7 +60,14 @@ def open_image(path):
 
 
 def as_choice(value):
-    """ImageChoice of a value of `images`: a file name alone (default framing) or already an ImageChoice."""
+    """ImageChoice of a value of `images`: a file name alone (default framing) or already an ImageChoice.
+
+    Args:
+        value: `ImageChoice` or file name.
+
+    Returns:
+        An `ImageChoice`.
+    """
     return value if isinstance(value, ImageChoice) else ImageChoice(str(value))
 
 
@@ -60,6 +76,17 @@ def crop_window(width, height, aspect, zoom=1.0, cx=0.5, cy=0.5):
     top, width, height) in image pixels, real numbers. At zoom 1, the area is covered by the image, centred on
     (cx, cy) without leaving the image. The more you zoom, the smaller the window. Below 1, it goes beyond the
     image (white margins). The centre stays inside the image.
+
+    Args:
+        width: image width in pixels.
+        height: image height.
+        aspect: width / height of the area.
+        zoom: zoom factor.
+        cx: horizontal centre, 0 to 1.
+        cy: vertical centre, 0 to 1.
+
+    Returns:
+        (left, top, width, height) in pixels.
     """
     zoom = min(MAX_ZOOM, max(MIN_ZOOM, float(zoom)))
     if width / height > aspect:
@@ -83,6 +110,16 @@ def crop_window(width, height, aspect, zoom=1.0, cx=0.5, cy=0.5):
 def _framed(source, size, zoom, cx, cy):
     """Framed part of `source` (PIL, grayscale), scaled to `size` pixels; white where the framing goes beyond the
     image.
+
+    Args:
+        source: grayscale image.
+        size: (width, height) in pixels.
+        zoom: zoom factor.
+        cx: horizontal centre.
+        cy: vertical centre.
+
+    Returns:
+        The framed image.
     """
     width, height = source.size
     left, top, win_w, win_h = crop_window(width, height, size[0] / size[1], zoom, cx, cy)
@@ -102,6 +139,18 @@ def slot_raster(slot_path, choice, layer_id, algo=""):
     """Image `choice` (ImageChoice, or a file name) in the area `slot_path` (QPainterPath in mm, editor coordinates,
     Y upwards): RasterObject on layer `layer_id`, dithering `algo` ("": the last one chosen). SvgImportError if
     the image is unreadable.
+
+    Args:
+        slot_path: area in mm.
+        choice: `ImageChoice` or file name.
+        layer_id: layer of the image.
+        algo: dithering, "" for the last one chosen.
+
+    Returns:
+        The `RasterObject`.
+
+    Raises:
+        SvgImportError: empty area or unreadable image.
     """
     choice = as_choice(choice)
     box = slot_path.boundingRect()
@@ -128,6 +177,17 @@ def slot_raster(slot_path, choice, layer_id, algo=""):
 def slot_rasters(path, variants, images, layer_id, bed_h_mm, algo=""):
     """Images of `images` ({area: file or ImageChoice}) in the image areas of model `path`: [RasterObject]. An area
     without file stays empty; a file for an area that does not exist (option changed) is ignored.
+
+    Args:
+        path: model file.
+        variants: chosen options of the model.
+        images: {area key: file or `ImageChoice`}.
+        layer_id: layer of the images.
+        bed_h_mm: bed height in mm.
+        algo: dithering.
+
+    Returns:
+        The `RasterObject` list.
     """
     flip = QTransform(1, 0, 0, -1, 0, bed_h_mm)            # repère du document (Y vers le bas) -> éditeur
     result = []

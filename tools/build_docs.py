@@ -59,6 +59,7 @@ PAQUETS_REFERENCE = (
     "laser_studio.compagnon",
     "laser_compagnon",
     "laser_studio_plugins",
+    "stencil_studio",
 )
 
 # Images du dépôt -> emplacement dans documentation/, là où les pages incluses les cherchent

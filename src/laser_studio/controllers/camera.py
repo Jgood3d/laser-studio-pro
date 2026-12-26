@@ -67,6 +67,15 @@ class CameraController(QObject):
         remote_cameras : callable → cameras of the Compagnons (CameraDevice), added to the local webcams
         remote_capture : callable(device_id) → capture of a Compagnon camera (same interface)
         editor     : VectorEditorController where to add the tags and their template (None: no editor)
+
+        Args:
+            parent: parent widget.
+            bed_size: gives (width, height) of the bed in mm.
+            px_per_mm: resolution of the overlay.
+            dialogs: dialogs of the application, None for those of `parent`.
+            remote_cameras: gives the cameras of the Compagnons.
+            remote_capture: gives the capture of a Compagnon camera, or None.
+            editor: vector editor controller, or None.
         """
         super().__init__(parent)
         self._parent = parent
@@ -90,6 +99,14 @@ class CameraController(QObject):
         their laying template: a frame of the size of the tag and its number, to mark with the laser on the bed.
         `negative`: engrave the outline of the tag (white cells and ring) and not its black cells. Return True if
         done.
+
+        Args:
+            targets: AprilTags to add.
+            template: True for the laying template.
+            negative: True to engrave the outline of the tags.
+
+        Returns:
+            True if done.
         """
         # Importé ici : le module des importeurs vectoriels n'est utile qu'à ce moment.
         from laser_studio.vector.importers import apriltag_template_to_objects, apriltags_to_objects
@@ -137,7 +154,15 @@ class CameraController(QObject):
             self._profile = None
 
     def set_active_device(self, device_id: str, display_name: str = "") -> CameraProfile:
-        """Choose the active camera (creates an empty profile if needed)."""
+        """Choose the active camera (creates an empty profile if needed).
+
+        Args:
+            device_id: identifier of the camera.
+            display_name: name shown, empty for the identifier.
+
+        Returns:
+            The profile of the camera.
+        """
         profile = load_profile(device_id)
         if profile is None:
             profile = CameraProfile(device_id=device_id, display_name=display_name or device_id)
@@ -155,12 +180,19 @@ class CameraController(QObject):
             self.profile_changed.emit()
 
     def list_devices(self) -> list[CameraDevice]:
-        """Local webcams and cameras of the Compagnons."""
+        """Local webcams and cameras of the Compagnons.
+
+        Returns:
+            The camera devices.
+        """
         return list_cameras() + list(self._remote_cameras())
 
     def open_capture(self):
         """Capture (not opened yet) of the camera of the active profile: local webcam, or camera of a Compagnon. The
         only place that chooses: the controller and the wizards (lens, alignment) go through here.
+
+        Returns:
+            The capture.
         """
         device_id = str(self._profile.device_id)
         if split_remote_camera_id(device_id) and self._remote_capture is not None:
@@ -173,7 +205,11 @@ class CameraController(QObject):
     # ------------------------------------------------------------------
 
     def capture_frame(self) -> np.ndarray | None:
-        """Open the active camera, read a frame (average of 3), close."""
+        """Open the active camera, read a frame (average of 3), close.
+
+        Returns:
+            The BGR image, or None with a warning.
+        """
         if self._profile is None:
             self._warn(tr("camera.err.no_device"))
             return None
@@ -204,7 +240,11 @@ class CameraController(QObject):
         return float(alignment.tag_height_mm) if alignment is not None else 0.0
 
     def set_overlay_thickness_mm(self, value: float) -> None:
-        """Remember the material thickness (mm, never negative)."""
+        """Remember the material thickness (mm, never negative).
+
+        Args:
+            value: thickness in mm.
+        """
         app_preferences().set(self.THICKNESS_KEY, max(0.0, float(value)))
 
     @property
@@ -216,7 +256,12 @@ class CameraController(QObject):
         return tuple(float(prefs.get_float(key, 0.0)) for key in self.OFFSET_KEYS)
 
     def set_overlay_offset_mm(self, x_mm: float, y_mm: float) -> None:
-        """Remember the offset correction (mm)."""
+        """Remember the offset correction (mm).
+
+        Args:
+            x_mm: correction along X in mm.
+            y_mm: correction along Y in mm.
+        """
         prefs = app_preferences()
         for key, value in zip(self.OFFSET_KEYS, (x_mm, y_mm)):
             prefs.set(key, float(value))
@@ -224,6 +269,9 @@ class CameraController(QObject):
     def overlay_summary(self) -> str:
         """Settings of the camera background on one line, to see them without opening the window: "5 mm · X +2.25 ·
         Y +1.7".
+
+        Returns:
+            The text.
         """
         thickness, (x, y) = self.overlay_thickness_mm, self.overlay_offset_mm
         if abs(x) < 1e-9 and abs(y) < 1e-9:
@@ -231,7 +279,11 @@ class CameraController(QObject):
         return tr("camera.summary").format(t=f"{thickness:g}", x=f"{x:+g}", y=f"{y:+g}")
 
     def overlay_offset_presets(self) -> dict[int, tuple[float, float]]:
-        """Offset corrections remembered per whole part thickness (mm): {5: (2.25, 1.7), …}."""
+        """Offset corrections remembered per whole part thickness (mm): {5: (2.25, 1.7), …}.
+
+        Returns:
+            Offset (x, y) by thickness in mm.
+        """
         raw = app_preferences().get(self.PRESETS_KEY)
         try:
             data = json.loads(raw) if raw else {}
@@ -240,7 +292,11 @@ class CameraController(QObject):
             return {}
 
     def set_overlay_offset_presets(self, presets: dict[int, tuple[float, float]]) -> None:
-        """Remember the offset corrections per thickness."""
+        """Remember the offset corrections per thickness.
+
+        Args:
+            presets: offset (x, y) in mm by thickness in mm.
+        """
         data = {str(int(mm)): [float(x), float(y)] for mm, (x, y) in presets.items()}
         app_preferences().set(self.PRESETS_KEY, json.dumps(data, sort_keys=True))
 
@@ -254,6 +310,13 @@ class CameraController(QObject):
 
         `offset_mm`: correction of the offset (X, Y in mm) remaining despite this, also remembered; None takes
         the last one. Return True if the image was emitted.
+
+        Args:
+            thickness_mm: thickness of the material in mm, None for the last one.
+            offset_mm: correction (X, Y) in mm, None for the last one.
+
+        Returns:
+            True if the image was emitted.
         """
         if self._profile is None or not self._profile.is_ready:
             self._warn(tr("camera.err.not_ready"))
@@ -300,11 +363,19 @@ class CameraController(QObject):
         self.overlay_cleared.emit()
 
     def set_overlay_opacity(self, value: float) -> None:
-        """Emit the new opacity of the overlay."""
+        """Emit the new opacity of the overlay.
+
+        Args:
+            value: new opacity.
+        """
         self.overlay_opacity_changed.emit(float(value))
 
     def update_lens(self, lens: LensCalibration) -> None:
-        """Set the lens calibration of the active profile and save it."""
+        """Set the lens calibration of the active profile and save it.
+
+        Args:
+            lens: lens calibration.
+        """
         if self._profile is None:
             return
         self._profile.lens = lens
@@ -314,7 +385,11 @@ class CameraController(QObject):
         )
 
     def update_alignment(self, alignment: WorkspaceAlignment) -> None:
-        """Set the workspace alignment of the active profile and save it."""
+        """Set the workspace alignment of the active profile and save it.
+
+        Args:
+            alignment: workspace alignment.
+        """
         if self._profile is None:
             return
         self._profile.alignment = alignment
@@ -335,7 +410,11 @@ class CameraController(QObject):
         self._dialogs.warning(tr("camera.dialog_title"), message)
 
     def status_summary(self) -> str:
-        """One line summary of the camera: name, lens and alignment."""
+        """One line summary of the camera: name, lens and alignment.
+
+        Returns:
+            The line of text.
+        """
         if self._profile is None:
             return tr("camera.status.none")
         lens = tr("camera.status.yes") if self._profile.lens else tr("camera.status.no")

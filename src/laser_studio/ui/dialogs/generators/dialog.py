@@ -234,7 +234,14 @@ class GeneratorsDialog(QDialog):
     # -- pages
 
     def page(self, key):
-        """Window of the generator `key` (built if needed)."""
+        """Window of the generator `key` (built if needed).
+
+        Args:
+            key: key of a generator of the list.
+
+        Returns:
+            The page of the generator, a dialog turned into a widget.
+        """
         if key not in self._pages:
             dialog = self._entries[key].make(self)
             dialog.setWindowFlags(Qt.WindowType.Widget)      # posée dans la fenêtre, plus une fenêtre à part
@@ -289,7 +296,11 @@ class GeneratorsDialog(QDialog):
         self._refresh_footer()
 
     def current_key(self):
-        """Key of the displayed tool."""
+        """Key of the displayed tool.
+
+        Returns:
+            The key of the displayed tool.
+        """
         return self._current
 
     def _step(self, step):
@@ -359,7 +370,11 @@ class GeneratorsDialog(QDialog):
     # -- liste étroite (rail)
 
     def resizeEvent(self, event):
-        """Reduce the list to icons when the window is narrow."""
+        """Reduce the list to icons when the window is narrow.
+
+        Args:
+            event: Qt resize event.
+        """
         super().resizeEvent(event)
         self._set_rail(self.width() < RAIL_BELOW)
 
@@ -378,7 +393,11 @@ class GeneratorsDialog(QDialog):
             item.setSizeHint(QSize(RAIL_WIDTH - 8, 44) if rail else QSize(LIST_WIDTH - 8, 50))
 
     def is_rail(self):
-        """True if the list is reduced to icons."""
+        """True if the list is reduced to icons.
+
+        Returns:
+            True when the list of tools is reduced to icons.
+        """
         return bool(self._rail)
 
     # -- état gardé par EditorForms
@@ -386,6 +405,9 @@ class GeneratorsDialog(QDialog):
     def page_settings(self):
         """Settings ({key: settings()}) of each already built page which has some: kept whatever the closing. A page
         which fails is noted in the log and skipped.
+
+        Returns:
+            Dictionary {tool key: its settings()} of the pages built so far.
         """
         found = {}
         for key, page in self._pages.items():
@@ -399,12 +421,22 @@ class GeneratorsDialog(QDialog):
         return found
 
     def geometry_state(self):
-        """Size, position and full screen of the window (bytes of saveGeometry), to give back to restore_geometry."""
+        """Size, position and full screen of the window (bytes of saveGeometry), to give back to restore_geometry.
+
+        Returns:
+            The bytes of saveGeometry().
+        """
         return bytes(self.saveGeometry())
 
     def restore_geometry(self, state):
         """Restore the saved size and position; Qt brings back onto a current screen a window which would be outside
         (unplugged screen). Missing or unreadable value: 90 % × 85 % of the screen, as the first time.
+
+        Args:
+            state: bytes given by geometry_state(), or None.
+
+        Returns:
+            False if the value was unusable and the window was sized to the screen.
         """
         if not isinstance(state, (bytes, bytearray, QByteArray)) or not self.restoreGeometry(QByteArray(state)):
             self._fit_to_screen()

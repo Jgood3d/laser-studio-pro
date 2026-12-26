@@ -66,13 +66,29 @@ class FileStore:
             raise FileError("file_not_found", f"fichier inconnu : {file_id}", 404)
 
     def used_bytes(self):
-        """Room taken by the G-Code files and thumbnails (bytes)."""
+        """Room taken by the G-Code files and thumbnails (bytes).
+
+        Returns:
+            The size in bytes.
+        """
         return sum(os.path.getsize(os.path.join(self.dir, n)) for n in os.listdir(self.dir)
                    if n.endswith((".gcode", ".png")))
 
     def add(self, data, info=None, thumbnail=None, sha256=None):
         """Save the G-Code `data` (bytes); returns its information. `info`: fields of the client (CLIENT_FIELDS);
         `sha256`: digest announced by the client, checked.
+
+        Args:
+            data: content of the G-Code file.
+            info: fields of the client, keys of `CLIENT_FIELDS`.
+            thumbnail: PNG bytes, or None.
+            sha256: digest announced by the client, checked when given.
+
+        Returns:
+            The information of the saved file.
+
+        Raises:
+            FileError: file too large, not G-Code, wrong checksum, invalid thumbnail or storage full.
         """
         info = dict(info or {})
         if len(data) > self.max_file_bytes:
@@ -110,7 +126,17 @@ class FileStore:
         return record
 
     def get(self, file_id):
-        """Information of a file."""
+        """Information of a file.
+
+        Args:
+            file_id: identifier of the file.
+
+        Returns:
+            Its information as a dictionary.
+
+        Raises:
+            FileError: invalid or unknown identifier.
+        """
         self._check_id(file_id)
         try:
             with open(self._path(file_id, "json"), encoding="utf-8") as f:
@@ -119,7 +145,11 @@ class FileStore:
             raise FileError("file_not_found", f"fichier inconnu : {file_id}", 404) from None
 
     def all(self):
-        """Files, the most recent first."""
+        """Files, the most recent first.
+
+        Returns:
+            The list of information dictionaries, most recent first.
+        """
         records = []
         for name in os.listdir(self.dir):
             if name.endswith(".json"):
@@ -128,23 +158,65 @@ class FileStore:
         return sorted(records, key=lambda r: r["created"], reverse=True)
 
     def content_path(self, file_id):
-        """Path of the G-Code of a file."""
+        """Path of the G-Code of a file.
+
+        Args:
+            file_id: identifier of the file.
+
+        Returns:
+            The path of the G-Code.
+
+        Raises:
+            FileError: unknown file.
+        """
         self.get(file_id)
         return self._path(file_id, "gcode")
 
     def thumbnail_path(self, file_id):
-        """Path of the thumbnail of a file."""
+        """Path of the thumbnail of a file.
+
+        Args:
+            file_id: identifier of the file.
+
+        Returns:
+            The path of the PNG.
+
+        Raises:
+            FileError: unknown file or no thumbnail.
+        """
         if not self.get(file_id)["has_thumbnail"]:
             raise FileError("no_thumbnail", "ce fichier n'a pas de miniature", 404)
         return self._path(file_id, "png")
 
     def read_text(self, file_id):
-        """G-Code of a file, as text."""
+        """G-Code of a file, as text.
+
+        Args:
+            file_id: identifier of the file.
+
+        Returns:
+            The G-Code text.
+
+        Raises:
+            FileError: unknown file.
+        """
         with open(self.content_path(file_id), encoding="utf-8") as f:
             return f.read()
 
     def update(self, file_id, name=None, material=None):
-        """Rename a file or change its material."""
+        """Rename a file or change its material.
+
+        Args:
+            file_id: identifier of the file.
+            name: new name, cut to `NAME_MAX` characters, None to keep it.
+            material: new material, None to keep it.
+
+        Returns:
+            The updated information.
+
+        Raises:
+            FileError: unknown file or empty name.
+        """
         with self._lock:
             record = self.get(file_id)
             if name is not None:
@@ -158,7 +230,14 @@ class FileStore:
         return record
 
     def delete(self, file_id):
-        """Delete a file, unless it is being engraved."""
+        """Delete a file, unless it is being engraved.
+
+        Args:
+            file_id: identifier of the file.
+
+        Raises:
+            FileError: unknown file or file being engraved.
+        """
         with self._lock:
             self.get(file_id)
             if self.in_use(file_id):

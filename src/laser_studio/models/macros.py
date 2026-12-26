@@ -17,7 +17,11 @@ log = get_logger()
 
 
 def default_path():
-    """Path of macros.yaml."""
+    """Path of macros.yaml.
+
+    Returns:
+        The file path.
+    """
     return os.path.join(get_autosave_dir(), FILE_NAME)
 
 
@@ -58,11 +62,22 @@ class MacrosModel(QObject):
         self.load_error = None
 
     def set_macros(self, macros):
-        """Replace the list, save it, and notify the views."""
+        """Replace the list, save it, and notify the views.
+
+        Args:
+            macros: `Macro` list.
+        """
         self.macros = list(macros)
         self.save()
         self.changed.emit()
 
     def visible_for(self, profile_name):
-        """(rank, macro) of the macros that show up for the machine profile `profile_name`."""
+        """(rank, macro) of the macros that show up for the machine profile `profile_name`.
+
+        Args:
+            profile_name: machine profile name.
+
+        Returns:
+            [(rank, macro), …].
+        """
         return [(index, macro) for index, macro in enumerate(self.macros) if macro.shown_for(profile_name)]

@@ -64,13 +64,28 @@ class Jig:
         return len(self.pockets)
 
     def thin_wall(self):
-        """True if a wall between two pockets is thinner than MIN_WALL_MM."""
+        """True if a wall between two pockets is thinner than MIN_WALL_MM.
+
+        Returns:
+            True for a wall too thin.
+        """
         p = self.params
         return (p.cols > 1 and self.wall_x < MIN_WALL_MM) or (p.rows > 1 and self.wall_y < MIN_WALL_MM)
 
 
 def ellipse(x, y, w, h, segments=72):
-    """Ellipse inscribed in the rectangle (x, y, w, h), closed polygon."""
+    """Ellipse inscribed in the rectangle (x, y, w, h), closed polygon.
+
+    Args:
+        x: left.
+        y: bottom.
+        w: width.
+        h: height.
+        segments: number of sides.
+
+    Returns:
+        The closed list of points.
+    """
     cx, cy, rx, ry = x + w / 2.0, y + h / 2.0, w / 2.0, h / 2.0
     pts = [(cx + rx * math.cos(2 * math.pi * i / segments), cy + ry * math.sin(2 * math.pi * i / segments))
            for i in range(segments)]
@@ -79,7 +94,17 @@ def ellipse(x, y, w, h, segments=72):
 
 
 def build_jig(p):
-    """Geometry of the jig for `p` (JigParams). Raise JigError if the settings are impossible."""
+    """Geometry of the jig for `p` (JigParams). Raise JigError if the settings are impossible.
+
+    Args:
+        p: `JigParams`.
+
+    Returns:
+        The `Jig`.
+
+    Raises:
+        JigError: impossible settings.
+    """
     if p.obj_w <= 0 or p.obj_h <= 0:
         raise JigError("size")
     cols, rows = max(1, int(p.cols)), max(1, int(p.rows))
@@ -114,6 +139,14 @@ def plate_origin_around(jig, obj_min_x, obj_min_y):
     """Bottom left corner of the plate so that the first pocket surrounds the object whose bottom left corner is at
     (obj_min_x, obj_min_y): the copies of "Dupliquer en série" (duplicate in series) (same columns and spacings)
     then each fall into their pocket.
+
+    Args:
+        jig: the `Jig`.
+        obj_min_x: left of the object in mm.
+        obj_min_y: its bottom.
+
+    Returns:
+        (x, y) of the plate.
     """
     ox, oy = jig.object_origins[0]
     return obj_min_x - ox, obj_min_y - oy

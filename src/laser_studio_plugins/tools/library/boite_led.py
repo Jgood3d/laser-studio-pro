@@ -28,6 +28,14 @@ _LED_TEXT_STYLE = ("font-weight:bold;font-size:{size:.1f}px;line-height:1.25;fon
 def _led_bounds(length, thickness, target):
     """Bounds of the cells of an edge (odd number, at least 3): they cut the useful part of the edge, between the
     two corners of `thickness`, into fingers of width close to `target`.
+
+    Args:
+        length: edge length in mm.
+        thickness: wood thickness in mm.
+        target: wanted finger width in mm.
+
+    Returns:
+        The list of abscissas of the cell limits.
     """
     span = length - 2 * thickness
     count = max(3, round(span / target))
@@ -41,6 +49,15 @@ def _led_profile(bounds, owns_even, thickness, length=None):
     """Profile of an edge: [(abscissa along the edge, inward setback)]. A cell of the plate keeps the edge (setback
     0), that of the neighbour sets it back by one thickness. `length`: the whole edge, corners included (plate);
     otherwise the useful part alone, the corners being those of the other part (wall).
+
+    Args:
+        bounds: cell limits from `_led_bounds`.
+        owns_even: True if this part keeps the even cells.
+        thickness: wood thickness in mm.
+        length: whole edge length to add the corner cells, None without them.
+
+    Returns:
+        A list of (abscissa, setback) points in mm.
     """
     cells = []
     if length is not None:
@@ -78,6 +95,19 @@ def _led_panel(w, h, thickness, top, right, bottom, left, corners):
     """Contour of a part of w x h, from the top edge to the right, clockwise. Each edge is a profile (see
     `_led_profile`). `corners`: the part keeps its four corners (plate); otherwise a square of one thickness is
     removed at each corner (wall: the corner is that of the plate).
+
+    Args:
+        w: part width in mm.
+        h: part height in mm.
+        thickness: wood thickness in mm.
+        top: profile of the top edge.
+        right: profile of the right edge.
+        bottom: profile of the bottom edge.
+        left: profile of the left edge.
+        corners: True to keep the four corners.
+
+    Returns:
+        The contour, a list of (x, y) points.
     """
     t = thickness
     points = list(top)
@@ -101,6 +131,12 @@ def boite_led_pieces(values):
     corners. On each edge, the fingers alternate between the two parts, which have the same (odd) number of
     cells: the assembly is complete, without overlap. Along the length, the plate keeps the end cells (a corner
     holds to it by a full side); along the width, those of the sides do.
+
+    Args:
+        values: settings `thickness`, `length`, `width`, `height` in mm.
+
+    Returns:
+        A dictionary {part name: (contour, width, height)}.
     """
     t = float(values["thickness"])
     length, width, height = (float(values[key]) for key in ("length", "width", "height"))
@@ -134,6 +170,16 @@ def boite_led_placement(name, values):
     coordinates of the contour of `boite_led_pieces` (v downwards), f goes from 0 to 1 through the thickness. X
     is the length, Y the width (Y = 0 on the front face), Z the height; the top reads from the top to the bottom
     of the drawing towards the back of the box.
+
+    Args:
+        name: part name, a key of `boite_led_pieces`.
+        values: settings of the box.
+
+    Returns:
+        A function (u, v, f) giving (x, y, z) in mm.
+
+    Raises:
+        KeyError: unknown part name.
     """
     t = float(values["thickness"])
     length, width, height = (float(values[key]) for key in ("length", "width", "height"))
@@ -149,7 +195,14 @@ def boite_led_placement(name, values):
 
 
 def boite_led_cable_diameter(values):
-    """Diameter of the cable hole, reduced to what the back face can take in height (0: no hole)."""
+    """Diameter of the cable hole, reduced to what the back face can take in height (0: no hole).
+
+    Args:
+        values: settings `cable`, `height`, `thickness` in mm.
+
+    Returns:
+        The diameter in mm.
+    """
     t = float(values["thickness"])
     room = float(values["height"]) - 2 * t - 2 * _LED_CABLE_MARGIN
     return max(0.0, min(float(values["cable"]), room))
@@ -160,6 +213,12 @@ def boite_led_svg(values):
     thickness. The text is cut in the top (the light goes through the letters): it is a cutting text, hence
     replaceable (text, font, size) in the sheet, with stencil bridges for closed letters. A centred cable hole
     pierces the back face.
+
+    Args:
+        values: settings of the box in mm, with `cable`.
+
+    Returns:
+        The SVG document.
     """
     pieces = boite_led_pieces(values)
     length, width = float(values["length"]), float(values["width"])

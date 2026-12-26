@@ -85,6 +85,9 @@ class GrblConfig(SettingsModel):
     def to_project(self):
         """Settings saved in a project: safe cutting order, part by part work and single cut of common edges (the
         rest follows the machine profile).
+
+        Returns:
+            {setting: value}.
         """
         return {"safe_cut_order": self.safe_cut_order, "piece_by_piece": self.piece_by_piece,
                 "merge_edges": self.merge_edges}
@@ -92,18 +95,31 @@ class GrblConfig(SettingsModel):
     def load_project(self, data):
         """Reapply the settings of a project; absent (old project): safe order, all engraving before cutting (the
         default values).
+
+        Args:
+            data: project dictionary.
+
+        Returns:
+            The changed settings.
         """
         return self.update(safe_cut_order=data.get("safe_cut_order", True),
                            piece_by_piece=data.get("piece_by_piece", False),
                            merge_edges=data.get("merge_edges", False))
 
     def mechanical_values(self):
-        """Mechanical settings, in the format of a machine profile."""
+        """Mechanical settings, in the format of a machine profile.
+
+        Returns:
+            {setting: value}.
+        """
         return {name: self._values[name] for name in self.MECHANICAL_FIELDS}
 
     def to_profile(self):
         """Settings saved in a machine profile: start and end G-Code, full GRBL settings ($$) and mechanical
         settings.
+
+        Returns:
+            {setting: value}.
         """
         return {name: self._values[name] for name in self.PROFILE_FIELDS}
 
@@ -111,6 +127,12 @@ class GrblConfig(SettingsModel):
         """Reapply a saved machine profile. An absent setting (profile saved before it was added) keeps its value,
         except the back and forth shift which returns to 0; an unreadable value is ignored (an unreadable shift
         returns to 0). The GRBL settings are never sent to the machine here. Return what changed.
+
+        Args:
+            profile: machine profile.
+
+        Returns:
+            The changed settings.
         """
         fields = {name: profile[name] for name in self.PROFILE_FIELDS
                   if name in profile and name not in ("overscan_mode", "scan_offset_mm")}

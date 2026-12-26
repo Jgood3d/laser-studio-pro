@@ -1,6 +1,7 @@
-"""Trame de points : plaque percée de trous dont la taille suit la clarté.
+"""Dot screen: plate pierced with holes whose size follows the lightness.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import time
 import cv2
@@ -14,7 +15,11 @@ from .render import _sheet_mask
 
 
 def _tone_light(rgb, p, subject, valid, ppm, pitch_mm):
-    """Carte de clarté 0..1 (1 = clair = gros trou / fente large) pour la trame de points et le mode lignes."""
+    """Lightness map 0..1 (1 = light = big hole or wide slot) of the dot screen and line modes.
+
+    Returns:
+        The pair (lightness map, subject mask reduced to its main parts, or None).
+    """
     h, w = rgb.shape[:2]
     if subject is not None and subject.any():
         n, lab, st, _ = cv2.connectedComponentsWithStats(subject.astype(np.uint8), connectivity=8)
@@ -52,7 +57,7 @@ def _tone_light(rgb, p, subject, valid, ppm, pitch_mm):
 
 
 def _fits(p, h, w, ppm, ring, xm, ym, r_mm, X, Y):
-    """Vrai si un trou (centre xm, ym en mm, rayon r_mm) tient dans la plaque : à distance de l'anneau."""
+    """Tell whether a hole (centre xm, ym and radius r_mm, in mm) fits in the plate, away from the ring."""
     web = p.min_web_mm
     W_mm, H_mm = w / ppm, h / ppm
     if p.shape == "none":  # pas de plaque ni d'anneau : seulement les trous, partout dans l'image
@@ -68,7 +73,11 @@ def _fits(p, h, w, ppm, ring, xm, ym, r_mm, X, Y):
 
 
 def _line_holes(p, light, subject, valid, h, w, ppm, ring):
-    """Fentes de largeur variable (plus claires = plus larges) le long de lignes parallèles. Retourne des polygones (mm)."""
+    """Slots of variable width (lighter = wider) along parallel lines.
+
+    Returns:
+        The list of polygons, as arrays of (x, y) points in mm.
+    """
     from scipy import ndimage as _ndi
     pitch_px = p.line_pitch_mm * ppm
     ang = np.radians(p.line_angle)
@@ -122,8 +131,20 @@ def _line_holes(p, light, subject, valid, h, w, ppm, ring):
 
 
 def halftone(rgb, p, subject=None, valid=None):
-    """Photo -> plaque pleine percée de trous ronds. Zones claires = gros trous, zones sombres =
-    petits trous ou rien. Aucun pont nécessaire : la matière entre les trous relie tout."""
+    """Turn a photo into a plain plate pierced with round holes, or with slots in "lines" mode.
+
+    Light areas give big holes, dark areas small holes or none. No bridge is needed: the material between the
+    holes holds everything.
+
+    Args:
+        rgb: Framed image as an RGB uint8 array.
+        p: Settings (`Params`); `output` chooses between dots and lines.
+        subject: Mask of the subject, outside which the plate stays plain, or None.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+
+    Returns:
+        The `Result`.
+    """
     t0 = time.time()
     h, w = rgb.shape[:2]
     ppm = max(h, w) / p.size_mm

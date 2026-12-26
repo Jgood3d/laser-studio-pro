@@ -41,7 +41,14 @@ class Entry:
 
 
 def words(text):
-    """Words of `text`, lowercase and without accents: "Édition des nœuds" -> ["edition", "des", "noeuds"]."""
+    """Words of `text`, lowercase and without accents: "Édition des nœuds" -> ["edition", "des", "noeuds"].
+
+    Args:
+        text: any text.
+
+    Returns:
+        The list of words.
+    """
     text = unicodedata.normalize("NFD", text.casefold().translate(LIGATURES))
     return re.findall(r"[^\W_]+", "".join(ch for ch in text if not unicodedata.combining(ch)))
 
@@ -67,6 +74,14 @@ def _score(token, label, place, synonyms):
 def search(entries, query, synonyms=""):
     """Entries matching `query`, the best first (all, in their order, if nothing is typed). `synonyms`: groups of
     close words, "lancer graver envoyer | couper decouper".
+
+    Args:
+        entries: entries with `label` and `place`.
+        query: typed text.
+        synonyms: groups of close words, separated by vertical bars.
+
+    Returns:
+        The matching entries, best first.
     """
     tokens = words(query)
     if not tokens:

@@ -73,11 +73,20 @@ class AssignLayerDialog(QDialog):
         self._updating = False
 
     def selected_layer_id(self):
-        """Identifier of the chosen layer."""
+        """Identifier of the chosen layer.
+
+        Returns:
+            The identifier of the layer chosen in the list.
+        """
         return self.combo_layer.currentData()
 
     def apply_to(self, svg_obj):
-        """Apply the chosen layer and, if applicable, the new size."""
+        """Apply the chosen layer and, if applicable, the new size.
+
+        Args:
+            svg_obj: object that receives the chosen layer and, if the dialog offers a size, the matching X
+                and Y scales.
+        """
         svg_obj.layer_id = self.selected_layer_id()
         if self.spin_w is not None:
             svg_obj.scale_x = self.spin_w.value() / self._orig_w

@@ -35,7 +35,14 @@ POWER_TEXTS = {"poweroff": ("compagnon.poweroff_question", "compagnon.poweroff_s
 
 
 def parse_address(text):
-    """"192.168.1.20", "atelier.local:8443", "[fe80::1]:8443" -> (host, port); None if invalid."""
+    """"192.168.1.20", "atelier.local:8443", "[fe80::1]:8443" -> (host, port); None if invalid.
+
+    Args:
+        text: address typed by the user, with an optional port.
+
+    Returns:
+        The pair (host, port), or None.
+    """
     text = (text or "").strip()
     if not text or " " in text:
         return None
@@ -59,7 +66,14 @@ def parse_address(text):
 
 
 def error_text(error):
-    """Translated message of a Compagnon error (API code)."""
+    """Translated message of a Compagnon error (API code).
+
+    Args:
+        error: Compagnon error.
+
+    Returns:
+        The message.
+    """
     key = ERROR_KEYS.get(getattr(error, "code", None))
     if key is None and getattr(error, "status", None) == 403:      # rôle insuffisant (token d'opérateur)
         key = "compagnon.err.admin_only"
@@ -99,15 +113,27 @@ class CompagnonController(QObject):
         self._watch_timer = None
 
     def known(self):
-        """Paired Compagnons."""
+        """Paired Compagnons.
+
+        Returns:
+            The list of Compagnons.
+        """
         return known.load(self.preferences)
 
     def run_in_background(self, task):
-        """Run `task()` like the exchanges of this controller (background thread, or in place in tests)."""
+        """Run `task()` like the exchanges of this controller (background thread, or in place in tests).
+
+        Args:
+            task: function without argument.
+        """
         self._run(task)
 
     def discovery_available(self):
-        """True if network discovery is available."""
+        """True if network discovery is available.
+
+        Returns:
+            True if it is.
+        """
         return discovery.available()
 
     def _guarded(self, work):
@@ -145,7 +171,11 @@ class CompagnonController(QObject):
         return moved
 
     def check(self, address):
-        """Read the fingerprint of the certificate at the typed address (or chosen in the list)."""
+        """Read the fingerprint of the certificate at the typed address (or chosen in the list).
+
+        Args:
+            address: typed address.
+        """
         parsed = parse_address(address)
         if parsed is None:
             self.failed.emit(tr("compagnon.bad_address"))
@@ -154,7 +184,14 @@ class CompagnonController(QObject):
         self._guarded(lambda: self.fingerprint_ready.emit(host, port, self._fetch(host, port)))
 
     def pair(self, host, port, fingerprint, code):
-        """Exchange the code for a token, on a connection that must present the checked certificate."""
+        """Exchange the code for a token, on a connection that must present the checked certificate.
+
+        Args:
+            host: address of the Compagnon.
+            port: HTTPS port.
+            fingerprint: fingerprint checked by the user.
+            code: pairing code.
+        """
         def work():
             client = self._client_factory(host, port, fingerprint)
             info = client.discover()
@@ -168,7 +205,11 @@ class CompagnonController(QObject):
         self._guarded(work)
 
     def forget(self, compagnon_id):
-        """Forget a paired Compagnon, after confirmation."""
+        """Forget a paired Compagnon, after confirmation.
+
+        Args:
+            compagnon_id: identifier of the Compagnon.
+        """
         compagnon = next((c for c in self.known() if c["id"] == compagnon_id), None)
         if compagnon is None:
             return
@@ -180,6 +221,10 @@ class CompagnonController(QObject):
     def power(self, compagnon_id, action):
         """Shut down ("poweroff") or restart ("reboot") the computer of the Compagnon, after confirmation. The
         Compagnon refuses it during an engraving, and to an operator token.
+
+        Args:
+            compagnon_id: identifier of the Compagnon.
+            action: "poweroff" or "reboot".
         """
         compagnon = next((c for c in self.known() if c["id"] == compagnon_id), None)
         if compagnon is None or action not in POWER_TEXTS:
@@ -197,7 +242,14 @@ class CompagnonController(QObject):
     # --- machines des Compagnons (liste des ports du graveur)
 
     def client(self, compagnon):
-        """API client of a paired Compagnon."""
+        """API client of a paired Compagnon.
+
+        Args:
+            compagnon: paired Compagnon.
+
+        Returns:
+            The client.
+        """
         return self._client_factory(compagnon["host"], compagnon["port"], compagnon["fingerprint"], compagnon["token"])
 
     def refresh_machines(self):
@@ -249,7 +301,11 @@ class CompagnonController(QObject):
         self._run(task)
 
     def watch(self, interval_ms=WATCH_INTERVAL_MS):
-        """Read the paired Compagnons again now, then every `interval_ms`."""
+        """Read the paired Compagnons again now, then every `interval_ms`.
+
+        Args:
+            interval_ms: period in milliseconds.
+        """
         if self._watch_timer is None:
             self._watch_timer = QTimer(self)
             self._watch_timer.timeout.connect(self.rediscover)
@@ -257,7 +313,11 @@ class CompagnonController(QObject):
         self.rediscover()
 
     def remote_ports(self):
-        """"port - description" labels of the machines of the Compagnons, like those of the USB ports."""
+        """"port - description" labels of the machines of the Compagnons, like those of the USB ports.
+
+        Returns:
+            The labels.
+        """
         labels = []
         for compagnon in self.known():
             for machine in self._machines.get(compagnon["id"], []):
@@ -268,6 +328,9 @@ class CompagnonController(QObject):
     def running_jobs(self):
         """Engravings running on the machines of the paired Compagnons, according to the last read
         (refresh_machines): [(port "compagnon:<id>/<machine>", job summary)].
+
+        Returns:
+            The pairs (port, job summary).
         """
         return [(remote_port(compagnon["id"], machine["id"]), machine["job"])
                 for compagnon in self.known() for machine in self._machines.get(compagnon["id"], [])
@@ -276,6 +339,15 @@ class CompagnonController(QObject):
     def remote_for(self, port):
         """RemoteMachine of the port "compagnon:<id>/<machine>" (MachineConnection.remote_factory); LookupError if
         the Compagnon is no longer paired.
+
+        Args:
+            port: port of a Compagnon machine.
+
+        Returns:
+            The remote machine.
+
+        Raises:
+            LookupError: the Compagnon is no longer paired.
         """
         parsed = split_remote_port(port)
         compagnon = next((c for c in self.known() if parsed and c["id"] == parsed[0]), None)
@@ -290,6 +362,9 @@ class CompagnonController(QObject):
     def remote_cameras(self):
         """Cameras of the Compagnons, like the local webcams (CameraDevice): their identifier is that of the remote
         camera (camera.remote_camera_id).
+
+        Returns:
+            The camera devices.
         """
         devices = []
         for compagnon in self.known():
@@ -302,6 +377,15 @@ class CompagnonController(QObject):
     def remote_capture(self, device_id):
         """Remote camera for the identifier `device_id` (CameraController.open_capture); LookupError if its
         Compagnon is no longer paired.
+
+        Args:
+            device_id: identifier of a Compagnon camera.
+
+        Returns:
+            The capture, not opened.
+
+        Raises:
+            LookupError: the Compagnon is no longer paired.
         """
         parsed = split_remote_camera_id(device_id)
         compagnon = next((c for c in self.known() if parsed and c["id"] == parsed[0]), None)

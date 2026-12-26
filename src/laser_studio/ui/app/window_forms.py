@@ -43,7 +43,11 @@ class WindowForms:
         DiagnosticLogDialog(journal_text, self.parent).exec()
 
     def help(self, page=HELP_HOME):
-        """Online documentation, opened on `page` (link relative to the site) in the browser."""
+        """Online documentation, opened on `page` (link relative to the site) in the browser.
+
+        Args:
+            page: page of the documentation site, as a relative link.
+        """
         open_documentation(page, self.parent)
 
     # -- outils
@@ -51,6 +55,13 @@ class WindowForms:
     def action_search(self, entries, always):
         """Action search (F3) on `entries`, above the active window; the shortcuts of the actions `always`
         (emergency stop, pause) remain active there.
+
+        Args:
+            entries: search entries to offer.
+            always: actions whose shortcuts stay active in the panel.
+
+        Returns:
+            The panel, already shown.
         """
         panel = ActionSearchPanel(entries, QApplication.activeWindow() or self.parent)
         panel.addActions(always)
@@ -58,7 +69,13 @@ class WindowForms:
         return panel
 
     def job_history(self, history, on_export, on_clear):
-        """Engraving history (not modal, only one at a time); its buttons call `on_export()` and `on_clear()`."""
+        """Engraving history (not modal, only one at a time); its buttons call `on_export()` and `on_clear()`.
+
+        Args:
+            history: engraving history to display.
+            on_export: function called by the export button.
+            on_clear: function called by the clear button.
+        """
         from laser_studio.ui.dialogs.job_history import JobHistoryDialog   # chargée à la première ouverture
 
         dialog = self._history_dialog
@@ -77,6 +94,9 @@ class WindowForms:
     def camera_live(self, feed):
         """Live camera view (not modal, only one at a time), fed by `feed` (CameraLiveFeed), which starts on opening
         and stops on closing.
+
+        Args:
+            feed: CameraLiveFeed that supplies the images.
         """
         from laser_studio.ui.dialogs.camera.live_view import CameraLiveWindow
 
@@ -103,6 +123,11 @@ class WindowForms:
     def settings_window(self, kind, title, page):
         """Settings window `kind` (created at the first request with `title` and `page`, then reused), brought to
         the front.
+
+        Args:
+            kind: key of the window, one window per kind.
+            title: window title.
+            page: widget shown, used only at creation.
         """
         if kind not in self._settings_windows:
             self._settings_windows[kind] = SettingsWindow(self.parent, title, page, kind)
@@ -111,6 +136,11 @@ class WindowForms:
     def settings_categories(self, title, pages, current):
         """"Settings" window: the pages `pages` ((key, title, page)) with the list of categories on the left,
         created at the first request then reused, opened on the page `current`.
+
+        Args:
+            title: window title.
+            pages: list of (key, title, page widget), used only at creation.
+            current: key of the page to open.
         """
         if "settings" not in self._settings_windows:
             self._settings_windows["settings"] = SettingsWindow(self.parent, title, SettingsCategories(pages),
@@ -123,12 +153,20 @@ class WindowForms:
 
     @staticmethod
     def apply_theme(theme_name):
-        """Apply the theme `theme_name` to the whole application."""
+        """Apply the theme `theme_name` to the whole application.
+
+        Args:
+            theme_name: theme code or alias.
+        """
         apply_app_theme(QApplication.instance(), theme_name)
 
     @staticmethod
     def busy():
-        """Wait cursor for the time of a `with` block."""
+        """Wait cursor for the time of a `with` block.
+
+        Returns:
+            The context manager.
+        """
         return busy_cursor()
 
 

@@ -90,6 +90,9 @@ class JogControlPanel(QGroupBox):
     def set_allowed(self, can):
         """`can(action)` (MachineConnection.can): arrows (ms.JOG), homing (ms.HOME), real time commands and sending.
         The step and speed sliders remain adjustable.
+
+        Args:
+            can: function (machine_state action) returning True if allowed, such as MachineConnection.can.
         """
         for button in self.jog_buttons:
             button.setEnabled(can(ms.JOG))
@@ -97,24 +100,41 @@ class JogControlPanel(QGroupBox):
         self.realtime_commands.set_allowed(can)
 
     def set_position(self, x, y=0.0, z=0.0):
-        """Position of the machine in mm; `x` None: unknown (dashes)."""
+        """Position of the machine in mm; `x` None: unknown (dashes).
+
+        Args:
+            x: machine X in mm, None if unknown.
+            y: machine Y in mm.
+            z: machine Z in mm.
+        """
         self.position_row.set_position(x, y, z)
 
     def set_max_speed(self, max_speed):
         """Limit the speed slider to the maximum speed of the engraver.
 
         If the chosen value exceeds it (slower profile), it is brought back to this maximum.
+
+        Args:
+            max_speed: maximum speed of the engraver in mm/min.
         """
         self._limit_speed(self.speed_slider, max_speed)
 
     # -- valeurs choisies
 
     def step_mm(self):
-        """Chosen move step, in mm."""
+        """Chosen move step, in mm.
+
+        Returns:
+            The move step in mm.
+        """
         return JOG_STEPS_MM[self.step_slider.value()]
 
     def speed(self):
-        """Chosen move speed, in mm/min."""
+        """Chosen move speed, in mm/min.
+
+        Returns:
+            The move speed in mm/min.
+        """
         return self.speed_slider.value()
 
     # -- construction
@@ -149,6 +169,9 @@ class JogControlPanel(QGroupBox):
     def _realtime_commands(self):
         """Pause, resume, reset, emergency stop and job sending (see RealtimeCommands): their signals are relayed by
         the panel.
+
+        Returns:
+            The RealtimeCommands widget, its signals relayed by the panel.
         """
         commands = RealtimeCommands()
         commands.pause_requested.connect(self.pause_requested)

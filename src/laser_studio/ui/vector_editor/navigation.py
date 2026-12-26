@@ -41,6 +41,10 @@ class ViewNavigator:
     def wheel(self, delta_y, pos):
         """Wheel notch (angleDelta().y()): zoom around the cursor, at `pos` (viewport coordinates); the point of the
         scene under the mouse stays there, which reframes while zooming.
+
+        Args:
+            delta_y: vertical angle delta of the wheel, positive zooms in.
+            pos: QPointF of the cursor in viewport coordinates.
         """
         factor = WHEEL_ZOOM_STEP if delta_y > 0 else 1 / WHEEL_ZOOM_STEP
         view = self.view
@@ -76,6 +80,9 @@ class ViewNavigator:
     def request_recenter(self, items=None):
         """Frame `items` (otherwise the selection, otherwise all objects) once resizing is over: each resize
         postpones the framing (view_resized).
+
+        Args:
+            items: items to frame, None for the selection or all objects.
         """
         self._pending_items = list(items) if items else None
         self._pending = True
@@ -93,6 +100,11 @@ class ViewNavigator:
     def center_on(self, items=None, margin_px=60, max_scale=6.0):
         """Frame the view on the bounding box of `items` (otherwise the default items, otherwise the bed): zoom
         which makes it fit in the window with a margin (capped at `max_scale`), centred.
+
+        Args:
+            items: items to frame, None for the default ones.
+            margin_px: margin around them in screen pixels.
+            max_scale: maximum zoom factor.
         """
         view = self.view
         scene = view.scene()
@@ -107,7 +119,11 @@ class ViewNavigator:
         self._frame(plate if rect.isNull() else rect, margin_px, max_scale)
 
     def show_all(self, items):
-        """Frame: all the parts `items` in the view, even with a selection; the whole bed without parts."""
+        """Frame: all the parts `items` in the view, even with a selection; the whole bed without parts.
+
+        Args:
+            items: items of all the parts ; empty shows the whole bed.
+        """
         if items:
             self.center_on(items)
         else:

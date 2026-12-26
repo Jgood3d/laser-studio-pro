@@ -49,7 +49,11 @@ class MachineModel:
         return float(min(speeds)) if speeds else None
 
     def profile_values(self):
-        """Fields of a machine profile (keys of MachineConfig.to_profile) published by the manufacturer."""
+        """Fields of a machine profile (keys of MachineConfig.to_profile) published by the manufacturer.
+
+        Returns:
+            {profile key: value}.
+        """
         values = {}
         if self.work_area_mm:
             values["w"], values["h"] = float(self.work_area_mm[0]), float(self.work_area_mm[1])
@@ -67,7 +71,15 @@ def _pair(value):
 
 
 def parse_machine_file(text, path=""):
-    """Models of a brand file (YAML). Models without name or area are ignored."""
+    """Models of a brand file (YAML). Models without name or area are ignored.
+
+    Args:
+        text: YAML content.
+        path: file, for the messages.
+
+    Returns:
+        The `MachineModel` list.
+    """
     data = yaml.safe_load(text) or {}
     if not isinstance(data, dict):
         return []
@@ -96,6 +108,12 @@ def parse_machine_file(text, path=""):
 def load_machine_catalog(roots):
     """Models of all the *.yaml files of the `roots` folders, sorted by brand then model. A model of same brand and
     name in a following folder (the user's one) replaces the previous one. An unreadable file is ignored.
+
+    Args:
+        roots: folders, by increasing priority.
+
+    Returns:
+        The sorted models.
     """
     by_title = {}
     for root in roots:
@@ -120,6 +138,9 @@ def load_machine_catalog(roots):
 def machine_catalog_roots():
     """resources/machines/ (shipped with the application), then machines/ of the data folder (models added by the
     user, taking priority).
+
+    Returns:
+        The folders.
     """
     from laser_studio.core.paths import RESOURCES_DIRNAME, get_autosave_dir, resource_candidates
     roots = []

@@ -505,6 +505,15 @@ def _box(d):
 def _place_numerals(paths, center, scale, radius_of):
     """Numerals (traced for a 250 mm dial) replaced for a dial of centre `center`: each reduced by `scale` around
     its centre, which slides along its radius to the circle `radius_of(current radius)`.
+
+    Args:
+        paths: SVG path data of the 12 numerals, traced for 250 mm, from 1 o'clock.
+        center: centre of the dial in mm, same X and Y.
+        scale: reduction of each numeral.
+        radius_of: function giving the new radius of a numeral from its current one.
+
+    Returns:
+        The list of new path data.
     """
     placed = []
     for hour, d in enumerate(paths, 1):
@@ -535,6 +544,12 @@ def _min_radius(paths, center):
 def _numerals_for(diameter):
     """(Arabic numerals, Roman numerals) for this diameter: at 250 mm, the original numerals pushed out by 3 mm; at
     200 mm, reduced and placed on a same circle whose closest one comes to INNER_GAP_MM from the image.
+
+    Args:
+        diameter: dial diameter: 200, 220 or 250 mm.
+
+    Returns:
+        The pair (Arabic numerals, Roman numerals) of path data.
     """
     center = diameter / 2
     photo, scale, shift = _LAYOUTS[diameter]
@@ -611,6 +626,15 @@ def _diameter(values):
 def _rings(prefix, center, single, double):
     """Body of the two rule decorations centred at (center, center): one rule at radius `single`, two rules at radii
     `double`.
+
+    Args:
+        prefix: start of the SVG ids.
+        center: centre in mm, same X and Y.
+        single: radius of the single rule in mm.
+        double: (inner, outer) radii of the double rule in mm.
+
+    Returns:
+        The pair (one rule, two rules) of SVG elements.
     """
     one = _path(prefix, _LINE, _circle(center, center, single))
     two = (_path(f"{prefix}_int", _LINE, _circle(center, center, double[0])) + "\n"
@@ -621,6 +645,12 @@ def _rings(prefix, center, single, double):
 def horloge_personnalisable(values):
     """SVG of the clock: dial of `values["diameter"]` mm (200, 220 or 250), movement hole of `values["hole"]` mm of
     diameter (already bounded by the sheet).
+
+    Args:
+        values: settings `diameter` and `hole` in mm.
+
+    Returns:
+        The SVG document.
     """
     diameter = _diameter(values)
     radius = center = diameter / 2

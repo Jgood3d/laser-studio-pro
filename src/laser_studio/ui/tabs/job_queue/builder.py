@@ -11,6 +11,18 @@ def build_job_queue_tab(connection, engraver, dialogs, parent, *, current_gcode,
     """`connection` (MachineConnection) and `engraver` (EngraverController): what the queue asks of the engraver;
     `current_gcode()`: G-Code of the console; `log(text)`: messages; `sent_log`: follow-up of the sent G-Code.
     Returns (JobQueueTab, JobQueueController).
+
+    Args:
+        connection: MachineConnection used to poll the engraver.
+        engraver: EngraverController that sends the jobs.
+        dialogs: dialogs of the application.
+        parent: parent of the controller.
+        current_gcode: function returning the G-Code of the console.
+        log: function that shows a message.
+        sent_log: follow-up of the sent G-Code.
+
+    Returns:
+        The pair (JobQueueTab, JobQueueController).
     """
     tab = JobQueueTab()
     machine = Engraver(

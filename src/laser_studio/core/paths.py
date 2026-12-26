@@ -10,6 +10,9 @@ def get_app_dir():
     """Folder where the executable (or the script) actually is, to locate neighbouring files (icon, banner...). Needed
     because in a PyInstaller --onefile .exe, __file__ points to the temporary extraction folder (sys._MEIPASS), not
     to the folder of the real .exe.
+
+    Returns:
+        The absolute path of the folder.
     """
     if getattr(sys, 'frozen', False):
         return os.path.dirname(sys.executable)
@@ -19,6 +22,9 @@ def get_app_dir():
 def get_bundle_dir():
     """Temporary folder into which PyInstaller extracts the files embedded with --add-data (only useful in compiled
     --onefile mode; otherwise identical to get_app_dir()).
+
+    Returns:
+        The absolute path of the folder.
     """
     if getattr(sys, 'frozen', False):
         return getattr(sys, '_MEIPASS', get_app_dir())
@@ -30,6 +36,9 @@ def get_autosave_dir():
     writable, unlike get_app_dir() which may be read only once the app is installed (e.g. Program Files on Windows
     without administrator rights). Created automatically if it does not exist yet. With a separate settings folder
     (--config-dir), its data/ subfolder.
+
+    Returns:
+        The path of the folder.
     """
     # Import ici : core/paths.py reste sans Qt pour qui n'a pas besoin des données de l'utilisateur.
     from laser_studio.core.preferences import config_dir
@@ -59,6 +68,12 @@ def resource_candidates(filename):
        afterwards, without recompiling;
     2. in the PyInstaller bundle, if the file was embedded at build time with --add-data.
     Without PyInstaller, both folders are the project root.
+
+    Args:
+        filename: name of the resource file.
+
+    Returns:
+        The paths to try, without duplicates.
     """
     candidates = []
     for folder in (get_app_dir(), get_bundle_dir()):
@@ -72,6 +87,12 @@ def resource_candidates(filename):
 def find_resource(filename):
     """First existing location of the resource file `filename` (see resource_candidates), or None if it cannot be
     found.
+
+    Args:
+        filename: name of the resource file.
+
+    Returns:
+        The path, or None.
     """
     for candidate in resource_candidates(filename):
         if os.path.exists(candidate):

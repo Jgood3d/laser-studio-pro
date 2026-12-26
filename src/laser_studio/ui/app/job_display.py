@@ -23,6 +23,14 @@ from laser_studio.ui.machine.status.state import UNRESPONSIVE_STATE
 def set_homing_available(checkboxes, available, tip):
     """"Inclure $H" (include $H) boxes (GRBL Configuration, test matrix): greyed out and unticked if the engraver
     has no homing, tooltip `tip`. Return True if a ticked box was unticked (see EngraverController).
+
+    Args:
+        checkboxes: "include $H" check boxes to update.
+        available: False if the engraver has no homing.
+        tip: tooltip put on each box.
+
+    Returns:
+        True if a ticked box was unticked.
     """
     unchecked = False
     for checkbox in checkboxes:
@@ -102,17 +110,32 @@ class JobDisplay(QObject):
         self.status_bar.hide_progress()
 
     def generation_progress(self, pct):
-        """Show the progress of the generation."""
+        """Show the progress of the generation.
+
+        Args:
+            pct: progress of the G-Code generation, from 0 to 100.
+        """
         self.status_bar.show_progress(pct, tr("gen.in_progress_pct").format(pct=pct))
 
     def generation_failed(self, error_text):
-        """Show the generation error."""
+        """Show the generation error.
+
+        Args:
+            error_text: error message of the generation.
+        """
         self.status_bar.hide_progress()
         self._log(f"\n; ERREUR DE GÉNÉRATION :\n; {error_text}")
         self.dialogs.error(tr("gen.failed_title"), tr("gen.failed_body").format(error=error_text))
 
     def show_generated(self, gcode_str, num_lines, avg_power, seconds):
-        """G-Code ready: console, statistics, 2D preview."""
+        """G-Code ready: console, statistics, 2D preview.
+
+        Args:
+            gcode_str: generated G-Code.
+            num_lines: number of lines shown in the statistics.
+            avg_power: average laser power shown in the statistics.
+            seconds: estimated duration in seconds, before the correction from the history.
+        """
         self.status_bar.show_progress(100, tr("gen.done"))
         self.status_bar.hide_progress(delay_ms=1500)
         self.console.set_gcode(gcode_str)
@@ -135,11 +158,19 @@ class JobDisplay(QObject):
     def show_reading(self, reading):
         """"Lecture du G-Code…" (reading the G-Code) in the status bar while an imported file is read
         (JobController.reading).
+
+        Args:
+            reading: True while an imported G-Code file is being read.
         """
         self.status_bar.show_busy(tr("gcode.reading") if reading else "")
 
     def show_imported(self, gcode_text, path):
-        """Show an imported G-Code file (JobController.import_gcode) in the console and the 2D preview."""
+        """Show an imported G-Code file (JobController.import_gcode) in the console and the 2D preview.
+
+        Args:
+            gcode_text: content of the imported file.
+            path: file path, written in the log.
+        """
         self.console.set_gcode(gcode_text)
         num_lines = len([line for line in gcode_text.split('\n') if line.strip()])
         self.preview.job_stats_panel.set_stats(tr("gen.stat_lines").format(n=num_lines),
@@ -167,7 +198,12 @@ class JobDisplay(QObject):
             self.preview.clear_gcode()
 
     def plot(self, gcode_text):
-        """Draw `gcode_text` in the 2D preview (Preview2DTab.show_gcode)."""
+        """Draw `gcode_text` in the 2D preview (Preview2DTab.show_gcode).
+
+        Args:
+            gcode_text: G-Code to draw, kept in `last_gcode_text`; an analysis error is reported, not
+                raised.
+        """
         self.last_gcode_text = gcode_text
         matrix = self._test_matrix() or {}
         try:
@@ -181,14 +217,23 @@ class JobDisplay(QObject):
             self.dialogs.warning(tr("gen.preview_error_title"), tr("gen.preview_error_body").format(error=e))
 
     def redraw(self, *_args):
-        """Display options of the 2D preview changed: preview drawn again."""
+        """Display options of the 2D preview changed: preview drawn again.
+
+        Args:
+            _args: ignored arguments of the connected signals.
+        """
         if self.last_gcode_text:
             self.plot(self.last_gcode_text)
 
     # -- graveur (MachineConnection, EngraverController)
 
     def connect_machine(self, connection, engraver):
-        """Subscribe the display to the signals of the connection to the engraver and of its controller."""
+        """Subscribe the display to the signals of the connection to the engraver and of its controller.
+
+        Args:
+            connection: connection to the engraver, whose signals are subscribed.
+            engraver: EngraverController of that connection.
+        """
         self.connection = connection
         panel = self.machine_panel
         c = connection
@@ -236,6 +281,9 @@ class JobDisplay(QObject):
     def _unresponsive_changed(self, silent):
         """Silent engraver: "Ne répond pas" (not responding) instead of the GRBL state; on return, the polling shows
         the state again.
+
+        Args:
+            silent: True when the engraver stopped answering.
         """
         self._log(tr("laser.unresponsive_log" if silent else "laser.responding_again_log"))
         if silent:
@@ -244,6 +292,12 @@ class JobDisplay(QObject):
     def status_updated(self, state, x, y, z):
         """State and position of the engraver (polling outside jobs, sending thread during a job): display, head
         position on the 2D preview, already engraved strokes in red during a job.
+
+        Args:
+            state: GRBL state name, or None when disconnected.
+            x: head X in mm, or None.
+            y: head Y in mm, or None.
+            z: head Z in mm, or None.
         """
         self.show_machine_state(state, x, y, z)
         surface_y = self._surface_y(y)
@@ -252,7 +306,14 @@ class JobDisplay(QObject):
             self.preview.update_burn(x, surface_y)
 
     def show_machine_state(self, state, x, y, z):
-        """State (Connection frame) and position (under the control) in the machine panel (MachinePanel.set_status)."""
+        """State (Connection frame) and position (under the control) in the machine panel (MachinePanel.set_status).
+
+        Args:
+            state: GRBL state name, "Ne répond pas" substitute, or None when disconnected.
+            x: head X in mm, or None.
+            y: head Y in mm, or None.
+            z: head Z in mm, or None.
+        """
         self.machine_panel.set_status(state, x, y, z)
         # Alarme qui survient : le panneau du graveur se déplie, avec son bouton « Déverrouiller ».
         if state == "Alarm" and self._last_state != "Alarm":
@@ -275,6 +336,9 @@ class JobDisplay(QObject):
     def _stream_starting(self, gcode_text):
         """A sending starts: progress bar shown, at zero; the 2D preview must show the sent G-Code (a job of the
         queue is not necessarily the displayed one) and the "already engraved" path starts again from zero.
+
+        Args:
+            gcode_text: G-Code that is going to be sent.
         """
         self.machine_panel.progress_bar.setValue(0)
         self.machine_panel.progress_bar.setVisible(True)

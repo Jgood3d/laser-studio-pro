@@ -39,7 +39,11 @@ class LayerPicker(QComboBox):
         self.activated.connect(self._remember)          # choix à la main seulement
 
     def layer_id(self):
-        """Identifier of the chosen layer (None without layer)."""
+        """Identifier of the chosen layer (None without layer).
+
+        Returns:
+            The identifier of the chosen layer, or None.
+        """
         return self.currentData()
 
     def _remember(self, _index):

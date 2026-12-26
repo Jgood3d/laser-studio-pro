@@ -11,6 +11,13 @@ change to one of their objects, remove an object from its group.
 def ancestors(objects, target):
     """Groups containing `target`, from the top of the stack down to its direct group; [] if `target` is itself at
     the top of the stack (or absent).
+
+    Args:
+        objects: objects of the document.
+        target: object sought.
+
+    Returns:
+        The list of groups.
     """
     def search(level, chain):
         for obj in level:
@@ -28,6 +35,13 @@ def ancestors(objects, target):
 def refresh_ancestors(objects, obj):
     """Recompute the groups containing `obj` (layer, path, ignored objects), from the closest to the highest; return
     the object at the top of the stack containing it (itself if it is at the top).
+
+    Args:
+        objects: objects of the document.
+        obj: modified object.
+
+    Returns:
+        The top object.
     """
     chain = ancestors(objects, obj)
     for group in reversed(chain):
@@ -39,6 +53,13 @@ def remove_from_group(objects, obj):
     """Remove `obj` from its group; an emptied group is in turn removed from its own group. Return (modified object
     at the top of the stack, None), or (None, top object to remove from the document) when the whole top group
     has emptied. `obj` must be in a group (see ancestors).
+
+    Args:
+        objects: objects of the document.
+        obj: object in a group.
+
+    Returns:
+        (top object, None) or (None, object to remove).
     """
     chain = ancestors(objects, obj)
     target = obj

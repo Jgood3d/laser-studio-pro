@@ -10,6 +10,17 @@ def build_layers_tab(layers, machine, machines, state, dialogs, parent):
     """Table of `layers` (LayersModel); no filling from the focal of `machine`. A material stores the settings of
     the layers (read and applied by `state`, WindowState); materials and layers are filed in the profile of the
     active machine (`machines`). Returns (LayersTab, MaterialsController).
+
+    Args:
+        layers: LayersModel shown.
+        machine: MachineConfig giving the focal.
+        machines: MachineProfilesController that files materials and layers.
+        state: WindowState reading and applying the job settings.
+        dialogs: dialogs of the application.
+        parent: parent of the material controller.
+
+    Returns:
+        The pair (LayersTab, MaterialsController).
     """
     materials_db = dict(DEFAULT_MATERIALS_DB)
     tab = LayersTab(layers, materials_db.keys(), focal_getter=lambda: machine.focal)

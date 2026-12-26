@@ -29,6 +29,14 @@ class CompagnonFilesController(QObject):
                  thumbnail=lambda: None, parent=None):
         """`current_gcode()`: G-Code of the console; `confirm_gcode(text)`: checks before sending (outdated or risky
         G-Code, EngraverController.confirm_safe_gcode); `thumbnail()`: PNG thumbnail of the 2D preview, or None.
+
+        Args:
+            compagnon: Compagnon controller.
+            dialogs: dialogs of the application.
+            current_gcode: gives the G-Code of the console.
+            confirm_gcode: checks a G-Code before sending.
+            thumbnail: gives the PNG of the preview, or None.
+            parent: Qt parent.
         """
         super().__init__(parent)
         self.compagnon = compagnon                     # CompagnonController : Compagnons appairés et clients
@@ -40,11 +48,22 @@ class CompagnonFilesController(QObject):
         compagnon.known_changed.connect(self.compagnons_changed)
 
     def remember_estimate(self, gcode_text, _lines, _power, seconds):
-        """Estimated duration of the generated G-Code (JobController.generated), attached if it is sent as is."""
+        """Estimated duration of the generated G-Code (JobController.generated), attached if it is sent as is.
+
+        Args:
+            gcode_text: G-Code generated.
+            _lines: unused.
+            _power: unused.
+            seconds: estimated duration in seconds.
+        """
         self._estimate = (gcode_text, seconds)
 
     def compagnons(self):
-        """Paired Compagnons."""
+        """Paired Compagnons.
+
+        Returns:
+            The list of Compagnons.
+        """
         return self.compagnon.known()
 
     def _client(self, compagnon_id):
@@ -75,12 +94,21 @@ class CompagnonFilesController(QObject):
             self.message.emit(error_text(e))
 
     def refresh(self, compagnon_id):
-        """Read the content of a Compagnon again."""
+        """Read the content of a Compagnon again.
+
+        Args:
+            compagnon_id: identifier of the Compagnon, empty to do nothing.
+        """
         if compagnon_id:
             self.compagnon.run_in_background(lambda: self._load(compagnon_id))
 
     def thumbnail(self, compagnon_id, file_id):
-        """Ask for the thumbnail of a file of a Compagnon (thumbnail_ready)."""
+        """Ask for the thumbnail of a file of a Compagnon (thumbnail_ready).
+
+        Args:
+            compagnon_id: identifier of the Compagnon.
+            file_id: identifier of the file.
+        """
         client = self._client(compagnon_id)
         if client is None:
             return
@@ -93,7 +121,13 @@ class CompagnonFilesController(QObject):
         self.compagnon.run_in_background(task)
 
     def start(self, compagnon_id, machine, file):
-        """Engrave the file `file` (Compagnon sheet) on `machine`, after confirmation."""
+        """Engrave the file `file` (Compagnon sheet) on `machine`, after confirmation.
+
+        Args:
+            compagnon_id: identifier of the Compagnon.
+            machine: machine dictionary.
+            file: file dictionary.
+        """
         if not self.dialogs.confirm_default_no(tr("compagnon.tab.start_title"), tr("compagnon.tab.start_question")
                                                .format(file=file["name"], machine=machine["name"])):
             return
@@ -104,7 +138,13 @@ class CompagnonFilesController(QObject):
                          then_refresh=compagnon_id)
 
     def resume(self, compagnon_id, machine, job):
-        """Resume the interrupted engraving `job` where it had stopped, after confirmation."""
+        """Resume the interrupted engraving `job` where it had stopped, after confirmation.
+
+        Args:
+            compagnon_id: identifier of the Compagnon.
+            machine: machine dictionary.
+            job: interrupted engraving.
+        """
         question = tr("compagnon.tab.resume_question").format(file=job["name"], machine=machine["name"])
         if job.get("position_lost"):
             question += "\n\n" + tr("compagnon.tab.resume_home")
@@ -114,7 +154,12 @@ class CompagnonFilesController(QObject):
         self._background(lambda: client.resume_from(machine["id"], job["id"]), then_refresh=compagnon_id)
 
     def rename(self, compagnon_id, file):
-        """Rename the file `file` on the Compagnon (name asked, prefilled with the current name)."""
+        """Rename the file `file` on the Compagnon (name asked, prefilled with the current name).
+
+        Args:
+            compagnon_id: identifier of the Compagnon.
+            file: file dictionary.
+        """
         name = self.dialogs.ask_text(tr("compagnon.tab.rename_title"), tr("compagnon.tab.upload_name"), file["name"])
         if name is None or not name.strip() or name.strip() == file["name"]:
             return
@@ -122,7 +167,12 @@ class CompagnonFilesController(QObject):
         self._background(lambda: client.rename_file(file["id"], name.strip()), then_refresh=compagnon_id)
 
     def delete(self, compagnon_id, file):
-        """Delete a file on the Compagnon, after confirmation."""
+        """Delete a file on the Compagnon, after confirmation.
+
+        Args:
+            compagnon_id: identifier of the Compagnon.
+            file: file dictionary.
+        """
         if not self.dialogs.confirm_default_no(tr("compagnon.tab.delete_title"),
                                                tr("compagnon.tab.delete_question").format(file=file["name"])):
             return
@@ -132,6 +182,12 @@ class CompagnonFilesController(QObject):
     def upload_info(self, gcode):
         """What goes with a G-Code sent to the Compagnon: thumbnail of the 2D preview and estimated duration (if it
         is the last generated G-Code). To call in the interface thread (preview capture).
+
+        Args:
+            gcode: G-Code to send.
+
+        Returns:
+            The `thumbnail` and `estimated_seconds`, each possibly None.
         """
         return {"thumbnail": self._thumbnail(),
                 "estimated_seconds": self._estimate[1] if self._estimate[0] == gcode else None}
@@ -139,6 +195,9 @@ class CompagnonFilesController(QObject):
     def upload(self, compagnon_id):
         """Send the G-Code of the console to the Compagnon without engraving it: it joins the list of its files, to
         engrave later (tab, web page, mobile app). Name asked; checks before sending first.
+
+        Args:
+            compagnon_id: identifier of the Compagnon.
         """
         gcode = self._current_gcode()
         if not gcode.strip():

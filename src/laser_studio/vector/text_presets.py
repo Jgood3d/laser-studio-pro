@@ -16,13 +16,24 @@ KEYS = {
 
 
 def default_path():
-    """Path of the text presets file."""
+    """Path of the text presets file.
+
+    Returns:
+        The file path.
+    """
     from laser_studio.core.paths import get_autosave_dir
     return os.path.join(get_autosave_dir(), PRESET_FILE)
 
 
 def clean(settings):
-    """Only the known settings, converted into their type; the rest is ignored."""
+    """Only the known settings, converted into their type; the rest is ignored.
+
+    Args:
+        settings: settings dictionary.
+
+    Returns:
+        The known settings, converted.
+    """
     out = {}
     for key, kind in KEYS.items():
         if key in settings:
@@ -34,7 +45,14 @@ def clean(settings):
 
 
 def load_user(path=None):
-    """{name: settings} read from the file; empty if the file is missing or damaged."""
+    """{name: settings} read from the file; empty if the file is missing or damaged.
+
+    Args:
+        path: presets file, None for the default.
+
+    Returns:
+        {name: settings}.
+    """
     path = path or default_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -59,7 +77,16 @@ def _write(path, data):
 
 
 def save_user(name, settings, path=None):
-    """Save (or replace) the preset `name`; returns False if the name is empty or writing fails."""
+    """Save (or replace) the preset `name`; returns False if the name is empty or writing fails.
+
+    Args:
+        name: preset name.
+        settings: settings dictionary.
+        path: presets file, or None.
+
+    Returns:
+        True if saved.
+    """
     name = name.strip()
     if not name:
         return False
@@ -70,7 +97,15 @@ def save_user(name, settings, path=None):
 
 
 def delete_user(name, path=None):
-    """Delete a user preset; False if it does not exist or if writing fails."""
+    """Delete a user preset; False if it does not exist or if writing fails.
+
+    Args:
+        name: preset name.
+        path: presets file, or None.
+
+    Returns:
+        True if deleted.
+    """
     path = path or default_path()
     data = load_user(path)
     if name not in data:

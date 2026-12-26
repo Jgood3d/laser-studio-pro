@@ -1,3 +1,5 @@
-"""Interface de Stencil Studio : la page web (studio.html), sa fenêtre Qt
-(dialog.py), la fenêtre en processus séparé (window.py) et les couleurs
-(themes.py)."""
+"""Interface of Stencil Studio.
+
+The web page (`studio.html`), its Qt window (`dialog.py`), the window in a separate process (`window.py`) and
+the colours (`themes.py`).
+"""

@@ -49,6 +49,13 @@ MARK_WIDTH_MM = 0.3
 def render_svg(svg_data, max_px):
     """Image of the SVG (path or bytes), in a square of `max_px` pixels at most, proportions kept, on a white
     background. Null image if unreadable.
+
+    Args:
+        svg_data: file path, or SVG content as bytes.
+        max_px: side of the square in px.
+
+    Returns:
+        The `QImage`, null if unreadable.
     """
     renderer = QSvgRenderer(QByteArray(svg_data)) if isinstance(svg_data, (bytes, bytearray)) \
         else QSvgRenderer(svg_data)
@@ -78,6 +85,12 @@ def _leaves(objects):
 def _burn_image(raster):
     """What an image burns (RasterObject): the colour of the engraving, the more opaque as the gray is dark, and
     nothing outside the zone (mask). Preview without the dithering settings.
+
+    Args:
+        raster: `RasterObject`.
+
+    Returns:
+        The ARGB `QImage`.
     """
     import numpy as np
 
@@ -93,6 +106,14 @@ def render_artwork(objects, max_px, margin_px=4):
     """Preview of the part on a transparent background, in a square of `max_px` pixels at most. `objects`: import of
     import_library_svg in which the layer of each object is its role (the rest is not drawn). Without cut, the
     material is the rectangle enclosing the drawing. Null image if the drawing is empty.
+
+    Args:
+        objects: imported objects, their `layer_id` being their role.
+        max_px: side of the square in px.
+        margin_px: free border in px.
+
+    Returns:
+        The `QImage`, null if there is nothing to draw.
     """
     paths = {ROLE_CUT: [], ROLE_ENGRAVE: [], ROLE_MARK: []}
     rasters = []
@@ -191,6 +212,12 @@ def _cache_file(item):
 def stored_thumbnail(item):
     """Thumbnail already known (memory, then disk), or None: nothing to compute. Never makes anyone wait: the lock
     is only held while reading the dictionary.
+
+    Args:
+        item: `LibraryItem`.
+
+    Returns:
+        The `QImage`, or None.
     """
     key = _memory_key(item)
     with _THUMBNAILS_LOCK:
@@ -209,6 +236,12 @@ def thumbnail(item):
     """Thumbnail of the grid, computed if needed, then kept in memory and on disk. Called by the preloading and by
     the grid, each in its thread: a thumbnail in progress in the other thread is waited for (not redone); the
     computation itself is done outside the lock.
+
+    Args:
+        item: `LibraryItem`.
+
+    Returns:
+        The `QImage`.
     """
     image = stored_thumbnail(item)
     if image is not None:
@@ -245,6 +278,17 @@ def item_image(item, max_px=THUMBNAIL_MAX, variants=None, texts=None, svg_path=N
     """Preview of a model (LibraryItem), with its options, texts (those of the file by default) and images ({image
     zone: file}). The SVG drawn as is if the import fails. `svg_path`: the drawing to use instead of that of the
     model (parametric model, from its dimensions: parametric.svg_path).
+
+    Args:
+        item: `LibraryItem`.
+        max_px: side of the square in px.
+        variants: {group: option}, or None.
+        texts: {text: `TextChange`}, or None.
+        svg_path: SVG to draw, None for that of the model.
+        images: {image zone: `ImageChoice`}, or None.
+
+    Returns:
+        The `QImage`.
     """
     svg_path = svg_path or item.svg_path
     try:
@@ -257,6 +301,12 @@ def item_image(item, max_px=THUMBNAIL_MAX, variants=None, texts=None, svg_path=N
 def _cut_pieces(paths):
     """Number of cut parts: cutting contours which are inside no other (openings do not count). Comparison of
     bounding rectangles: fast, and right for parts placed side by side.
+
+    Args:
+        paths: `QPainterPath` of the cutting layer.
+
+    Returns:
+        The number of parts.
     """
     boxes = [polygon.boundingRect() for path in paths for polygon in path.toSubpathPolygons()]
     boxes = [box for box in boxes if box.width() > 0 or box.height() > 0]
@@ -268,6 +318,19 @@ def details_preview(svg_path, max_px, variants=None, texts=None, images=None):
     """Preview of the sheet (like item_image) and what is said of it under the preview: (image, (width, height) in
     mm of what will be imported, or None, number of cut parts). Without window: to be computed in a separate
     thread.
+
+    Args:
+        svg_path: SVG to import.
+        max_px: side of the square in px.
+        variants: {group: option}, or None.
+        texts: {text: `TextChange`}, or None.
+        images: {image zone: `ImageChoice`}, or None.
+
+    Returns:
+        The tuple (`QImage`, (width, height) in mm or None, number of cut parts).
+
+    Raises:
+        SvgImportError: the SVG cannot be imported.
     """
     objects = import_library_svg(svg_path, lambda role: role, 0.0, variants, texts, images)
     bounds, cuts = None, []
@@ -285,7 +348,15 @@ def details_preview(svg_path, max_px, variants=None, texts=None, images=None):
 
 
 def photo_image(item, max_px=2000):
-    """Photo provided with the model (see LibraryItem.preview_path), or null image."""
+    """Photo provided with the model (see LibraryItem.preview_path), or null image.
+
+    Args:
+        item: `LibraryItem`.
+        max_px: largest side allowed in px.
+
+    Returns:
+        The `QImage`, null without photo.
+    """
     if not item.preview_path:
         return QImage()
     image = QImage(item.preview_path)

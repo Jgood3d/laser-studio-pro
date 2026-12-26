@@ -19,12 +19,23 @@ _FOUNDRY = re.compile(r"\s*\[[^\]]*\]$")
 
 
 def plain_family(name: str) -> str:
-    """"Rubik [NONE]" -> "Rubik"."""
+    """"Rubik [NONE]" -> "Rubik".
+
+    Args:
+        name: family name, possibly followed by the foundry in brackets.
+
+    Returns:
+        The name without foundry.
+    """
     return _FOUNDRY.sub("", name)
 
 
 def font_families() -> list[str]:
-    """Installed and bundled families, each once, in Qt's order."""
+    """Installed and bundled families, each once, in Qt's order.
+
+    Returns:
+        The family names, without duplicates.
+    """
     return list(dict.fromkeys(plain_family(name) for name in QFontDatabase.families()))
 
 
@@ -39,7 +50,12 @@ class FamilyDelegate(QStyledItemDelegate):
     _measuring = False
 
     def initStyleOption(self, option, index):
-        """Use the font of the row when drawing it."""
+        """Use the font of the row when drawing it.
+
+        Args:
+            option: style option filled in place.
+            index: model index of the row.
+        """
         super().initStyleOption(option, index)
         if self._measuring:
             return
@@ -53,7 +69,15 @@ class FamilyDelegate(QStyledItemDelegate):
         option.displayAlignment = Qt.AlignmentFlag.AlignLeft | Qt.AlignmentFlag.AlignVCenter
 
     def sizeHint(self, option, index):
-        """Size measured in the interface font: same height for all rows."""
+        """Size measured in the interface font: same height for all rows.
+
+        Args:
+            option: style option of the row.
+            index: model index of the row.
+
+        Returns:
+            The size of the row.
+        """
         self._measuring = True
         try:
             return super().sizeHint(option, index)
@@ -82,18 +106,30 @@ class FontComboBox(QComboBox):
         self.currentIndexChanged.connect(lambda _index: self.currentFontChanged.emit(self.currentFont()))
 
     def sizeHint(self):
-        """Same width as QFontComboBox."""
+        """Same width as QFontComboBox.
+
+        Returns:
+            The preferred size.
+        """
         size = super().sizeHint()
         size.setWidth(QFontMetrics(self.font()).horizontalAdvance("m") * 14)     # comme QFontComboBox
         return size
 
     def currentFont(self) -> QFont:
-        """Font of the selected family."""
+        """Font of the selected family.
+
+        Returns:
+            The QFont of the selected family, default font without selection.
+        """
         index = self.currentIndex()
         return QFont(self.itemText(index)) if index >= 0 else QFont()
 
     def setCurrentFont(self, font: QFont):
-        """Choose the family of `font`; if absent (project coming from another computer), the one Qt takes instead."""
+        """Choose the family of `font`; if absent (project coming from another computer), the one Qt takes instead.
+
+        Args:
+            font: font whose family is to be selected.
+        """
         for name in (font.family(), QFontInfo(font).family()):
             index = self.findText(plain_family(name), Qt.MatchFlag.MatchFixedString)
             if index >= 0:

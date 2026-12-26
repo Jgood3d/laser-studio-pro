@@ -108,6 +108,13 @@ class VectorEditorController(QObject):
     def changing(self, objects, show=True):
         """Modification of `objects` in the block: one undo step taken before; after, the views are notified
         (notify_changed) and, with `show`, the properties panel shows the first object.
+
+        Args:
+            objects: objects about to be modified.
+            show: False to leave the properties panel.
+
+        Yields:
+            The same objects.
         """
         self.canvas.push_undo_snapshot()
         yield objects
@@ -120,6 +127,9 @@ class VectorEditorController(QObject):
     def commands(self):
         """Action of the commands of the tab (VectorEditorTab.command) specific to the editor; generators, layout
         and library have theirs.
+
+        Returns:
+            Functions by command name.
         """
         canvas = self.canvas
         commands = {
@@ -199,7 +209,12 @@ class VectorEditorController(QObject):
         return commands
 
     def on_node(self, action, value):
-        """Button of the node bar: act on the chosen node, or say to choose one."""
+        """Button of the node bar: act on the chosen node, or say to choose one.
+
+        Args:
+            action: node action, returns False without chosen node.
+            value: argument of the action.
+        """
         if not action(value):
             self.status.emit(tr("vector.nodes_pick_node"))
 
@@ -209,6 +224,9 @@ class VectorEditorController(QObject):
         tool: None/'select', 'rect', 'circle', 'ellipse', 'polyline', 'bezier', 'measure'. Rectangle: 3 points.
         Circle (from the centre to the radius) and ellipse (from one corner of the frame to the other): a single
         click and drag. Esc or right click cancels the tool. Without layer, the tool is not activated (message).
+
+        Args:
+            tool: name of the tool, None or "select" for none.
         """
         if tool == "nodes":
             self.canvas.sketch.exit()
@@ -259,31 +277,56 @@ class VectorEditorController(QObject):
         self.status.emit(tr("vector.nodes_pick"))
 
     def on_selection_for_nodes(self, obj):
-        """Selection changed: the waiting "Nodes" tool takes the chosen path."""
+        """Selection changed: the waiting "Nodes" tool takes the chosen path.
+
+        Args:
+            obj: selected object, or None.
+        """
         if self.canvas.nodes.waiting and not self.canvas.nodes.active and isinstance(obj, SvgPathObject):
             self.edit_object(obj)
 
     def on_nodes_mode_changed(self, active):
-        """The "Nodes" button follows node editing, whatever the way of entering or leaving it."""
+        """The "Nodes" button follows node editing, whatever the way of entering or leaving it.
+
+        Args:
+            active: True while editing nodes.
+        """
         self.canvas.nodes.waiting = active
         self.draw_tool_changed.emit("nodes" if active else None)
         if not active:
             self.grouping.finish_direct_edit()
 
     def require_layers(self):
-        """True if there is at least one layer; otherwise, say so."""
+        """True if there is at least one layer; otherwise, say so.
+
+        Returns:
+            True if there is a layer.
+        """
         if self.layers.layers:
             return True
         self.dialogs.warning(tr("vector.no_layer_title"), tr("vector.no_layer_body"))
         return False
 
     def selected_objects(self):
-        """Vector objects selected on the canvas."""
+        """Vector objects selected on the canvas.
+
+        Returns:
+            The objects.
+        """
         return [item.obj for item in self.canvas.selected_items_vector()]
 
     def add_objects(self, objects, show=True, snapshot=True, select=False):
         """Add `objects` (one undo step, unless `snapshot` is False: already taken), select them alone if `select`,
         show the editor if `show` and frame the view on them. Return their graphics items.
+
+        Args:
+            objects: objects to add.
+            show: True to show the editor.
+            snapshot: False if the undo step is already taken.
+            select: True to select them.
+
+        Returns:
+            The graphics items.
         """
         if snapshot:
             self.canvas.push_undo_snapshot()
@@ -303,6 +346,14 @@ class VectorEditorController(QObject):
         the user chooses to add without touching them, to replace them, or to place the drawing to their right or
         above. `keep_position`: the drawing already has its place (puzzle fitted on the image); "add" and
         "replace" do not move it. A single undo step. Return the added items (empty list if the user cancels).
+
+        Args:
+            objects: imported objects.
+            show: True to show the editor.
+            keep_position: True if the drawing already has its place.
+
+        Returns:
+            The added items, empty if cancelled.
         """
         new_bounds = union_bounds([object_bounds(o) for o in objects])
         if new_bounds is None:
@@ -335,6 +386,10 @@ class VectorEditorController(QObject):
     def insert_text(self, x_mm=None, y_mm=None):
         """Insert a text. If x_mm/y_mm are given (right click on the canvas), the dialog box is prefilled with this
         position.
+
+        Args:
+            x_mm: X of the text in mm, or None.
+            y_mm: Y of the text in mm, or None.
         """
         if not self.require_layers():
             return
@@ -359,6 +414,14 @@ class VectorEditorController(QObject):
     def add_typed_text(self, text, x_mm, y_mm):
         """Text tool: the text typed on the canvas becomes a text object, on the engraving layer, bottom-left corner
         at the clicked point; one undo step. Its settings: double click (Text window).
+
+        Args:
+            text: typed text.
+            x_mm: X in mm.
+            y_mm: Y in mm.
+
+        Returns:
+            The text object.
         """
         engrave = self.layers.engrave_layer()
         layer = engrave if engrave is not None else self.layers.layers[0]
@@ -380,6 +443,9 @@ class VectorEditorController(QObject):
     def edit_object(self, obj):
         """Double click on a canvas object: a path goes into node editing (Enter or Esc to leave; its properties
         remain in "Modifier" (modify)); a text opens its box.
+
+        Args:
+            obj: double-clicked object.
         """
         item = self.canvas.item_for(obj)
         if isinstance(obj, SketchObject):
@@ -394,7 +460,12 @@ class VectorEditorController(QObject):
         self.edit_dialog(item, obj)
 
     def edit_dialog(self, item, obj):
-        """Modification box of the object: text or imported path; a shape is adjusted in the properties."""
+        """Modification box of the object: text or imported path; a shape is adjusted in the properties.
+
+        Args:
+            item: graphics item of the object.
+            obj: object to modify.
+        """
         canvas = self.canvas
         if isinstance(obj, TextObject):
             # La boîte remet le texte dans son état d'origine avant d'appliquer : l'annulation est prise entre les deux.
@@ -429,18 +500,30 @@ class VectorEditorController(QObject):
             group_transform.rotate_quarter(objects)
 
     def transformable(self):
-        """Selected objects which the keyboard and the menu transform: not the locked ones."""
+        """Selected objects which the keyboard and the menu transform: not the locked ones.
+
+        Returns:
+            The objects.
+        """
         return [obj for obj in self.selected_objects() if not obj.is_locked()]
 
     def rotate_selection(self, angle_deg):
-        """[ and ]: the selection turns by one step, as one block, around its centre. Undoable."""
+        """[ and ]: the selection turns by one step, as one block, around its centre. Undoable.
+
+        Args:
+            angle_deg: rotation in degrees.
+        """
         objects = self.transformable()
         if objects:
             with self.changing(objects):
                 group_transform.rotate_group(objects, angle_deg, group_transform.group_center(objects))
 
     def mirror_selected(self, axis):
-        """Mirror the selection as one block around its centre (Shift+H: left-right, Shift+V: top-bottom). Undoable."""
+        """Mirror the selection as one block around its centre (Shift+H: left-right, Shift+V: top-bottom). Undoable.
+
+        Args:
+            axis: mirror axis, passed to `group_transform.mirror_group`.
+        """
         objects = self.transformable()
         if objects:
             with self.changing(objects):
@@ -460,6 +543,9 @@ class VectorEditorController(QObject):
     def set_selection_locked(self, locked):
         """Right click > Lock: the chosen objects can no longer be clicked nor transformed on the canvas (they are
         chosen in the list). Undoable.
+
+        Args:
+            locked: True to lock.
         """
         objects = self.selected_objects()
         if objects:
@@ -472,7 +558,11 @@ class VectorEditorController(QObject):
             self.object_list.set_locked_objects(locked, False)
 
     def duplicate_selected(self):
-        """Offset copy of each selected object (Ctrl+D). Undoable. Return the copies."""
+        """Offset copy of each selected object (Ctrl+D). Undoable. Return the copies.
+
+        Returns:
+            The copies.
+        """
         objects = self.selected_objects()
         if not objects:
             return []
@@ -510,6 +600,12 @@ class VectorEditorController(QObject):
         """Ctrl+V: paste the copied objects, offset to remain distinct from the original, and select them;
         Ctrl+Shift+V (`in_place`): at the same place. An image copied elsewhere since (screenshot, browser…) is
         pasted instead, at the centre of the view.
+
+        Args:
+            in_place: True to paste at the same place.
+
+        Returns:
+            The pasted objects.
         """
         mime = QGuiApplication.clipboard().mimeData()
         if mime is not None and mime.hasImage() and not mime.hasFormat(CLIPBOARD_MARK):
@@ -530,6 +626,15 @@ class VectorEditorController(QObject):
     def nudge_selection(self, dir_x, dir_y, shift=False, alt=False):
         """Keyboard arrows: move the selection by 1 mm (Shift: 10 mm; Alt: 0.1 mm). Presses close together (key held
         down) only count as ONE "Undo".
+
+        Args:
+            dir_x: direction along X.
+            dir_y: direction along Y.
+            shift: True for a large step.
+            alt: True for a fine step.
+
+        Returns:
+            True if something moved.
         """
         objects = self.selected_objects()
         if not objects:
@@ -546,7 +651,11 @@ class VectorEditorController(QObject):
         return True
 
     def assign_layer(self, layer_id):
-        """Right click › Assign to layer: the selection (and all the objects of its groups). Undoable."""
+        """Right click › Assign to layer: the selection (and all the objects of its groups). Undoable.
+
+        Args:
+            layer_id: identifier of the layer.
+        """
         objects = self.selected_objects()
         if not objects:
             return
@@ -570,6 +679,15 @@ class VectorEditorController(QObject):
     def add_basic_shape(self, kind, cx_mm, cy_mm, size_mm=20.0):
         """Right click › Add: a square or a circle centred on (cx_mm, cy_mm), on the default SVG layer, selected; a
         point or a screw hole (ShapeActions). Return the object, or None without layer.
+
+        Args:
+            kind: "Cercle", "Point", "Vis", anything else for a square.
+            cx_mm: centre X in mm.
+            cy_mm: centre Y in mm.
+            size_mm: size in mm.
+
+        Returns:
+            The object, or None.
         """
         if kind in ("Point", "Vis"):
             return (self.shapes.add_point if kind == "Point" else self.shapes.add_screw_hole)(cx_mm, cy_mm)
@@ -598,7 +716,11 @@ class VectorEditorController(QObject):
         self.properties_changed.emit(None)
 
     def set_selected_layer(self, layer_id):
-        """Layer chosen in the properties panel, for the selected object."""
+        """Layer chosen in the properties panel, for the selected object.
+
+        Args:
+            layer_id: identifier of the layer.
+        """
         item, obj = self.canvas.items.selected_object()
         if obj is None:
             return
@@ -613,6 +735,11 @@ class VectorEditorController(QObject):
     def move_selection_to(self, left_mm, bottom_mm, rotation_deg):
         """Move the selected object or group: bottom-left corner of the whole at (left_mm, bottom_mm); a lone object
         also takes `rotation_deg` (the rotation of a group is not modified).
+
+        Args:
+            left_mm: left edge in mm.
+            bottom_mm: bottom edge in mm.
+            rotation_deg: rotation in degrees.
         """
         objects = self.selected_objects()
         if not objects:
@@ -630,6 +757,14 @@ class VectorEditorController(QObject):
     def resize_selected_shape(self, width_mm, height_mm, anchor_id=None):
         """Change the size of the selected shape (alone); with `anchor_id`, this corner (or the origin = 1st point)
         stays fixed. Return the modified shape, or None if nothing changed.
+
+        Args:
+            width_mm: new width in mm.
+            height_mm: new height in mm.
+            anchor_id: corner that stays fixed, or None.
+
+        Returns:
+            The shape, or None.
         """
         objects = self.selected_objects()
         if len(objects) != 1:
@@ -648,6 +783,9 @@ class VectorEditorController(QObject):
     def set_selected_sides(self, sides):
         """Number of sides of the regular polygon selected alone (properties panel). Clicks close together on the
         field make a single undo step.
+
+        Args:
+            sides: number of sides.
         """
         objects = self.selected_objects()
         if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.COUNTED:
@@ -657,6 +795,10 @@ class VectorEditorController(QObject):
     def set_selected_shape_value(self, name, value):
         """Setting `name` ("sides", "inner_ratio", "corner_radius_mm") of the shape selected alone (properties
         panel). Clicks close together on the field make a single undo step.
+
+        Args:
+            name: name of the setting.
+            value: new value.
         """
         objects = self.selected_objects()
         if len(objects) != 1 or getattr(objects[0], "shape_type", None) not in ShapeObject.ROUNDABLE + (
@@ -673,6 +815,14 @@ class VectorEditorController(QObject):
         """Width / height entered in the properties panel. A lone shape changes its own size (resize_selected_shape,
         with its anchoring); otherwise the whole selection is scaled as a group, bottom-left corner of its
         bounding box fixed (relative positions kept). Return the modified objects, or [] if nothing changed.
+
+        Args:
+            width_mm: new width in mm.
+            height_mm: new height in mm.
+            anchor_id: corner that stays fixed, for a lone shape.
+
+        Returns:
+            The modified objects.
         """
         objects = self.selected_objects()
         if not objects or any(obj.is_ignored() for obj in objects):
@@ -698,6 +848,13 @@ class VectorEditorController(QObject):
         single undo step: close together (like the arrows, NUDGE_UNDO_WINDOW_S), or a whole input with
         `keep_step` (the text, until Enter). An empty text is refused. Return the modified text, or None if
         nothing changed.
+
+        Args:
+            keep_step: True to continue the same undo step.
+            values: settings to change, by name.
+
+        Returns:
+            The text, or None.
         """
         objects = self.selected_objects()
         if len(objects) != 1 or not isinstance(objects[0], TextObject):
@@ -716,6 +873,11 @@ class VectorEditorController(QObject):
     def undo_step(self, obj, changes, keep_step=False):
         """Undo step before changing `changes` (names of the settings) of `obj`, unless it continues the previous
         one (same object, same settings, close together or `keep_step`): a dragged slider is a single step.
+
+        Args:
+            obj: object about to change.
+            changes: names of the settings.
+            keep_step: True to continue the previous step.
         """
         now = time.monotonic()
         last_obj, last_keys, last_time = self._last_text_edit
@@ -727,6 +889,9 @@ class VectorEditorController(QObject):
     def align(self, mode):
         """Align the selected objects (at least 2) on their bounding box or on the first chosen one, according to
         `align_reference`; on the bed, one is enough.
+
+        Args:
+            mode: alignment mode.
         """
         objects = self.selected_objects()
         bounds = None
@@ -745,7 +910,11 @@ class VectorEditorController(QObject):
                 obj.y_mm += dy
 
     def distribute_with_gap(self, axis):
-        """Distribute with a typed gap (mm) between two neighbouring objects."""
+        """Distribute with a typed gap (mm) between two neighbouring objects.
+
+        Args:
+            axis: "h" or "v".
+        """
         if len(self.selected_objects()) < 2:
             self.status.emit(tr("vector.distribute_gap_hint"))
             return
@@ -757,12 +926,20 @@ class VectorEditorController(QObject):
         self.distribute(axis, values[0])
 
     def set_align_reference(self, reference):
-        """Alignment reference: "selection" (the whole), "first" (the first chosen object), "bed"."""
+        """Alignment reference: "selection" (the whole), "first" (the first chosen object), "bed".
+
+        Args:
+            reference: "selection", "first" or "bed".
+        """
         self.align_reference = reference
 
     def distribute(self, axis, gap=None):
         """Distribute the selected objects with equal spacing (at least 3), or with the gap `gap` in mm (at least 2,
         the leftmost or lowest staying in place).
+
+        Args:
+            axis: "h" or "v".
+            gap: gap in mm, None for equal spacing.
         """
         objects = self.selected_objects()
         if len(objects) < (3 if gap is None else 2):

@@ -14,6 +14,13 @@ def gcode_statistics(gcode_text):
     """Command lines, G0 / G1 moves, engraved distance (G1 with laser on: M3 / M4 with S > 0), idle distance (G0, and
     G1 with laser off), maximum F speed and S power, bounding box of the moves (xmin, ymin, xmax, ymax) in mm.
     Absolute (G90) and relative (G91) coordinates.
+
+    Args:
+        gcode_text: the whole program.
+
+    Returns:
+        Dictionary with `lines`, `g0`, `g1` (counts), `burn_mm`, `travel_mm`, `max_feed`, `max_power` and `bounds`
+        ([xmin, ymin, xmax, ymax] in mm, None without any move).
     """
     x = y = 0.0
     absolute = True

@@ -37,7 +37,11 @@ class PuzzlePiece:
         self.y = 0.0
 
     def placed(self):
-        """Contour of the piece in bed coordinates."""
+        """Contour of the piece in bed coordinates.
+
+        Returns:
+            The list of (x, y) points in mm.
+        """
         return self.cut
 
 
@@ -104,7 +108,17 @@ class PuzzleParams:
 
 
 def validate_params(params: PuzzleParams):
-    """Check the dimensions and the size of the knobs; raises PuzzleError if invalid."""
+    """Check the dimensions and the size of the knobs; raises PuzzleError if invalid.
+
+    Args:
+        params: `PuzzleParams` to check.
+
+    Returns:
+        The pair (piece width, piece height) in mm.
+
+    Raises:
+        PuzzleError: a setting is out of range or the pieces are under 3 mm.
+    """
     if params.width <= 0 or params.height <= 0:
         raise PuzzleError("size", width=params.width, height=params.height)
     if params.nx < 1 or params.ny < 1:
@@ -147,6 +161,13 @@ def apply_kerf(result: PuzzleResult, kerf: float) -> PuzzleResult:
     correction is needed. Only the outer contour is enlarged by kerf/2, so that the finished puzzle has the
     requested dimensions. (The inner edges stop on the nominal border: the gap of kerf/2 is covered by the width
     of the line.)
+
+    Args:
+        result: puzzle, whose `outline` is replaced in place.
+        kerf: width of the laser line in mm; 0, negative or None changes nothing.
+
+    Returns:
+        The same `result`.
     """
     if kerf is None or kerf <= 0:
         return result
@@ -172,7 +193,11 @@ SEED_MAX = 9999           # graine tirée dans 0..SEED_MAX : courte, lisible si 
 
 
 def new_seed() -> int:
-    """A random seed: a new draw of the puzzle (new puzzle, "Another draw")."""
+    """A random seed: a new draw of the puzzle (new puzzle, "Another draw").
+
+    Returns:
+        An integer between 0 and `SEED_MAX`.
+    """
     return random.randrange(SEED_MAX + 1)
 
 
@@ -183,6 +208,14 @@ def grid_for_count(count: int, width: float, height: float) -> tuple[int, int]:
     """(columns, rows) for about `count` pieces over `width` x `height` mm: first nearly square pieces, then a
     number close to the requested one (100 pieces over 119 x 65 mm: 13 x 7 = 91 pieces of 9.2 x 9.3 mm rather
     than 14 x 7 = 98 pieces of 8.5 x 9.3 mm).
+
+    Args:
+        count: wanted number of pieces.
+        width: puzzle width in mm.
+        height: puzzle height in mm.
+
+    Returns:
+        The pair (columns, rows), each between `GRID_MIN` and `GRID_MAX`.
     """
     count = max(1, int(count))
     width, height = max(width, 1e-6), max(height, 1e-6)
@@ -201,7 +234,14 @@ JITTER_PER_IRREGULARITY = 1 / 6
 
 
 def irregularity_params(irregularity: float) -> tuple[float, float]:
-    """(pos_random, jitter) of an irregularity between 0 and 1."""
+    """(pos_random, jitter) of an irregularity between 0 and 1.
+
+    Args:
+        irregularity: value clamped between 0 and 1.
+
+    Returns:
+        The pair (pos_random, jitter) of `PuzzleParams`.
+    """
     irregularity = max(0.0, min(1.0, float(irregularity)))
     # Arrondi : 60 % redonne exactement l'ancien 0,10 (0,6 / 6 = 0,0999…), donc le même puzzle qu'avant
     return irregularity, round(irregularity * JITTER_PER_IRREGULARITY, 9)
@@ -210,6 +250,13 @@ def irregularity_params(irregularity: float) -> tuple[float, float]:
 def irregularity_from(pos_random: float, jitter: float) -> float:
     """Irregularity (0..1) which replaces old separate settings: the average of the two, brought to the same scale
     (0.60 and 0.10 give 0.60).
+
+    Args:
+        pos_random: random offset of the knobs, 0..1.
+        jitter: random size variation of the knobs.
+
+    Returns:
+        The irregularity, between 0 and 1.
     """
     return max(0.0, min(1.0, (float(pos_random) + float(jitter) / JITTER_PER_IRREGULARITY) / 2))
 
@@ -218,6 +265,16 @@ def build_puzzle(params: PuzzleParams, with_pieces: bool = True) -> PuzzleResult
     """Complete puzzle. `with_pieces=False`: without the closed contours of the pieces (`pieces` empty), which only
     serve the preview; the import, which cuts `outline` and `edges`, does without them (10 to 15 % of the
     computation).
+
+    Args:
+        params: settings of the puzzle.
+        with_pieces: False to leave `pieces` empty.
+
+    Returns:
+        The `PuzzleResult`, in mm.
+
+    Raises:
+        PuzzleError: invalid settings (see `validate_params`).
     """
     validate_params(params)
     style = getattr(params, "style", "Classique") or "Classique"
@@ -315,8 +372,23 @@ def generate_jigsaw_edge(
     """Edge with a knob: flat -> shoulder -> neck -> overhanging round head -> neck -> shoulder -> flat.
 
     tab_depth = height of the head, tab_span = width of the head, neck_width = width of the neck (relative),
-    t_mid = position of the knob along the edge (0..1), jitter = variation of size of THIS knob (-0.3..+0.3).
+    t_mid = position of the knob along the edge (0..1), jitter = variation of size of THIS knob (-0.25..+0.25).
     knob_unit = reference size (mm) of the knobs; by default the length of the edge.
+
+    Args:
+        p_start: first end (x, y) in mm.
+        p_end: last end (x, y) in mm.
+        tab_sign: 1 or -1 for the side of the knob (1 is left of the direction of travel), 0 for a
+            straight edge.
+        tab_depth: height of the head, ratio of the reference size, kept in 0.10..0.40.
+        tab_span: width of the head, ratio kept in 0.18..0.50.
+        neck_width: width of the neck, relative, kept in 0.30..0.65.
+        t_mid: position of the knob along the edge, kept in 0.35..0.65.
+        jitter: size variation of this knob, -0.25..0.25.
+        knob_unit: reference size of the knob in mm, None for the length of the edge.
+
+    Returns:
+        The list of (x, y) points of the edge in mm.
     """
     x1, y1 = p_start
     x2, y2 = p_end
@@ -368,7 +440,26 @@ def generate_classic_jigsaw_puzzle(
     tab_depth=0.22, tab_span=0.34, neck_width=0.45,
     pos_random=0.60, jitter_amt=0.10,
 ) -> PuzzleResult:
-    """Puzzle with classic jigsaw knobs."""
+    """Puzzle with classic jigsaw knobs.
+
+    Args:
+        width_mm: puzzle width in mm.
+        height_mm: puzzle height in mm.
+        cols: number of columns.
+        rows: number of rows.
+        x_offset: X of the bottom left corner in mm.
+        y_offset: Y of the bottom left corner in mm.
+        seed: seed of the draw, None for a random one.
+        with_pieces: False to skip the contours of the pieces.
+        tab_depth: height of the knobs, ratio of the piece size.
+        tab_span: width of the knobs, ratio.
+        neck_width: width of the necks, relative.
+        pos_random: random offset of the knobs along the sides, 0..1.
+        jitter_amt: random size variation of the knobs.
+
+    Returns:
+        The `PuzzleResult`, without kerf compensation.
+    """
     rng = random.Random(seed)
     dx = width_mm / cols
     dy = height_mm / rows
@@ -446,7 +537,21 @@ def generate_wavy_grid_puzzle(
     width_mm, height_mm, cols=5, rows=4,
     x_offset=0.0, y_offset=0.0, seed=None, with_pieces=True,
 ) -> PuzzleResult:
-    """Puzzle with wavy edges."""
+    """Puzzle with wavy edges.
+
+    Args:
+        width_mm: puzzle width in mm.
+        height_mm: puzzle height in mm.
+        cols: number of columns.
+        rows: number of rows.
+        x_offset: X of the bottom left corner in mm.
+        y_offset: Y of the bottom left corner in mm.
+        seed: seed of the draw, None for a random one.
+        with_pieces: False to skip the contours of the pieces.
+
+    Returns:
+        The `PuzzleResult`, without kerf compensation.
+    """
     rng = random.Random(seed)
     dx = width_mm / cols
     dy = height_mm / rows

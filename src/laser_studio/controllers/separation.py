@@ -53,6 +53,12 @@ SAVE_DELAY_MS = 500
 def open_color_image(path):
     """Colour image (RGB), oriented according to EXIF; transparency is flattened on white. Raises an exception if
     the file is unreadable.
+
+    Args:
+        path: path of the image.
+
+    Returns:
+        The PIL image in RGB.
     """
     im = ImageOps.exif_transpose(Image.open(path))
     if im.mode in ("RGBA", "LA") or (im.mode == "P" and "transparency" in im.info):
@@ -69,7 +75,15 @@ def _reduced(image):
 
 
 def export_paths(folder, path):
-    """Files written by the export of the image `path` into `folder`: (engraving PNG, colour PNG, colour PDF)."""
+    """Files written by the export of the image `path` into `folder`: (engraving PNG, colour PNG, colour PDF).
+
+    Args:
+        folder: export folder.
+        path: source image.
+
+    Returns:
+        The paths (engraving PNG, colour PNG, colour PDF).
+    """
     base = os.path.join(folder, os.path.splitext(os.path.basename(path))[0])
     return f"{base}_gravure.png", f"{base}_couleur.png", f"{base}_couleur.pdf"
 
@@ -144,11 +158,19 @@ class SeparationController(QObject):
         settings.changed.connect(self._settings_changed)
 
     def workers(self):
-        """The background workers of the controller (load, tone, preview, export)."""
+        """The background workers of the controller (load, tone, preview, export).
+
+        Returns:
+            The four workers.
+        """
         return (self._load_worker, self._tone_worker, self._preview_worker, self._export_worker)
 
     def busy(self):
-        """True while a computation is waiting or running (loading, tone, preview, export)."""
+        """True while a computation is waiting or running (loading, tone, preview, export).
+
+        Returns:
+            True if busy.
+        """
         return any(worker.busy() for worker in self.workers())
 
     def _worker_busy(self, worker, busy):
@@ -162,6 +184,9 @@ class SeparationController(QObject):
     def keep_settings(self, preferences):
         """Read again the settings kept in `preferences` (ui_preferences), then save them there shortly after each
         change. Unreadable: default values.
+
+        Args:
+            preferences: preferences holding the settings.
         """
         self._preferences = preferences
         raw = preferences.get(SETTINGS_KEY)
@@ -235,7 +260,11 @@ class SeparationController(QObject):
     # -- image source
 
     def has_image(self):
-        """True if a source image is loaded."""
+        """True if a source image is loaded.
+
+        Returns:
+            True when an image is loaded.
+        """
         return self.source is not None
 
     def _set_source(self, image, small=None):
@@ -250,6 +279,9 @@ class SeparationController(QObject):
     def load(self, path):
         """Load the colour image `path`, right away. Raises an exception if the file is unreadable (nothing is then
         changed). The tone is sent by the caller (push_tone).
+
+        Args:
+            path: path of the image.
         """
         image = open_color_image(path)
         self._set_source(image)
@@ -257,7 +289,14 @@ class SeparationController(QObject):
         self._emit_source()
 
     def rotate(self, angle):
-        """Rotate the image by `angle` degrees (positive = counterclockwise, as PIL). False if there is no image."""
+        """Rotate the image by `angle` degrees (positive = counterclockwise, as PIL). False if there is no image.
+
+        Args:
+            angle: angle in degrees, positive counterclockwise.
+
+        Returns:
+            False if there is no image.
+        """
         if self.source is None:
             return False
         self._set_source(self.source.rotate(angle, expand=True))
@@ -273,6 +312,9 @@ class SeparationController(QObject):
     def load_path(self, path):
         """Load `path` in a separate thread; once read, the plate takes its proportions and the tone is sent to the
         canvas (message if the file is unreadable).
+
+        Args:
+            path: path of the image.
         """
         self._load_request = path
         self._load_worker.run_now()
@@ -301,6 +343,9 @@ class SeparationController(QObject):
     def rotate_image(self, angle):
         """Rotate the image by `angle` degrees (positive = counterclockwise, as PIL), swap the width and height of
         the plate and send the tone again.
+
+        Args:
+            angle: angle in degrees, positive counterclockwise.
         """
         if self.rotate(angle):
             self.settings.update(plate_w=self.settings.plate_h, plate_h=self.settings.plate_w)
@@ -322,7 +367,11 @@ class SeparationController(QObject):
     # -- tonalité envoyée au canevas
 
     def schedule_push(self, *_args):
-        """Plate, framing or dot gain changed: tone sent again shortly after."""
+        """Plate, framing or dot gain changed: tone sent again shortly after.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         if self.source is not None:
             self._tone_worker.schedule()
 
@@ -351,7 +400,11 @@ class SeparationController(QObject):
             self.tone_ready.emit(*result)
 
     def engrave_dpi(self):
-        """Engraving resolution of the canvas image, in DPI."""
+        """Engraving resolution of the canvas image, in DPI.
+
+        Returns:
+            The rounded resolution.
+        """
         return round(lmm_to_dpi(self._engrave_lmm()))
 
     def resolution_changed(self):
@@ -370,12 +423,19 @@ class SeparationController(QObject):
             self.refresh_previews()
 
     def schedule_previews(self, *_args):
-        """Colour or simulation setting changed: previews recomputed shortly after."""
+        """Colour or simulation setting changed: previews recomputed shortly after.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         self.refresh_previews()
 
     def refresh_previews(self, *_args):
         """Invalidate the previews; only the shown preview is recomputed (shortly after), the others will be when
         they are shown.
+
+        Args:
+            _args: arguments of the signal, ignored.
         """
         if self.source_small is None:
             return
@@ -385,6 +445,9 @@ class SeparationController(QObject):
     def render_current(self, *_args):
         """Recompute the shown preview right away if it needs it (preview_ready). Hidden tab: waits until it is
         shown (refresh_if_dirty).
+
+        Args:
+            _args: arguments of the signal, ignored.
         """
         self._preview_worker.run_now()
 
@@ -398,7 +461,14 @@ class SeparationController(QObject):
         self._stale = set(PREVIEWS)
 
     def needs_render(self, index):
-        """True if the preview `index` is to be recomputed."""
+        """True if the preview `index` is to be recomputed.
+
+        Args:
+            index: index in `PREVIEWS`.
+
+        Returns:
+            True if it is stale.
+        """
         return index in self._stale
 
     def _snapshot(self):
@@ -439,6 +509,14 @@ class SeparationController(QObject):
         """Image of the preview `index` (see PREVIEWS) from the black layer `engraved` (0 = engraved) and the
         snapshot `state` (_snapshot, taken now if missing), or None if there is nothing to show. Without Qt:
         called in the preview thread.
+
+        Args:
+            index: index in `PREVIEWS`.
+            engraved: black layer as an array, or None.
+            state: snapshot of the settings, None to take it now.
+
+        Returns:
+            The PIL image, or None.
         """
         state = state or self._snapshot()
         if state.source_small is None:
@@ -498,6 +576,14 @@ class SeparationController(QObject):
     def _color_data(self, pw, ph, state):
         """Colour layer of the preview, cached: it depends neither on the dithering nor on the settings of the
         canvas image, only on the image, framing, saturation and lightness.
+
+        Args:
+            pw: preview width in pixels.
+            ph: preview height in pixels.
+            state: snapshot of the settings.
+
+        Returns:
+            The cache with the colour layer `couleur` and its linear form `lin`.
         """
         key = (state.version, pw, ph, state.frame, state.saturation, state.lightness)
         cache = self._color_cache
@@ -513,6 +599,12 @@ class SeparationController(QObject):
     def request_gain_test(self, start):
         """Dot gain test grid: `start()` generates it in "Graver". A G-Code is already shown there: ask first
         whether it must be replaced. Return what `start` returns, or False.
+
+        Args:
+            start: function that generates the grid.
+
+        Returns:
+            What `start` returns, or False.
         """
         if self._current_gcode().strip() and not self.dialogs.confirm(tr("sep.gain_test_title"),
                                                                        tr("sep.gain_test_replace")):
@@ -566,6 +658,14 @@ class SeparationController(QObject):
         """Write into `folder` the black layer (as received by the laser), the colour layer (PNG at print
         resolution) and its PDF at 1:1 scale. Return (files written, PDF written?). Raises an exception on a
         write error. Without Qt: called in the export thread.
+
+        Args:
+            folder: export folder.
+            engraved: black layer as an array.
+            state: snapshot of the settings, None to take it now.
+
+        Returns:
+            The pair (files written, True if the PDF was written).
         """
         state = state or self._snapshot()
         f_engrave, f_color, f_pdf = export_paths(folder, state.path)

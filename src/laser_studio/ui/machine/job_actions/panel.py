@@ -79,6 +79,9 @@ class JobActionsPanel(QGroupBox):
         """`can(action)` (MachineConnection.can): framing and zeros (ms.JOG), macros (ms.MACRO), "Repeat"
         (ms.SEND_JOB, once a job has been sent). The "Macros…" button stays always active: macros can be prepared
         without an engraver plugged in.
+
+        Args:
+            can: function (machine_state action) returning True if allowed, such as MachineConnection.can.
         """
         for name, button in self.buttons.items():
             if name not in ("macros", "repeat", "resume"):
@@ -91,12 +94,20 @@ class JobActionsPanel(QGroupBox):
         self._update_repeat()
 
     def set_repeat_enabled(self, enabled):
-        """Enable "Repeat the last job" once a job has been sent (if a job can be sent)."""
+        """Enable "Repeat the last job" once a job has been sent (if a job can be sent).
+
+        Args:
+            enabled: True once a job has been sent.
+        """
         self._repeat_allowed = enabled
         self._update_repeat()
 
     def set_resume_enabled(self, enabled):
-        """Enable "Resume" when a job has stopped before the end (if a job can be sent)."""
+        """Enable "Resume" when a job has stopped before the end (if a job can be sent).
+
+        Args:
+            enabled: True if a job stopped before the end.
+        """
         self._resume_allowed = enabled
         self._update_repeat()
 
@@ -107,6 +118,9 @@ class JobActionsPanel(QGroupBox):
     def set_macros(self, entries):
         """Buttons of the macros: `entries` = (index, name, tooltip, turns on the laser). The index is given back by
         macro_requested. A macro which turns on the laser is marked with a ⚠ .
+
+        Args:
+            entries: list of (index, name, tooltip, turns on the laser) of the macros to show.
         """
         for button in self.macro_buttons:
             self._macro_grid.removeWidget(button)
@@ -211,6 +225,12 @@ class JobActionsPanel(QGroupBox):
         """Work origin: crosshair.
 
         `with_arrow`: small arrow going there ("Go to zero").
+
+        Args:
+            with_arrow: True to add the arrow of "Go to zero".
+
+        Returns:
+            The QIcon.
         """
 
         def draw(painter, color):

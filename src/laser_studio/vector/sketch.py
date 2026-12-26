@@ -41,6 +41,17 @@ _OPERATORS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.m
 def evaluate(expr, params, _seen=()):
     """Value of `expr` ("80", "2 * thickness + 0,1") with the parameters `params` {name: expression}. Only numbers,
     + - * / ** %, parentheses and parameter names are allowed.
+
+    Args:
+        expr: expression.
+        params: {name: expression}.
+        _seen: names already being evaluated, to detect loops.
+
+    Returns:
+        The value.
+
+    Raises:
+        ExpressionError: invalid expression, unknown or circular name.
     """
     text = re.sub(r"(\d),(\d)", r"\1.\2", str(expr).strip())       # 0,1 comme 0.1
     try:
@@ -73,6 +84,12 @@ def evaluate(expr, params, _seen=()):
 def parse_parameters(text):
     """"name = expression", one per line → ({name: expression}, [unreadable lines]). An empty line or one starting
     with # is ignored; each expression must compute.
+
+    Args:
+        text: one "name = expression" per line.
+
+    Returns:
+        ({name: expression}, unreadable lines).
     """
     params, bad = {}, []
     for line in str(text or "").splitlines():
@@ -94,14 +111,25 @@ def parse_parameters(text):
 
 
 def format_parameters(params):
-    """The parameters as text, one "name = expression" per line."""
+    """The parameters as text, one "name = expression" per line.
+
+    Args:
+        params: {name: expression}.
+
+    Returns:
+        The text.
+    """
     return "\n".join(f"{name} = {expr}" for name, expr in params.items())
 
 
 # -- construction
 
 def empty():
-    """An empty sketch."""
+    """An empty sketch.
+
+    Returns:
+        A new sketch dictionary.
+    """
     return {"points": [], "lines": [], "circles": [], "constraints": []}
 
 
@@ -109,6 +137,15 @@ def from_geometry(polylines, closed, circles, tol=MERGE_TOL_MM):
     """Sketch from straight contours (`polylines` `[[(x, y)]]`, `closed` [bool]) and circles [(cx, cy, r)]:
     coincident ends make a single point, nearly horizontal or vertical segments become so, and two consecutive
     segments nearly at right angles (off the axes) receive "perpendiculaire" (perpendicular).
+
+    Args:
+        polylines: lists of (x, y) points.
+        closed: one flag per polyline.
+        circles: (cx, cy, r) tuples.
+        tol: merge distance in mm.
+
+    Returns:
+        The sketch.
     """
     return merge(empty(), polylines, closed, circles, tol)
 
@@ -117,6 +154,17 @@ def merge(sketch, polylines, closed, circles, tol=MERGE_TOL_MM, angle_tol=AXIS_T
     """Copy of `sketch` with these contours and circles added (drawn in the open sketch), same rules as
     from_geometry: an end placed on a point of the sketch attaches to it; `angle_tol` (degrees): tolerated
     deviation to set horizontal, vertical and perpendicular.
+
+    Args:
+        sketch: the sketch.
+        polylines: lists of (x, y) points.
+        closed: one flag per polyline.
+        circles: (cx, cy, r) tuples.
+        tol: merge distance in mm.
+        angle_tol: tolerance in degrees.
+
+    Returns:
+        A new sketch.
     """
     sketch = copy_sketch(sketch)
 
@@ -164,7 +212,14 @@ def _line_angle(sketch, k):
 
 
 def chains(sketch):
-    """Contours to draw: [(point indices, closed)], the segments chained where they touch."""
+    """Contours to draw: [(point indices, closed)], the segments chained where they touch.
+
+    Args:
+        sketch: the sketch.
+
+    Returns:
+        [(point indices, closed), …].
+    """
     unused = set(range(len(sketch["lines"])))
     by_point = {}
     for k, (i, j) in enumerate(sketch["lines"]):
@@ -264,7 +319,18 @@ def _residuals(sketch, values, points, radii):
 
 
 def dimension_values(sketch, params):
-    """{constraint index: value} of the dimensions; ExpressionError if one does not compute."""
+    """{constraint index: value} of the dimensions; ExpressionError if one does not compute.
+
+    Args:
+        sketch: the sketch.
+        params: {name: expression}.
+
+    Returns:
+        {constraint index: value}.
+
+    Raises:
+        ExpressionError: a dimension does not compute.
+    """
     return {n: evaluate(c["value"], params) for n, c in enumerate(sketch["constraints"]) if c["type"] in DIMENSIONS}
 
 
@@ -290,6 +356,15 @@ def _jacobian(fun, x, eps=1e-6):
 def solve(sketch, params, pinned=None, iterations=60):
     """Positions that respect all the constraints, as close as possible to the current ones. `pinned` {point: (x,
     y)}: points held during the computation (the point dragged with the mouse). The given sketch is not modified.
+
+    Args:
+        sketch: the sketch.
+        params: {name: expression}.
+        pinned: {point index: (x, y)}, or None.
+        iterations: maximum number of iterations.
+
+    Returns:
+        A `SolveResult`.
     """
     try:
         values = dimension_values(sketch, params)
@@ -338,13 +413,28 @@ class Analysis:
     fixed_circles: set = field(default_factory=set)
 
     def line_fixed(self, sketch, k):
-        """Both ends of segment `k` are fixed."""
+        """Both ends of segment `k` are fixed.
+
+        Args:
+            sketch: the sketch.
+            k: segment index.
+
+        Returns:
+            True if fixed.
+        """
         return all(i in self.fixed_points for i in sketch["lines"][k])
 
 
 def analyse(sketch, params):
     """What can still move: the kernel of the Jacobian of the constraints. A point whose coordinates no free
     direction moves is fixed (drawn in black).
+
+    Args:
+        sketch: the sketch.
+        params: {name: expression}.
+
+    Returns:
+        An `Analysis`.
     """
     try:
         values = dimension_values(sketch, params)
@@ -378,7 +468,14 @@ def analyse(sketch, params):
 
 
 def copy_sketch(sketch):
-    """Independent copy of a sketch."""
+    """Independent copy of a sketch.
+
+    Args:
+        sketch: the sketch.
+
+    Returns:
+        The copy.
+    """
     return {"points": [list(p) for p in sketch["points"]], "lines": [list(line) for line in sketch["lines"]],
             "circles": [list(c) for c in sketch["circles"]],
             "constraints": [{"type": c["type"], "refs": [list(r) for r in c["refs"]],
@@ -390,6 +487,19 @@ def copy_sketch(sketch):
 def add_constraint(sketch, kind, refs, value=None, params=None):
     """Solved sketch with one more constraint, or None if it contradicts the others (or does not compute). "fix"
     holds the point at its current place.
+
+    Args:
+        sketch: the sketch.
+        kind: one of `TYPES`.
+        refs: references of the constrained elements.
+        value: dimension, or None.
+        params: {name: expression}, or None.
+
+    Returns:
+        The solved sketch, or None.
+
+    Raises:
+        ValueError: unknown kind.
     """
     if kind not in TYPES:
         raise ValueError(kind)
@@ -405,7 +515,15 @@ def add_constraint(sketch, kind, refs, value=None, params=None):
 
 
 def remove_constraints(sketch, refs):
-    """Copy of the sketch without the constraints bearing on one of the `refs` references."""
+    """Copy of the sketch without the constraints bearing on one of the `refs` references.
+
+    Args:
+        sketch: the sketch.
+        refs: references.
+
+    Returns:
+        A new sketch.
+    """
     wanted = {tuple(r) for r in refs}
     work = copy_sketch(sketch)
     work["constraints"] = [c for c in work["constraints"] if not wanted & {tuple(r) for r in c["refs"]}]
@@ -415,6 +533,14 @@ def remove_constraints(sketch, refs):
 def scaled(sketch, factor_x, factor_y):
     """Sketch scaled (transformation frame): points, radii (average factor) and dimensions, so that the dimensions
     remain true ("80" becomes "160", an expression is multiplied).
+
+    Args:
+        sketch: the sketch.
+        factor_x: horizontal factor.
+        factor_y: vertical factor.
+
+    Returns:
+        A new sketch.
     """
     work = copy_sketch(sketch)
     work["points"] = [[x * factor_x, y * factor_y] for x, y in work["points"]]
@@ -441,7 +567,19 @@ def scaled(sketch, factor_x, factor_y):
 
 
 def measure(sketch, kind, refs):
-    """Current value of a dimension (mm), to propose it before typing it."""
+    """Current value of a dimension (mm), to propose it before typing it.
+
+    Args:
+        sketch: the sketch.
+        kind: "length", "distance" or "diameter".
+        refs: references of the elements.
+
+    Returns:
+        The value in mm.
+
+    Raises:
+        ValueError: other kind.
+    """
     points = sketch["points"]
     if kind == "length":
         i, j = sketch["lines"][refs[0][1]]

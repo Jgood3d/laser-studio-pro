@@ -70,6 +70,12 @@ class PropertiesWidgets:
 def _has_curved_text(objects):
     """True if a text on a circle or along a path is in `objects`, or in one of their groups: it does not stretch in
     width (a straight text does: group_transform.scale_group).
+
+    Args:
+        objects: objects of the document.
+
+    Returns:
+        True if one of them, or of their group children, is a text on a circle or along a path.
     """
     return any((isinstance(obj, TextObject) and not group_transform.is_straight_text(obj))
                or (isinstance(obj, GroupObject) and _has_curved_text(obj.children)) for obj in objects)
@@ -134,7 +140,11 @@ class VectorPropertiesPanel(QObject):
         spin.blockSignals(False)
 
     def refresh(self, _obj=None):
-        """Bring the panel in line with the canvas selection (or the chosen nodes, in node editing)."""
+        """Bring the panel in line with the canvas selection (or the chosen nodes, in node editing).
+
+        Args:
+            _obj: argument of the connected signal, not used.
+        """
         w = self.w
         if self._show_nodes():
             return
@@ -281,6 +291,9 @@ class VectorPropertiesPanel(QObject):
     def _show_nodes(self):
         """In node editing, with chosen nodes: X / Y are theirs (the other settings are withdrawn). Different
         values: the first one, in red; typing one aligns them all. False otherwise.
+
+        Returns:
+            True if the panel now shows the chosen nodes, False otherwise.
         """
         w, nodes = self.w, self.canvas.nodes
         self._nodes_shown = nodes.active and bool(nodes.selected)
@@ -314,17 +327,29 @@ class VectorPropertiesPanel(QObject):
             self.on_position_changed(value)
 
     def on_layer_changed(self, _index):
-        """Layer chosen in the list: give it to the selection."""
+        """Layer chosen in the list: give it to the selection.
+
+        Args:
+            _index: index in the list, not used.
+        """
         self.editor.set_selected_layer(self.w.layer.currentData())
 
     def on_object_moved(self, obj):
-        """Object moved with the mouse: X / Y updated without triggering on_position_changed again (signal loop)."""
+        """Object moved with the mouse: X / Y updated without triggering on_position_changed again (signal loop).
+
+        Args:
+            obj: object that has just been moved.
+        """
         if self.w.box.isEnabled():
             self._set_quietly(self.w.x, obj.x_mm)
             self._set_quietly(self.w.y, obj.y_mm)
 
     def on_position_changed(self, _value):
-        """Move the selected object or group to the entered position."""
+        """Move the selected object or group to the entered position.
+
+        Args:
+            _value: value of the spin box, not used.
+        """
         self.editor.move_selection_to(self.w.x.value(), self.w.y.value(), self.w.rotation.value())
 
     @staticmethod
@@ -337,6 +362,9 @@ class VectorPropertiesPanel(QObject):
         """A text on a circle or a path does not stretch in width (only its spacing would follow): with such a text
         in the selection, the ratio is kept automatically; otherwise the button takes back the choice of the
         user.
+
+        Args:
+            forced: True locks the ratio and disables the button.
         """
         lock = self.w.ratio_lock
         lock.blockSignals(True)
@@ -346,7 +374,11 @@ class VectorPropertiesPanel(QObject):
         lock.setToolTip(tr("ui.vector_keep_ratio_text_tip") if forced else tr("ui.vector_keep_ratio_tip"))
 
     def on_ratio_lock_toggled(self, checked):
-        """Remember the "keep the ratio" choice."""
+        """Remember the "keep the ratio" choice.
+
+        Args:
+            checked: state of the "keep the ratio" button.
+        """
         self._keep_ratio = checked
         ui_preferences().set(KEEP_RATIO_PREF, checked)
         self._remember_ratio()
@@ -356,13 +388,21 @@ class VectorPropertiesPanel(QObject):
         self._ratio = self.w.width.value() / height if height > 0 else None
 
     def on_width_changed(self, width):
-        """Width entered: the height follows if the ratio is locked, then apply the size."""
+        """Width entered: the height follows if the ratio is locked, then apply the size.
+
+        Args:
+            width: width entered in mm.
+        """
         if self.w.ratio_lock.isChecked() and self._ratio:
             self._set_quietly(self.w.height, width / self._ratio)
         self._apply_size()
 
     def on_height_changed(self, height):
-        """Height entered: the width follows if the ratio is locked, then apply the size."""
+        """Height entered: the width follows if the ratio is locked, then apply the size.
+
+        Args:
+            height: height entered in mm.
+        """
         if self.w.ratio_lock.isChecked() and self._ratio:
             self._set_quietly(self.w.width, height * self._ratio)
         self._apply_size()

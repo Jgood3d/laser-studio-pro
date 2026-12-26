@@ -42,6 +42,13 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
     """Object list to the right of the canvas: follows the document and the selection of the canvas; its buttons go
     through the controller of the editor. The list is filled once per turn of the event loop (a grouping removes
     and adds several objects at once).
+
+    Args:
+        panel: object list widget.
+        document: VectorDocument it follows.
+        canvas: canvas whose selection it mirrors.
+        layers: LayersModel, for the layer of each object.
+        controller: VectorEditorController that applies the buttons of the list.
     """
     timer = QTimer(panel)
     timer.setSingleShot(True)
@@ -87,6 +94,16 @@ def _connect_objects_panel(panel, document, canvas, layers, controller):
 def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, configure_focal, library):
     """Settings and bar of a canvas image: the ImageSettingsPanel (materials, filter, resolution, "as is") on the
     selected image, and the image bar which follows it.
+
+    Args:
+        tab: editor tab, holding the image settings panel and the image bar.
+        properties: controller of the properties panel.
+        controller: VectorEditorController.
+        machine: MachineConfig, for the focal spot.
+        dialogs: UserDialogs used to ask the user.
+        parent: parent widget of the dialogs.
+        configure_focal: callback of the focal button, None without it.
+        library: ImageMaterials of the images.
     """
     panel = tab.properties_widgets.image_row
     images = controller.images
@@ -103,7 +120,11 @@ def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, 
                             if "focal" in fields else None)
 
     def as_is_clicked(checked):
-        """"Image déjà tramée" (already dithered image): one pixel of the image = one engraving line."""
+        """"Image déjà tramée" (already dithered image): one pixel of the image = one engraving line.
+
+        Args:
+            checked: True when the "as is" box has just been ticked.
+        """
         lines_mm = images.pixel_resolution() if checked else None
         if lines_mm:
             panel.resolution_box.mode_combo.setCurrentIndex(RESOLUTION_LMM)
@@ -135,6 +156,26 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     keychain window offers to set. `grbl`: GrblConfig (part by part work, set by serial duplication).
     `configure_focal()`: focal button of the settings of an image; `materials`: ImageMaterials (materials of the
     images).
+
+    Args:
+        document: VectorDocument that is edited.
+        layers: LayersModel of the document.
+        machine: MachineConfig giving the size of the bed.
+        dialogs: UserDialogs used to ask the user.
+        parent: parent widget of the dialogs.
+        image_frame: returns the frame of the canvas image (puzzle).
+        status: shows a text in the status bar.
+        show_tab: shows the given tab, after an import or a generator.
+        overscan_margin: gives the overscan margin in mm in front of an imported drawing, from its width
+            in mm.
+        job_offset: reads the job position (X and Y offset in mm), None if not available.
+        set_job_offset: sets the job position from (x, y) in mm, None if not available.
+        grbl: GrblConfig for part by part work, None without it.
+        configure_focal: callback of the focal button of the image settings, None without it.
+        materials: ImageMaterials of the images, or None.
+
+    Returns:
+        The VectorEditor holding the tab, the canvas and the controllers.
     """
     canvas = VectorCanvasView(layers, document=document)
     forms = EditorForms(parent)

@@ -13,6 +13,16 @@ def build_machine_panel(engraver, connection, max_speed, *, max_speed_changed, h
     """The subpanels emit the requests of the user, passed to `engraver` (EngraverController). `max_speed` bounds
     the speed slider of the control, then follows `max_speed_changed` (Engraver settings). Buttons enabled
     according to the state of `connection` (MachineConnection.can, then JobDisplay.update_machine_state).
+
+    Args:
+        engraver: EngraverController that receives the requests of the user.
+        connection: MachineConnection, whose state enables the buttons.
+        max_speed: initial maximum of the speed slider in mm/min.
+        max_speed_changed: signal giving the new maximum speed.
+        help_parent: parent of the port help box and of the port list model.
+
+    Returns:
+        The MachinePanel.
     """
     panel = MachinePanel(QStandardItemModel(help_parent), max_speed)
     ports = panel.connection_panel

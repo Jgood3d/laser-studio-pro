@@ -240,7 +240,11 @@ class ReliefTab(QWidget):
         return label
 
     def bind_settings(self, settings):
-        """Bind the fields to the `settings` model (ReliefSettings) and keep the estimated depth up to date."""
+        """Bind the fields to the `settings` model (ReliefSettings) and keep the estimated depth up to date.
+
+        Args:
+            settings: ReliefSettings model to bind the fields to.
+        """
         self.model = settings
         for widget, field in ((self.width_spin, "width_mm"), (self.height_spin, "height_mm"),
                               (self.lines_spin, "lines_mm"), (self.levels_spin, "levels"),
@@ -305,7 +309,11 @@ class ReliefTab(QWidget):
         return QImage(data, image.width, image.height, image.width, QImage.Format.Format_Grayscale8).copy()
 
     def show_source(self, image):
-        """Loaded image (PIL, grayscale), or None: both previews are emptied."""
+        """Loaded image (PIL, grayscale), or None: both previews are emptied.
+
+        Args:
+            image: grayscale PIL image, or None to empty the previews.
+        """
         self._has_image = image is not None
         self._settings_scroll.setVisible(self._has_image)
         self.start_hint.refresh()
@@ -315,7 +323,14 @@ class ReliefTab(QWidget):
             self.source_view.set_image(self._grayscale_qimage(image))
 
     def show_relief(self, image, used, passes, seconds=-1.0):
-        """Relief map (ReliefController.preview_ready), what will have to be engraved and the estimated time."""
+        """Relief map (ReliefController.preview_ready), what will have to be engraved and the estimated time.
+
+        Args:
+            image: grayscale PIL relief map.
+            used: number of levels actually used.
+            passes: number of passes.
+            seconds: estimated duration in seconds, negative if unknown.
+        """
         self.relief_view.set_image(self._grayscale_qimage(image))
         text = tr("relief.summary").format(used=used, levels=self.model.levels, passes=passes)
         if seconds >= 0:
@@ -327,12 +342,20 @@ class ReliefTab(QWidget):
     # -- glisser-déposer
 
     def dragEnterEvent(self, event):
-        """Accept dragged files."""
+        """Accept dragged files.
+
+        Args:
+            event: Qt drag event.
+        """
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event):
-        """Load the first dropped image."""
+        """Load the first dropped image.
+
+        Args:
+            event: Qt drop event.
+        """
         for url in event.mimeData().urls():
             path = url.toLocalFile()
             if path.lower().endswith(IMAGE_EXTENSIONS):

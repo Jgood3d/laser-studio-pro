@@ -247,7 +247,11 @@ class MacroEditorDialog(QDialog):
             self.accept()
 
     def run(self):
-        """Open the window; return the validated list of Macro, or None if cancelled."""
+        """Open the window; return the validated list of Macro, or None if cancelled.
+
+        Returns:
+            The validated list of Macro, or None if cancelled.
+        """
         self.result_macros = None
         return self.result_macros if self.exec() == QDialog.DialogCode.Accepted else None
 

@@ -44,7 +44,14 @@ def _cleanup_temp():
 
 
 def register_temp(path):
-    """Remember a temporary file or folder (composed image) to delete it on closing."""
+    """Remember a temporary file or folder (composed image) to delete it on closing.
+
+    Args:
+        path: temporary file or folder.
+
+    Returns:
+        `path`.
+    """
     if not _TEMP_PATHS:
         atexit.register(_cleanup_temp)
     _TEMP_PATHS.append(path)
@@ -52,7 +59,17 @@ def register_temp(path):
 
 
 def flatten_gray(path):
-    """Grayscale image, transparency turned into white. Raise UnreadableImage."""
+    """Grayscale image, transparency turned into white. Raise UnreadableImage.
+
+    Args:
+        path: image file.
+
+    Returns:
+        The "L" image.
+
+    Raises:
+        UnreadableImage: missing or unreadable file.
+    """
     try:
         img = Image.open(path)
         if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
@@ -64,7 +81,14 @@ def flatten_gray(path):
 
 
 def is_raster(res):
-    """The part is engraved in raster (image to compose)."""
+    """The part is engraved in raster (image to compose).
+
+    Args:
+        res: generated part.
+
+    Returns:
+        True for a raster part.
+    """
     return (getattr(res, "engrave", "") == "raster" and bool(getattr(res, "image_box", None))
             and bool(getattr(res, "image_path", "")))
 
@@ -72,6 +96,16 @@ def is_raster(res):
 def piece_image(res, ppm_target):
     """Raster image of ONE part, ready to place: cropped, whitened outside the cut, tones applied, brought back to
     `ppm_target` pixels / mm at most. Return (image, kx, ky) = pixels / mm of this image.
+
+    Args:
+        res: generated part.
+        ppm_target: highest resolution in pixels per mm.
+
+    Returns:
+        (image, kx, ky).
+
+    Raises:
+        UnreadableImage: unreadable image or empty area.
     """
     from laser_studio.vector.image_masks import piece_mask
 
@@ -100,6 +134,13 @@ def piece_image(res, ppm_target):
 def placement_matrix(placement, shift):
     """3x3 matrix part (mm) -> sheet (mm) of a nesting placement (`angle`, `pivot`, `tx`, `ty`), shifted by -`shift`
     (readjustment of the sheet corner).
+
+    Args:
+        placement: nesting placement.
+        shift: (x, y) of the sheet corner.
+
+    Returns:
+        The 3x3 matrix.
     """
     a = math.radians(placement.angle)
     c, s = math.cos(a), math.sin(a)
@@ -124,6 +165,17 @@ def _affine_out_to_src(mat, box, kx, ky, ppm, sheet_h_mm, u0, v0):
 def compose(jobs, width_mm, height_mm):
     """Composite image (L) of the sheet and its resolution (pixels / mm). `jobs`: [(original part, matrix)], the
     matrix being that of `placement_matrix`. Raise UnreadableImage.
+
+    Args:
+        jobs: [(part, matrix), …].
+        width_mm: sheet width.
+        height_mm: sheet height.
+
+    Returns:
+        (image, pixels per mm).
+
+    Raises:
+        UnreadableImage: unreadable part image.
     """
     ppm = 0.0
     for res, _ in jobs:
@@ -154,7 +206,16 @@ def compose(jobs, width_mm, height_mm):
 
 
 def save_temp(image, name, prefix="lsp_planche_"):
-    """Save the image in a temporary folder (deleted on closing); return its path."""
+    """Save the image in a temporary folder (deleted on closing); return its path.
+
+    Args:
+        image: PIL image.
+        name: file name.
+        prefix: prefix of the temporary folder.
+
+    Returns:
+        The file path.
+    """
     folder = register_temp(tempfile.mkdtemp(prefix=prefix))
     path = os.path.join(folder, name)
     image.save(path)

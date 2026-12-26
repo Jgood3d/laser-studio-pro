@@ -357,6 +357,9 @@ class PngToSvgWidget(QWidget):
         """Load an image (PNG or JPEG) from a file path: shared by manual opening, drag and drop and clipboard paste
         (which first writes to a temporary file). The conversion pipeline (image/vectorize.py, through Pillow)
         already accepts JPEG natively, no change needed there.
+
+        Args:
+            path: PNG or JPEG file.
         """
         self.image_path = path
         self.original_view.setPixmap(
@@ -373,6 +376,9 @@ class PngToSvgWidget(QWidget):
     def rotate_image(self, angle):
         """Rotate the loaded image by `angle` degrees (positive = clockwise) and restart the conversion. The rotated
         image goes through a temporary file, like a paste.
+
+        Args:
+            angle: angle in degrees, positive clockwise.
         """
         if not self.image_path:
             return
@@ -394,6 +400,9 @@ class PngToSvgWidget(QWidget):
         """Receive an image already in memory (drag and drop of an image without a file, or clipboard paste): write
         it into a temporary PNG file to reuse the whole existing pipeline as is (image/vectorize.py works from a
         path).
+
+        Args:
+            qimage: image in memory, ignored if null.
         """
         if qimage.isNull():
             return
@@ -412,7 +421,11 @@ class PngToSvgWidget(QWidget):
         self._load_image_from_qimage(image)
 
     def dragEnterEvent(self, event):
-        """Accept a dragged image or PNG / JPEG file."""
+        """Accept a dragged image or PNG / JPEG file.
+
+        Args:
+            event: Qt drag event.
+        """
         mime = event.mimeData()
         if mime.hasImage() or (
             mime.hasUrls()
@@ -421,7 +434,11 @@ class PngToSvgWidget(QWidget):
             event.acceptProposedAction()
 
     def dropEvent(self, event):
-        """Load the dropped image."""
+        """Load the dropped image.
+
+        Args:
+            event: Qt drop event.
+        """
         mime = event.mimeData()
         if mime.hasUrls():
             for url in mime.urls():

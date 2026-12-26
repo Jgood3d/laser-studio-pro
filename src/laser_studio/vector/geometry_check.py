@@ -51,6 +51,16 @@ def _boxes_meet(a, b):
 def _proper_cross(p1, p2, p3, p4, eps=1e-6):
     """True if [p1 p2] and [p3 p4] cross properly: neither parallel (a common edge is not a crossing), nor only
     touched by an end (two adjoining parts).
+
+    Args:
+        p1: start of the first segment.
+        p2: its end.
+        p3: start of the second segment.
+        p4: its end.
+        eps: margin at the ends, as a parameter fraction.
+
+    Returns:
+        True if they cross.
     """
     d1 = (p2[0] - p1[0], p2[1] - p1[1])
     d2 = (p4[0] - p3[0], p4[1] - p3[1])
@@ -77,6 +87,15 @@ def _lines_cross(lines_a, lines_b):
 def object_issues(entries, bed_w, bed_h, spot=0.0):
     """[(object index, code)] of the problems found, in the order of the objects then of ISSUE_CODES; `spot`: size
     of the laser spot (mm), 0 to not look for details that are too fine.
+
+    Args:
+        entries: one dictionary per object (`box`, `mode`, `polylines`…).
+        bed_w: bed width in mm.
+        bed_h: bed height in mm.
+        spot: spot size in mm.
+
+    Returns:
+        [(object index, code), …].
     """
     found = set()
     for i, entry in enumerate(entries):

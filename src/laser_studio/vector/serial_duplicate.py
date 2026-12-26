@@ -17,23 +17,52 @@ _EPS = 0.01          # tolérance (mm) pour décider qu'un texte dépasse du con
 
 
 def parse_names(text):
-    """One line = one copy. Empty lines are ignored, leading / trailing spaces removed."""
+    """One line = one copy. Empty lines are ignored, leading / trailing spaces removed.
+
+    Args:
+        text: one name per line, None accepted.
+
+    Returns:
+        The list of names.
+    """
     return [line.strip() for line in str(text or "").splitlines() if line.strip()]
 
 
 def copy_count(names, count):
-    """Number of copies: that of the name list if it is not empty, otherwise `count`."""
+    """Number of copies: that of the name list if it is not empty, otherwise `count`.
+
+    Args:
+        names: name list.
+        count: requested number.
+
+    Returns:
+        Number of copies, within 1..`MAX_COPIES`.
+    """
     n = len(names) if names else int(count)
     return max(1, min(n, MAX_COPIES))
 
 
 def default_columns(n):
-    """Columns of a roughly square grid."""
+    """Columns of a roughly square grid.
+
+    Args:
+        n: number of copies.
+
+    Returns:
+        Number of columns.
+    """
     return max(1, int(math.ceil(math.sqrt(max(1, n)))))
 
 
 def union_bounds(boxes):
-    """Bounding rectangle of several rectangles (Nones are ignored); None if there is none."""
+    """Bounding rectangle of several rectangles (Nones are ignored); None if there is none.
+
+    Args:
+        boxes: (xmin, ymin, xmax, ymax) rectangles or None.
+
+    Returns:
+        The common rectangle, or None.
+    """
     boxes = [b for b in boxes if b is not None]
     if not boxes:
         return None
@@ -42,7 +71,19 @@ def union_bounds(boxes):
 
 
 def grid_extent(n, cols, cell_w, cell_h, gap_x, gap_y):
-    """(width, height) taken by `n` cells arranged in `cols` columns."""
+    """(width, height) taken by `n` cells arranged in `cols` columns.
+
+    Args:
+        n: number of cells.
+        cols: number of columns.
+        cell_w: cell width.
+        cell_h: cell height.
+        gap_x: horizontal space.
+        gap_y: vertical space.
+
+    Returns:
+        (width, height).
+    """
     cols = max(1, min(int(cols), n))
     rows = int(math.ceil(n / cols))
     return (cols * cell_w + (cols - 1) * gap_x, rows * cell_h + (rows - 1) * gap_y)
@@ -52,6 +93,13 @@ def text_at(copy, index):
     """(text, groups containing it, from the highest to the closest): `index` is the position of the text in the
     copy, or a path (position, position in the group, ...) for a text stored in a group (a library model arrives
     as "Cut" and "Engrave" groups).
+
+    Args:
+        copy: objects of a copy.
+        index: position, or path of positions, of the text.
+
+    Returns:
+        (text object, groups).
     """
     path = index if isinstance(index, (tuple, list)) else (index,)
     parents = []
@@ -65,6 +113,12 @@ def text_at(copy, index):
 def set_text(obj, text, bounds, keep_center=True):
     """Replace the text of `obj`. With keep_center, the centre of the text stays in place (the text is anchored by
     its bottom left corner: without this, a longer name would overflow to the right).
+
+    Args:
+        obj: text object, modified in place.
+        text: new text.
+        bounds: function giving the rectangle of an object.
+        keep_center: keep the centre in place.
     """
     before = bounds(obj)
     obj.text = text
@@ -83,6 +137,18 @@ def build_copies(objects, count, *, clone, bounds, text_index=None, names=None, 
     text_index : position, in `objects`, of the text to personalize (None = no personalization).
     names      : one text per copy (see parse_names). Without names, a text containing {n} is numbered
     (vector/text_fields.py): "N° {n}" becomes "N° 1", "N° 2"…
+
+    Args:
+        objects: original objects.
+        count: number of copies.
+        clone: function copying an object.
+        bounds: function giving the rectangle of an object.
+        text_index: position of the text to personalize, or None.
+        names: one text per copy, or None.
+        keep_center: keep the centre of the text in place.
+
+    Returns:
+        The list of copies.
     """
     objects = list(objects)
     names = list(names or [])
@@ -103,7 +169,15 @@ def build_copies(objects, count, *, clone, bounds, text_index=None, names=None, 
 
 
 def copy_bounds(copy, bounds):
-    """Bounding rectangle of a copy; `bounds` gives that of an object."""
+    """Bounding rectangle of a copy; `bounds` gives that of an object.
+
+    Args:
+        copy: objects of a copy.
+        bounds: function giving the rectangle of an object.
+
+    Returns:
+        The rectangle, or None.
+    """
     return union_bounds([bounds(o) for o in copy])
 
 
@@ -111,6 +185,17 @@ def layout_grid(copies, bounds, cols, gap_x, gap_y, upward=True):
     """Arrange the copies in a grid, read left to right. The first one stays in place; the following rows go upwards
     (increasing Y) or downwards. Each cell has the size of the largest copy. Moves the objects (x_mm, y_mm) and
     returns the (width, height) taken.
+
+    Args:
+        copies: list of copies, moved in place.
+        bounds: function giving the rectangle of an object.
+        cols: number of columns.
+        gap_x: horizontal space in mm.
+        gap_y: vertical space in mm.
+        upward: following rows go up.
+
+    Returns:
+        (width, height) in mm.
     """
     boxes = [copy_bounds(c, bounds) for c in copies]
     sized = [b for b in boxes if b is not None]
@@ -138,6 +223,15 @@ def overflowing(copies, text_index, bounds, nested_bounds=None):
     """Indices of the copies whose text goes beyond the rest of the design (typically the contour). Without any
     other object than the text, nothing to compare: empty list. `nested_bounds(text, groups)`: world rectangle of
     a text stored in groups (see text_at).
+
+    Args:
+        copies: list of copies.
+        text_index: position of the text.
+        bounds: function giving the rectangle of an object.
+        nested_bounds: same for a text stored in groups, or None.
+
+    Returns:
+        Indices of the copies.
     """
     top = text_index[0] if isinstance(text_index, (tuple, list)) else text_index
     result = []

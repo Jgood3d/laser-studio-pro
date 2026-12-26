@@ -17,7 +17,14 @@ events = APIBlueprint("events", __name__, url_prefix=API_PREFIX, tag="Événemen
             responses={200: {"description": "text/event-stream"},
                        503: "Trop de clients à l'écoute (too_many_listeners)"})
 def event_stream():
-    """Return the event stream."""
+    """Return the event stream.
+
+    Returns:
+        The server-sent events response.
+
+    Raises:
+        HTTPError: too many listeners (503).
+    """
     bus = current_app.extensions["compagnon_events"]
     try:
         subscriber = bus.subscribe()

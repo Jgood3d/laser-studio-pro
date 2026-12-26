@@ -73,12 +73,24 @@ class CsvImportDialog(QDialog):
         self.buttons.button(QDialogButtonBox.StandardButton.Ok).setEnabled(bool(names))
 
     def names(self):
-        """The chosen list of names."""
+        """The chosen list of names.
+
+        Returns:
+            The list of names of the chosen column.
+        """
         return self._extract()[0]
 
 
 def import_names(parent, limit=csv_names.MAX_NAMES):
-    """Ask for a file, then the column: the list of names, or None (cancelled, empty or unreadable file)."""
+    """Ask for a file, then the column: the list of names, or None (cancelled, empty or unreadable file).
+
+    Args:
+        parent: parent widget.
+        limit: largest number of names kept.
+
+    Returns:
+        The list of names, or None if cancelled, empty or unreadable.
+    """
     path, _ = QFileDialog.getOpenFileName(parent, tr("csv.open"), "", tr("csv.filter"))
     if not path:
         return None
@@ -100,6 +112,14 @@ def import_names(parent, limit=csv_names.MAX_NAMES):
 def add_csv_button(form, edit, limit=csv_names.MAX_NAMES):
     """Add to `form` (QFormLayout) an "Import a CSV…" button which replaces the content of `edit` (QPlainTextEdit
     "one first name per line") with the chosen list. Returns the button.
+
+    Args:
+        form: QFormLayout that receives the button.
+        edit: QPlainTextEdit whose text the list replaces.
+        limit: largest number of names kept.
+
+    Returns:
+        The button.
     """
     button = QPushButton(tr("csv.button"))
     button.setToolTip(tr("csv.button_tip"))

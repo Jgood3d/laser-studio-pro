@@ -99,18 +99,39 @@ DEFAULT_TAB_WIDTH_MM = 0.5
 
 
 def base_layer_name(role):
-    """Fixed (translated) name of the base layer `role`."""
+    """Fixed (translated) name of the base layer `role`.
+
+    Args:
+        role: base layer role.
+
+    Returns:
+        The translated name.
+    """
     return tr(BASE_LAYER_DEFAULTS[role][0])
 
 
 def mode_label(mode):
-    """Translated label of mode `mode` (code), to display."""
+    """Translated label of mode `mode` (code), to display.
+
+    Args:
+        mode: mode code.
+
+    Returns:
+        The label.
+    """
     key = LAYER_MODE_TR_KEYS.get(normalize_mode(mode))
     return tr(key) if key else str(mode)
 
 
 def layer_label(layer):
-    """"Name  [translated mode]" of a layer, for lists and messages."""
+    """"Name  [translated mode]" of a layer, for lists and messages.
+
+    Args:
+        layer: the `LaserLayer`.
+
+    Returns:
+        The label.
+    """
     return f"{layer.name}  [{mode_label(layer.mode)}]"
 
 
@@ -119,6 +140,13 @@ def validated_settings(source, defaults=None):
 
     Keys that are not settings (id, role...) are ignored. An unusable value (type, unknown mode) is ignored, or
     replaced by that of `defaults` (a LaserLayer) if given.
+
+    Args:
+        source: dictionary of settings.
+        defaults: `LaserLayer` replacing unusable values, or None.
+
+    Returns:
+        {setting: value}.
     """
     values = {}
     for key, cast in LAYER_FIELD_CASTS.items():
@@ -251,12 +279,23 @@ class LaserLayer:
             self.scan_angle = 0.0
 
     def to_dict(self):
-        """Settings of the layer as a dictionary."""
+        """Settings of the layer as a dictionary.
+
+        Returns:
+            A copy of the settings.
+        """
         return dict(self.__dict__)
 
     @staticmethod
     def from_dict(d):
-        """Layer rebuilt from a to_dict() dictionary (old values are repaired)."""
+        """Layer rebuilt from a to_dict() dictionary (old values are repaired).
+
+        Args:
+            d: dictionary of settings.
+
+        Returns:
+            The `LaserLayer`.
+        """
         layer = LaserLayer()
         layer.__dict__.update(d)
         # Anciens projets / profils pouvaient avoir passes=0 (matériau sans
@@ -317,17 +356,38 @@ class LayersModel(QObject):
 
     @staticmethod
     def new_base_layer(role):
-        """Base layer `role` with its default settings."""
+        """Base layer `role` with its default settings.
+
+        Args:
+            role: base layer role.
+
+        Returns:
+            The `LaserLayer`.
+        """
         key, color, mode, power, speed, passes, interval = BASE_LAYER_DEFAULTS[role]
         return LaserLayer(name=tr(key), color=color, mode=mode, power=power, speed=speed,
                           passes=passes, line_interval=interval, role=role)
 
     def is_base_layer(self, layer):
-        """True if `layer` is one of the three base layers."""
+        """True if `layer` is one of the three base layers.
+
+        Args:
+            layer: a layer.
+
+        Returns:
+            True for a base layer.
+        """
         return getattr(layer, "role", None) in BASE_LAYER_ROLES
 
     def get(self, layer_id):
-        """Layer of identifier `layer_id`, or None."""
+        """Layer of identifier `layer_id`, or None.
+
+        Args:
+            layer_id: layer identifier.
+
+        Returns:
+            The layer, or None.
+        """
         for layer in self.layers:
             if layer.id == layer_id:
                 return layer
@@ -337,6 +397,9 @@ class LayersModel(QObject):
         """Layer of the image engraving (dithering, color separation): the chosen layer (select_engrave_layer) if it
         still exists and still engraves ("Gravure Remplie" (filled engraving) mode); otherwise the first layer in
         filled engraving mode, failing that the first layer, or None if there is no layer.
+
+        Returns:
+            The layer, or None.
         """
         chosen = self.get(self._engrave_layer_id)
         if chosen is not None and chosen.mode == ENGRAVE_MODE:
@@ -349,6 +412,12 @@ class LayersModel(QObject):
     def select_engrave_layer(self, layer_id):
         """Choose the layer of the image engraving (a layer in "Gravure Remplie" (filled engraving) mode). Return
         True if the choice changed.
+
+        Args:
+            layer_id: layer identifier.
+
+        Returns:
+            True if the choice changed.
         """
         layer = self.get(layer_id)
         if layer is None or layer.mode != ENGRAVE_MODE:
@@ -362,7 +431,14 @@ class LayersModel(QObject):
         return True
 
     def layer_for_role(self, role):
-        """Base layer of role `role` ("engrave", "cut", "mark"), otherwise the default SVG layer."""
+        """Base layer of role `role` ("engrave", "cut", "mark"), otherwise the default SVG layer.
+
+        Args:
+            role: "engrave", "cut" or "mark".
+
+        Returns:
+            The layer.
+        """
         for layer in self.layers:
             if getattr(layer, "role", None) == role:
                 return layer
@@ -371,6 +447,9 @@ class LayersModel(QObject):
     def default_svg_layer(self):
         """Default layer of SVG imports (classic import and PNG -> SVG): the first layer in cutting mode. Failing
         that, the first layer.
+
+        Returns:
+            The layer, or None without layers.
         """
         for layer in self.layers:
             if layer.mode == MODE_CUT:
@@ -378,15 +457,27 @@ class LayersModel(QObject):
         return self.layers[0] if self.layers else None
 
     def to_list(self):
-        """All the layers as dictionaries, in order."""
+        """All the layers as dictionaries, in order.
+
+        Returns:
+            List of dictionaries.
+        """
         return [layer.to_dict() for layer in self.layers]
 
     def persistent_list(self):
-        """Like to_list, without the ephemeral layers: what the machine profile remembers."""
+        """Like to_list, without the ephemeral layers: what the machine profile remembers.
+
+        Returns:
+            List of dictionaries.
+        """
         return [layer.to_dict() for layer in self.layers if not getattr(layer, "ephemeral", False)]
 
     def colors_by_name(self):
-        """Color of each layer, by name (the first layer of a given name): colors of the 2D preview."""
+        """Color of each layer, by name (the first layer of a given name): colors of the 2D preview.
+
+        Returns:
+            {name: color}.
+        """
         colors = {}
         for layer in self.layers:
             colors.setdefault(layer.name, layer.color)
@@ -398,6 +489,16 @@ class LayersModel(QObject):
         """Change the settings of a layer. Values are converted into their type; an unusable value is ignored.
         Return the settings that changed ({setting: new value}), empty if nothing changed (no signal is then
         emitted).
+
+        Args:
+            layer_id: layer identifier.
+            **fields: settings to change.
+
+        Returns:
+            The changed settings.
+
+        Raises:
+            KeyError: unknown setting name.
         """
         unknown = set(fields) - set(LAYER_FIELD_CASTS)
         if unknown:
@@ -425,7 +526,15 @@ class LayersModel(QObject):
         return changes
 
     def add_layer(self, line_interval=None, line_interval_linked=False):
-        """Add a layer at the end of the list, with the next default color, and return it."""
+        """Add a layer at the end of the list, with the next default color, and return it.
+
+        Args:
+            line_interval: line spacing, or None for the default.
+            line_interval_linked: spacing linked to the laser focal.
+
+        Returns:
+            The new layer.
+        """
         idx = len(self.layers)
         color = DEFAULT_LAYER_COLORS[idx % len(DEFAULT_LAYER_COLORS)]
         kwargs = {"line_interval_linked": line_interval_linked}
@@ -439,7 +548,14 @@ class LayersModel(QObject):
         return layer
 
     def append_layer(self, layer):
-        """Add an already set layer (`LaserLayer`, e.g. plate imported from Stencil Studio) and return it."""
+        """Add an already set layer (`LaserLayer`, e.g. plate imported from Stencil Studio) and return it.
+
+        Args:
+            layer: `LaserLayer` to add.
+
+        Returns:
+            The same layer.
+        """
         self.layers.append(layer)
         log.info("Calques : ajout de %s : %s", _describe(layer), layer.to_dict())
         self.layer_added.emit(layer.id)
@@ -447,7 +563,11 @@ class LayersModel(QObject):
         return layer
 
     def remove_layer(self, layer_id):
-        """Remove the layer `layer_id`, unless it cannot be removed."""
+        """Remove the layer `layer_id`, unless it cannot be removed.
+
+        Args:
+            layer_id: layer identifier.
+        """
         layer = self.get(layer_id)
         if layer is None:
             return
@@ -459,6 +579,13 @@ class LayersModel(QObject):
     def move_layer(self, layer_id, delta):
         """Shift a layer by `delta` positions in the list (-1 = up, +1 = down). Return the new index, or None if the
         layer cannot be found / is already at the end.
+
+        Args:
+            layer_id: layer identifier.
+            delta: positions to move.
+
+        Returns:
+            The new index, or None.
         """
         idx = next((i for i, layer in enumerate(self.layers) if layer.id == layer_id), None)
         if idx is None:
@@ -478,6 +605,9 @@ class LayersModel(QObject):
 
         A corrupted value is replaced by that of a new layer, rather than crashing on opening. The three base
         layers are then guaranteed (ensure_base_layers).
+
+        Args:
+            data: list of layer dictionaries, or None.
         """
         layers = []
         for d in data or []:

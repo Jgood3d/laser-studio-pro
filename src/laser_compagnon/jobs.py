@@ -78,14 +78,23 @@ class JobHistory:
         atomic_write_text(self.path, json.dumps(records, ensure_ascii=False, indent=1))
 
     def add(self, record):
-        """Add an engraving."""
+        """Add an engraving.
+
+        Args:
+            record: dictionary of the engraving.
+        """
         with self._lock:
             records = self._load()
             records.append(record)
             self._save(records)
 
     def update(self, job_id, **fields):
-        """Change fields of an engraving."""
+        """Change fields of an engraving.
+
+        Args:
+            job_id: identifier of the engraving ; ignored if unknown.
+            fields: fields to change.
+        """
         with self._lock:
             records = self._load()
             for record in records:
@@ -94,14 +103,31 @@ class JobHistory:
             self._save(records)
 
     def get(self, job_id):
-        """Record of an engraving."""
+        """Record of an engraving.
+
+        Args:
+            job_id: identifier of the engraving.
+
+        Returns:
+            Its record.
+
+        Raises:
+            MachineError: unknown engraving.
+        """
         for record in self._load():
             if record["id"] == job_id:
                 return record
         raise MachineError("job_not_found", f"gravure inconnue : {job_id}", 404)
 
     def all(self, machine_id=None):
-        """Engravings, the most recent first."""
+        """Engravings, the most recent first.
+
+        Args:
+            machine_id: only this machine, None for all.
+
+        Returns:
+            The list of records, most recent first.
+        """
         records = [r for r in self._load() if machine_id is None or r["machine_id"] == machine_id]
         # Heure à la seconde : à égalité, la dernière ajoutée d'abord (tri stable ; les clients reprennent la
         # plus récente).
@@ -111,6 +137,9 @@ class JobHistory:
     def clear(self):
         """Delete the finished, cancelled or interrupted engravings; returns their identifiers. A running engraving
         stays: its end must still be noted there.
+
+        Returns:
+            The identifiers of the deleted engravings.
         """
         with self._lock:
             records = self._load()
@@ -121,11 +150,20 @@ class JobHistory:
         return os.path.join(self.running_dir, f"{machine_id}.json")
 
     def save_running(self, machine_id, point):
-        """Write the resume point of a running engraving."""
+        """Write the resume point of a running engraving.
+
+        Args:
+            machine_id: identifier of the machine.
+            point: resume point, JSON serializable.
+        """
         atomic_write_text(self._running_path(machine_id), json.dumps(point))
 
     def clear_running(self, machine_id):
-        """Delete the resume point of a machine."""
+        """Delete the resume point of a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+        """
         try:
             os.remove(self._running_path(machine_id))
         except FileNotFoundError:
@@ -187,7 +225,12 @@ class ActiveJob:
         self._last_save = 0.0
 
     def summary(self):
-        """Progress of the engraving, for the API."""
+        """Progress of the engraving, for the API.
+
+        Returns:
+            Dictionary with status "running" or "paused", line counts, percent, elapsed and remaining
+            seconds (None if unknown).
+        """
         elapsed = time.monotonic() - self.started_at
         if self.acked:
             remaining = elapsed / self.acked * (self.total - self.acked)
@@ -226,24 +269,54 @@ class JobManager:
     # --- état
 
     def file_in_use(self, file_id):
-        """True if a running engraving uses the file."""
+        """True if a running engraving uses the file.
+
+        Args:
+            file_id: identifier of the file.
+
+        Returns:
+            True if a running engraving uses it.
+        """
         return any(m.job is not None and m.job.file_id == file_id for m in self.registry.all())
 
     def current(self, machine_id):
-        """Running engraving of a machine."""
+        """Running engraving of a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The running `ActiveJob`.
+
+        Raises:
+            MachineError: unknown machine or no engraving running.
+        """
         job = self.registry.get(machine_id).job
         if job is None:
             raise MachineError("no_current_job", "aucune gravure en cours sur cette machine", 404)
         return job
 
     def log_path(self, job_id):
-        """Path of the log of an engraving."""
+        """Path of the log of an engraving.
+
+        Args:
+            job_id: identifier of the engraving.
+
+        Returns:
+            The path of the log, which may not exist.
+
+        Raises:
+            MachineError: unknown engraving.
+        """
         self.history.get(job_id)
         return os.path.join(self.logs_dir, f"{job_id}.log")
 
     def clear_history(self):
         """Delete the history and the logs of the deleted engravings (the G-Code files stay). A deleted interrupted
         engraving can no longer be resumed. Returns the number of deleted engravings.
+
+        Returns:
+            The number of deleted engravings.
         """
         with self._resume_lock:                       # pas pendant qu'une reprise lit puis marque sa gravure
             removed = self.history.clear()
@@ -259,7 +332,18 @@ class JobManager:
     # --- lancement
 
     def start(self, machine_id, file_id):
-        """Engrave a saved file."""
+        """Engrave a saved file.
+
+        Args:
+            machine_id: identifier of the machine.
+            file_id: identifier of a saved file.
+
+        Returns:
+            The new `ActiveJob`.
+
+        Raises:
+            MachineError: the engraving cannot start.
+        """
         record = self.files.get(file_id)
         return self._launch(machine_id, record, self.files.read_text(file_id))
 
@@ -267,6 +351,17 @@ class JobManager:
         """Resume an interrupted engraving where it had stopped (resume_gcode: state of the G-Code at the resume
         point, return of the head to the current stroke). Only once; position lost: after a new homing if the
         machine handles it ($22), otherwise allowed (the client warns, as over USB).
+
+        Args:
+            machine_id: identifier of the machine.
+            job_id: identifier of an interrupted engraving.
+
+        Returns:
+            The new `ActiveJob`.
+
+        Raises:
+            MachineError: not resumable, already resumed, homing required, nothing left or the engraving
+                cannot start.
         """
         with self._resume_lock:
             previous = self.history.get(job_id)
@@ -430,7 +525,17 @@ class JobManager:
     # --- commandes pendant la gravure
 
     def pause(self, machine_id):
-        """Pause the engraving."""
+        """Pause the engraving.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The `ActiveJob`.
+
+        Raises:
+            MachineError: no engraving running.
+        """
         job = self.current(machine_id)
         if not job.paused:
             self.registry.get(machine_id).usb.send_raw_byte(FEED_HOLD)
@@ -438,7 +543,17 @@ class JobManager:
         return job
 
     def resume(self, machine_id):
-        """Resume after a pause."""
+        """Resume after a pause.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The `ActiveJob`.
+
+        Raises:
+            MachineError: no engraving running.
+        """
         job = self.current(machine_id)
         if job.paused:
             self.registry.get(machine_id).usb.send_raw_byte(CYCLE_START)
@@ -446,7 +561,17 @@ class JobManager:
         return job
 
     def cancel(self, machine_id):
-        """Clean cancellation: pause at once, then (engraving thread) complete stop and reset."""
+        """Clean cancellation: pause at once, then (engraving thread) complete stop and reset.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The `ActiveJob` being cancelled.
+
+        Raises:
+            MachineError: no engraving running.
+        """
         job = self.current(machine_id)
         job.cancel_requested = True
         self.registry.get(machine_id).usb.send_raw_byte(FEED_HOLD)
@@ -456,6 +581,15 @@ class JobManager:
     def emergency_stop(self, machine_id):
         """Emergency stop: immediate reset (laser cut off). Never refused; returns True if the reset was sent
         (False: machine disconnected, nothing to stop).
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            True if the reset was sent, False if the machine is disconnected.
+
+        Raises:
+            MachineError: unknown machine.
         """
         machine = self.registry.get(machine_id)
         job = machine.job
@@ -480,11 +614,19 @@ class JobManager:
         return True
 
     def emergency_stop_all(self):
-        """Emergency stop of all machines."""
+        """Emergency stop of all machines.
+
+        Returns:
+            Dictionary of `emergency_stop()` results by machine identifier.
+        """
         return {m.id: self.emergency_stop(m.id) for m in self.registry.all()}
 
     def shutdown(self, timeout=5.0):
-        """Stop of the service: every running engraving is stopped as an emergency (laser cut off), then waited for."""
+        """Stop of the service: every running engraving is stopped as an emergency (laser cut off), then waited for.
+
+        Args:
+            timeout: seconds to wait for each engraving thread.
+        """
         for machine in self.registry.all():
             job = machine.job
             if job is not None:

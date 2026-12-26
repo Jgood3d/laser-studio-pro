@@ -1,7 +1,7 @@
-"""Conversion d'une image en niveaux de gris pour la gravure laser (tramage à la résolution de la machine).
+"""Conversion of a greyscale image for laser engraving (dithering at the machine resolution).
 
-Fonctions pures numpy/OpenCV. Le tramage par diffusion d'erreur est calculé « par fronts d'onde »
-(les pixels indépendants d'une même diagonale sont traités ensemble) : rapide sans compilateur.
+Pure numpy / OpenCV functions. The error diffusion dithering is computed by wavefronts (the independent
+pixels of a same diagonal are processed together): fast without a compiler.
 """
 import numpy as np
 
@@ -23,13 +23,22 @@ _BAYER4 = np.array([[0, 8, 2, 10], [12, 4, 14, 6], [3, 11, 1, 9], [15, 7, 13, 5]
 
 
 def _quant(v, levels):
-    """Valeur 0..255 -> niveau le plus proche parmi `levels` niveaux (2 = noir / blanc)."""
+    """Value 0..255 to the nearest of `levels` levels (2 = black / white)."""
     step = 255.0 / (levels - 1)
     return np.clip(np.round(v / step), 0, levels - 1) * step
 
 
 def diffuse(gray, kernel, levels=2):
-    """Diffusion d'erreur par fronts d'onde. gray : float 0..255. Retourne uint8 (valeurs quantifiées)."""
+    """Error diffusion by wavefronts.
+
+    Args:
+        gray: 2D float array 0..255.
+        kernel: Key of `KERNELS`.
+        levels: Number of grey levels, 2 for black and white.
+
+    Returns:
+        The uint8 array of quantised values.
+    """
     taps, div = KERNELS[kernel]
     H, W = gray.shape
     m = 1
@@ -58,7 +67,16 @@ def diffuse(gray, kernel, levels=2):
 
 
 def dither(gray, method="stucki", levels=2):
-    """gray : array 2D 0..255 (0 = noir = brûlé). Retourne uint8 : valeurs parmi `levels` niveaux."""
+    """Dither a greyscale image.
+
+    Args:
+        gray: 2D array 0..255 (0 = black = burnt).
+        method: Name among `DITHERS`; an unknown one gives "stucki".
+        levels: Number of grey levels, clamped between 2 and 16.
+
+    Returns:
+        A uint8 array holding values among `levels` levels.
+    """
     g = np.clip(gray.astype(np.float32), 0, 255)
     levels = int(max(2, min(16, levels)))
     if method == "threshold":
@@ -72,7 +90,17 @@ def dither(gray, method="stucki", levels=2):
 
 
 def prepare_gray(g, brightness=0.0, contrast=0.0, gamma=1.0):
-    """Réglages de ton : luminosité (-100..100), contraste (-90..90), gamma (>1 = plus clair)."""
+    """Tone settings before dithering.
+
+    Args:
+        g: Greyscale array 0..255.
+        brightness: -100..100.
+        contrast: -90..90.
+        gamma: Above 1 is lighter.
+
+    Returns:
+        The adjusted float array 0..255.
+    """
     x = g.astype(np.float32)
     c = float(np.clip(contrast, -90, 90))
     f = (100.0 + c) / (100.0 - c)
@@ -83,6 +111,16 @@ def prepare_gray(g, brightness=0.0, contrast=0.0, gamma=1.0):
 
 
 def estimate_minutes(h_mm, w_mm, dpi, speed_mm_min):
-    """Durée approximative de gravure ligne à ligne (sans accélérations ni zones blanches sautées)."""
+    """Approximate duration of a line by line engraving (without accelerations nor skipped white areas).
+
+    Args:
+        h_mm: Height of the engraving in mm.
+        w_mm: Width of the engraving in mm.
+        dpi: Resolution in lines per inch.
+        speed_mm_min: Speed in mm/min, at least 100.
+
+    Returns:
+        The duration in minutes.
+    """
     rows = h_mm / 25.4 * dpi
     return rows * (w_mm + 6.0) / max(100.0, float(speed_mm_min))

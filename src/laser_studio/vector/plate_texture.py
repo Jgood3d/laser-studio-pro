@@ -21,7 +21,14 @@ def _flatten_gray(path: str) -> Image.Image:
 
 
 def limit_size(image: Image.Image) -> Image.Image:
-    """Image reduced if its long side exceeds MAX_SIDE_PX."""
+    """Image reduced if its long side exceeds MAX_SIDE_PX.
+
+    Args:
+        image: PIL image.
+
+    Returns:
+        The image, reduced if needed.
+    """
     longest = max(image.size)
     if longest <= MAX_SIDE_PX:
         return image
@@ -32,6 +39,12 @@ def limit_size(image: Image.Image) -> Image.Image:
 def keychain_texture(result) -> Texture | None:
     """Keychain engraved in raster: the image cropped to `crop_px` (area going beyond: filled with white), in its
     `image_box` frame. None if the keychain is not in raster.
+
+    Args:
+        result: `KeychainResult`.
+
+    Returns:
+        (image, x, y, width, height), or None.
     """
     box = getattr(result, "image_box", None)
     path = getattr(result, "image_path", "")

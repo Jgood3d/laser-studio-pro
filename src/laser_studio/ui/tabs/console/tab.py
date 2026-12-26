@@ -15,6 +15,12 @@ INSTANT_CHARS = 200_000
 def _as_shown(text):
     """`text` as the console gives it back once displayed: Qt has only one line ending, and no non-breaking space.
     The sent G-Code is thus the same, byte for byte, whether the console had time to fill or not.
+
+    Args:
+        text: G-Code.
+
+    Returns:
+        The text as Qt gives it back once displayed.
     """
     text = text.replace("\r\n", "\n").replace("\xa0", " ")
     for end_of_line in "\r\u2028\u2029\ufdd0\ufdd1":
@@ -55,13 +61,20 @@ class ConsoleTab(QWidget):
     def gcode(self):
         """Displayed G-Code (read again by the export, the queue and the sending to the laser), complete even while
         the console is filling.
+
+        Returns:
+            The whole G-Code, even while the console is filling.
         """
         if self._filling is not None:
             return self._filling
         return self.console_edit.toPlainText()
 
     def set_gcode(self, text):
-        """Show a G-Code, in batches if it is large."""
+        """Show a G-Code, in batches if it is large.
+
+        Args:
+            text: G-Code to show.
+        """
         self._fill_timer.stop()
         self._filling = None
         if len(text) <= INSTANT_CHARS:
@@ -75,17 +88,29 @@ class ConsoleTab(QWidget):
             self._fill_timer.start()
 
     def is_filling(self):
-        """True while the console is being filled."""
+        """True while the console is being filled.
+
+        Returns:
+            True while batches remain to show.
+        """
         return self._filling is not None
 
     def showEvent(self, event):
-        """Resume filling when the tab is shown."""
+        """Resume filling when the tab is shown.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         if self._filling is not None:
             self._fill_timer.start()
 
     def hideEvent(self, event):
-        """Stop filling while the tab is hidden."""
+        """Stop filling while the tab is hidden.
+
+        Args:
+            event: Qt hide event.
+        """
         super().hideEvent(event)
         self._fill_timer.stop()           # reprend là où il en est au prochain affichage
 

@@ -1,6 +1,7 @@
-"""Aperçus : matériaux et lumières, rendu réaliste, vues de la pile de couches.
+"""Previews: materials and lights, realistic rendering, views of the stack of layers.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
@@ -10,7 +11,7 @@ from .plate import GENERIC_SHAPES, shape_inside
 
 
 def _engrave_preview(res):
-    """Gravure tramée (noir = brûlé) à l'échelle de l'aperçu + contour de découpe en rouge."""
+    """Dithered engraving (black = burnt) at the preview scale, with the cutting outline in red."""
     H, W = res.mat.shape
     up = cv2.resize(res.engrave, (W, H), interpolation=cv2.INTER_NEAREST)
     g = np.where(res.sheet > 0, up, 255).astype(np.uint8)
@@ -22,7 +23,15 @@ def _engrave_preview(res):
 
 
 def render_engrave(res, material="wood_light"):
-    """Aperçu réaliste : pièce découpée dans le matériau, gravure foncée (bois) ou claire (matière sombre)."""
+    """Realistic preview of an engraved piece: dark engraving on wood, light on a dark material.
+
+    Args:
+        res: `Result` with an `engrave` image.
+        material: Key of `MATERIALS`; an unknown one gives "wood_light".
+
+    Returns:
+        The RGB uint8 image.
+    """
     H, W = res.mat.shape
     base_rgb, kind = MATERIALS.get(material, MATERIALS["wood_light"])
     luma = 0.299 * base_rgb[0] + 0.587 * base_rgb[1] + 0.114 * base_rgb[2]
@@ -42,9 +51,18 @@ def render_engrave(res, material="wood_light"):
 
 
 def render_layer_stack(res, material="wood_light"):
-    """Aperçu des couches empilées (la 1re derrière), éclairées par le haut à gauche : ombre portée sur la plaque
-    de derrière (plus longue pour les plaques de devant), arête biseautée claire côté lumière et sombre côté
-    opposé. Donne une idée fidèle du relief une fois les plaques collées."""
+    """Preview of the stacked layers (the first at the back), lit from the top left.
+
+    Each plate casts a shadow on the one behind (longer for the front plates) and has a bevelled edge, light on
+    the lit side and dark on the other: a faithful idea of the relief once the plates are glued.
+
+    Args:
+        res: Multilayer `Result`.
+        material: Key of `MATERIALS`, used when the layers have no colour.
+
+    Returns:
+        The RGB uint8 image.
+    """
     mats = res.layers
     n = len(mats)
     H, W = mats[0].shape
@@ -83,7 +101,7 @@ def render_layer_stack(res, material="wood_light"):
 
 
 def _sheet_mask(shape, h, w):
-    """1 = la plaque existe. Cercle, ovale, cœur... : la forme ; sinon toute l'image."""
+    """1 = the plate exists: the shape for a circle, oval, heart...; otherwise the whole image."""
     if shape == "circle" or shape in GENERIC_SHAPES:
         return shape_inside(shape, h, w)
     return np.ones((h, w), np.uint8)
@@ -107,7 +125,7 @@ LIGHTS = {
 
 
 def _grain(h, w, strength, seed=7):
-    """Bruit étiré horizontalement : veines du bois (ou grain très fin pour un matériau uni)."""
+    """Horizontally stretched noise: wood grain (or a very fine grain for a plain material)."""
     rng = np.random.default_rng(seed)
     a = cv2.resize(rng.random((max(2, h // 3), max(2, w // 60))).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
     b = cv2.resize(rng.random((max(2, h // 12), max(2, w // 15))).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
@@ -115,8 +133,19 @@ def _grain(h, w, strength, seed=7):
 
 
 def render_realistic(res, material="wood_light", backlight=False, light="warm"):
-    """Aperçu réaliste : plaque dans le matériau choisi, trous = lumière diffusée (rétroéclairage) ou
-    papier/diffuseur éteint. Les couleurs sont indicatives."""
+    """Realistic preview: plate in the chosen material, holes showing the light or an unlit diffuser.
+
+    The colours are indicative.
+
+    Args:
+        res: `Result` of the computation.
+        material: Key of `MATERIALS`; an unknown one gives "wood_light".
+        backlight: True to light the piece from behind.
+        light: Key of `LIGHTS`; an unknown one gives "warm".
+
+    Returns:
+        The RGB uint8 image.
+    """
     mat = res.mat > 0
     h, w = mat.shape
     sheet = (res.sheet > 0) if res.sheet is not None else np.ones((h, w), bool)
@@ -144,7 +173,16 @@ def render_realistic(res, material="wood_light", backlight=False, light="warm"):
 
 
 def render_view(res, view, style=None):
-    """Image RGB (uint8) à afficher : result | material | original | overlay | render (aperçu réaliste)."""
+    """Build the image to display for a view of the result.
+
+    Args:
+        res: `Result` of the computation.
+        view: "result", "material", "original", "overlay", "render" (realistic), "assembled" or "box".
+        style: Dictionary of preview options (`material`, `backlight`, `light`, `params`, `lang`), or None.
+
+    Returns:
+        The RGB uint8 image.
+    """
     if res.layers is not None and view == "assembled":
         return render_layer_stack(res, (style or {}).get("material", "wood_light"))
     if res.layers is not None and view == "box":

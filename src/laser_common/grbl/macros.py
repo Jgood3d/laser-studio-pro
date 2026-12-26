@@ -56,7 +56,14 @@ class Macro:
         return fires_laser(self.gcode)
 
     def shown_for(self, profile_name):
-        """True if the macro shows up for the machine profile `profile_name` (always when there is no machine list)."""
+        """True if the macro shows up for the machine profile `profile_name` (always when there is no machine list).
+
+        Args:
+            profile_name: name of the machine profile.
+
+        Returns:
+            True if the macro is shown for it.
+        """
         return not self.machines or profile_name in self.machines
 
 
@@ -67,6 +74,12 @@ def _strip_comments(line):
 def fires_laser(lines):
     """True if these lines can turn the laser on: M3 or M4 active with a power S > 0 (the power may come from a
     previous line, the command is modal). M5 turns off.
+
+    Args:
+        lines: G-Code lines, in order.
+
+    Returns:
+        True if the laser can fire.
     """
     on, power = False, 0.0
     for line in lines:
@@ -96,7 +109,18 @@ def _text(entry, key, index, required=False):
 
 
 def macro_from_dict(entry, index=1):
-    """Macro described by a dictionary of the file (`index`: its rank, for messages)."""
+    """Macro described by a dictionary of the file (`index`: its rank, for messages).
+
+    Args:
+        entry: one item of the YAML file.
+        index: rank of the item, from 1, for the error messages.
+
+    Returns:
+        The `Macro`.
+
+    Raises:
+        MacroError: the entry is invalid.
+    """
     if not isinstance(entry, dict):
         raise MacroError("not_a_macro", index=index)
     name = _text(entry, "name", index, required=True)
@@ -119,7 +143,17 @@ def macro_from_dict(entry, index=1):
 
 
 def load_macros(text):
-    """Macros of the YAML text `text` (empty: none). Raise MacroError if the file or a macro is invalid."""
+    """Macros of the YAML text `text` (empty: none). Raise MacroError if the file or a macro is invalid.
+
+    Args:
+        text: content of the YAML file.
+
+    Returns:
+        The list of `Macro`.
+
+    Raises:
+        MacroError: the YAML or one macro is invalid.
+    """
     try:
         data = yaml.safe_load(text) if text.strip() else None
     except yaml.YAMLError as error:
@@ -148,7 +182,14 @@ _Dumper.add_representer(str, _str_representer)
 
 
 def macro_to_dict(macro):
-    """Macro in the form written to the YAML file, without the fields left at their default."""
+    """Macro in the form written to the YAML file, without the fields left at their default.
+
+    Args:
+        macro: the `Macro` to write.
+
+    Returns:
+        A dictionary ready for YAML.
+    """
     entry = {"name": macro.name}
     if macro.tooltip:
         entry["tooltip"] = macro.tooltip
@@ -161,7 +202,14 @@ def macro_to_dict(macro):
 
 
 def dump_macros(macros):
-    """YAML text of the macros (read back identically by load_macros)."""
+    """YAML text of the macros (read back identically by load_macros).
+
+    Args:
+        macros: the `Macro` objects, in order.
+
+    Returns:
+        The whole file content, header included.
+    """
     body = yaml.dump({"macros": [macro_to_dict(m) for m in macros]}, Dumper=_Dumper, allow_unicode=True,
                      sort_keys=False, default_flow_style=False, width=120)
     return FILE_HEADER + body

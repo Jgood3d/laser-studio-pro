@@ -1,6 +1,7 @@
-"""Gravure : image tramée à la résolution de la machine et contour de découpe, rendus et exports.
+"""Engraving: image dithered at the machine resolution and cutting outline, renderings and exports.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import time
 import cv2
@@ -15,6 +16,17 @@ from .render import _sheet_mask
 
 
 def engrave_result(rgb, p, subject=None, valid=None):
+    """Compute an engraved piece: dithered image and cutting outline of the plate.
+
+    Args:
+        rgb: Framed image as an RGB uint8 array.
+        p: Settings (`Params`).
+        subject: Mask of the subject (non zero = subject), or None to engrave the whole image.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+
+    Returns:
+        A `Result` whose `engrave` field is the dithered image (uint8, 0 = burnt) at `eng_dpi`.
+    """
     try:
         from .. import engrave as E
     except ImportError:
@@ -77,6 +89,14 @@ def engrave_result(rgb, p, subject=None, valid=None):
 
 
 def engrave_png_bytes(res):
+    """Encode the dithered image of an engraving as a PNG carrying its resolution.
+
+    Args:
+        res: `Result` with an `engrave` image.
+
+    Returns:
+        The bytes of the PNG file.
+    """
     import io
     buf = io.BytesIO()
     Image.fromarray(res.engrave).save(buf, "PNG", dpi=(res.eng_dpi, res.eng_dpi))
@@ -84,7 +104,14 @@ def engrave_png_bytes(res):
 
 
 def svg_engrave_string(res):
-    """SVG à la bonne échelle (mm) : image tramée incrustée + contours de découpe (calque CUT)."""
+    """SVG at the right scale (mm): embedded dithered image and cutting outline (layer CUT).
+
+    Args:
+        res: `Result` with an `engrave` image.
+
+    Returns:
+        The SVG document as text.
+    """
     import base64
     b64 = base64.b64encode(engrave_png_bytes(res)).decode()
     paths = "\n".join('<path d="M' + " L".join(f"{x:.3f},{y:.3f}" for x, y in q) + ' Z"/>' for q in res.polys_mm)

@@ -20,6 +20,17 @@ class TransformActions:
     def apply(self, objects, dx, dy, scale_pct, angle_deg, skew_deg):
         """`objects` scaled, skewed and rotated around their centre, then moved. Return the resulting objects (a
         skew turns objects into paths).
+
+        Args:
+            objects: objects to transform.
+            dx: move along X in mm.
+            dy: move along Y in mm.
+            scale_pct: scale in percent.
+            angle_deg: rotation in degrees.
+            skew_deg: horizontal skew in degrees.
+
+        Returns:
+            The resulting objects.
         """
         center = group_transform.group_center(objects)
         if scale_pct != 100.0:
@@ -39,6 +50,9 @@ class TransformActions:
     def transform_dialog(self):
         """"Transformer…": the entered values apply to the selection; with copies, each copy receives the
         transformation of the previous one (a row which turns, shrinks…), the original remains.
+
+        Returns:
+            The resulting objects, empty if cancelled or without selection.
         """
         editor = self.editor
         objects = editor.transformable()
@@ -72,6 +86,11 @@ class TransformActions:
     def edit_guide(self, index, x_mm, y_mm):
         """Typed guide: `index` -1 adds one through the clicked point (x, y); otherwise the guide `index` (double
         click on it) is adjusted. Angle 0: horizontal, 90: vertical, in between: tilted.
+
+        Args:
+            index: index of the guide, -1 to add one.
+            x_mm: clicked X in mm.
+            y_mm: clicked Y in mm.
         """
         document = self.editor.document
         x, y, angle = (x_mm, y_mm, 0.0) if index < 0 else guide_lines.as_angle(document.guides[index])
@@ -87,6 +106,9 @@ class TransformActions:
         """"Mettre à l'échelle d'après la mesure…" (scale from the measure): the last measure (Measure tool) taken
         on an imported object is worth, in reality, the entered length; the selection is enlarged or reduced
         accordingly, around its centre (a plan at the wrong scale brought back to the right size).
+
+        Returns:
+            True if the selection was scaled.
         """
         editor = self.editor
         measured = editor.canvas.measure.last_length

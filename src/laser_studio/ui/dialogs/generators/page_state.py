@@ -33,7 +33,15 @@ class PageState(QObject):
         self.reset_tip = reset_tip
 
     def update(self, **values):
-        """Change the given values (ready=…, status=…); `changed` only if one really changes."""
+        """Change the given values (ready=…, status=…); `changed` only if one really changes.
+
+        Args:
+            values: new values among ready, import_text, status and level (one of LEVELS).
+
+        Raises:
+            AttributeError: unknown value name.
+            ValueError: unknown level.
+        """
         changed = False
         for name, value in values.items():
             if name not in ("ready", "import_text", "status", "level"):

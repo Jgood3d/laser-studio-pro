@@ -1,12 +1,14 @@
-"""Qualité de fabrication d'un pochoir : ce que le nettoyage retire (détails trop petits ou trop loin pour un pont)
-et les attaches de matière plus fines que le « plus petit détail », pour les montrer dans l'aperçu et les corriger.
+"""Manufacturing quality of a stencil: what the cleaning removes and which links are too thin.
 
-    thin = thin_mask(res.mat, ppm, p.min_feature_mm)     # 1 = matière trop étroite (casse dans le bois)
-    mat = thicken(mat, ppm, p.min_feature_mm)            # attaches fines élargies au plus petit détail
+The details removed (too small, or too far for a bridge) and the links of material thinner than the
+"smallest detail" are shown in the preview and can be corrected:
+
+    thin = thin_mask(res.mat, ppm, p.min_feature_mm)     # 1 = material too narrow (breaks in wood)
+    mat = thicken(mat, ppm, p.min_feature_mm)            # thin links widened to the smallest detail
     report(res, p)                                       # {"removed", "removed_mm2", "thin_mm", "falling"}
-    paint(image, res, p)                                 # orange : retiré ; bleu : fragile (aperçu « result »)
+    paint(image, res, p)                                 # orange: removed; blue: fragile ("result" preview)
 
-Partie du calcul de Stencil Studio (voir core/__init__.py) ; sans interface.
+Part of the Stencil Studio computation (see `core/__init__.py`); no interface.
 """
 import cv2
 import numpy as np
@@ -21,8 +23,18 @@ def _disk(d):
 
 
 def thin_mask(mat, ppm, min_mm):
-    """Matière plus étroite que `min_mm` (0/1) : ce qu'une ouverture morphologique de ce diamètre fait disparaître.
-    Les miettes (coins vifs, moins d'un disque de ce diamètre) ne comptent pas."""
+    """Material narrower than `min_mm`: what a morphological opening of that diameter removes.
+
+    Crumbs (sharp corners, smaller than a disc of that diameter) do not count.
+
+    Args:
+        mat: Material mask (non zero = material).
+        ppm: Scale in px per mm.
+        min_mm: Smallest width in mm.
+
+    Returns:
+        A 0/1 uint8 mask of the thin material.
+    """
     d = min_mm * ppm
     mat = (mat > 0).astype(np.uint8)
     thin = mat & (1 - cv2.morphologyEx(mat, cv2.MORPH_OPEN, _disk(d)))
@@ -33,7 +45,16 @@ def thin_mask(mat, ppm, min_mm):
 
 
 def thicken(mat, ppm, min_mm):
-    """Élargit les attaches plus fines que `min_mm` jusqu'à ce diamètre (la matière gagne sur les trous voisins)."""
+    """Widen the links thinner than `min_mm` up to that diameter (material gains on the neighbouring holes).
+
+    Args:
+        mat: Material mask (1 = material).
+        ppm: Scale in px per mm.
+        min_mm: Smallest width in mm.
+
+    Returns:
+        The new mask, or `mat` itself if nothing is thin.
+    """
     thin = thin_mask(mat, ppm, min_mm)
     if not thin.any():
         return mat
@@ -42,7 +63,17 @@ def thicken(mat, ppm, min_mm):
 
 
 def report(res, p):
-    """Bilan : détails retirés (nombre, mm²), longueur des attaches fragiles (mm, estimée), morceaux qui tombent."""
+    """Summary of the manufacturing quality of a result.
+
+    Args:
+        res: `Result` of the computation.
+        p: Settings (`Params`) it was computed with.
+
+    Returns:
+        A dictionary: `removed` (number of details), `removed_mm2`, `thin_mm` (estimated length of the fragile
+        links) and `falling` (pieces that will drop out). Only `removed` is measured for multilayer and
+        engraving results.
+    """
     ppm = res.mat.shape[1] / res.w_mm if res.w_mm else 1.0
     out = {"removed": int(res.stats.get("dropped") or 0), "removed_mm2": 0.0, "thin_mm": 0.0, "falling": 0}
     if res.layers is not None or res.engrave is not None:
@@ -58,8 +89,16 @@ def report(res, p):
 
 
 def paint(image, res, p):
-    """Aperçu « result » (RGB, à la taille de la matière) avec les détails retirés en orange et les attaches
-    fragiles en bleu ; les ponts restent rouges. Rend une copie, ou l'image telle quelle si les tailles diffèrent."""
+    """Draw the removed details in orange and the fragile links in blue on a "result" preview.
+
+    Args:
+        image: RGB preview at the size of the material mask.
+        res: `Result` of the computation.
+        p: Settings (`Params`) it was computed with.
+
+    Returns:
+        A painted copy, or `image` itself for multilayer or engraving results or if the sizes differ.
+    """
     if res.layers is not None or res.engrave is not None or image.shape[:2] != res.mat.shape:
         return image
     out = image.copy()

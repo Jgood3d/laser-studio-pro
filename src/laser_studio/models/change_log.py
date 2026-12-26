@@ -14,7 +14,15 @@ log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
 
 def short(value, limit=60):
-    r"""Readable value in the log (long texts are cut, newlines stay visible as \n)."""
+    r"""Readable value in the log (long texts are cut, newlines stay visible as \n).
+
+    Args:
+        value: anything.
+        limit: maximum length.
+
+    Returns:
+        The text.
+    """
     text = repr(value)
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
@@ -31,7 +39,13 @@ class ChangeLog(QObject):
 
     @staticmethod
     def now(prefix, changes, before):
-        """Write "prefix setting old -> new, …" on one line."""
+        """Write "prefix setting old -> new, …" on one line.
+
+        Args:
+            prefix: start of the line.
+            changes: {setting: new value}.
+            before: {setting: old value}.
+        """
         if changes:
             log.info("%s %s", prefix,
                      ", ".join(f"{k} {short(before[k])} -> {short(v)}" for k, v in changes.items()))
@@ -39,6 +53,13 @@ class ChangeLog(QObject):
     def later(self, key, prefix, field, old, new):
         """Keep a change of `field`, written at the end of typing. `key` groups the successive keystrokes of a same
         field; `prefix` is a function called at writing time (the name may have changed).
+
+        Args:
+            key: groups the changes of a same field.
+            prefix: function giving the start of the line.
+            field: setting name.
+            old: value before.
+            new: value after.
         """
         entry = self._pending.get(key)
         if entry is None:

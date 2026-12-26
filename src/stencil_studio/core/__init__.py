@@ -1,11 +1,11 @@
-"""Traitement photo -> silhouette de découpe laser (partagé par la CLI et l'interface web).
+"""Photo to laser cutting silhouette processing (shared by the command line and the web interface).
 
-Aucune dépendance à une interface : tout est en fonctions pures sur des tableaux numpy. Le calcul est
-rangé par métier ; ce paquet expose les noms utilisés par l'API, la CLI et les tests :
+No dependency on any interface: everything is pure functions on numpy arrays. The computation is split by
+subject; this package exposes the names used by the API, the command line and the tests:
 
-    params (réglages, résultat) · framing (cadrage) · subject (sujet, visage) · tones (tons -> matière)
-    plate (formes, anneau, œillet, ponts, contours) · halftone (trame de points) · engraving (gravure)
-    lowpoly · qr · colors (palette) · layers (multicouche) · pipeline (process) · render (aperçus)
+    params (settings, result) · framing (cropping) · subject (subject, face) · tones (tones -> material)
+    plate (shapes, ring, eyelet, bridges, contours) · halftone (dot screen) · engraving
+    lowpoly · qr · colors (palette) · layers (multilayer) · pipeline (process) · render (previews)
     export (SVG, DXF)
 """
 from dataclasses import replace  # noqa: F401  (core.replace(params, …) : utilisé par l'API et les tests)

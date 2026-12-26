@@ -51,7 +51,11 @@ class TestMatrixPage(QWidget):
     # -- état reçu de la fenêtre / du contrôleur
 
     def set_lines_mm(self, value):
-        """Lines/mm of the engraving, taken from the job placement."""
+        """Lines/mm of the engraving, taken from the job placement.
+
+        Args:
+            value: resolution in lines/mm.
+        """
         self.lines_mm_spin.setValue(value)
 
     @property
@@ -61,48 +65,90 @@ class TestMatrixPage(QWidget):
 
     @source_image.setter
     def source_image(self, image):
-        """Set the source image of the test."""
+        """Set the source image of the test.
+
+        Args:
+            image: grayscale PIL image, or None.
+        """
         self._image_group.source_image = image
 
     def set_source_image(self, gray_image, name, width_mm=None):
-        """Image of the test: `gray_image` (PIL, grayscale), its displayed name and, if known, its real width in mm."""
+        """Image of the test: `gray_image` (PIL, grayscale), its displayed name and, if known, its real width in mm.
+
+        Args:
+            gray_image: grayscale PIL image.
+            name: name displayed.
+            width_mm: real width in mm, None if unknown.
+        """
         self._image_group.set_source_image(gray_image, name, width_mm)
 
     def set_image_test_checked(self, checked):
-        """Tick or untick the test from an image."""
+        """Tick or untick the test from an image.
+
+        Args:
+            checked: True to test from an image.
+        """
         self._image_group.setChecked(checked)
 
     # -- valeurs lues par la fenêtre / le contrôleur
 
     def is_engraving(self):
-        """True in engraving mode, false in cutting or relief mode."""
+        """True in engraving mode, false in cutting or relief mode.
+
+        Returns:
+            True in engraving mode, False for cutting and relief.
+        """
         return self.mode_combo.currentIndex() == ENGRAVING
 
     def is_relief(self):
-        """True in relief mode: each cell is a staircase of depth."""
+        """True in relief mode: each cell is a staircase of depth.
+
+        Returns:
+            True in relief mode.
+        """
         return self.mode_combo.currentIndex() == RELIEF
 
     def image_test_enabled(self):
-        """True if each cell must engrave an area of the image."""
+        """True if each cell must engrave an area of the image.
+
+        Returns:
+            True if the test from an image is available and ticked.
+        """
         group = self._image_group
         return group.isEnabled() and group.isChecked()
 
     def image_test_invert(self):
-        """True if the image test must be engraved in negative (independent from the canvas image)."""
+        """True if the image test must be engraved in negative (independent from the canvas image).
+
+        Returns:
+            True to engrave the image area in negative.
+        """
         return self._image_group.invert_enabled()
 
     def tile_settings(self):
         """Area of image of each cell: (real width of the image in mm, width and height of the area in mm, centre
         chosen in the preview).
+
+        Returns:
+            The tuple (image width, area width, area height in mm, centre x, centre y as fractions of the
+            image).
         """
         return self._image_group.tile_settings()
 
     def is_fine_relief(self):
-        """True in relief mode with "Refined relief" ticked: grid tightened around one setting, wide cells."""
+        """True in relief mode with "Refined relief" ticked: grid tightened around one setting, wide cells.
+
+        Returns:
+            True in relief mode with "Refined relief" ticked.
+        """
         return self.is_relief() and self.fine_check.isChecked()
 
     def matrix_params(self):
-        """Settings of the matrix, in business values (%, mm, mm/min)."""
+        """Settings of the matrix, in business values (%, mm, mm/min).
+
+        Returns:
+            Dictionary of the matrix settings, in %, mm and mm/min.
+        """
         params = self._base_matrix_params()
         if self.is_fine_relief():
             params.update(self._fine_relief_params())
@@ -111,6 +157,10 @@ class TestMatrixPage(QWidget):
     def _fine_relief_params(self):
         """Ranges and size of the cells of the refined relief: starting speed and power, plus or minus their
         deviation (in %), and wide cells of `relief_steps` bands of `fine_band_spin` mm (cell easier to measure).
+
+        Returns:
+            Dictionary of the speed and power ranges and of the cell size in mm that replace the general
+            ones.
         """
         speed, power = self.fine_speed_spin.value(), self.fine_power_spin.value()
         speed_span, power_span = self.fine_speed_span_spin.value() / 100.0, self.fine_power_span_spin.value() / 100.0
@@ -238,6 +288,9 @@ class TestMatrixPage(QWidget):
     def _build_image_group(self):
         """"Test from an image" frame (see ImageTestGroup): its signals are relayed, its fields keep their name
         here.
+
+        Returns:
+            The ImageTestGroup, its signals relayed.
         """
         group = ImageTestGroup()
         group.choose_image_requested.connect(self.choose_image_requested)
@@ -273,6 +326,9 @@ class TestMatrixPage(QWidget):
     def _on_mode_changed(self, index):
         """Engraving and relief: power range (relief adds the number of steps of the staircase). Cutting: one power
         and a range of passes. The test from an image only exists in engraving.
+
+        Args:
+            index: ENGRAVING, RELIEF or cutting, position in the mode list.
         """
         scanned = index in (ENGRAVING, RELIEF)          # balayage de lignes : puissances et lignes/mm
         self._min_power_label.setText(

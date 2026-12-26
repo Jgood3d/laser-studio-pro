@@ -55,9 +55,17 @@ class SettingsCategories(QWidget):
         open_documentation(getattr(self._pages[self.list.currentRow()], "HELP_PAGE", HELP_HOME), self)
 
     def show_page(self, key):
-        """Show the page `key` (and select it in the list)."""
+        """Show the page `key` (and select it in the list).
+
+        Args:
+            key: key of a page of `keys`.
+        """
         self.list.setCurrentRow(self.keys.index(key))
 
     def current_key(self):
-        """Key of the displayed page."""
+        """Key of the displayed page.
+
+        Returns:
+            The key of the displayed page.
+        """
         return self.keys[self.list.currentRow()]

@@ -69,7 +69,11 @@ class ReliefController(QObject):
     # -- état
 
     def has_image(self):
-        """True if a source image is loaded."""
+        """True if a source image is loaded.
+
+        Returns:
+            True when an image is loaded.
+        """
         return self.source is not None
 
     # -- image source
@@ -83,6 +87,12 @@ class ReliefController(QObject):
     def load_path(self, path):
         """Load `path` at its original size (according to its stored resolution, 96 DPI by default), reduced if
         needed to fit on the bed. Error message if the file is unreadable. Return True if the image is loaded.
+
+        Args:
+            path: path of the image.
+
+        Returns:
+            True if the image is loaded.
         """
         try:
             image, file_dpi = open_grayscale_image(path)
@@ -104,6 +114,9 @@ class ReliefController(QObject):
     def rotate_image(self, angle):
         """Rotate the image by `angle` degrees (positive = counterclockwise, as PIL); width and height of the relief
         are swapped, the scale stays the same.
+
+        Args:
+            angle: angle in degrees, positive counterclockwise.
         """
         if self.source is None:
             return
@@ -119,6 +132,10 @@ class ReliefController(QObject):
     def _set_source(self, image, size_mm=None):
         """New image (or None), then its size if `size_mm` is given: the image is already in place when the size
         fields change.
+
+        Args:
+            image: PIL image in grayscale, or None.
+            size_mm: (width, height) in mm, None to keep the size.
         """
         self.source = image
         if size_mm is not None:
@@ -136,6 +153,10 @@ class ReliefController(QObject):
     def dimension_changed(self, axis, value):
         """Width (`axis` "w") or height ("h") entered: the other dimension follows the proportions of the image if
         they are kept.
+
+        Args:
+            axis: "w" or "h".
+            value: new dimension in mm.
         """
         if self._applying_size or not self._keep_ratio() or self.source is None:
             return
@@ -151,13 +172,26 @@ class ReliefController(QObject):
         self.schedule_preview()
 
     def schedule_preview(self, *_args):
-        """Compute the preview again shortly after the last change."""
+        """Compute the preview again shortly after the last change.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         self._timer.start(PREVIEW_DELAY_MS)
 
     def level_map(self, max_px=None):
         """Map of the layers of the image with the current settings (image.relief.to_levels), at the engraving
         resolution, or reduced to fit within `max_px` per side (preview). Raises ValueError if the size or the
         resolution is invalid or the grid too large.
+
+        Args:
+            max_px: maximum size per side in pixels for a preview, None for the engraving resolution.
+
+        Returns:
+            The map of levels.
+
+        Raises:
+            ValueError: invalid size or resolution, or grid too large.
         """
         s = self.settings
         lines_mm = s.lines_mm
@@ -204,6 +238,12 @@ class ReliefController(QObject):
     def _estimated_seconds(self, level_map):
         """Estimated engraving time (gcode.relief.relief_estimate) with the current settings, -1 if it cannot be
         computed.
+
+        Args:
+            level_map: map of levels.
+
+        Returns:
+            The duration in seconds, or -1.
         """
         try:
             params = self.job.relief_params(self.settings)
@@ -217,6 +257,9 @@ class ReliefController(QObject):
         """Compute the relief at the real resolution and launch the generation of its G-Code (JobController).
         Message if there is no image, if the computation is impossible or if there is nothing to engrave. Return
         True if the generation started; the 2D preview then shows at the end (JobDisplay.show_generated).
+
+        Returns:
+            True if the generation started.
         """
         if self.source is None:
             self.dialogs.warning(tr("relief.no_image_title"), tr("relief.no_image_body"))
@@ -244,6 +287,11 @@ class ReliefController(QObject):
     # -- matrice de test en relief
 
     def apply_cell(self, speed, power):
-        """Speed (mm/min) and power (%) of a cell of the relief test matrix clicked in the 2D preview."""
+        """Speed (mm/min) and power (%) of a cell of the relief test matrix clicked in the 2D preview.
+
+        Args:
+            speed: speed in mm/min.
+            power: power in percent.
+        """
         self.settings.update(speed=speed, power=power)
         self.status.emit(tr("relief.cell_applied").format(speed=speed, power=power), "")

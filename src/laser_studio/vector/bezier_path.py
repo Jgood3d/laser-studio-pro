@@ -12,6 +12,13 @@ def path_to_subpaths(path, kinds=True):
     """Nodes (vector/bezier_nodes.py) of a QPainterPath, curves included: a curve keeps its handles instead of being
     cut into small straight lines. A subpath coming back to its start is closed. `kinds`: deduce the type of the
     nodes (useless for saving, it is not kept).
+
+    Args:
+        path: the `QPainterPath`.
+        kinds: deduce the node types.
+
+    Returns:
+        The `Subpath` list.
     """
     subpaths = []
     i, count = 0, path.elementCount()
@@ -41,7 +48,14 @@ def path_to_subpaths(path, kinds=True):
 
 
 def subpaths_to_path(subpaths):
-    """QPainterPath of the subpaths."""
+    """QPainterPath of the subpaths.
+
+    Args:
+        subpaths: `Subpath` list.
+
+    Returns:
+        The `QPainterPath`.
+    """
     path = QPainterPath()
     for sub in subpaths:
         if len(sub.nodes) < 2:

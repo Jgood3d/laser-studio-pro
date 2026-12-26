@@ -32,6 +32,17 @@ def _path_object(points, closed, tag, layer_id, shift_x, shift_y):
 def _compound_path_object(polys, tag, layer_id, shift_x, shift_y, closed=True):
     """Several closed contours (points in mm, Y upwards) -> a single SvgPathObject anchored at the bottom left.
     `closed=False`: open paths (puzzle edges, each cut once).
+
+    Args:
+        polys: contours, lists of (x, y) in mm.
+        tag: origin of the object.
+        layer_id: its layer.
+        shift_x: X shift in mm.
+        shift_y: Y shift in mm.
+        closed: close the contours.
+
+    Returns:
+        The `SvgPathObject`, None without points.
     """
     xs = [p[0] for poly in polys for p in poly]
     ys = [p[1] for poly in polys for p in poly]
@@ -52,6 +63,17 @@ def _compound_path_object(polys, tag, layer_id, shift_x, shift_y, closed=True):
 def jig_to_objects(jig, layer_id, origin_x_mm, origin_y_mm, with_base=False, base_gap_mm=10.0):
     """Placement jig: the pockets (a single object, cut first) then the contour of the plate, and possibly a solid
     back plate placed to the right. (origin_x_mm, origin_y_mm) = bottom left corner of the plate.
+
+    Args:
+        jig: the `Jig`.
+        layer_id: layer of the objects.
+        origin_x_mm: X of the plate.
+        origin_y_mm: Y of the plate.
+        with_base: add a solid back plate.
+        base_gap_mm: space before the back plate.
+
+    Returns:
+        The list of objects.
     """
     objects = [_compound_path_object(jig.pockets, "jig:pockets", layer_id, origin_x_mm, origin_y_mm),
                _path_object(jig.plate, True, "jig:plate", layer_id, origin_x_mm, origin_y_mm)]
@@ -70,6 +92,16 @@ def dxf_to_objects(drawing, layer_id, offset_x_mm=10.0, offset_y_mm=10.0, ungrou
 
     The bottom left corner of the whole drawing is anchored at (offset_x_mm, offset_y_mm), relative positions
     preserved.
+
+    Args:
+        drawing: a `DxfDrawing`.
+        layer_id: layer of the objects.
+        offset_x_mm: X of the bottom left corner.
+        offset_y_mm: its Y.
+        ungroup: one object per path.
+
+    Returns:
+        The list of objects, empty without points.
     """
     from laser_studio.vector.svg_extract import _merge_path_objects
 
@@ -112,6 +144,15 @@ def _group_bounds(objects):
 def center_group(objects, cx, cy, width_mm=0.0):
     """Optionally scale the group to width `width_mm` (proportions preserved), then centre its bounding rectangle on
     (cx, cy). The group is modified in place.
+
+    Args:
+        objects: drawing objects, modified in place.
+        cx: X of the centre in mm.
+        cy: Y of the centre.
+        width_mm: width to reach, 0 to keep the size.
+
+    Returns:
+        The same list.
     """
     if not objects:
         return objects
@@ -135,6 +176,14 @@ def center_group(objects, cx, cy, width_mm=0.0):
 def svg_file_objects(path, layer_id, bed_h_mm):
     """The decoration SVG read according to the specification (vector/svg_tree_import.py: transformations, viewBox,
     hidden elements discarded…), its visible part merged into ONE path on `layer_id`; [] if it is empty.
+
+    Args:
+        path: SVG file.
+        layer_id: layer of the object.
+        bed_h_mm: bed height in mm.
+
+    Returns:
+        A list with the merged object, or empty.
     """
     combined = QPainterPath()
     for obj in import_svg_tree(path, lambda _role: layer_id, bed_h_mm):
@@ -149,6 +198,14 @@ def apriltags_to_objects(targets, layer_id, negative=False):
     """Camera alignment AprilTags -> one engraving object (fill) per tag, at the exact positions of the bed (machine
     mm: the coordinates of the targets are absolute, hence no offset). `negative`: the outline of the tag is
     engraved (white cells and ring) instead of its black cells.
+
+    Args:
+        targets: AprilTag targets.
+        layer_id: layer of the objects.
+        negative: engrave the outline of the tags.
+
+    Returns:
+        The list of objects.
     """
     from laser_studio.camera.workspace_alignment import apriltag_engrave_polygons
 
@@ -170,6 +227,15 @@ def apriltag_template_to_objects(targets, layer_id, bed_w_mm=None, label_mm=4.0)
 
     The number is to the right of the frame, or to the left for the tags of the right half of the bed
     (`bed_w_mm`).
+
+    Args:
+        targets: AprilTag targets.
+        layer_id: layer of the objects.
+        bed_w_mm: bed width, None to number every tag on the right.
+        label_mm: height of the numbers in mm.
+
+    Returns:
+        The list of objects.
     """
     from laser_studio.camera.workspace_alignment import tag_cut_side_mm
 
@@ -195,6 +261,12 @@ def group_piece_image(objects, start, raster, only_plate=False):
     """Group the objects of a part (objects[start:]) with its raster image: a group whose cut is the first child (it
     takes its layer and contour), so the part, its engraving and its image move together. `only_plate`: only the
     first plate takes the image (parts in several pieces, which remain separate).
+
+    Args:
+        objects: objects of the parts, modified in place.
+        start: index of the first object of the part.
+        raster: image object of the part, or None.
+        only_plate: only the first plate takes the image.
     """
     from laser_studio.models.vector_objects import GroupObject
 

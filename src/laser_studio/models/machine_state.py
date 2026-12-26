@@ -62,6 +62,16 @@ def machine_state(connected, activity=None, grbl_state=None, reconnecting=False,
     """State of the engraver: `connected` (port open), `activity` (ACTIVITY_*, or None), `grbl_state` (last state
     reported by GRBL: "Idle", "Run", "Alarm"…), `reconnecting` (port being reopened), `unresponsive` (no more
     reply to status requests).
+
+    Args:
+        connected: port open.
+        activity: `ACTIVITY_*`, or None.
+        grbl_state: last GRBL state, or None.
+        reconnecting: port being reopened.
+        unresponsive: no reply to status requests.
+
+    Returns:
+        The engraver state.
     """
     if reconnecting:
         return RECONNECTING
@@ -81,5 +91,13 @@ def machine_state(connected, activity=None, grbl_state=None, reconnecting=False,
 
 
 def allowed(state, action):
-    """True if `action` is allowed in state `state`."""
+    """True if `action` is allowed in state `state`.
+
+    Args:
+        state: engraver state.
+        action: action name.
+
+    Returns:
+        True if allowed.
+    """
     return action in ALLOWED.get(state, ())

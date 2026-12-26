@@ -50,6 +50,14 @@ def _edges(closed_polys):
 def _on_material(x, y, edges):
     """True if (x, y) is on material: contained in an odd number of closed contours (even-odd rule, like filling).
     Ray cast towards +x over all the sides.
+
+    Args:
+        x: X in mm.
+        y: Y in mm.
+        edges: sides of the contours (see `_edges`), or None.
+
+    Returns:
+        True on material.
     """
     if edges is None:
         return False
@@ -63,6 +71,13 @@ def _on_material(x, y, edges):
 def _crosses(points, edges):
     """True if the broken line `points` properly cuts one of the sides (a mere contact in one point, like the
     arrival of the arc on the contour, is not a crossing).
+
+    Args:
+        points: (x, y) broken line.
+        edges: sides of the contours, or None.
+
+    Returns:
+        True if it crosses a side.
     """
     if edges is None:
         return False
@@ -81,6 +96,17 @@ def _arc(p0, tangent, waste_dir, radius, theta_from, theta_to):
     """Points of the quarter circle tangent to `tangent` at `p0`, on the `waste_dir` side (unit vectors), from angle
     theta_from to theta_to. The circle is centred at `radius` from `p0`, towards the scrap; at theta = 0 we are
     at `p0` and move in the `tangent` direction.
+
+    Args:
+        p0: point of tangency.
+        tangent: unit tangent.
+        waste_dir: unit vector towards the scrap.
+        radius: radius in mm.
+        theta_from: start angle.
+        theta_to: end angle.
+
+    Returns:
+        The points.
     """
     cx, cy = p0[0] + radius * waste_dir[0], p0[1] + radius * waste_dir[1]
     out = []
@@ -123,6 +149,15 @@ def lead_path(poly, depth, radius, edges):
     room (even reduced). The contour keeps its starting point; if there is no room there (corner of a hole, start
     too close to a neighbouring part), it is restarted from the middle of its longest side. `depth`: nesting
     depth of the contour; `edges`: sides of all the contours of the layer (see `_edges`).
+
+    Args:
+        poly: closed contour.
+        depth: its nesting depth.
+        radius: arc radius in mm.
+        edges: sides of the contours of the layer.
+
+    Returns:
+        The path with arcs, or None.
     """
     pts = closed_points(poly)
     if len(pts) < 4:
@@ -136,6 +171,12 @@ def lead_path(poly, depth, radius, edges):
 def lead_context(reference):
     """Nesting depths and sides of the closed contours of `reference`: computed only once when `add_leads` is called
     several times (once per pass) on the same contours.
+
+    Args:
+        reference: contours of the layer.
+
+    Returns:
+        (depth by contour id, sides).
     """
     closed_ref = [p for p in reference if is_closed(p)]
     depth_of = {id(p): d for p, d in zip(closed_ref, nesting_depths(closed_ref))}
@@ -158,6 +199,17 @@ def add_leads(paths, reference, radius, skip=None, origins=None, context=None):
 
     Return (new paths in the same order, number of contours given arcs, number of contours without arc for lack
     of room).
+
+    Args:
+        paths: paths to cut, in order.
+        reference: contours before splitting.
+        radius: radius in mm.
+        skip: indices left without arc.
+        origins: source contour of each path, or None.
+        context: result of `lead_context`, or None.
+
+    Returns:
+        (paths, contours with arcs, contours without room).
     """
     if radius <= 0:
         return list(paths), 0, 0

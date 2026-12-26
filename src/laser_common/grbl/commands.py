@@ -29,7 +29,16 @@ LASER_MODE_SETTING = "$32"          # 1 : mode laser (M4 dynamique, coupure pend
 
 
 def jog_command(dx_mm, dy_mm, speed):
-    """Relative move by `dx_mm`, `dy_mm`, at `speed` mm/min."""
+    """Relative move by `dx_mm`, `dy_mm`, at `speed` mm/min.
+
+    Args:
+        dx_mm: X move in mm.
+        dy_mm: Y move in mm.
+        speed: feed in mm/min.
+
+    Returns:
+        The `$J` command line.
+    """
     return f"$J=G91 G21 X{dx_mm:.3f} Y{dy_mm:.3f} F{speed}"
 
 
@@ -41,6 +50,14 @@ def frame_commands(paths, s_value, speed=FRAME_SPEED):
     """Outline of the closed paths `paths` ([(x, y)…] in mm, see gcode.framing) with the laser on at `s_value` (M3,
     constant power) to see the path, in G1 at `speed` mm/min. Reaches each start with the laser off (G0) and turns
     the laser off (M5) at the end of each path.
+
+    Args:
+        paths: closed paths [(x, y), …] in mm.
+        s_value: laser power (S word).
+        speed: feed in mm/min.
+
+    Returns:
+        The list of G-Code lines.
     """
     lines = ["G90"]
     for path in paths:
@@ -61,6 +78,14 @@ def point_commands(x, y, s_value):
     laser mode ($32=1), GRBL only turns the laser on during a G1 move: the head reaches the point through a stroke
     of POINT_LEAD_MM, and the laser stays on while still until the M5, which the caller sends at the latest after
     POINT_SECONDS.
+
+    Args:
+        x: X of the point in mm.
+        y: Y of the point in mm.
+        s_value: laser power (S word).
+
+    Returns:
+        The list of G-Code lines; the final M5 is not included.
     """
     return ["G90", f"G0 X{x - POINT_LEAD_MM:.3f} Y{y:.3f}", f"M3 S{s_value:g}", f"G1 X{x:.3f} Y{y:.3f} F{FRAME_SPEED}"]
 
@@ -75,6 +100,14 @@ def risky_lines(gcode_text, s_max, limit=10):
     """Lines of a G-Code (file from another tool, edited console) that change the GRBL configuration or ask for a
     power above `s_max`: to be confirmed before sending. At most `limit` lines, in file order; ";" and "(…)"
     comments ignored.
+
+    Args:
+        gcode_text: the G-Code to check.
+        s_max: highest power (S word) accepted without confirmation.
+        limit: maximum number of lines returned.
+
+    Returns:
+        The risky lines, stripped; empty if there are none.
     """
     # Cas courant (G-Code généré ici) en un seul passage sur le texte : ni « $ » ni puissance au-delà du S-Max.
     if "$" not in gcode_text and all(float(v) <= s_max for v in _POWER_RE.findall(gcode_text)):
@@ -96,7 +129,14 @@ def risky_lines(gcode_text, s_max, limit=10):
 
 
 def ends_with_ok(response):
-    """True if GRBL's reply is complete and accepted: its last line is "ok"."""
+    """True if GRBL's reply is complete and accepted: its last line is "ok".
+
+    Args:
+        response: reply text of GRBL, None accepted.
+
+    Returns:
+        True if the last non blank line is "ok".
+    """
     lines = [line.strip() for line in (response or "").splitlines() if line.strip()]
     return bool(lines) and lines[-1] == "ok"
 
@@ -104,12 +144,25 @@ def ends_with_ok(response):
 def homing_succeeded(response):
     """True if GRBL's reply to "$H" ends with "ok". "ALARM:9" (limit switch not reached), "error:5" (homing disabled),
     "Pas de réponse" (no reply) or a truncated reply: position still unknown.
+
+    Args:
+        response: reply to "$H".
+
+    Returns:
+        True if the homing succeeded.
     """
     return ends_with_ok(response)
 
 
 def parse_grbl_settings(response):
-    """Reply to "$$" -> `{"$32": "1", "$22": "0", ...}` ("(...)" comments ignored)."""
+    """Reply to "$$" -> `{"$32": "1", "$22": "0", ...}` ("(...)" comments ignored).
+
+    Args:
+        response: reply to "$$", None accepted.
+
+    Returns:
+        Setting name to value, both as text.
+    """
     grbl_settings = {}
     for line in (response or "").splitlines():
         line = line.strip()
@@ -123,6 +176,12 @@ def read_grbl_settings(response):
     """Settings from an engraver reply to "$$", or {} if it is incomplete (no final "ok": timeout, refusal,
     disconnection). A missing setting would prove nothing there: without $22, the machine would be believed to have
     no homing.
+
+    Args:
+        response: reply to "$$".
+
+    Returns:
+        The settings, {} if the reply is incomplete.
     """
     return parse_grbl_settings(response) if ends_with_ok(response) else {}
 
@@ -136,6 +195,12 @@ _SETTING_RE = re.compile(r"\s*\$(\d+)\s*=\s*([^\s(]+)")
 def setting_lines(text):
     """Numeric "$N=value" settings of a text (displayed settings, imported file), without spaces or comment; any other
     line is ignored.
+
+    Args:
+        text: any text, None accepted.
+
+    Returns:
+        The "$N=value" lines, normalised.
     """
     lines = []
     for line in (text or "").splitlines():
@@ -146,7 +211,14 @@ def setting_lines(text):
 
 
 def response_setting_lines(response):
-    """Setting lines of a reply to "$$" (every line starting with "$")."""
+    """Setting lines of a reply to "$$" (every line starting with "$").
+
+    Args:
+        response: reply to "$$", None accepted.
+
+    Returns:
+        The stripped lines starting with "$".
+    """
     return [line.strip() for line in (response or "").splitlines() if line.strip().startswith("$")]
 
 
@@ -154,6 +226,12 @@ def without_homing(gcode_text):
     """G-Code for an engraver without homing: each "$H" line becomes "G4 P0" (null pause, accepted by GRBL), which
     GRBL would have refused (error:5), stopping the job. The number of lines does not change: engraving tracking
     and resume stay aligned with the displayed G-Code. Return (text, number of replaced lines).
+
+    Args:
+        gcode_text: the whole program.
+
+    Returns:
+        (text, number of replaced lines).
     """
     lines = gcode_text.split("\n")
     replaced = 0
@@ -170,6 +248,12 @@ def homing_support(grbl_settings):
     - (True, None): homing available;
     - (False, "disabled"): $22=0, homing disabled;
     - (False, "unsupported"): $22 absent, homing not supported.
+
+    Args:
+        grbl_settings: settings read from the engraver, `"$n"` to text value.
+
+    Returns:
+        None or (available, reason), as described above.
     """
     value = grbl_settings.get(HOMING_SETTING)
     if not grbl_settings or value is not None and not value.isdigit():

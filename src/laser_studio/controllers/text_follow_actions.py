@@ -39,6 +39,9 @@ class TextFollowActions:
         """Make the selected text follow the outline of the other selected object. The outline is COPIED into the
         text: the guide is not modified (it can be kept for cutting or deleted). If the text already followed an
         outline, its settings are kept. Return the text, or None if the selection does not fit.
+
+        Returns:
+            The text object, or None.
         """
         editor = self.editor
         pair = text_follow.text_follow_pair(editor.selected_objects())
@@ -57,6 +60,13 @@ class TextFollowActions:
     def resync(self, text, push_undo=True):
         """Copy the outline of the guide into the text again (the guide moved or changed size), keeping position,
         side and distance. False if the guide no longer exists.
+
+        Args:
+            text: text object that follows an outline.
+            push_undo: False to add no undo step.
+
+        Returns:
+            False if the guide no longer exists.
         """
         editor = self.editor
         guide = text_follow.linked_guide(text, editor.document.objects)
@@ -78,6 +88,12 @@ class TextFollowActions:
     def resync_linked(self, guides):
         """Realign, without new undo step, the texts linked to the objects `guides` (moved or modified with the
         mouse). Return the number of realigned texts.
+
+        Args:
+            guides: objects that were moved or modified.
+
+        Returns:
+            The number of texts realigned.
         """
         ids = {obj.id for obj in guides if not isinstance(obj, TextObject)}
         texts = [obj for obj in self.editor.document.objects

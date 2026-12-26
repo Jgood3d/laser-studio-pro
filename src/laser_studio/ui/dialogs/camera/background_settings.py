@@ -84,7 +84,11 @@ class CameraBackgroundDialog(QDialog):
     # ------------------------------------------------------------------
 
     def current_preset(self):
-        """The displayed thickness if it has an entry (whole millimetre from 1 to 20), otherwise None."""
+        """The displayed thickness if it has an entry (whole millimetre from 1 to 20), otherwise None.
+
+        Returns:
+            The displayed thickness in mm (int from 1 to 20), or None if it is not one of the presets.
+        """
         value = self.spin_thickness.value()
         mm = round(value)
         return int(mm) if mm in PRESET_MM and abs(value - mm) < 1e-9 else None
@@ -159,11 +163,19 @@ class CameraBackgroundDialog(QDialog):
         self._store(mm, 0.0, 0.0)
 
     def presets(self):
-        """The presets with a non zero correction."""
+        """The presets with a non zero correction.
+
+        Returns:
+            Dictionary {thickness in mm: (x, y) offset in mm} of the non zero corrections.
+        """
         return {mm: xy for mm, xy in self._presets.items() if xy != (0.0, 0.0)}
 
     def answer(self):
-        """Run the window; (thickness, x, y, presets), or None if cancelled."""
+        """Run the window; (thickness, x, y, presets), or None if cancelled.
+
+        Returns:
+            The tuple (thickness in mm, x offset, y offset, presets), or None if cancelled.
+        """
         if self.exec() != QDialog.DialogCode.Accepted:
             return None
         return self.spin_thickness.value(), self.spin_x.value(), self.spin_y.value(), self.presets()

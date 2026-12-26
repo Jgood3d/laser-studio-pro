@@ -120,6 +120,12 @@ def _skeletonize(mask: np.ndarray) -> np.ndarray:
 
     Without this removal, each step creates a false junction and cuts the stroke into twice as many polylines as
     skimage.morphology.skeletonize, which this function replaces.
+
+    Args:
+        mask: 0/255 array.
+
+    Returns:
+        The boolean skeleton.
     """
     skel = np.pad(cv2.ximgproc.thinning(mask) > 0, 1)
     for dy, dx in ((-1, 1), (-1, -1), (1, 1), (1, -1)):
@@ -135,6 +141,13 @@ def _skeletonize(mask: np.ndarray) -> np.ndarray:
 def _skeleton_to_polylines(skel: np.ndarray, min_len: int) -> list[list[tuple[int, int]]]:
     """Reduce a 1px skeleton (bool array) to a list of open polylines, each segment being travelled only once (hence
     no doubling).
+
+    Args:
+        skel: boolean skeleton.
+        min_len: minimum number of points of a polyline.
+
+    Returns:
+        Polylines of (x, y) pixels.
     """
     ys, xs = np.nonzero(skel)
     pixels = set(zip(xs.tolist(), ys.tolist()))
@@ -265,7 +278,15 @@ def _rgb_to_hex(rgb) -> str:
 
 
 def convert_image_to_svg(source, settings: ConversionSettings | None = None) -> ConversionResult:
-    """Main entry point. `source`: file path, bytes or RGBA ndarray."""
+    """Main entry point. `source`: file path, bytes or RGBA ndarray.
+
+    Args:
+        source: file path, bytes or RGBA ndarray.
+        settings: conversion settings, None for the defaults.
+
+    Returns:
+        A `ConversionResult`.
+    """
     s = settings or ConversionSettings()
     rgba = _load_image(source)
     h_px, w_px = rgba.shape[:2]

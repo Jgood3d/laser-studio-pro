@@ -79,40 +79,72 @@ class JobQueueTab(QWidget):
     # -- liste des jobs
 
     def add_job(self, name):
-        """Add a job at the end of the list."""
+        """Add a job at the end of the list.
+
+        Args:
+            name: name of the job.
+        """
         self.queue_list.addItem(name)
 
     def remove_job(self, row):
-        """Remove the job of this row."""
+        """Remove the job of this row.
+
+        Args:
+            row: row of the job, from 0.
+        """
         self.queue_list.takeItem(row)
 
     def set_jobs(self, names):
-        """Replace the list with these names, in this order."""
+        """Replace the list with these names, in this order.
+
+        Args:
+            names: job names, in order.
+        """
         self.queue_list.clear()
         for name in names:
             self.queue_list.addItem(name)
 
     def job_names(self):
-        """Names of the jobs, in the displayed order."""
+        """Names of the jobs, in the displayed order.
+
+        Returns:
+            The list of names, in the displayed order.
+        """
         return [
             self.queue_list.item(row).text()
             for row in range(self.queue_list.count())
         ]
 
     def selected_row(self):
-        """Selected row, or -1."""
+        """Selected row, or -1.
+
+        Returns:
+            The selected row from 0, or -1.
+        """
         return self.queue_list.currentRow()
 
     def select_job(self, row):
-        """Select the job of this row."""
+        """Select the job of this row.
+
+        Args:
+            row: row of the job, from 0.
+        """
         self.queue_list.setCurrentRow(row)
 
     # -- état
 
     def set_status(self, text):
-        """Set the status text."""
+        """Set the status text.
+
+        Args:
+            text: translated status.
+        """
         self.status_label.setText(text)
 
     def set_run_enabled(self, enabled):
-        """Enable or disable the "Run" button."""
+        """Enable or disable the "Run" button.
+
+        Args:
+            enabled: True to enable "Run".
+        """
         self.run_button.setEnabled(enabled)

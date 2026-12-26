@@ -54,7 +54,14 @@ class RotaryConfig:
 
     @classmethod
     def from_settings(cls, settings):
-        """From an object holding the `rotary_*` settings (GrblConfig)."""
+        """From an object holding the `rotary_*` settings (GrblConfig).
+
+        Args:
+            settings: object with the `rotary_*` attributes.
+
+        Returns:
+            A new `RotaryConfig`.
+        """
         return cls(enabled=bool(settings.rotary_enabled), axis=settings.rotary_axis,
                    drive=settings.rotary_drive, object_mm=float(settings.rotary_object_mm),
                    roller_mm=float(settings.rotary_roller_mm),
@@ -84,7 +91,11 @@ class RotaryConfig:
         return math.pi * self.object_mm
 
     def describe(self):
-        """Comment line of the converted G-Code."""
+        """Comment line of the converted G-Code.
+
+        Returns:
+            The comment line.
+        """
         drive = "mandrin" if self.drive == DRIVE_CHUCK else "rouleaux"
         unit = "°/mm" if self.axis == AXIS_A else "mm/mm"
         return (f"; Axe rotatif : axe {self.axis}, {drive}, objet Ø {self.object_mm:g} mm"
@@ -95,6 +106,13 @@ class RotaryConfig:
 def surface_y(machine_y, config):
     """Y position on the surface, from the Y position reported by the machine (Y axis only: an A axis is not reported
     in Y, the value is returned as is).
+
+    Args:
+        machine_y: Y reported by the machine in mm.
+        config: `RotaryConfig`, or None.
+
+    Returns:
+        The Y on the surface in mm.
     """
     if config is None or not config.active or config.axis != AXIS_Y or config.factor == 0:
         return machine_y
@@ -113,6 +131,17 @@ def machine_gcode(text, config, header=True):
     `header`: adds at the top a comment line describing the conversion (saved file). For sending it is omitted: the
     text sent keeps exactly the lines of the flat G-Code, which lets the resume of an interrupted job
     (grbl.streaming.resume_gcode) find its way by line number.
+
+    Args:
+        text: G-Code in surface millimetres.
+        config: `RotaryConfig`, or None.
+        header: add the description comment.
+
+    Returns:
+        The converted G-Code.
+
+    Raises:
+        RotaryError: arc (G2 / G3) or inches (G20).
     """
     if config is None or not config.active:
         return text
@@ -196,7 +225,15 @@ def machine_gcode(text, config, header=True):
 
 
 def machine_lines(lines, config):
-    """Same conversion for a list of commands (framing)."""
+    """Same conversion for a list of commands (framing).
+
+    Args:
+        lines: commands in surface millimetres.
+        config: `RotaryConfig`, or None.
+
+    Returns:
+        The converted commands.
+    """
     if config is None or not config.active:
         return list(lines)
     return machine_gcode("\n".join(lines), config, header=False).splitlines()

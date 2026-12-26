@@ -37,7 +37,14 @@ CUSTOM_MAX = 99
 
 
 def pil_to_qimage(image):
-    """PIL image -> QImage (grayscale), copied: independent of the PIL buffer."""
+    """PIL image -> QImage (grayscale), copied: independent of the PIL buffer.
+
+    Args:
+        image: PIL image.
+
+    Returns:
+        A grayscale QImage with its own copy of the pixels.
+    """
     gray = image if image.mode == "L" else image.convert("L")
     data = gray.tobytes()
     return QImage(data, gray.width, gray.height, gray.width, QImage.Format.Format_Grayscale8).copy()
@@ -63,17 +70,29 @@ class CropView(QGraphicsView):
         self._drag = None              # ("new" | "move" | "resize", point de départ, cadre de départ, bords)
 
     def showEvent(self, event):
-        """Fit the image in the view when shown."""
+        """Fit the image in the view when shown.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         self.fitInView(self.bounds, Qt.AspectRatioMode.KeepAspectRatio)
 
     def resizeEvent(self, event):
-        """Fit the image in the view when resized."""
+        """Fit the image in the view when resized.
+
+        Args:
+            event: Qt resize event.
+        """
         super().resizeEvent(event)
         self.fitInView(self.bounds, Qt.AspectRatioMode.KeepAspectRatio)
 
     def set_rect(self, rect):
-        """Set the crop frame, brought back inside the image; ignored if too small."""
+        """Set the crop frame, brought back inside the image; ignored if too small.
+
+        Args:
+            rect: crop frame in image pixels ; clipped to the image, ignored below `MIN_SIZE_PX`.
+        """
         rect = self._inside(QRectF(rect).normalized())
         if rect.width() < MIN_SIZE_PX or rect.height() < MIN_SIZE_PX:
             return
@@ -85,6 +104,12 @@ class CropView(QGraphicsView):
         """`rect` brought back into the image: clipped with a free frame; reduced, to its format and around its
         centre, then put back into the image when a format is locked (a clipped frame would no longer have its
         format).
+
+        Args:
+            rect: frame in image pixels.
+
+        Returns:
+            The frame brought back inside the image, keeping the locked ratio.
         """
         b = self.bounds
         if self.ratio is None:
@@ -98,7 +123,11 @@ class CropView(QGraphicsView):
         return QRectF(left, top, w, h)
 
     def largest_frame(self):
-        """The largest frame of the locked format which fits in the image, centred on it."""
+        """The largest frame of the locked format which fits in the image, centred on it.
+
+        Returns:
+            The QRectF in image pixels ; only valid with a locked ratio.
+        """
         b = self.bounds
         w = min(b.width(), b.height() * self.ratio)
         h = w / self.ratio
@@ -107,6 +136,9 @@ class CropView(QGraphicsView):
     def pixel_box(self):
         """Frame in whole pixels (left, top, right, bottom). With a locked format, the largest dimension is rounded
         and the other derived from it: the ratio is right to less than one pixel.
+
+        Returns:
+            The frame (left, top, right, bottom) in whole image pixels.
         """
         r, b = self.rect, self.bounds
         left, top = int(round(r.left())), int(round(r.top()))
@@ -123,7 +155,12 @@ class CropView(QGraphicsView):
     # -- dessin : extérieur assombri, cadre et poignées
 
     def drawForeground(self, painter, _exposed):
-        """Darken the image around the frame and draw the frame."""
+        """Darken the image around the frame and draw the frame.
+
+        Args:
+            painter: Qt painter of the view.
+            _exposed: exposed rectangle, not used.
+        """
         # Quatre bandes autour du cadre, assombries : on voit tout de suite ce qui sera retiré.
         shade = QBrush(QColor(0, 0, 0, 150))
         b, r = self.bounds, self.rect
@@ -164,7 +201,11 @@ class CropView(QGraphicsView):
         return edges
 
     def mousePressEvent(self, event):
-        """Start drawing, moving or resizing the frame."""
+        """Start drawing, moving or resizing the frame.
+
+        Args:
+            event: Qt mouse event.
+        """
         if event.button() != Qt.MouseButton.LeftButton:
             super().mousePressEvent(event)
             return
@@ -179,7 +220,11 @@ class CropView(QGraphicsView):
         event.accept()
 
     def mouseMoveEvent(self, event):
-        """Update the cursor, or the frame during a drag."""
+        """Update the cursor, or the frame during a drag.
+
+        Args:
+            event: Qt mouse event.
+        """
         pos = self.mapToScene(event.position().toPoint())
         if self._drag is None:
             edges = self._edges_at(pos)
@@ -221,7 +266,11 @@ class CropView(QGraphicsView):
         event.accept()
 
     def mouseReleaseEvent(self, event):
-        """End the drag."""
+        """End the drag.
+
+        Args:
+            event: Qt mouse event.
+        """
         self._drag = None
         event.accept()
 
@@ -238,6 +287,15 @@ class CropView(QGraphicsView):
           (put back into the image if needed).
 
         The frame grows within the image and stops at its edge keeping its format: it is never clipped.
+
+        Args:
+            rect0: frame before the drag.
+            edges: dragged edges, a set of "l", "r", "t", "b".
+            pos: mouse position in image pixels.
+            anchor: fixed starting point of a new frame, None when resizing.
+
+        Returns:
+            The new frame as a QRectF in image pixels.
         """
         ratio, b = self.ratio, self.bounds
         horizontal = bool(edges & {"l", "r"}) or anchor is not None
@@ -336,7 +394,11 @@ class CropDialog(QDialog):
     # -- format
 
     def format_key(self):
-        """Data of the chosen format."""
+        """Data of the chosen format.
+
+        Returns:
+            The data of the format chosen in the list.
+        """
         return self.format_combo.currentData()
 
     def _pair(self):
@@ -393,7 +455,11 @@ class CropDialog(QDialog):
         self.size_label.setText(text)
 
     def box(self):
-        """Chosen frame (left, top, right, bottom) in whole pixels, or None for the whole image."""
+        """Chosen frame (left, top, right, bottom) in whole pixels, or None for the whole image.
+
+        Returns:
+            The frame (left, top, right, bottom) in image pixels, or None for the whole image.
+        """
         box = self.view.pixel_box()
         bounds = self.view.bounds
         return None if box == (0, 0, int(bounds.width()), int(bounds.height())) else box

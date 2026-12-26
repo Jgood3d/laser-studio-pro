@@ -19,6 +19,12 @@ def image_origin(params):
     (params.image_scan_angle): the margin is split between X and Y according to the angle (image_overscan_margin),
     so that the overscan leaves the bed neither in X nor in Y. Vector objects receive the same margin when imported
     (vector/placement.py).
+
+    Args:
+        params: `JobParams` of the job.
+
+    Returns:
+        (x, y) in mm.
     """
     if params.origin_pos == ORIGIN_CENTER:
         return params.vector_origin()
@@ -29,6 +35,12 @@ def image_origin(params):
 def image_scan_angle(params):
     """Scan angle (degrees, [0, 180[) of the image engraving: that of the engraving layer
     (JobParams.image_scan_angle); 0 (horizontal lines) if not given.
+
+    Args:
+        params: `JobParams` of the job.
+
+    Returns:
+        The angle in degrees.
     """
     try:
         return normalize_scan_angle(getattr(params, "image_scan_angle", 0.0) or 0.0)
@@ -39,6 +51,12 @@ def image_scan_angle(params):
 def image_overscan_margin(params):
     """(X margin, Y margin) in mm of the overscan of the image engraving, according to the scan angle: (distance, 0)
     for a horizontal scan; inclined, distance x |cos| and distance x |sin| plus one line pitch.
+
+    Args:
+        params: `JobParams` of the job.
+
+    Returns:
+        (X margin, Y margin) in mm.
     """
     distance, angle = image_overscan_distance(params), image_scan_angle(params)
     margin_x, margin_y = scan_margin(distance, angle)
@@ -54,6 +72,12 @@ def image_overscan_margin(params):
 def image_overscan_distance(params):
     """Overscan (mm) of the image engraving: global setting and engraving layer (JobParams.image_overscan_enabled); 0
     if disabled.
+
+    Args:
+        params: `JobParams` of the job.
+
+    Returns:
+        The distance in mm.
     """
     if params.image_overscan_enabled:
         return params.overscan_for(params.width_mm)
@@ -79,6 +103,16 @@ def raster_image_gcode(arr, params, progress=None, canvas=None, reverse=False):
     avoids the same lines always being burnt in the same direction, which marks the material).
 
     Return (lines, duration in seconds, powers % of the engraved paths).
+
+    Args:
+        arr: dithered image, 0 = burnt.
+        params: `JobParams` of the job.
+        progress: progress callback (0 to 70), or None.
+        canvas: (frame, u0, v0, width, height) of an already rotated image, or None.
+        reverse: start the first line from the right.
+
+    Returns:
+        (lines, duration in seconds, powers %).
     """
     gcode = []
     total_time_seconds = 0.0

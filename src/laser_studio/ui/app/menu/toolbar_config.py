@@ -88,7 +88,14 @@ KNOWN_ACTION_IDS = frozenset(
 
 
 def catalog_label(action_id):
-    """Translated label of an action of the catalogue, or None if unknown."""
+    """Translated label of an action of the catalogue, or None if unknown.
+
+    Args:
+        action_id: identifier of the catalogue, or SEPARATOR.
+
+    Returns:
+        The translated label, or None if the identifier is unknown.
+    """
     if action_id == SEPARATOR:
         return tr("toolbar.separator")
     for _group, _title, actions in CATALOG:
@@ -99,7 +106,15 @@ def catalog_label(action_id):
 
 
 def action_for_id(actions, action_id):
-    """Return the QAction of AppActions matching `action_id`, or None."""
+    """Return the QAction of AppActions matching `action_id`, or None.
+
+    Args:
+        actions: AppActions holding the QActions.
+        action_id: identifier of the catalogue.
+
+    Returns:
+        The QAction, or None if unknown or if the tool is not installed.
+    """
     mapping = {
         "quit": actions.quit,
         "save_project": actions.save_project,
@@ -129,6 +144,9 @@ def load_toolbar_actions():
 
     Filters out unknown identifiers (future or old versions) and falls back to the default configuration if the
     list is empty or missing.
+
+    Returns:
+        The list of identifiers of the bar, never empty.
     """
     raw = ui_preferences().get_list(PREF_KEY)
     if not raw or tuple(str(item) for item in raw) == OLD_DEFAULT_ACTIONS:
@@ -142,7 +160,14 @@ def load_toolbar_actions():
 
 
 def save_toolbar_actions(action_ids):
-    """Save the configuration of the bar (list of identifiers)."""
+    """Save the configuration of the bar (list of identifiers).
+
+    Args:
+        action_ids: identifiers to save, unknown ones being dropped.
+
+    Returns:
+        The list actually saved.
+    """
     cleaned = [
         item for item in action_ids
         if item == SEPARATOR or item in KNOWN_ACTION_IDS
@@ -152,7 +177,11 @@ def save_toolbar_actions(action_ids):
 
 
 def reset_toolbar_actions():
-    """Restore the default bar and save it."""
+    """Restore the default bar and save it.
+
+    Returns:
+        The default list of identifiers, now saved.
+    """
     default = list(DEFAULT_ACTIONS)
     ui_preferences().set(PREF_KEY, default)
     return default

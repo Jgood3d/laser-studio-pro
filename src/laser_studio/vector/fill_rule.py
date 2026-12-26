@@ -13,7 +13,15 @@ FILL_RULE_PROBE_PX = 1024
 
 
 def even_odd_equivalent(path, fill_rule):
-    """Path to fill even-odd that covers the same area as `path` filled with `fill_rule` ("nonzero" or "evenodd")."""
+    """Path to fill even-odd that covers the same area as `path` filled with `fill_rule` ("nonzero" or "evenodd").
+
+    Args:
+        path: the `QPainterPath`.
+        fill_rule: "nonzero" (default) or "evenodd".
+
+    Returns:
+        A new path with the even-odd rule.
+    """
     if (fill_rule or "nonzero").strip().lower() == "evenodd" or not rules_differ(path):
         # Les deux règles remplissent pareil (cas courant : trous tracés en sens inverse) : courbes gardées.
         result = type(path)(path)
@@ -31,6 +39,12 @@ def even_odd_equivalent(path, fill_rule):
 def rules_differ(path):
     """True if `path` does not cover the same area with "nonzero" as even-odd (contours overlapping in the same
     direction), compared on an image of FILL_RULE_PROBE_PX on a side.
+
+    Args:
+        path: the `QPainterPath`.
+
+    Returns:
+        True if the two rules fill differently.
     """
     box = path.boundingRect()
     if box.isEmpty():
@@ -56,5 +70,11 @@ def rules_differ(path):
 def welded(path):
     """`path` welded: its overlapping parts form a single area (the same path, curves kept, when there is nothing to
     weld).
+
+    Args:
+        path: the `QPainterPath`.
+
+    Returns:
+        The welded path.
     """
     return even_odd_equivalent(path, "nonzero")

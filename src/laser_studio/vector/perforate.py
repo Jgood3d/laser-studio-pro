@@ -44,6 +44,15 @@ def _slice(pts, cum, a, b):
 def pattern(length, dash, gap, closed):
     """(number of strokes, fitted stroke, fitted gap) of a path of `length` mm; (1, length, 0.0) when the path fits
     in a single stroke (or if the settings make no sense).
+
+    Args:
+        length: path length in mm.
+        dash: cut stroke in mm.
+        gap: space in mm.
+        closed: closed path.
+
+    Returns:
+        (number, stroke, gap).
     """
     if length <= 0 or dash <= 0 or gap <= 0:
         return 1, length, 0.0
@@ -63,6 +72,14 @@ def pattern(length, dash, gap, closed):
 def dashes(poly, dash, gap):
     """Strokes to cut from a perforated path: list of paths (lists of points), in the direction of the path. A path
     fitting in a single stroke, or zero settings, give `[poly]` unchanged.
+
+    Args:
+        poly: (x, y) points.
+        dash: cut stroke in mm.
+        gap: space in mm.
+
+    Returns:
+        The list of strokes.
     """
     if len(poly) < 2 or dash <= 0 or gap <= 0:
         return [poly]
@@ -83,7 +100,16 @@ def dashes(poly, dash, gap):
 
 
 def perforate(polygons, dash, gap):
-    """All the paths of `polygons` dashed: (new paths, number of strokes)."""
+    """All the paths of `polygons` dashed: (new paths, number of strokes).
+
+    Args:
+        polygons: lists of points.
+        dash: cut stroke in mm.
+        gap: space in mm.
+
+    Returns:
+        (paths, number of strokes).
+    """
     result = []
     for poly in polygons:
         result.extend(dashes(poly, dash, gap))

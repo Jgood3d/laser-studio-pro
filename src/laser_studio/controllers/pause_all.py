@@ -29,11 +29,19 @@ class PauseAllController(QObject):
         follows.changed.connect(self.refresh)
 
     def action(self):
-        """ls.PAUSE, ls.RESUME or None, according to the engravings here and now."""
+        """ls.PAUSE, ls.RESUME or None, according to the engravings here and now.
+
+        Returns:
+            The action offered by the header, or None.
+        """
         return ls.header_pause(self.launch.step, [follow.state for follow in self.follows.follows])
 
     def refresh(self, *_args):
-        """Recompute the action and emit changed if it differs."""
+        """Recompute the action and emit changed if it differs.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         action = self.action()
         if action != self._shown:
             self._shown = action
@@ -47,6 +55,9 @@ class PauseAllController(QObject):
     def resume(self):
         """F8: leave pause for all paused engravings. Return False if there are none: F8 then keeps its other role
         (resume an interrupted job, in the "Graver" panel).
+
+        Returns:
+            True if something was resumed.
         """
         if self.action() != ls.RESUME:
             return False

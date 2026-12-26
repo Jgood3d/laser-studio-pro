@@ -61,7 +61,17 @@ class FrameIn(Schema):
              description="La machine passe en activité « homing » ; résultat dans l'état (`homed`). "
                          "homing_disabled si $22=0. " + REFUSALS)
 def home(machine_id):
-    """Start homing."""
+    """Start homing.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().home, machine_id)
 
 
@@ -70,7 +80,17 @@ def home(machine_id):
 @control.output(MachineOut)
 @control.doc(summary="Déverrouille une alarme ($X)", description=REFUSALS)
 def unlock(machine_id):
-    """Unlock an alarm."""
+    """Unlock an alarm.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().unlock, machine_id)
 
 
@@ -80,7 +100,17 @@ def unlock(machine_id):
 @control.doc(summary="Sort d'une pause hors gravure (état Hold)",
              description="Pendant une gravure : jobs/current/resume. " + REFUSALS)
 def resume(machine_id):
-    """Leave a pause."""
+    """Leave a pause.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().resume, machine_id)
 
 
@@ -90,7 +120,18 @@ def resume(machine_id):
 @control.output(MachineOut)
 @control.doc(summary="Déplacement relatif (JOG)", description=REFUSALS)
 def jog(machine_id, json_data):
-    """Move the machine."""
+    """Move the machine.
+
+    Args:
+        machine_id: identifier of the machine.
+        json_data: validated request body, "dx" and "dy" in mm and "speed" in mm/min.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().jog, machine_id, json_data["dx"], json_data["dy"], json_data["speed"])
 
 
@@ -99,7 +140,17 @@ def jog(machine_id, json_data):
 @control.output(MachineOut)
 @control.doc(summary="Arrête un JOG en cours")
 def jog_cancel(machine_id):
-    """Stop a JOG."""
+    """Stop a JOG.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().jog_cancel, machine_id)
 
 
@@ -111,7 +162,19 @@ def jog_cancel(machine_id):
              description="Rectangle d'après l'encombrement d'un fichier (`file_id`) ou `bounds` ; ou tour au plus "
                          "près des pièces (`paths`). " + REFUSALS)
 def frame(machine_id, json_data):
-    """Trace the frame of an engraving."""
+    """Trace the frame of an engraving.
+
+    Args:
+        machine_id: identifier of the machine.
+        json_data: validated request body, "power_pct", "speed" and one of "paths" (mm), "file_id" or
+            "bounds".
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: invalid paths or bounds, unknown file or command refused.
+    """
     bounds, paths = json_data.get("bounds"), json_data.get("paths")
     if paths:
         points = [p for path in paths for p in path]
@@ -156,7 +219,18 @@ class PointIn(Schema):
              description="Le Compagnon éteint le laser au bout de `seconds` (30 s au plus), ou avant par "
                          "`point/off`. " + REFUSALS)
 def point(machine_id, json_data):
-    """Point the laser at a position."""
+    """Point the laser at a position.
+
+    Args:
+        machine_id: identifier of the machine.
+        json_data: validated request body, "x" and "y" in mm, "power_pct" and "seconds".
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().point, machine_id, json_data["x"], json_data["y"], json_data["power_pct"],
                 json_data["seconds"])
 
@@ -166,7 +240,17 @@ def point(machine_id, json_data):
 @control.output(MachineOut)
 @control.doc(summary="Éteint le laser du pointage (M5)", description=REFUSALS)
 def point_off(machine_id):
-    """Switch off the pointing laser."""
+    """Switch off the pointing laser.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: unknown machine.
+    """
     return _run(_control().point_off, machine_id)
 
 
@@ -175,7 +259,17 @@ def point_off(machine_id):
 @control.output(MachineOut)
 @control.doc(summary="Origine de travail à la position actuelle (G92 X0 Y0)", description=REFUSALS)
 def set_work_zero(machine_id):
-    """Set the work origin."""
+    """Set the work origin.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().set_work_zero, machine_id)
 
 
@@ -184,7 +278,17 @@ def set_work_zero(machine_id):
 @control.output(MachineOut)
 @control.doc(summary="Va à l'origine de travail (G0 X0 Y0)", description=REFUSALS)
 def go_to_work_zero(machine_id):
-    """Move to the work origin."""
+    """Move to the work origin.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().go_to_work_zero, machine_id)
 
 
@@ -194,5 +298,15 @@ def go_to_work_zero(machine_id):
 @control.doc(summary="Reset logiciel GRBL (hors gravure : pendant une gravure, /stop)",
              description="Fait machine en mouvement, il fait perdre la position (homed devient faux).")
 def reset(machine_id):
-    """Software reset of GRBL."""
+    """Software reset of GRBL.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: the machine refuses the command.
+    """
     return _run(_control().reset, machine_id)

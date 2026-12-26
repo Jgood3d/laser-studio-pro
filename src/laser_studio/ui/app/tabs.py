@@ -54,7 +54,11 @@ class MainTabs(QObject):
     # -- panneau du bas, sous un seul onglet
 
     def keep_bottom_panel_on(self, tab):
-        """The bottom panel (engraver, G-Code, queue) only appears under the tab `tab` ("Graver")."""
+        """The bottom panel (engraver, G-Code, queue) only appears under the tab `tab` ("Graver").
+
+        Args:
+            tab: the only tab under which the bottom panel appears.
+        """
         self._bottom_tab = tab
         self.view.currentChanged.connect(lambda _index: self._place_bottom_panel())
         self._place_bottom_panel()
@@ -71,13 +75,20 @@ class MainTabs(QObject):
     def show_bottom_page(self, key):
         """Show the tab of the bottom panel, then the panel expanded on its page `key`: engraver pill, alarm,
         engraving launched, queue.
+
+        Args:
+            key: key of the page of the bottom panel.
         """
         if self._bottom_tab is not None:
             self.show(self._bottom_tab)
         self.bottom_panel.show_page(key)
 
     def toggle_bottom_panel(self, shown):
-        """Ctrl+J: expand (`shown`) or collapse the panel; elsewhere than under its tab, show it expanded."""
+        """Ctrl+J: expand (`shown`) or collapse the panel; elsewhere than under its tab, show it expanded.
+
+        Args:
+            shown: True to expand the panel, False to collapse it.
+        """
         if self._bottom_tab is not None and self.view.currentWidget() is not self._bottom_tab:
             self.show(self._bottom_tab)
             shown = True
@@ -88,6 +99,9 @@ class MainTabs(QObject):
     def bind_header(self, header):
         """Replace the tab bar with the buttons of `header` (AppHeader): one per shown tab, with a cross for
         closable tabs; kept in agreement with the displayed tab, the order and the titles.
+
+        Args:
+            header: AppHeader whose step buttons replace the tab bar.
         """
         self._header = header
         self.view.tabBar().hide()
@@ -113,6 +127,9 @@ class MainTabs(QObject):
     def set_closable(self, tabs):
         """Closing cross (as in VS Code) on the tabs `tabs` only; closing a tab hides it, the Tools menu reopens it
         (show).
+
+        Args:
+            tabs: tab widgets that get a closing cross.
         """
         self._closable = tuple(tabs)
         self.view.setTabsClosable(True)
@@ -140,7 +157,14 @@ class MainTabs(QObject):
     # -- onglets ajoutés en cours de route (suivi d'une gravure)
 
     def close(self, tab):
-        """Close `tab` as its cross does (on_close of add_removable decides); True if it is removed."""
+        """Close `tab` as its cross does (on_close of add_removable decides); True if it is removed.
+
+        Args:
+            tab: tab widget to close.
+
+        Returns:
+            True if it is no longer in the tabs.
+        """
         index = self.view.indexOf(tab)
         if index != -1:
             self._close_tab(index)
@@ -149,6 +173,11 @@ class MainTabs(QObject):
     def add_removable(self, tab, title, on_close):
         """Add the tab `tab` (at the end, with a cross) and show it; the cross calls `on_close()`, and the tab is
         only removed if it returns true.
+
+        Args:
+            tab: widget to add and show.
+            title: tab title.
+            on_close: function called by the cross, returning True to let the tab be removed.
         """
         self._removable[tab] = on_close
         self.view.setTabsClosable(True)
@@ -157,7 +186,12 @@ class MainTabs(QObject):
         self.show(tab)
 
     def set_title(self, tab, title):
-        """Set the title of the tab."""
+        """Set the title of the tab.
+
+        Args:
+            tab: tab widget, ignored if it is not in the tabs.
+            title: new title.
+        """
         index = self.view.indexOf(tab)
         if index != -1:
             self.view.setTabText(index, title)
@@ -168,6 +202,9 @@ class MainTabs(QObject):
     def show(self, tab):
         """Show the tab `tab`, made visible if it was hidden. If it is open in full screen (taken out of the tabs),
         its window is brought to the front.
+
+        Args:
+            tab: tab widget to show, or to bring to the front if it is in full screen.
         """
         index = self.view.indexOf(tab)
         if index != -1:
@@ -201,6 +238,13 @@ class MainTabs(QObject):
     def open_fullscreen(self, tab, window_title, close_text, tab_title, on_restored=None):
         """Take `tab` out of the tabs into a FullscreenWindow, and put it back at the same place when it closes
         (then call `on_restored`). No effect if the tab is already in full screen.
+
+        Args:
+            tab: tab widget to take out.
+            window_title: title of the full screen window.
+            close_text: text of its closing button.
+            tab_title: title given back to the tab on return.
+            on_restored: function called once the tab is back, or None.
         """
         index = self.view.indexOf(tab)
         if index == -1:
@@ -268,7 +312,11 @@ class MainTabs(QObject):
     # -- panneau du bas et séparateurs
 
     def save_splitter_sizes(self, *_args):
-        """Remember the position of the splitters."""
+        """Remember the position of the splitters.
+
+        Args:
+            _args: ignored arguments of the connected signals.
+        """
         prefs = ui_preferences()
         if self.bottom_panel.is_collapsed():
             sizes = self.bottom_panel.expanded_sizes

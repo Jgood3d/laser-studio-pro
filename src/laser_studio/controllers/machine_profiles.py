@@ -79,6 +79,11 @@ class MachineProfilesController:
     def load(self, raw_json, last_name, default_profile):
         """Saved list (JSON), profile selected last time, and profile created if the list is empty. Applies the
         whole selected profile (layers included: no object is on the canvas yet at startup).
+
+        Args:
+            raw_json: saved list as JSON text, may be empty or invalid.
+            last_name: name of the profile selected last time.
+            default_profile: profile created when the list is empty.
         """
         try:
             self.profiles = json.loads(raw_json) if raw_json else []
@@ -94,15 +99,27 @@ class MachineProfilesController:
             self.apply(self.profiles[index], full=True)
 
     def to_json(self):
-        """The list of profiles as JSON text."""
+        """The list of profiles as JSON text.
+
+        Returns:
+            The JSON text.
+        """
         return json.dumps(self.profiles)
 
     def names(self):
-        """Names of the profiles, in the order of the list."""
+        """Names of the profiles, in the order of the list.
+
+        Returns:
+            The list of names.
+        """
         return [profile.get("name", "") for profile in self.profiles]
 
     def add_listener(self, callback):
-        """`callback()` will be called at each change of the displayed profile or of the list."""
+        """`callback()` will be called at each change of the displayed profile or of the list.
+
+        Args:
+            callback: function without argument.
+        """
         self._listeners.append(callback)
 
     def _notify(self):
@@ -110,13 +127,21 @@ class MachineProfilesController:
             callback()
 
     def current_name(self):
-        """Name of the selected profile, or None."""
+        """Name of the selected profile, or None.
+
+        Returns:
+            The name, or None.
+        """
         if self._combo.currentIndex() < 0:
             return None
         return self._combo.currentText()
 
     def refresh_combo(self, select_name=None):
-        """Fill the list (signals blocked), and select `select_name` if it exists."""
+        """Fill the list (signals blocked), and select `select_name` if it exists.
+
+        Args:
+            select_name: name of the profile to select, or None.
+        """
         self._combo.blockSignals(True)
         self._combo.clear()
         for profile in self.profiles:
@@ -129,7 +154,11 @@ class MachineProfilesController:
         self._notify()
 
     def current_profile(self):
-        """Selected profile (dict), or None."""
+        """Selected profile (dict), or None.
+
+        Returns:
+            The profile, or None.
+        """
         index = self._current_index()
         return None if index is None else self.profiles[index]
 
@@ -145,6 +174,10 @@ class MachineProfilesController:
         The remembered layers are read BEFORE touching any field, and the continuous memory is suspended during
         the operation: changing the focal or the offset emits signals which would otherwise have written the
         layers of the OLD machine into the profile of the NEW one.
+
+        Args:
+            profile: profile dictionary.
+            full: True to replace the whole list of layers.
         """
         saved_layers = copy.deepcopy(profile.get("layers"))
         self._applying = True
@@ -156,7 +189,11 @@ class MachineProfilesController:
         self._notify()
 
     def on_selected(self, index):
-        """Profile chosen in the list."""
+        """Profile chosen in the list.
+
+        Args:
+            index: index in the list, -1 or out of range is ignored.
+        """
         if index < 0 or index >= len(self.profiles):
             return
         self.apply(self.profiles[index])
@@ -178,6 +215,12 @@ class MachineProfilesController:
         """New profile from a model of the catalogue (models.machine_catalog.MachineModel): the displayed settings,
         replaced by what the manufacturer publishes (area, dot, maximum speed). Named after the model ("(2)",
         "(3)"… if it already exists), selected and applied.
+
+        Args:
+            model: model of the catalogue.
+
+        Returns:
+            The new profile.
         """
         names = set(self.names())
         name, number = model.title, 2
@@ -234,6 +277,9 @@ class MachineProfilesController:
     def schedule_persist(self, *_args):
         """A layer or a mechanical setting changed: stored at once into the active profile (if the machine is
         changed right after, it is already in ITS profile), written to disk shortly after.
+
+        Args:
+            _args: arguments of the signal, ignored.
         """
         if not self.persist_ready or self._applying:
             return

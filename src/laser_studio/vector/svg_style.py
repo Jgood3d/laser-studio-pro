@@ -83,6 +83,13 @@ def parse_color(value, current_color=None):
     """(r, g, b, alpha) of a CSS / SVG color (r, g, b from 0 to 255, alpha from 0 to 1), or None for "none", a
     reference (url(#gradient)) or an unreadable value. `current_color`: value of the `color` property, for
     "currentColor".
+
+    Args:
+        value: CSS color.
+        current_color: value of the `color` property.
+
+    Returns:
+        (r, g, b, alpha), or None.
     """
     color = (value or "").strip().lower()
     if not color or color == "none" or color.startswith("url("):
@@ -146,7 +153,14 @@ class StyleSheet:
 
     @classmethod
     def from_root(cls, root):
-        """Style sheet taken from the `<style>` elements of the SVG document."""
+        """Style sheet taken from the `<style>` elements of the SVG document.
+
+        Args:
+            root: root element.
+
+        Returns:
+            The `StyleSheet`.
+        """
         rules = []
         for elem in root.iter():
             if elem.tag.split("}")[-1] != "style" or not elem.text:
@@ -178,6 +192,12 @@ class StyleSheet:
     def declarations_for(self, elem):
         """[(property, value, important)] of the rules that apply to `elem`, from the lowest to the highest priority
         (specificity, then order).
+
+        Args:
+            elem: XML element.
+
+        Returns:
+            [(property, value, important), …].
         """
         tag = elem.tag.split("}")[-1]
         classes = set((elem.attrib.get("class") or "").split())
@@ -192,6 +212,14 @@ class StyleSheet:
 def computed_style(elem, parent_style=None, sheet=None):
     """Computed style of `elem`: properties inherited from the parent (`parent_style`, already computed), then
     presentation attributes, style sheet and style attribute; "inherit" takes the parent value.
+
+    Args:
+        elem: XML element.
+        parent_style: computed style of the parent, or None.
+        sheet: `StyleSheet`, or None.
+
+    Returns:
+        The computed style.
     """
     parent_style = parent_style or {}
     style = {k: v for k, v in parent_style.items() if k in INHERITED}
@@ -220,6 +248,13 @@ def computed_style(elem, parent_style=None, sheet=None):
 def paint_alpha(style, which):
     """Opacity of a fill (`which` = "fill") or of a stroke ("stroke"): alpha of the color × fill-opacity /
     stroke-opacity. 0 if the paint is "none".
+
+    Args:
+        style: computed style.
+        which: "fill" or "stroke".
+
+    Returns:
+        Opacity from 0 to 1.
     """
     color = parse_color(style.get(which, INITIAL[which]), style.get("color"))
     if color is None:

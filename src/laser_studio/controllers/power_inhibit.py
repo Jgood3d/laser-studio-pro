@@ -32,6 +32,13 @@ class PowerInhibitController(QObject):
     def __init__(self, engraver, connection, log=None, other_jobs=lambda: False, parent=None):
         """`other_jobs()`: true if a USB engraving followed in a tab is not finished
         (JobFollowController.local_active); call refresh() when this changes.
+
+        Args:
+            engraver: engraver controller.
+            connection: machine connection.
+            log: function receiving the messages, or None.
+            other_jobs: tells whether a followed USB engraving is running.
+            parent: Qt parent.
         """
         super().__init__(parent)
         self._other_jobs = other_jobs
@@ -50,25 +57,41 @@ class PowerInhibitController(QObject):
         self._sync()
 
     def mode(self) -> str:
-        """Chosen sleep prevention mode (during_job if the stored value is unknown)."""
+        """Chosen sleep prevention mode (during_job if the stored value is unknown).
+
+        Returns:
+            One of the `MODE_` constants.
+        """
         value = ui_preferences().get(MODE_KEY, MODE_DURING_JOB)
         if value not in (MODE_DURING_JOB, MODE_WHILE_CONNECTED, MODE_NEVER):
             return MODE_DURING_JOB
         return value
 
     def keep_display(self) -> bool:
-        """True if the screen must also be kept on."""
+        """True if the screen must also be kept on.
+
+        Returns:
+            The stored choice.
+        """
         return ui_preferences().get_bool(DISPLAY_KEY, False)
 
     def set_mode(self, mode: str) -> None:
-        """Save the sleep prevention mode and apply it."""
+        """Save the sleep prevention mode and apply it.
+
+        Args:
+            mode: one of the `MODE_` constants.
+        """
         if mode not in (MODE_DURING_JOB, MODE_WHILE_CONNECTED, MODE_NEVER):
             mode = MODE_DURING_JOB
         ui_preferences().set(MODE_KEY, mode)
         self._sync()
 
     def set_keep_display(self, keep: bool) -> None:
-        """Save whether the screen must be kept on and apply it."""
+        """Save whether the screen must be kept on and apply it.
+
+        Args:
+            keep: True to keep the screen on.
+        """
         ui_preferences().set(DISPLAY_KEY, bool(keep))
         self._sync()
 

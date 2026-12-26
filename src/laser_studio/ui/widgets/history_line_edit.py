@@ -14,7 +14,11 @@ class HistoryLineEdit(QLineEdit):
         self._history_index = -1
 
     def add_to_history(self, text):
-        """Add a command to the history, unless empty or same as the last one."""
+        """Add a command to the history, unless empty or same as the last one.
+
+        Args:
+            text: command entered.
+        """
         text = text.strip()
         if not text:
             return
@@ -23,7 +27,11 @@ class HistoryLineEdit(QLineEdit):
         self._history_index = len(self._history)
 
     def keyPressEvent(self, event):
-        """Browse the history with the Up and Down arrows."""
+        """Browse the history with the Up and Down arrows.
+
+        Args:
+            event: Qt key event.
+        """
         if event.key() == Qt.Key.Key_Up:
             if self._history and self._history_index > 0:
                 self._history_index -= 1

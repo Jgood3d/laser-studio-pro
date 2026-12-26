@@ -43,7 +43,11 @@ class Png2SvgController:
         self._add_to_vector_editor = add_to_vector_editor
 
     def send_to_vector_editor(self, svg_text):
-        """Add the objects of the SVG to the vector editor, then say so."""
+        """Add the objects of the SVG to the vector editor, then say so.
+
+        Args:
+            svg_text: SVG of the vectorisation.
+        """
         if not self._layers.layers:
             self._dialogs.warning(tr("vector.no_layer_title"), tr("vector.no_layer_body"))
             return
@@ -66,13 +70,27 @@ class Png2SvgController:
         on the engraving layer, red on the cutting one. Strokes only ("Contour" (outline) rendering, centre
         line): everything on the cutting layer, as a black stroke is a stroke to follow and not a surface to
         engrave.
+
+        Args:
+            svg_text: SVG of the vectorisation.
+            cut_layer: default cutting layer.
+
+        Returns:
+            A function giving the layer identifier of a role.
         """
         if 'fill="none"' in svg_text:
             return lambda _role: cut_layer.id
         return lambda role: self._layers.layer_for_role(role).id if role else cut_layer.id
 
     def export_svg(self, svg_text):
-        """Save the SVG into the file chosen by the user. Return the path, or None."""
+        """Save the SVG into the file chosen by the user. Return the path, or None.
+
+        Args:
+            svg_text: SVG to save.
+
+        Returns:
+            The path of the file, or None.
+        """
         path = self._dialogs.save_file(tr("png2svg.export_svg"), "vectorisation.svg", "SVG (*.svg)")
         if not path:
             return None
@@ -89,6 +107,13 @@ class Png2SvgController:
     def _svg_objects(self, svg_text, layer_for):
         """Vector objects of the SVG, each on the layer of `layer_for(role)` (the importer reads a file: the text
         goes through a temporary file).
+
+        Args:
+            svg_text: SVG to read.
+            layer_for: gives the layer identifier of a role.
+
+        Returns:
+            The vector objects.
         """
         fd, path = tempfile.mkstemp(suffix=".svg")
         try:

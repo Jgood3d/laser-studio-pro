@@ -48,7 +48,14 @@ DEFAULTS = {
 
 
 def regenerate_default_svgs(library_root):
-    """Rewrite the default SVG of each provided parametric model (folders `library_root/*/<name>/`)."""
+    """Rewrite the default SVG of each provided parametric model (folders `library_root/*/<name>/`).
+
+    Args:
+        library_root: folder of the library.
+
+    Returns:
+        The list of the files written.
+    """
     written = []
     for name, build in BUILDERS.items():
         for category in sorted(os.listdir(library_root)):

@@ -35,7 +35,17 @@ class ConfigError(ValueError):
 
 
 def load_config(path=None):
-    """Complete configuration: default values, replaced by those of the file `path` if it exists."""
+    """Complete configuration: default values, replaced by those of the file `path` if it exists.
+
+    Args:
+        path: TOML file, None or missing file for the default values.
+
+    Returns:
+        The complete validated configuration.
+
+    Raises:
+        ConfigError: unreadable file, unknown key or invalid value.
+    """
     config = dict(DEFAULTS)
     if path and os.path.exists(path):
         try:
@@ -51,7 +61,17 @@ def load_config(path=None):
 
 
 def validate(config):
-    """Check the types and bounds; returns the configuration with the default name filled."""
+    """Check the types and bounds; returns the configuration with the default name filled.
+
+    Args:
+        config: configuration to check, completed in place.
+
+    Returns:
+        The same dictionary.
+
+    Raises:
+        ConfigError: wrong type or value out of bounds.
+    """
     if config["name"] is None:
         config["name"] = socket.gethostname()
     if not isinstance(config["name"], str) or not config["name"].strip():
@@ -74,6 +94,15 @@ def validate(config):
 def compagnon_id(data_dir):
     """Unique and stable identifier of the Compagnon: created at the first start in `data_dir`, then read again.
     Laser Studio finds a Compagnon again by this identifier, even if its IP address changes.
+
+    Args:
+        data_dir: data directory, created if needed.
+
+    Returns:
+        The UUID as a string.
+
+    Raises:
+        ConfigError: the identifier file is unreadable.
     """
     path = os.path.join(data_dir, ID_FILE)
     try:

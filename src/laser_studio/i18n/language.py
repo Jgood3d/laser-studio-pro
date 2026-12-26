@@ -12,6 +12,12 @@ FALLBACK_LANGUAGE = "en"
 def system_language(ui_languages=None):
     """First preferred language of the system that the interface can display, otherwise English. QLocale reads
     LANGUAGE/LANG on Linux and the language preferences on Windows and macOS.
+
+    Args:
+        ui_languages: language names in order of preference, None for those of the system.
+
+    Returns:
+        A supported language code.
     """
     if ui_languages is None:
         ui_languages = QLocale.system().uiLanguages()
@@ -23,7 +29,11 @@ def system_language(ui_languages=None):
 
 
 def get_current_language():
-    """Currently selected language (remembered between sessions)."""
+    """Currently selected language (remembered between sessions).
+
+    Returns:
+        The language code.
+    """
     global _current_lang
     if _current_lang is None:
         stored = ui_preferences().get("language")
@@ -33,7 +43,11 @@ def get_current_language():
 
 
 def set_language(lang_code):
-    """Change the remembered language. Takes effect at the next launch."""
+    """Change the remembered language. Takes effect at the next launch.
+
+    Args:
+        lang_code: supported language code, others are ignored.
+    """
     global _current_lang
     if lang_code not in SUPPORTED_LANGUAGES:
         return
@@ -45,6 +59,12 @@ def install_qt_translator(app):
     """Translate the texts belonging to Qt (standard Yes / No / Cancel buttons of dialog boxes, context menus of
     fields) into the interface language: qtbase_<language>.qm, shipped with Qt (PyQt6, qt6-qttranslations package
     on Fedora). Without this file, Qt keeps English. Return the installed translator or None.
+
+    Args:
+        app: Qt application.
+
+    Returns:
+        The installed translator, or None.
     """
     lang = get_current_language()
     if lang == "en":
@@ -58,7 +78,14 @@ def install_qt_translator(app):
 
 
 def tr(key):
-    """Return the translated text for the given key, in the currently selected language."""
+    """Return the translated text for the given key, in the currently selected language.
+
+    Args:
+        key: translation key.
+
+    Returns:
+        The text, or the key itself if unknown.
+    """
     entry = TRANSLATIONS.get(key)
     if not entry:
         return key

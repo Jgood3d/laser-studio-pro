@@ -41,7 +41,11 @@ class WorkspaceAlignment:
     tag_height_mm: float = 0.0
 
     def to_dict(self) -> dict:
-        """The alignment as a JSON serializable dictionary."""
+        """The alignment as a JSON serializable dictionary.
+
+        Returns:
+            The homography and its inverse, image size, tags used, error and tag height.
+        """
         return {
             "homography": self.homography.tolist(),
             "inverse": self.inverse.tolist(),
@@ -53,7 +57,14 @@ class WorkspaceAlignment:
 
     @classmethod
     def from_dict(cls, data: dict) -> WorkspaceAlignment:
-        """Alignment read back from a to_dict() dictionary."""
+        """Alignment read back from a to_dict() dictionary.
+
+        Args:
+            data: dictionary written by to_dict().
+
+        Returns:
+            The alignment.
+        """
         H = np.array(data["homography"], dtype=np.float64)
         inv = np.array(data.get("inverse") or np.linalg.inv(H), dtype=np.float64)
         return cls(
@@ -79,6 +90,19 @@ def generate_apriltag_targets(
     draws, the size of the tag). A 20 mm inset avoids the edges of the bed (rails, stops, corners of the image
     where the lens distorts most). Identifiers go from 0 to (cols*rows - 1), row by row starting from the bottom
     left (machine coordinates, Y↑).
+
+    Args:
+        bed_w: bed width in mm.
+        bed_h: bed height in mm.
+        margin_mm: distance between the edge of the bed and the edge of a tag.
+        tag_size_mm: side of a tag in mm.
+        grid: (columns, rows), at least 2 × 2.
+
+    Returns:
+        The targets, row by row from the bottom left.
+
+    Raises:
+        ValueError: grid smaller than 2 × 2, or bed too small for the margin and tag size.
     """
     cols, rows = grid
     if cols < 2 or rows < 2:
@@ -112,7 +136,15 @@ def _tag_image(tag_id: int, size_px: int = 200, border_bits: int = 1) -> np.ndar
 
 
 def apriltag_black_cells(tag_id: int, border_bits: int = 1) -> np.ndarray:
-    """Grid of the cells of a 36h11 AprilTag (8×8 with its border): True = black cell."""
+    """Grid of the cells of a 36h11 AprilTag (8×8 with its border): True = black cell.
+
+    Args:
+        tag_id: identifier in the 36h11 family.
+        border_bits: width of the black border in cells.
+
+    Returns:
+        Boolean array of the cells, True when black.
+    """
     img = _tag_image(tag_id, size_px=6 + 2 * border_bits, border_bits=border_bits)
     return img == 0
 
@@ -120,6 +152,12 @@ def apriltag_black_cells(tag_id: int, border_bits: int = 1) -> np.ndarray:
 def _cell_rectangles(mask: np.ndarray) -> list[list[int]]:
     """Checked cells of a grid -> rectangles [col_start, col_end, row_start, row_end] (end excluded): a row of
     neighbouring cells, then vertical merging of identical rows.
+
+    Args:
+        mask: boolean grid of cells.
+
+    Returns:
+        The rectangles [col_start, col_end, row_start, row_end].
     """
     n_rows, n_cols = mask.shape
     rects = []
@@ -158,6 +196,13 @@ def apriltag_engrave_polygons(target: AlignmentTarget, negative: bool = False) -
     one cell ring around the tag are engraved; the black cells and the border remain bare material. The tag is then
     a negative (the detector recognizes it); its square and corners are the same. It needs a light area around the
     ring (see `tag_engrave_footprint_mm`).
+
+    Args:
+        target: tag with its position and size in mm.
+        negative: True engraves the white cells and a ring around the tag.
+
+    Returns:
+        The rectangles to engrave, each a list of (x, y) corners in mm.
     """
     cells = apriltag_black_cells(target.tag_id)
     n_rows, n_cols = cells.shape
@@ -181,18 +226,39 @@ def apriltag_engrave_polygons(target: AlignmentTarget, negative: bool = False) -
 
 
 def tag_engrave_footprint_mm(size_mm: float, negative: bool = False) -> float:
-    """Side of the square taken by an engraved tag: the tag, plus its ring in `negative` mode."""
+    """Side of the square taken by an engraved tag: the tag, plus its ring in `negative` mode.
+
+    Args:
+        size_mm: side of the tag in mm.
+        negative: True for the tag engraved with its ring.
+
+    Returns:
+        The side in mm.
+    """
     return size_mm * (1.25 if negative else 1.0)
 
 
 def tag_quiet_mm(size_mm: float) -> float:
-    """Light area to keep around the tag (at least one cell): the material of the bed, or the white of the paper."""
+    """Light area to keep around the tag (at least one cell): the material of the bed, or the white of the paper.
+
+    Args:
+        size_mm: side of the tag in mm.
+
+    Returns:
+        The width of the light area in mm, at least 6.
+    """
     return max(6.0, size_mm * 0.15)
 
 
 def tag_cut_side_mm(size_mm: float) -> float:
     """Side of the cut out square and of the template frame: that of the tag (40 mm for a 40 mm tag), without margin.
     The printed tag is cut along its black edge and placed in the frame of the same size.
+
+    Args:
+        size_mm: side of the tag in mm.
+
+    Returns:
+        The side of the square in mm.
     """
     return float(size_mm)
 
@@ -237,6 +303,13 @@ def detect_apriltag_corners(
 
     Tags engraved on a dark material (painted black) appear as negatives: they are searched for too. If tags are
     missing, a new attempt is made with enhanced contrast then with the image enlarged ×2 (small tags).
+
+    Args:
+        image: BGR or grayscale image.
+        expected_ids: identifiers to keep and search for, None to keep every tag.
+
+    Returns:
+        Corners in pixels of each tag found, by identifier.
     """
     gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
     expected = None if expected_ids is None else {int(i) for i in expected_ids}
@@ -255,7 +328,14 @@ def detect_apriltag_corners(
 
 
 def tag_cell_px(corners: np.ndarray) -> float:
-    """Size of a tag cell in the image, in pixels (≥ 6 recommended, 4 = limit)."""
+    """Size of a tag cell in the image, in pixels (≥ 6 recommended, 4 = limit).
+
+    Args:
+        corners: the 4 corners of a tag in pixels.
+
+    Returns:
+        The size of a cell in pixels.
+    """
     sides = [np.linalg.norm(corners[i] - corners[(i + 1) % 4]) for i in range(4)]
     return float(np.mean(sides)) / TAG_CELLS
 
@@ -264,7 +344,15 @@ def detect_apriltags(
     image: np.ndarray,
     expected_ids: Sequence[int] | None = None,
 ) -> dict[int, tuple[float, float]]:
-    """Centres of the detected AprilTags: {tag_id: (u, v)} in pixels (origin top left)."""
+    """Centres of the detected AprilTags: {tag_id: (u, v)} in pixels (origin top left).
+
+    Args:
+        image: BGR or grayscale image.
+        expected_ids: identifiers to keep, None for all.
+
+    Returns:
+        Centre (u, v) of each tag found, by identifier.
+    """
     return {tid: (float(q[:, 0].mean()), float(q[:, 1].mean()))
             for tid, q in detect_apriltag_corners(image, expected_ids).items()}
 
@@ -290,6 +378,13 @@ def merge_detections(
     The gantry hides different tags depending on its position: a tag missing from one capture is taken from
     another. A tag seen several times is averaged (median from 3 views) to reduce noise; if its views differ by
     more than `max_dev_px` (tag half hidden by the gantry), the view where it looks largest is kept.
+
+    Args:
+        observations: one result of detect_apriltag_corners() per capture.
+        max_dev_px: spread in pixels above which the views of a tag are not averaged.
+
+    Returns:
+        Corners of each tag, by identifier.
     """
     views: dict[int, list[np.ndarray]] = {}
     for obs in observations:
@@ -320,6 +415,19 @@ def compute_alignment(
 
     The orientation of a stuck tag does not matter: it is found again for each tag from a first estimate made with
     the centres. Raise ValueError if there are fewer than `min_tags` tags.
+
+    Args:
+        targets: tags with their known position on the bed.
+        detections: corners in pixels by identifier.
+        image_size: (width, height) of the image.
+        min_tags: minimum number of known tags detected.
+        tag_height_mm: height of the tags above the bed.
+
+    Returns:
+        The alignment.
+
+    Raises:
+        ValueError: not enough tags, or no plausible homography.
     """
     by_id = {t.tag_id: t for t in targets}
     ids = sorted(tid for tid in detections if tid in by_id)
@@ -392,6 +500,18 @@ def compute_homography(
     """Compute the pixel → mm homography from the detections.
 
     Raise ValueError if there are fewer than `min_tags` correspondences.
+
+    Args:
+        targets: tags with their known position on the bed.
+        detections: centre (u, v) in pixels by identifier.
+        image_size: (width, height) of the image.
+        min_tags: minimum number of correspondences.
+
+    Returns:
+        The alignment.
+
+    Raises:
+        ValueError: not enough tags, or degenerate points.
     """
     src = []  # pixels (u, v)
     dst = []  # mm (x, y)
@@ -446,7 +566,16 @@ def compute_homography(
 def pixel_to_mm(
     u: float, v: float, alignment: WorkspaceAlignment
 ) -> tuple[float, float]:
-    """Turn an image point (u, v) into machine coordinates (x_mm, y_mm)."""
+    """Turn an image point (u, v) into machine coordinates (x_mm, y_mm).
+
+    Args:
+        u: column in pixels.
+        v: row in pixels, downwards.
+        alignment: workspace alignment.
+
+    Returns:
+        The pair (x_mm, y_mm) in machine coordinates, in the plane of the tags.
+    """
     p = alignment.homography @ np.array([u, v, 1.0], dtype=np.float64)
     return float(p[0] / p[2]), float(p[1] / p[2])
 
@@ -454,7 +583,16 @@ def pixel_to_mm(
 def mm_to_pixel(
     x_mm: float, y_mm: float, alignment: WorkspaceAlignment
 ) -> tuple[float, float]:
-    """Turn a machine point (x_mm, y_mm) into a pixel (u, v)."""
+    """Turn a machine point (x_mm, y_mm) into a pixel (u, v).
+
+    Args:
+        x_mm: machine X in mm.
+        y_mm: machine Y in mm.
+        alignment: workspace alignment.
+
+    Returns:
+        The pair (u, v) in pixels.
+    """
     p = alignment.inverse @ np.array([x_mm, y_mm, 1.0], dtype=np.float64)
     return float(p[0] / p[2]), float(p[1] / p[2])
 
@@ -469,6 +607,16 @@ def camera_pose_from_alignment(
     and t go from the machine coordinates (mm, Z upwards, Z = 0 at bed level) to the camera coordinates, C is the
     optical centre in mm. Raise ValueError if the result is not plausible (wrong camera matrix, doubtful
     alignment).
+
+    Args:
+        alignment: workspace alignment.
+        camera_matrix: matrix of the rectified camera.
+
+    Returns:
+        The tuple (R, t, C) of rotation, translation and optical centre in mm.
+
+    Raises:
+        ValueError: the pose cannot be computed or is implausible.
     """
     A = np.linalg.inv(np.asarray(camera_matrix, dtype=np.float64)) @ alignment.inverse
     n1, n2 = np.linalg.norm(A[:, 0]), np.linalg.norm(A[:, 1])
@@ -491,7 +639,15 @@ def camera_pose_from_alignment(
 
 
 def camera_height_mm(alignment: WorkspaceAlignment, camera_matrix: np.ndarray) -> float:
-    """Estimated height of the camera above the bed, in mm."""
+    """Estimated height of the camera above the bed, in mm.
+
+    Args:
+        alignment: workspace alignment.
+        camera_matrix: matrix of the rectified camera.
+
+    Returns:
+        The height in mm.
+    """
     return float(camera_pose_from_alignment(alignment, camera_matrix)[2][2])
 
 
@@ -500,6 +656,17 @@ def plane_inverse_at_height(
 ) -> np.ndarray:
     """mm → pixels homography for the horizontal plane located `height_mm` above the BED (top of a thick part). For
     the height of the tags, it is `alignment.inverse`.
+
+    Args:
+        alignment: workspace alignment.
+        camera_matrix: matrix of the rectified camera.
+        height_mm: height of the plane above the bed in mm.
+
+    Returns:
+        The 3×3 homography from mm to pixels.
+
+    Raises:
+        ValueError: the height is too close to the camera, or the pose cannot be computed.
     """
     if abs(height_mm - alignment.tag_height_mm) < 1e-9:
         return alignment.inverse
@@ -533,6 +700,22 @@ def warp_to_bed(
 
     The result has a size of (bed_w * px_per_mm) × (bed_h * px_per_mm). Image origin = bottom left machine corner;
     image Y towards the top of the bed is handled by flipping vertically for Qt display (origin top left).
+
+    Args:
+        image: camera image, rectified if `camera_matrix` is used.
+        alignment: workspace alignment.
+        bed_w: bed width in mm.
+        bed_h: bed height in mm.
+        px_per_mm: resolution of the result.
+        thickness_mm: thickness of the material in mm, None for the plane of the tags.
+        camera_matrix: matrix of the rectified camera, needed to correct a thickness.
+        offset_mm: shift (X, Y) applied on the bed, Y upwards.
+
+    Returns:
+        The image of the bed, origin at the top left.
+
+    Raises:
+        ValueError: `camera_matrix` is missing to correct the thickness, or the pose cannot be computed.
     """
     out_w = max(1, int(round(bed_w * px_per_mm)))
     out_h = max(1, int(round(bed_h * px_per_mm)))

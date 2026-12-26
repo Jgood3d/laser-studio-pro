@@ -22,7 +22,14 @@ MIN_BAR_MM = 1.2
 
 
 def bar_width(pitch: float) -> float:
-    """Width of a bar for a given step: always cuttable, and never more than 35 % of the step."""
+    """Width of a bar for a given step: always cuttable, and never more than 35 % of the step.
+
+    Args:
+        pitch: step of the fill in mm.
+
+    Returns:
+        The width in mm.
+    """
     return max(MIN_BAR_MM, min(0.20 * pitch, pitch - 1.6))
 
 
@@ -70,7 +77,16 @@ def _lens(x0, y0, x1, y1, width, n=14) -> Polygon:
 
 
 def fill_shapes(kind: str, pitch: float, box: tuple[float, float, float, float]) -> list[Polygon]:
-    """Bars of a fill which largely cover `box` = (x0, y0, x1, y1). The caller clips to the zone."""
+    """Bars of a fill which largely cover `box` = (x0, y0, x1, y1). The caller clips to the zone.
+
+    Args:
+        kind: fill name, such as "Rayures" or "Treillis".
+        pitch: step in mm, raised to `MIN_PITCH_MM`.
+        box: (x0, y0, x1, y1) to cover, in mm.
+
+    Returns:
+        The list of bar polygons, empty for a flat box.
+    """
     pitch = max(float(pitch), MIN_PITCH_MM)
     x0, y0, x1, y1 = box
     w = bar_width(pitch)
@@ -154,6 +170,13 @@ def antler_shapes(radius: float, width: float) -> list[Polygon]:
     """The two antlers of a reindeer, placed on the top of the bauble of radius `radius`. Each starts from the ring
     (the foot sinks into it) and branches; `width`: width of the branches. Polygons to unite with the body of the
     bauble.
+
+    Args:
+        radius: radius of the bauble in mm.
+        width: width of the branches in mm.
+
+    Returns:
+        The list of polygons.
     """
     r = radius
     # Perche principale puis andouillers, en fraction du rayon (côté droit ; le gauche est son miroir).

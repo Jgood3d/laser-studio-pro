@@ -15,9 +15,11 @@ def confirm_startup_safety(
 
     When to show the window: see controllers.startup_safety.
 
-    Returns
-    -------
-    tuple[bool, bool]
+    Args:
+        parent: parent widget, or None.
+        hide_checked: initial state of the box.
+
+    Returns:
         (validated, box ticked): validated is True if the user clicks OK, False if cancelled.
     """
     box = QMessageBox(parent)

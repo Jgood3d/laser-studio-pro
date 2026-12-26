@@ -87,7 +87,13 @@ class ImageTestGroup(QGroupBox):
         return double_spin(low, high, value, suffix=" mm")
 
     def set_source_image(self, gray_image, name, width_mm=None):
-        """Image of the test: `gray_image` (PIL, grayscale), its displayed name and, if known, its real width in mm."""
+        """Image of the test: `gray_image` (PIL, grayscale), its displayed name and, if known, its real width in mm.
+
+        Args:
+            gray_image: grayscale PIL image.
+            name: name displayed.
+            width_mm: real width in mm, None if unknown.
+        """
         self.source_image = gray_image
         self.image_name_label.setText(name)
         if width_mm and width_mm > 0:
@@ -100,6 +106,10 @@ class ImageTestGroup(QGroupBox):
     def tile_settings(self):
         """Area of image of each cell: (real width of the image in mm, width and height of the area in mm, centre
         chosen in the preview).
+
+        Returns:
+            The tuple (image width, area width, area height in mm, centre x, centre y as fractions of the
+            image).
         """
         return (
             self.image_width_spin.value(),
@@ -109,7 +119,11 @@ class ImageTestGroup(QGroupBox):
         )
 
     def invert_enabled(self):
-        """True if the image area must be engraved in negative (independent from the negative of the canvas image)."""
+        """True if the image area must be engraved in negative (independent from the negative of the canvas image).
+
+        Returns:
+            True to engrave the area in negative.
+        """
         return self.invert_check.isChecked()
 
     def _update_tile(self, *_args):

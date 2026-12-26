@@ -67,7 +67,11 @@ BUILTIN = {
 
 
 def default_path():
-    """Path of the user materials file."""
+    """Path of the user materials file.
+
+    Returns:
+        The file path.
+    """
     from laser_studio.core.paths import get_autosave_dir
     return os.path.join(get_autosave_dir(), PRESET_FILE)
 
@@ -83,6 +87,12 @@ def _algorithms():
 def clean(data):
     """Valid settings of a material: only the known fields, of the right type and within their bounds; an unknown
     algorithm is ignored. A missing background is "light", a missing negative follows the background.
+
+    Args:
+        data: settings of a material.
+
+    Returns:
+        The valid settings, {} if `data` is not a dictionary.
     """
     if not isinstance(data, dict):
         return {}
@@ -110,7 +120,14 @@ def clean(data):
 
 
 def load_user(path=None):
-    """{name: settings} read from the file; empty if the file is missing or damaged."""
+    """{name: settings} read from the file; empty if the file is missing or damaged.
+
+    Args:
+        path: materials file, None for the default.
+
+    Returns:
+        {name: settings}.
+    """
     path = path or default_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -139,7 +156,11 @@ class ImageMaterials:
         self._user = None
 
     def path(self):
-        """Path of the file of the user materials."""
+        """Path of the file of the user materials.
+
+        Returns:
+            The file path.
+        """
         return self._path or default_path()
 
     def _users(self):
@@ -148,21 +169,46 @@ class ImageMaterials:
         return self._user
 
     def user_names(self):
-        """Names of the user materials, in alphabetical order."""
+        """Names of the user materials, in alphabetical order.
+
+        Returns:
+            The sorted names.
+        """
         return sorted(self._users(), key=str.casefold)
 
     @staticmethod
     def is_user(key):
-        """True if `key` designates a user material."""
+        """True if `key` designates a user material.
+
+        Args:
+            key: material key.
+
+        Returns:
+            True for a user material.
+        """
         return isinstance(key, str) and key.startswith(USER_PREFIX) and len(key) > len(USER_PREFIX)
 
     @staticmethod
     def user_name(key):
-        """Name of the user material with key `key` ("" if it is not one)."""
+        """Name of the user material with key `key` ("" if it is not one).
+
+        Args:
+            key: material key.
+
+        Returns:
+            The name, or "".
+        """
         return key[len(USER_PREFIX):] if ImageMaterials.is_user(key) else ""
 
     def get(self, key):
-        """Settings of material `key` (copy), or None for an unknown key."""
+        """Settings of material `key` (copy), or None for an unknown key.
+
+        Args:
+            key: material key.
+
+        Returns:
+            The settings, or None.
+        """
         if key in BUILTIN:
             return dict(BUILTIN[key])
         if self.is_user(key):
@@ -173,6 +219,13 @@ class ImageMaterials:
     def save_user(self, name, settings):
         """Save (or replace) the user material `name`; returns its key, or None if the name is empty or writing
         fails (nothing is then changed).
+
+        Args:
+            name: material name.
+            settings: its settings.
+
+        Returns:
+            The key, or None.
         """
         name = str(name).strip()
         preset = clean(settings)
@@ -186,7 +239,14 @@ class ImageMaterials:
         return USER_PREFIX + name
 
     def delete_user(self, key):
-        """Delete a user material; the supplied materials cannot be deleted."""
+        """Delete a user material; the supplied materials cannot be deleted.
+
+        Args:
+            key: key of a user material.
+
+        Returns:
+            True if deleted.
+        """
         name = self.user_name(key)
         data = dict(self._users())
         if name not in data:
@@ -207,6 +267,12 @@ def project_material_fields(key):
     """Settings that the preset `key`, proposed by the material of the project (controllers/materials.image_preset),
     gives to an image never retouched: those of the supplied preset, with its algorithm; otherwise ("", light
     background) the neutral ones, without algorithm (the image keeps its own).
+
+    Args:
+        key: preset key.
+
+    Returns:
+        The image settings.
     """
     if key not in BUILTIN:
         return dict(NEUTRAL)

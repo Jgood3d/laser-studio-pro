@@ -136,22 +136,50 @@ class CoasterResult:
 
 
 def corner_max(size_mm: float) -> float:
-    """Largest corner radius (mm) for this size."""
+    """Largest corner radius (mm) for this size.
+
+    Args:
+        size_mm: side or diameter of the coaster in mm.
+
+    Returns:
+        The radius in mm.
+    """
     return size_mm / 2.0
 
 
 def border_depth_max(size_mm: float) -> float:
-    """Largest border depth (mm) for this size."""
+    """Largest border depth (mm) for this size.
+
+    Args:
+        size_mm: side or diameter of the coaster in mm.
+
+    Returns:
+        The depth in mm.
+    """
     return size_mm / 4.0
 
 
 def hole_d_max(size_mm: float) -> float:
-    """Largest hole diameter (mm) for this size."""
+    """Largest hole diameter (mm) for this size.
+
+    Args:
+        size_mm: side or diameter of the coaster in mm.
+
+    Returns:
+        The diameter in mm.
+    """
     return size_mm / 3.0
 
 
 def text_height_max(size_mm: float) -> float:
-    """Largest text height (mm) for this size."""
+    """Largest text height (mm) for this size.
+
+    Args:
+        size_mm: side or diameter of the coaster in mm.
+
+    Returns:
+        The height of the capitals in mm.
+    """
     return round(size_mm * TEXT_HEIGHT_MAX_RATIO, 1)
 
 
@@ -163,7 +191,18 @@ def _perimeter(shape: str, size_mm: float, corner_mm: float) -> float:
 
 
 def max_border_count(shape: str, size_mm: float, corner_mm: float, border: str, depth_mm: float) -> int:
-    """Largest number of motifs which holds at cutting for this depth (at least BORDER_COUNT_MIN)."""
+    """Largest number of motifs which holds at cutting for this depth (at least BORDER_COUNT_MIN).
+
+    Args:
+        shape: one of `SHAPES`.
+        size_mm: side or diameter in mm.
+        corner_mm: corner radius in mm.
+        border: one of `BORDERS`.
+        depth_mm: border depth in mm.
+
+    Returns:
+        The number, between `BORDER_COUNT_MIN` and `BORDER_COUNT_MAX`.
+    """
     pitch = _min_pitch(border, shape, depth_mm)
     if pitch is None:
         return BORDER_COUNT_MAX
@@ -201,6 +240,13 @@ def migrate_settings(saved: dict | None, default_font: str) -> dict:
     """Saved settings of a previous version, converted only once (`settings_version`): the "Text height" was the
     size of the font, it is now that of the capitals. The engraving keeps the same size: the height is multiplied
     by the proportion of the "H" of the saved font (about 0.7).
+
+    Args:
+        saved: saved settings, or None.
+        default_font: font family used if none is saved.
+
+    Returns:
+        A new dictionary, empty without settings.
     """
     out = dict(saved or {})
     if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
@@ -307,6 +353,18 @@ def _square_border(
 
     The base contour is resampled at a regular step (curvilinear abscissa): the `count` motifs spread over the
     whole perimeter, straight sides included, and each point is offset along the outward normal.
+
+    Args:
+        cx: X of the centre in mm.
+        cy: Y of the centre in mm.
+        size: side in mm.
+        corner: corner radius in mm.
+        depth: depth of the motifs in mm.
+        count: number of motifs.
+        kind: border type, one of `BORDERS`.
+
+    Returns:
+        The contour, a list of (x, y) points.
     """
     base = _dedupe_closed(_rounded_rect_poly(cx, cy, size, corner, n_arc=16))
     m = len(base)
@@ -464,6 +522,15 @@ def _fit_factor(text_polys: list[Polygon], outer: Polygon, anchor: Point, wood: 
     """Largest factor (<= 1), applied around `anchor`, which keeps the text within `outer` with `wood` mm of wood
     around. Checked on the convex hull of the text, resampled every 2 mm (it does not cut a hollow of the border
     without seeing it). None if even a tiny text does not fit (anchor outside the part).
+
+    Args:
+        text_polys: text contours in mm.
+        outer: outer contour of the part.
+        anchor: (x, y) around which the text is scaled.
+        wood: margin to keep in mm.
+
+    Returns:
+        The factor (1 if nothing to check), or None if even a tiny text does not fit.
     """
     import numpy as np
 
@@ -505,6 +572,16 @@ def _text_contours(params: CoasterParams, family: str, bold: bool, italic: bool,
                    outer: Polygon | None = None) -> tuple[list[Polygon], float]:
     """Text placed on the part: (contours, retained height of the capitals). With `shrink_text` and the contour
     `outer`, a text sticking out is reduced around its anchor to keep TEXT_WOOD_MM of wood around.
+
+    Args:
+        params: `CoasterParams`.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+        outer: outer contour used to shrink the text, or None.
+
+    Returns:
+        The pair (contours, height of the capitals in mm).
     """
     polys = _raw_text_contours(params, family, bold, italic)
     height = params.text_height_mm
@@ -571,6 +648,19 @@ def _layout_warnings(
     sticking out of the part, touching the hole or passing less than NEAR_CUT_MM from it.
 
     Codes `coaster.warn.<code>`, with the concerned text after ":" (and the height before "|" for text_small).
+
+    Args:
+        params: `CoasterParams`.
+        outer: outer contour.
+        hole: hole contour, or None.
+        text_polys: text contours.
+        text_height: retained height of the capitals in mm, or None.
+        family: font family; empty skips the glyph check.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The list of warning codes.
     """
     warnings: list[str] = []
     label = _text_label(params.text)
@@ -597,7 +687,14 @@ def _layout_warnings(
 
 
 def collect_warnings(result) -> list[str]:
-    """Warnings of a result and of its parts (batch, board), without duplicate, in order."""
+    """Warnings of a result and of its parts (batch, board), without duplicate, in order.
+
+    Args:
+        result: `CoasterResult`, with its `pieces`.
+
+    Returns:
+        The list of warning codes.
+    """
     seen = set()
     out: list[str] = []
 
@@ -650,7 +747,16 @@ def _build_coaster_core(
 
 
 def moved_piece(piece, dx: float, dy: float):
-    """Copy of a part (CoasterResult) moved by (dx, dy): contours and image box."""
+    """Copy of a part (CoasterResult) moved by (dx, dy): contours and image box.
+
+    Args:
+        piece: `CoasterResult` of a part.
+        dx: shift along X in mm.
+        dy: shift along Y in mm.
+
+    Returns:
+        The moved copy, without `pieces`.
+    """
     def moved(polys):
         return [[(x + dx, y + dy) for x, y in poly] for poly in (polys or [])]
 
@@ -691,14 +797,34 @@ def _layout_pieces(pieces, gap: float = BATCH_GAP_MM):
 
 
 def batch_names(params: CoasterParams) -> list[str]:
-    """The lines of the text which each make a coaster (batch), or [] for a single coaster."""
+    """The lines of the text which each make a coaster (batch), or [] for a single coaster.
+
+    Args:
+        params: `CoasterParams`.
+
+    Returns:
+        The list of stripped non empty lines, or [].
+    """
     names = [ln.strip() for ln in (params.text or "").splitlines() if ln.strip()]
     return names if len(names) > 1 and params.text_batch else []
 
 
 def build_single(params: CoasterParams, family: str = "Sans Serif", bold: bool = True,
                  italic: bool = False) -> CoasterResult:
-    """A single coaster (the whole text on the part), with or without image."""
+    """A single coaster (the whole text on the part), with or without image.
+
+    Args:
+        params: `CoasterParams`.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `CoasterResult`.
+
+    Raises:
+        CoasterError: invalid parameters.
+    """
     if params.image is not None:
         from . import image as coaster_image
         return coaster_image.build_image_coaster(params, family=family, bold=bold, italic=italic)
@@ -714,6 +840,18 @@ def build_coaster(
     """Build one or several coasters.
 
     Several lines of text + batch enabled → one coaster per line (with the same image if any).
+
+    Args:
+        params: `CoasterParams`.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `CoasterResult`; for a batch, its `pieces` hold the coasters.
+
+    Raises:
+        CoasterError: invalid parameters.
     """
     names = batch_names(params)
     if names:
@@ -729,6 +867,12 @@ THIN_MAX_POINTS = 2_000_000    # grille de contrôle bornée
 def thin_material(piece):
     """Cut material narrower than THIN_MM (teeth, beads, necks): (uint8 numpy mask, Y down, pixels per mm) over the
     box of the part, or None if there is none. Spots of less than 1 mm² (grid steps at the tips) are ignored.
+
+    Args:
+        piece: `CoasterResult` of a part.
+
+    Returns:
+        The pair (mask, pixels per mm), or None.
     """
     import cv2
     import numpy as np
@@ -759,6 +903,12 @@ def thin_material(piece):
 def sturdy_border_count(params: CoasterParams) -> int | None:
     """Largest number of motifs, below the requested one, whose cut no longer has too thin material (THIN_MM): the
     "Switch to N motifs" fix of the page. None if none holds (or smooth border).
+
+    Args:
+        params: `CoasterParams`.
+
+    Returns:
+        The number of motifs, or None.
     """
     if params.border == "smooth":
         return None
@@ -780,7 +930,15 @@ def sturdy_border_count(params: CoasterParams) -> int | None:
 
 
 def coaster_faces(result, thickness=3.0):
-    """3D faces of a coaster (plate + text/art engraving). Batch: first copy."""
+    """3D faces of a coaster (plate + text/art engraving). Batch: first copy.
+
+    Args:
+        result: `CoasterResult`.
+        thickness: plate thickness in mm.
+
+    Returns:
+        The list of 3D faces.
+    """
     from laser_studio.plugin_api import plate_3d
 
     pieces = result.pieces or [result]
@@ -796,6 +954,12 @@ def _number(value: str) -> str:
 def warning_text(warning):
     """Translated text of a coaster warning: `code` or `code:detail` -> `coaster.warn.<code>` (the detail fills
     `{detail}`; "value|detail" also fills `{value}`). Unknown code: as is.
+
+    Args:
+        warning: warning code, with its optional detail.
+
+    Returns:
+        The translated text.
     """
     code, _, detail = str(warning).partition(":")
     key = f"coaster.warn.{code}"

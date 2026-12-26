@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Autotest : vérifie que les bibliothèques de ce PC (OpenCV, numpy, scipy...) donnent les mêmes
-résultats que ceux attendus. Usage :  py selftest.py
-Envoyer la sortie complète si une ligne affiche DIFF."""
+"""Self test: check that the libraries of this computer give the expected results.
+
+Libraries: OpenCV, numpy, scipy... Usage: `py selftest.py`. Send the whole output if a line shows DIFF.
+"""
 import sys
 import numpy as np
 import cv2
@@ -100,13 +101,26 @@ TOL = {"default": 3.0, "grabcut": 12.0}
 
 
 def near(hex_a, hex_b, tolerance=8):
-    """Deux couleurs « #rrggbb » à moins de `tolerance` niveaux sur chaque composante."""
+    """Two "#rrggbb" colours less than `tolerance` levels apart on each component.
+
+    Args:
+        hex_a: First colour.
+        hex_b: Second colour.
+        tolerance: Allowed difference.
+
+    Returns:
+        True if they are close.
+    """
     a, b = (tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in (hex_a, hex_b))
     return all(abs(x - y) <= tolerance for x, y in zip(a, b))
 
 
 def synthetic():
-    """Dessin 'cartoon' : fond blanc, corps rose, traits noirs fins, yeux, zone violette."""
+    """"Cartoon" drawing used as test image: white background, pink body, thin black lines, eyes, purple area.
+
+    Returns:
+        A 600 x 600 RGB uint8 array.
+    """
     img = np.full((600, 600, 3), 255, np.uint8)
     cv2.ellipse(img, (300, 330), (170, 210), 0, 0, 360, (195, 160, 215), -1, cv2.LINE_AA)   # RGB rose
     cv2.ellipse(img, (300, 330), (170, 210), 0, 0, 360, (30, 20, 40), 3, cv2.LINE_AA)
@@ -126,6 +140,11 @@ def synthetic():
 
 
 def measure():
+    """Run every computation on test images and measure the results.
+
+    Returns:
+        The values by test name, comparable to `EXPECTED`.
+    """
     cv2.setRNGSeed(0)
     rgb = synthetic()
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
@@ -266,6 +285,13 @@ def measure():
 
 
 def main():
+    """Compare the measures with the expected values and print them.
+
+    With `--record` on the command line, print the new `EXPECTED` table instead.
+
+    Returns:
+        The exit code: 0 if all match or with `--record`, 1 otherwise.
+    """
     print(f"Python {sys.version.split()[0]} | OpenCV {cv2.__version__} | numpy {np.__version__} | scipy {scipy.__version__}")
     print(f"core version {getattr(core, 'VERSION', '?')}")
     import re as _re, os as _os

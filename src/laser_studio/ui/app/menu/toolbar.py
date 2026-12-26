@@ -58,7 +58,11 @@ class AppToolBar(QToolBar):
     # -- construction / reconstruction
 
     def rebuild(self, action_ids=None):
-        """Empty the bar and rebuild it from `action_ids` (or the preferences)."""
+        """Empty the bar and rebuild it from `action_ids` (or the preferences).
+
+        Args:
+            action_ids: identifiers of actions and separators, None to read the preferences.
+        """
         if action_ids is None:
             action_ids = load_toolbar_actions()
         self.clear()
@@ -93,7 +97,14 @@ class AppToolBar(QToolBar):
         self.addWidget(BuyMeACoffeeButton(self.iconSize().height()))
 
     def apply_and_save(self, action_ids):
-        """Save the configuration and rebuild the bar immediately."""
+        """Save the configuration and rebuild the bar immediately.
+
+        Args:
+            action_ids: identifiers of actions and separators chosen by the user.
+
+        Returns:
+            The list actually saved, unknown identifiers removed.
+        """
         cleaned = save_toolbar_actions(action_ids)
         self.rebuild(cleaned)
         return cleaned

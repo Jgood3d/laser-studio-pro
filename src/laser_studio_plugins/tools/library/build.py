@@ -16,6 +16,15 @@ ICON_SIZE_DEFAULT = 160
 def request(ctx, saved, roots=library_roots):
     """(categories, thumbnail size, callback which stores it, kept settings, bed (w, h) in mm or None), or None if
     the library is empty (no page). `roots()`: folders of the library, replaceable for tests.
+
+    Args:
+        ctx: `ToolContext` of the editor, or None.
+        saved: settings kept from the last time, or None.
+        roots: function giving the folders of the library.
+
+    Returns:
+        The arguments of the window: (categories, thumbnail size in px, callback storing it, saved, (bed
+        width, bed height) in mm or None), or None if the library is empty.
     """
     categories = load_catalog(roots(), get_current_language())
     if not categories:
@@ -31,6 +40,9 @@ def request(ctx, saved, roots=library_roots):
 def preload(roots=library_roots):
     """Thumbnails of all models, computed in advance (ToolPlugin.preload, off the interface thread): the library
     then opens without waiting, even when it grows.
+
+    Args:
+        roots: function giving the folders of the library.
     """
     from .thumbnails import thumbnail   # Qt : chargé ici, pas à la découverte des outils
 
@@ -43,6 +55,13 @@ def build(ctx, choice):
     """Import the chosen model (with its variants, its replaced texts, its images and, for a parametric model, its
     dimensions: `choice.params`, absent or empty = default dimensions). Returns the added objects (empty list on
     error).
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window: `item`, `variants`, `texts`, `images` and `params`.
+
+    Returns:
+        The added objects, empty on error.
     """
     from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt : chargé au premier import
 

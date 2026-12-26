@@ -13,7 +13,11 @@ machines = APIBlueprint("machines", __name__, url_prefix=API_PREFIX, tag="Machin
 
 
 def registry():
-    """Machine registry of the application."""
+    """Machine registry of the application.
+
+    Returns:
+        The `MachineRegistry` of the running application.
+    """
     return current_app.extensions["compagnon_machines"]
 
 
@@ -101,7 +105,11 @@ class MachinePatch(Schema):
 @machines.output(MachinesOut)
 @machines.doc(summary="Machines validées et leur état")
 def list_machines():
-    """List the machines."""
+    """List the machines.
+
+    Returns:
+        The JSON body with the "machines".
+    """
     return {"machines": [m.to_dict() for m in registry().all()]}
 
 
@@ -110,7 +118,17 @@ def list_machines():
 @machines.output(MachineOut)
 @machines.doc(summary="État d'une machine", responses={404: "Machine inconnue (machine_not_found)"})
 def get_machine(machine_id):
-    """Return the state of a machine."""
+    """Return the state of a machine.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: unknown machine.
+    """
     return _run(registry().get, machine_id).to_dict()
 
 
@@ -128,7 +146,17 @@ class SettingsOut(Schema):
               description="Lus à la connexion, relus s'ils manquent (machine en pause à la connexion) ; vide si "
                           "la machine n'est pas connectée ou pas au repos. Écriture : PUT (administrateur).")
 def machine_settings(machine_id):
-    """Return the GRBL settings of a machine."""
+    """Return the GRBL settings of a machine.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        Under "settings", the GRBL settings.
+
+    Raises:
+        HTTPError: unknown machine.
+    """
     return {"settings": dict(_run(current_app.extensions["compagnon_control"].ensure_settings, machine_id))}
 
 
@@ -138,7 +166,11 @@ def machine_settings(machine_id):
 @machines.doc(summary="Ports série détectés (administrateur)",
               description="Une graveuse branchée mais pas encore validée a `machine_id` à null.")
 def list_ports():
-    """List the serial ports."""
+    """List the serial ports.
+
+    Returns:
+        The JSON body with the "ports".
+    """
     return {"ports": registry().ports()}
 
 
@@ -149,7 +181,17 @@ def list_ports():
 @machines.doc(summary="Valide un port comme machine (administrateur)",
               responses={404: "Port introuvable (port_not_found)", 409: "Port déjà validé (machine_exists)"})
 def add_machine(json_data):
-    """Validate a port as a machine."""
+    """Validate a port as a machine.
+
+    Args:
+        json_data: validated request body, "port", "name" and "baudrate".
+
+    Returns:
+        The new machine.
+
+    Raises:
+        HTTPError: port already used or not found, invalid name or baudrate.
+    """
     return _run(registry().add, json_data["port"], json_data["name"], json_data["baudrate"]).to_dict()
 
 
@@ -160,7 +202,18 @@ def add_machine(json_data):
 @machines.doc(summary="Renomme une machine ou change la vitesse du port (administrateur)",
               responses={409: "Vitesse changée sur une machine connectée (machine_connected)"})
 def update_machine(machine_id, json_data):
-    """Change a machine."""
+    """Change a machine.
+
+    Args:
+        machine_id: identifier of the machine.
+        json_data: validated request body, "name", "baudrate" and "camera_id", all optional.
+
+    Returns:
+        The updated machine.
+
+    Raises:
+        HTTPError: unknown machine, invalid value or machine connected.
+    """
     camera = {"camera_id": json_data["camera_id"]} if "camera_id" in json_data else {}
     return _run(registry().update, machine_id, json_data.get("name"), json_data.get("baudrate"), **camera).to_dict()
 
@@ -171,7 +224,17 @@ def update_machine(machine_id, json_data):
 @machines.doc(summary="Oublie une machine (administrateur)",
               responses={409: "Machine connectée (machine_connected)"})
 def remove_machine(machine_id):
-    """Forget a machine."""
+    """Forget a machine.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        An empty body.
+
+    Raises:
+        HTTPError: unknown or connected machine.
+    """
     _run(registry().remove, machine_id)
     return ""
 
@@ -182,7 +245,17 @@ def remove_machine(machine_id):
 @machines.doc(summary="Ouvre la liaison série",
               responses={409: "Graveuse non branchée (machine_absent)", 502: "Connexion impossible (connect_failed)"})
 def connect_machine(machine_id):
-    """Open the serial link."""
+    """Open the serial link.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: unknown, unplugged or unreachable machine.
+    """
     return _run(registry().connect, machine_id).to_dict()
 
 
@@ -191,5 +264,15 @@ def connect_machine(machine_id):
 @machines.output(MachineOut)
 @machines.doc(summary="Ferme la liaison série")
 def disconnect_machine(machine_id):
-    """Close the serial link."""
+    """Close the serial link.
+
+    Args:
+        machine_id: identifier of the machine.
+
+    Returns:
+        The state of the machine.
+
+    Raises:
+        HTTPError: unknown or busy machine.
+    """
     return _run(registry().disconnect, machine_id).to_dict()

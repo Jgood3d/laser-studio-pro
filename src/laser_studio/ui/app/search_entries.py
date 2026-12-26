@@ -29,18 +29,38 @@ MACHINE_REASONS = {ms.DISCONNECTED: "disconnected", ms.ALARM: "alarm", ms.UNRESP
 def clean(text):
     """Name without leading pictogram, nor shortcut in brackets, nor colon at the end ("🔁 Répéter", "Zoom avant
     (Ctrl++)", "Puissance du cadrage : ").
+
+    Args:
+        text: label of an action, button or field.
+
+    Returns:
+        The bare name, without pictogram, shortcut or final colon.
     """
     text = re.sub(r"^[^\w«(+]+", "", text.replace("&", "").replace("\n", " "))
     return re.sub(r"\s*\((?:Ctrl|Strg|F\d)[^)]*\)+$|\s*:\s*$", "", text).strip()
 
 
 def path(*places):
-    """Join the cleaned place names with " › "."""
+    """Join the cleaned place names with " › ".
+
+    Args:
+        places: names of the places, from the outermost.
+
+    Returns:
+        The location, such as "Menu › Item".
+    """
     return " › ".join(clean(place) for place in places)
 
 
 def button_name(button):
-    """Text of the button, or the beginning of its tooltip (before the explanations)."""
+    """Text of the button, or the beginning of its tooltip (before the explanations).
+
+    Args:
+        button: button to name.
+
+    Returns:
+        Its cleaned text, or the first part of its tooltip if it has none.
+    """
     return clean(button.text() or re.split(r"\s?: |\n", button.toolTip())[0])
 
 
@@ -56,7 +76,11 @@ class SearchEntries:
         self._state = None                # état de l'éditeur, lu une seule fois pendant le relevé
 
     def all(self):
-        """All entries, with the reason for those which are impossible right now."""
+        """All entries, with the reason for those which are impossible right now.
+
+        Returns:
+            The list of search entries, each with `reason` "" or why it is unavailable.
+        """
         self._state = self._editor_state()
         try:
             entries = self._collect()
@@ -79,6 +103,16 @@ class SearchEntries:
     def _action(action, place, name=None, before=None, disabled="unavailable"):
         """Entry of a QAction: `before()` first shows the tab where it acts; `disabled`: reason to give when it is
         greyed out (key "search.why.…").
+
+        Args:
+            action: QAction to trigger.
+            place: location shown.
+            name: name shown, None for the text of the action.
+            before: function run before triggering, to show the tab, or None.
+            disabled: suffix of the "search.why.…" key used when the action is disabled.
+
+        Returns:
+            The entry.
         """
         def run():
             if before is not None:
@@ -303,6 +337,14 @@ class SearchEntries:
     def _fields(page, place, show):
         """Visible settings of `page`: fields preceded by their label, and check boxes. Enter shows the setting,
         without changing its value.
+
+        Args:
+            page: widget whose visible settings are listed.
+            place: location shown for them.
+            show: function that shows the page.
+
+        Yields:
+            One entry per labelled field and per check box.
         """
         fields = [(label.text(), label.buddy()) for label in page.findChildren(QLabel)
                   if label.buddy() is not None and not isinstance(label.buddy(), QLabel)]

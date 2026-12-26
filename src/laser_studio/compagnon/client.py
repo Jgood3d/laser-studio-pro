@@ -47,7 +47,14 @@ class CertificateMismatch(CompagnonError):
 
 
 def format_fingerprint(der):
-    """SHA-256 fingerprint of a certificate (DER), "AB:CD:…", as the Compagnon shows it."""
+    """SHA-256 fingerprint of a certificate (DER), "AB:CD:…", as the Compagnon shows it.
+
+    Args:
+        der: certificate in DER form.
+
+    Returns:
+        The fingerprint, pairs of hexadecimal digits separated by colons.
+    """
     digest = hashlib.sha256(der).hexdigest().upper()
     return ":".join(digest[i:i + 2] for i in range(0, len(digest), 2))
 
@@ -62,7 +69,19 @@ def _tls_context():
 
 
 def fetch_fingerprint(host, port=DEFAULT_PORT, timeout=TIMEOUT):
-    """Fingerprint of the certificate the Compagnon presents, to be compared by the user before pairing."""
+    """Fingerprint of the certificate the Compagnon presents, to be compared by the user before pairing.
+
+    Args:
+        host: address of the Compagnon.
+        port: HTTPS port.
+        timeout: in seconds.
+
+    Returns:
+        The fingerprint.
+
+    Raises:
+        CompagnonError: the Compagnon cannot be reached.
+    """
     try:
         with socket.create_connection((host, port), timeout=timeout) as raw:
             with _tls_context().wrap_socket(raw) as tls:
@@ -121,7 +140,22 @@ class CompagnonClient:
         return headers
 
     def request(self, method, path, payload=None, fields=None, files=None, raw=False):
-        """API call; returns the decoded JSON (or the bytes if `raw`, None for an empty answer)."""
+        """API call; returns the decoded JSON (or the bytes if `raw`, None for an empty answer).
+
+        Args:
+            method: HTTP method.
+            path: path below the API prefix.
+            payload: object sent as JSON.
+            fields: form fields sent with `files`.
+            files: files sent as multipart, (name, content, type) by field.
+            raw: True to get the bytes of the answer.
+
+        Returns:
+            The decoded answer.
+
+        Raises:
+            CompagnonError: network failure, or the Compagnon refused the request.
+        """
         body, headers = None, {}
         if files is not None:
             body, content_type = _multipart(fields or {}, files)
@@ -152,35 +186,76 @@ class CompagnonClient:
     # --- informations et appairage
 
     def discover(self):
-        """Public information of the Compagnon."""
+        """Public information of the Compagnon.
+
+        Returns:
+            The decoded answer.
+        """
         return self.request("GET", "/discover")
 
     def pair(self, code, client_name):
-        """Exchange the pairing code for a token, kept in this client; returns the answer."""
+        """Exchange the pairing code for a token, kept in this client; returns the answer.
+
+        Args:
+            code: pairing code shown by the Compagnon.
+            client_name: name under which it remembers this computer.
+
+        Returns:
+            The answer, with the `token`.
+        """
         answer = self.request("POST", "/pair", {"code": code, "client_name": client_name})
         self.token = answer["token"]
         return answer
 
     def power(self, action):
-        """Shut down ("poweroff") or restart ("reboot") the computer of the Compagnon (administrator)."""
+        """Shut down ("poweroff") or restart ("reboot") the computer of the Compagnon (administrator).
+
+        Args:
+            action: "poweroff" or "reboot".
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", "/system/power", {"action": action})
 
     # --- machines et pilotage
 
     def machines(self):
-        """Machines of the Compagnon."""
+        """Machines of the Compagnon.
+
+        Returns:
+            The list of machines.
+        """
         return self.request("GET", "/machines")["machines"]
 
     def machine(self, machine_id):
-        """State of a machine."""
+        """State of a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The state of the machine.
+        """
         return self.request("GET", f"/machines/{machine_id}")
 
     def machine_settings(self, machine_id):
-        """GRBL settings read by the Compagnon at connection: {"$22": "1", …}."""
+        """GRBL settings read by the Compagnon at connection: {"$22": "1", …}.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            Values by GRBL setting name.
+        """
         return self.request("GET", f"/machines/{machine_id}/settings")["settings"]
 
     def cameras(self):
-        """Cameras of the Compagnon ([] if it has none, or no OpenCV)."""
+        """Cameras of the Compagnon ([] if it has none, or no OpenCV).
+
+        Returns:
+            The list of cameras.
+        """
         try:
             return self.request("GET", "/cameras")["cameras"]
         except CompagnonError as e:
@@ -189,27 +264,70 @@ class CompagnonClient:
             raise
 
     def camera_snapshot(self, camera_id):
-        """JPEG photo taken after the request (bytes)."""
+        """JPEG photo taken after the request (bytes).
+
+        Args:
+            camera_id: identifier of the camera.
+
+        Returns:
+            The JPEG data.
+        """
         return self.request("GET", f"/cameras/{camera_id}/snapshot", raw=True)
 
     def ports(self):
-        """Serial ports of the Compagnon."""
+        """Serial ports of the Compagnon.
+
+        Returns:
+            The list of serial ports.
+        """
         return self.request("GET", "/ports")["ports"]
 
     def add_machine(self, port, name, baudrate=115200):
-        """Validate a port as a machine."""
+        """Validate a port as a machine.
+
+        Args:
+            port: serial port.
+            name: name of the machine.
+            baudrate: serial speed.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", "/machines", {"port": port, "name": name, "baudrate": baudrate})
 
     def connect_machine(self, machine_id):
-        """Connect a machine."""
+        """Connect a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", f"/machines/{machine_id}/connect")
 
     def disconnect_machine(self, machine_id):
-        """Disconnect a machine."""
+        """Disconnect a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", f"/machines/{machine_id}/disconnect")
 
     def command(self, machine_id, action, payload=None):
-        """Control: action = home, unlock, jog, jog/cancel, frame, zero, goto-zero, reset."""
+        """Control: action = home, unlock, jog, jog/cancel, frame, zero, goto-zero, reset.
+
+        Args:
+            machine_id: identifier of the machine.
+            action: name of the control.
+            payload: parameters of the action, None if it has none.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", f"/machines/{machine_id}/{action}", payload)
 
     # --- fichiers et gravures
@@ -217,6 +335,15 @@ class CompagnonClient:
     def upload(self, gcode, name=None, thumbnail=None, **info):
         """Send a G-Code (bytes); `info`: estimated_seconds, material, mode, machine. The SHA-256 digest is
         attached: the Compagnon checks that the file arrived intact.
+
+        Args:
+            gcode: content of the file.
+            name: name of the file, None to let the Compagnon choose.
+            thumbnail: PNG data, or None.
+            info: extra form fields, those set to None are left out.
+
+        Returns:
+            The answer of the Compagnon.
         """
         fields = {"sha256": hashlib.sha256(gcode).hexdigest()}
         if name:
@@ -228,47 +355,122 @@ class CompagnonClient:
         return self.request("POST", "/files", fields=fields, files=files)
 
     def files(self):
-        """Files of the Compagnon."""
+        """Files of the Compagnon.
+
+        Returns:
+            The list of files.
+        """
         return self.request("GET", "/files")["files"]
 
     def rename_file(self, file_id, name):
-        """Rename a file."""
+        """Rename a file.
+
+        Args:
+            file_id: identifier of the file.
+            name: new name.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("PATCH", f"/files/{file_id}", {"name": name})
 
     def delete_file(self, file_id):
-        """Delete a file."""
+        """Delete a file.
+
+        Args:
+            file_id: identifier of the file.
+        """
         self.request("DELETE", f"/files/{file_id}")
 
     def thumbnail(self, file_id):
-        """PNG thumbnail of a file (bytes)."""
+        """PNG thumbnail of a file (bytes).
+
+        Args:
+            file_id: identifier of the file.
+
+        Returns:
+            The PNG data.
+        """
         return self.request("GET", f"/files/{file_id}/thumbnail", raw=True)
 
     def file_content(self, file_id):
-        """G-Code of a file of the Compagnon (text)."""
+        """G-Code of a file of the Compagnon (text).
+
+        Args:
+            file_id: identifier of the file.
+
+        Returns:
+            The text of the G-Code.
+        """
         return self.request("GET", f"/files/{file_id}/content", raw=True).decode("utf-8", "replace")
 
     def start_job(self, machine_id, file_id):
-        """Engrave a file on a machine."""
+        """Engrave a file on a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+            file_id: identifier of the file.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", f"/machines/{machine_id}/jobs", {"file_id": file_id})
 
     def current_job(self, machine_id):
-        """Running engraving of a machine."""
+        """Running engraving of a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("GET", f"/machines/{machine_id}/jobs/current")
 
     def job_action(self, machine_id, action):
-        """Running engraving: action = pause, resume, cancel."""
+        """Running engraving: action = pause, resume, cancel.
+
+        Args:
+            machine_id: identifier of the machine.
+            action: "pause", "resume" or "cancel".
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", f"/machines/{machine_id}/jobs/current/{action}")
 
     def resume_from(self, machine_id, job_id):
-        """Resume an interrupted engraving."""
+        """Resume an interrupted engraving.
+
+        Args:
+            machine_id: identifier of the machine.
+            job_id: identifier of the interrupted engraving.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", f"/machines/{machine_id}/jobs/{job_id}/resume-from")
 
     def emergency_stop(self, machine_id):
-        """Emergency stop of a machine."""
+        """Emergency stop of a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The answer of the Compagnon.
+        """
         return self.request("POST", f"/machines/{machine_id}/stop")
 
     def jobs(self, machine_id=None):
-        """History of the engravings, possibly of one machine."""
+        """History of the engravings, possibly of one machine.
+
+        Args:
+            machine_id: identifier of a machine, None for all.
+
+        Returns:
+            The list of engravings.
+        """
         return self.request("GET", "/jobs" + (f"?machine={machine_id}" if machine_id else ""))["jobs"]
 
     # --- événements
@@ -277,6 +479,15 @@ class CompagnonClient:
         """Event stream (SSE): generates (type, data) endlessly; the first is "snapshot" (complete state). The
         Compagnon sends a keepalive line every 15 s: with nothing during `read_timeout` seconds, the link is
         considered lost (CompagnonError "network"). To start again after a cut.
+
+        Args:
+            read_timeout: silence in seconds after which the link is lost.
+
+        Yields:
+            Pairs (type, data).
+
+        Raises:
+            CompagnonError: refused by the Compagnon, or the stream is closed or interrupted.
         """
         connection = self._connect(timeout=read_timeout)
         self._events_connection = connection

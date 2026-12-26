@@ -59,6 +59,9 @@ class AutoComputeController(QObject):
     def wake(self, *_args):
         """"Graver" has just opened, or an engraving has just finished: compute right away, if needed. A recent
         change keeps its delay.
+
+        Args:
+            _args: arguments of the signal, ignored.
         """
         if not self._timer.isActive():
             self._timer.start(0)
@@ -86,7 +89,11 @@ class AutoComputeController(QObject):
         return self._refused
 
     def refresh(self, *_args):
-        """Recompute the state and emit changed if it differs."""
+        """Recompute the state and emit changed if it differs.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         state = self._compute_state()
         if state != self.state:
             self.state = state

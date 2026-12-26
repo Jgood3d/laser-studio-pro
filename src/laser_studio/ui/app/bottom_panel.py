@@ -62,15 +62,27 @@ class BottomPanel(QWidget):
         self.set_collapsed(True)
 
     def is_collapsed(self):
-        """True if the panel is collapsed."""
+        """True if the panel is collapsed.
+
+        Returns:
+            True when only the tab bar is shown.
+        """
         return bool(self._collapsed)
 
     def current_key(self):
-        """Key of the current page."""
+        """Key of the current page.
+
+        Returns:
+            The key of the page selected in the tab bar, shown or collapsed.
+        """
         return self.keys[self.bar.currentIndex()]
 
     def show_page(self, key):
-        """Expand the panel on the tab `key`."""
+        """Expand the panel on the tab `key`.
+
+        Args:
+            key: key of the page, one of `keys`.
+        """
         self.bar.setCurrentIndex(self.keys.index(key))
         self.set_collapsed(False)
 
@@ -96,7 +108,11 @@ class BottomPanel(QWidget):
         self.splitter.setSizes([sum(sizes) - wanted, wanted])
 
     def set_collapsed(self, collapsed):
-        """Collapse (only the tab bar remains) or expand the panel, to the height it had."""
+        """Collapse (only the tab bar remains) or expand the panel, to the height it had.
+
+        Args:
+            collapsed: True to keep only the tab bar; `collapsed_changed` is emitted if the state changes.
+        """
         collapsed = bool(collapsed)
         if collapsed == self._collapsed:
             return

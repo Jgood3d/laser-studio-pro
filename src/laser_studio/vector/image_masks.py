@@ -19,6 +19,15 @@ def object_mask(rgba: np.ndarray, invert: bool = False, binary_fn=None, threshol
     Without alpha, `binary_fn(gray)` (the thresholding of the PNG -> SVG tab) gives the mask if provided;
     otherwise Otsu (or `threshold`, 1-254, if given), and the background is the majority side on the edge of the
     image (a light logo on a dark background therefore works too). `invert` flips the result.
+
+    Args:
+        rgba: RGBA image array.
+        invert: flip the mask.
+        binary_fn: thresholding function of a gray image, or None.
+        threshold: 1 to 254, 0 for Otsu.
+
+    Returns:
+        The uint8 mask, 255 = object.
     """
     alpha = rgba[:, :, 3]
     if (alpha < 250).mean() > 0.01:
@@ -44,6 +53,12 @@ _NUM = re.compile(r"[-+]?\d*\.?\d+(?:[eE][-+]?\d+)?")
 def svg_closed_polygons(svg_text: str) -> list[Polygon]:
     """Closed polygons (M x y L x y … Z) of an SVG produced by `image.vectorize` (coordinates in mm, Y downwards).
     Open paths (centerline) are ignored: a filled engraving would not fill them.
+
+    Args:
+        svg_text: SVG document.
+
+    Returns:
+        The closed polygons.
     """
     polys: list[Polygon] = []
     for d in re.findall(r'\sd="([^"]+)"', svg_text):
@@ -62,6 +77,14 @@ def piece_mask(contours: list[Polygon], box: tuple[float, float, float, float], 
     (width, height in pixels) of the image to engrave. `contours`: the cut, in mm, Y upwards (even-odd fill: a
     contour inside another is a hole); `box`: x, y, width, height (mm) of the image in the same part. Used to not
     engrave the image outside the cut.
+
+    Args:
+        contours: cut contours in mm.
+        box: (x, y, width, height) of the image in mm.
+        size: (width, height) in pixels.
+
+    Returns:
+        The uint8 mask, 255 = material.
     """
     w_px, h_px = size
     bx, by, bw, bh = box

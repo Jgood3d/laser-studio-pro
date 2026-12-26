@@ -45,15 +45,32 @@ class MemoryStore:
         self.values = dict(values or {})
 
     def value(self, key, default=None):
-        """Value of `key`, or `default`."""
+        """Value of `key`, or `default`.
+
+        Args:
+            key: name of the setting.
+            default: value if absent.
+
+        Returns:
+            The stored value.
+        """
         return self.values.get(key, default)
 
     def setValue(self, key, value):
-        """Store `value` under `key`."""
+        """Store `value` under `key`.
+
+        Args:
+            key: name of the setting.
+            value: value to store.
+        """
         self.values[key] = value
 
     def remove(self, key):
-        """Forget `key`."""
+        """Forget `key`.
+
+        Args:
+            key: name of the setting.
+        """
         self.values.pop(key, None)
 
     def sync(self):
@@ -67,48 +84,100 @@ class Preferences:
         self.store = store
 
     def get(self, key, default=None):
-        """Raw value of `key`, or `default`."""
+        """Raw value of `key`, or `default`.
+
+        Args:
+            key: name of the setting.
+            default: value if absent.
+
+        Returns:
+            The stored value.
+        """
         return self.store.value(key, default)
 
     def get_bool(self, key, default=False):
-        """Value of `key` as a boolean, or `default` if absent."""
+        """Value of `key` as a boolean, or `default` if absent.
+
+        Args:
+            key: name of the setting.
+            default: value if absent.
+
+        Returns:
+            The boolean.
+        """
         value = self.store.value(key, None)
         return default if value is None else value in _TRUE
 
     def get_int(self, key, default=0):
-        """Value of `key` as an integer, or `default` if absent or unreadable."""
+        """Value of `key` as an integer, or `default` if absent or unreadable.
+
+        Args:
+            key: name of the setting.
+            default: value if absent or unreadable.
+
+        Returns:
+            The integer.
+        """
         try:
             return int(self.store.value(key, default))
         except (TypeError, ValueError):
             return default
 
     def get_float(self, key, default=0.0):
-        """Value of `key` as a float, or `default` if absent or unreadable."""
+        """Value of `key` as a float, or `default` if absent or unreadable.
+
+        Args:
+            key: name of the setting.
+            default: value if absent or unreadable.
+
+        Returns:
+            The float.
+        """
         try:
             return float(self.store.value(key, default))
         except (TypeError, ValueError):
             return default
 
     def get_list(self, key):
-        """Remembered list ([] if absent); a single value becomes a one item list."""
+        """Remembered list ([] if absent); a single value becomes a one item list.
+
+        Args:
+            key: name of the setting.
+
+        Returns:
+            The list.
+        """
         value = self.store.value(key, None)
         if value is None or value == "":
             return []
         return list(value) if isinstance(value, (list, tuple)) else [value]
 
     def set(self, key, value):
-        """Store `value` under `key` and write right away."""
+        """Store `value` under `key` and write right away.
+
+        Args:
+            key: name of the setting.
+            value: value to store.
+        """
         self.store.setValue(key, value)
         self.store.sync()  # écriture immédiate sous Windows
 
     def remove(self, key):
-        """Forget `key` and write right away."""
+        """Forget `key` and write right away.
+
+        Args:
+            key: name of the setting.
+        """
         self.store.remove(key)
         self.store.sync()
 
 
 def config_dir():
-    """Separate settings folder (--config-dir or LASER_STUDIO_CONFIG_DIR), or None: usual locations."""
+    """Separate settings folder (--config-dir or LASER_STUDIO_CONFIG_DIR), or None: usual locations.
+
+    Returns:
+        The absolute path, or None.
+    """
     path = os.environ.get(CONFIG_DIR_ENV, "").strip()
     return os.path.abspath(os.path.expanduser(path)) if path else None
 
@@ -117,6 +186,12 @@ def take_config_dir_option(argv):
     """Remove "--config-dir FOLDER" (or "--config-dir=FOLDER") from `argv`, modified in place, and keep it in
     LASER_STUDIO_CONFIG_DIR: a single source of truth, inherited by the processes started afterwards. Return the
     folder, or None without the option. To call before the first reading of a setting.
+
+    Args:
+        argv: command line arguments, program name first.
+
+    Returns:
+        The folder, or None.
     """
     for i, arg in enumerate(argv[1:], 1):
         if arg == CONFIG_DIR_OPTION and i + 1 < len(argv):
@@ -148,17 +223,29 @@ def _preferences(application):
 
 
 def ui_preferences():
-    """Interface preferences (UIConfig)."""
+    """Interface preferences (UIConfig).
+
+    Returns:
+        The preferences object.
+    """
     return _preferences(UI_CONFIG)
 
 
 def machine_preferences():
-    """Machine preferences (MachineConfig)."""
+    """Machine preferences (MachineConfig).
+
+    Returns:
+        The preferences object.
+    """
     return _preferences(MACHINE_CONFIG)
 
 
 def app_preferences():
-    """Default settings of the application."""
+    """Default settings of the application.
+
+    Returns:
+        The preferences object.
+    """
     return _preferences(APP_CONFIG)
 
 
@@ -166,6 +253,14 @@ def app_preferences():
 def in_memory(ui=None, machine=None, app=None):
     """During the block, the preferences are dictionaries (starting values as parameters); returns {file: MemoryStore}
     to read back what was written.
+
+    Args:
+        ui: starting interface values.
+        machine: starting machine values.
+        app: starting application values.
+
+    Yields:
+        The memory stores, by file name.
     """
     global _memory
     previous = _memory

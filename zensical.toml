@@ -123,8 +123,13 @@ nav = [
 paths = ["src"]
 
 [project.plugins.mkdocstrings.handlers.python.options]
-# Docstrings en prose : le style « sphinx » n'y cherche aucune rubrique (« Args: »…), le texte reste tel quel.
-docstring_style = "sphinx"
+# Google-style docstrings: the "Args:", "Returns:", "Yields:" and "Raises:" sections are rendered as tables;
+# prose-only docstrings are shown as they are.
+docstring_style = "google"
+# One item per "Returns:" / "Yields:" section, so that wrapped lines need no extra indentation; no warning for
+# parameters and returned values without annotation.
+docstring_options = { returns_multiple_items = false, warn_missing_types = false }
+docstring_section_style = "table"
 filters = ["!^_"]
 members_order = "source"
 show_source = false

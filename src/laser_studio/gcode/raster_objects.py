@@ -41,7 +41,18 @@ class RasterObjectError(ValueError):
 # -- image <-> texte (enregistrement du projet)
 
 def encode_image(gray: np.ndarray, alpha: np.ndarray | None = None) -> str:
-    """Base64 PNG ("LA" mode) of the image `gray` (uint8) and its mask `alpha` (255 = inside the part)."""
+    """Base64 PNG ("LA" mode) of the image `gray` (uint8) and its mask `alpha` (255 = inside the part).
+
+    Args:
+        gray: 2D uint8 image.
+        alpha: mask of the same size, None for fully opaque.
+
+    Returns:
+        The Base64 text.
+
+    Raises:
+        RasterObjectError: empty or non 2D image, or sizes differ.
+    """
     gray = np.asarray(gray, dtype=np.uint8)
     if gray.ndim != 2 or gray.size == 0:
         raise RasterObjectError("image vide ou non plane")
@@ -58,7 +69,17 @@ def encode_image(gray: np.ndarray, alpha: np.ndarray | None = None) -> str:
 
 
 def decode_image(text: str) -> tuple[np.ndarray, np.ndarray]:
-    """uint8 (gray, mask) of an image saved by encode_image."""
+    """uint8 (gray, mask) of an image saved by encode_image.
+
+    Args:
+        text: Base64 PNG.
+
+    Returns:
+        (gray, mask) arrays.
+
+    Raises:
+        RasterObjectError: the image is unreadable.
+    """
     try:
         image = Image.open(io.BytesIO(base64.b64decode(text))).convert("LA")
     except Exception as e:
@@ -92,7 +113,14 @@ def _corners(item: RasterItem):
 
 
 def item_bounds(item: RasterItem) -> tuple[float, float, float, float]:
-    """(x0, y0, x1, y1) in mm on the bed, bounding box of the image (once rotated)."""
+    """(x0, y0, x1, y1) in mm on the bed, bounding box of the image (once rotated).
+
+    Args:
+        item: the image object.
+
+    Returns:
+        (x0, y0, x1, y1) in mm.
+    """
     pts = _corners(item)
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     return min(xs), min(ys), max(xs), max(ys)
@@ -103,6 +131,17 @@ def resample(item: RasterItem, pitch_mm: float, smooth: bool = True):
 
     Return (gray, mask, x0, y0, width mm, height mm): (x0, y0) is the bottom left corner of the grid. Outside the
     image: white (255) and mask 0.
+
+    Args:
+        item: the image object.
+        pitch_mm: grid pitch in mm.
+        smooth: interpolate, otherwise keep the pixels as they are.
+
+    Returns:
+        (gray, mask, x0, y0, width mm, height mm).
+
+    Raises:
+        RasterObjectError: null pitch or image too large.
     """
     if pitch_mm <= 0:
         raise RasterObjectError("pas de gravure nul")
@@ -159,6 +198,15 @@ def render_item(item: RasterItem, lines_mm: float, algo: str, scan_angle: float 
     coordinates (gcode.scan_frame.rotate_to_scan), THEN dithered: dithering before rotating would cause moiré. The
     array is then that of the canvas, and (x_mm, y_mm, width, height) its rectangle in these coordinates;
     render_item_canvas also gives the frame that brings it back to the machine.
+
+    Args:
+        item: the image object.
+        lines_mm: lines per mm, unless the object has its own.
+        algo: dithering, unless the object has its own.
+        scan_angle: scan angle in degrees.
+
+    Returns:
+        (array, x_mm, y_mm, width mm, height mm).
     """
     return render_item_canvas(item, lines_mm, algo, scan_angle)[0]
 
@@ -166,6 +214,15 @@ def render_item(item: RasterItem, lines_mm: float, algo: str, scan_angle: float 
 def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle: float = 0.0):
     """Like render_item, but returns (the same 5-tuple, frame); frame is the ScanFrame of the canvas (None without
     inclined scan), in the coordinates of the objects.
+
+    Args:
+        item: the image object.
+        lines_mm: lines per mm, unless the object has its own.
+        algo: dithering, unless the object has its own.
+        scan_angle: scan angle in degrees.
+
+    Returns:
+        ((array, x_mm, y_mm, width mm, height mm), `ScanFrame` or None).
     """
     pitch = 1.0 / max(item.lines_mm or lines_mm, 0.1)
     use = item.algo or algo
@@ -190,6 +247,13 @@ def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle:
 def swept_row_lengths(arr: np.ndarray, w_mm: float) -> np.ndarray:
     """Length (mm) swept by each line of `arr` (0 = burnt) of width `w_mm`, as during generation: from the first to
     the last engraved pixel; empty lines are skipped (absent from the result).
+
+    Args:
+        arr: dithered image, 0 = burnt.
+        w_mm: its width in mm.
+
+    Returns:
+        One length per non empty line.
     """
     burned = np.asarray(arr) < 255
     swept = burned.any(axis=1)
@@ -205,6 +269,14 @@ def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
     coordinates of the objects are relative to the origin of the vector layers (params.vector_origin()).
 
     Return (lines, duration in seconds, powers % of the engraved paths).
+
+    Args:
+        items: image objects, in engraving order.
+        params: `JobParams` of the job.
+        progress: progress callback, or None.
+
+    Returns:
+        (lines, duration in seconds, powers %).
     """
     lines: list[str] = []
     seconds = 0.0
@@ -248,6 +320,13 @@ def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
 def raster_extent(items: Sequence[RasterItem], params):
     """(x_min, y_min, x_max, y_max) on the bed of all the images, or None if there are none: used by the overflow
     checks.
+
+    Args:
+        items: image objects.
+        params: `JobParams` of the job.
+
+    Returns:
+        (x_min, y_min, x_max, y_max) in mm, or None.
     """
     if not items:
         return None
@@ -266,6 +345,19 @@ def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), 
     tones only). `material` (preset of gcode.preview.PREVIEW_MATERIALS: `material_rgb`, `burn_rgb`): the image is
     then drawn like the engraved material (material background, burn stroke on top), opaque where the image is;
     without it, only what burns is drawn, in `color_rgb`.
+
+    Args:
+        gray: 2D uint8 image.
+        alpha: its mask.
+        color_rgb: color of the burn without `material`.
+        max_side: largest side of the preview.
+        settings: photo adjustments, or None.
+        px_per_mm: resolution of `gray`.
+        algo: dithering, "" for tones only.
+        material: material preset, or None.
+
+    Returns:
+        The B, G, R, A array.
     """
     h, w = gray.shape
     scale = min(1.0, max_side / float(max(h, w)))

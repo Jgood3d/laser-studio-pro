@@ -36,7 +36,13 @@ class AxisPositionRow(QWidget):
         self.set_position(None)
 
     def set_position(self, x, y=0.0, z=0.0):
-        """Position in mm, three decimals; `x` None or NaN (unknown): dashes."""
+        """Position in mm, three decimals; `x` None or NaN (unknown): dashes.
+
+        Args:
+            x: machine X in mm, None or NaN if unknown.
+            y: machine Y in mm.
+            z: machine Z in mm.
+        """
         values = (NO_VALUE,) * 3 if x is None or math.isnan(x) else (f"{v:.3f}" for v in (x, y, z))
         for label, key, value in zip(self._labels(), AXES, values):
             label.setText(tr(key).format(value=value))

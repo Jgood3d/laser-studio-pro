@@ -29,7 +29,14 @@ LEGACY_SEPARATION_NAME = "Séparation"
 
 
 def is_separation_image(obj):
-    """The object is the Separation image: marked, or named as in old projects."""
+    """The object is the Separation image: marked, or named as in old projects.
+
+    Args:
+        obj: object of the canvas.
+
+    Returns:
+        True for the Separation image.
+    """
     return isinstance(obj, RasterObject) and (getattr(obj, "tool_mark", "") == SEPARATION_MARK
                                               or obj.name == LEGACY_SEPARATION_NAME)
 
@@ -66,6 +73,9 @@ class SeparationImage(QObject):
     def current(self):
         """The Separation image, or None (not sent yet, or deleted from the canvas). Undo / redo recreates the
         objects of the canvas: it is then found again by its mark (or, from an old project, by its name).
+
+        Returns:
+            The image object, or None.
         """
         objects = self.editor.document.objects
         if self._obj is None or self._obj not in objects:
@@ -93,7 +103,11 @@ class SeparationImage(QObject):
         return (obj.algo if obj is not None else "") or remembered_algorithm()
 
     def lines_mm(self):
-        """Engraving resolution of the image (lines/mm); without image, that of the focal of the laser."""
+        """Engraving resolution of the image (lines/mm); without image, that of the focal of the laser.
+
+        Returns:
+            The resolution in lines per mm.
+        """
         obj = self.current()
         own = obj.lines_mm() if obj is not None else 0.0
         return own or focal_to_lmm(self.editor.machine.focal)
@@ -101,6 +115,15 @@ class SeparationImage(QObject):
     def show(self, image, w_mm, h_mm, encoded=None):
         """Tone `image` (PIL, grayscale) of `w_mm` × `h_mm`: on the canvas. `encoded`: its PNG (encode_image),
         already done in a separate thread. Return the object.
+
+        Args:
+            image: PIL image in grayscale.
+            w_mm: width in mm.
+            h_mm: height in mm.
+            encoded: PNG of the image already encoded, or None.
+
+        Returns:
+            The image object.
         """
         import numpy as np   # import ici : seulement quand la Séparation envoie une image
 
@@ -137,6 +160,9 @@ class SeparationImage(QObject):
     def engraved(self):
         """Black layer of the image (0 = engraved), at its resolution, mirrors included (as received by the laser),
         or None without image. Cached as long as the image and its settings do not change.
+
+        Returns:
+            The black layer as an array, or None.
         """
         task = self.engraved_task()
         return None if task is None else task()
@@ -144,6 +170,9 @@ class SeparationImage(QObject):
     def engraved_task(self):
         """Function without argument which returns the black layer (like engraved), to be called in a separate
         thread: it only reads a copy of the image, taken here, in the interface thread. None without image.
+
+        Returns:
+            The function, or None.
         """
         from PIL import Image   # import ici : comme show
 

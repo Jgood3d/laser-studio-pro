@@ -44,7 +44,11 @@ _LINE_RE = re.compile(r"(?:[A-Z][-+]?(?:\d+\.?\d*|\.\d+))+")
 
 
 def simulation_speed():
-    """Speed factor read from LASER_STUDIO_SIMULATION, or None if the simulation is disabled."""
+    """Speed factor read from LASER_STUDIO_SIMULATION, or None if the simulation is disabled.
+
+    Returns:
+        A positive factor, or None.
+    """
     value = os.environ.get("LASER_STUDIO_SIMULATION", "").strip().lower()
     if value in ("", "0", "false", "no", "non"):
         return None
@@ -56,7 +60,11 @@ def simulation_speed():
 
 
 def simulation_enabled():
-    """True if the simulated engraver is requested (LASER_STUDIO_SIMULATION variable)."""
+    """True if the simulated engraver is requested (LASER_STUDIO_SIMULATION variable).
+
+    Returns:
+        True if the simulation is requested.
+    """
     return simulation_speed() is not None
 
 
@@ -117,6 +125,15 @@ class SimulatedGrblSerial:
     def write(self, data):
         """Receive the bytes like GRBL: real time commands handled right away, lines queued. Raise OSError if the port
         is closed.
+
+        Args:
+            data: bytes to send.
+
+        Returns:
+            The number of bytes.
+
+        Raises:
+            OSError: the port is closed.
         """
         if not self.is_open:
             raise OSError("port simulé fermé")
@@ -145,7 +162,11 @@ class SimulatedGrblSerial:
         return len(data)
 
     def readline(self):
-        """Next reply line; b"" if nothing arrives before `timeout` or if the port is closed."""
+        """Next reply line; b"" if nothing arrives before `timeout` or if the port is closed.
+
+        Returns:
+            The line with its newline, or b"".
+        """
         deadline = time.monotonic() + (self.timeout if self.timeout is not None else 1e9)
         while True:
             with self._lock:
@@ -160,7 +181,14 @@ class SimulatedGrblSerial:
             time.sleep(0.005)
 
     def read(self, size=1):
-        """At most `size` bytes already received, without waiting."""
+        """At most `size` bytes already received, without waiting.
+
+        Args:
+            size: maximum number of bytes.
+
+        Returns:
+            The bytes, possibly empty.
+        """
         with self._lock:
             self._advance()
             data = bytes(self._out[:size])

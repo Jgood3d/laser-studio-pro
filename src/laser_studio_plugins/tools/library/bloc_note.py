@@ -25,7 +25,14 @@ _TEXT_STYLE = ("font-weight:bold;font-size:{size:.1f}px;line-height:1.25;font-fa
                "fill:#000000")
 
 def notepad_holder_plate(values):
-    """(width, height) in mm of a plate of the notepad and pen holder."""
+    """(width, height) in mm of a plate of the notepad and pen holder.
+
+    Args:
+        values: settings `bloc_w`, `bloc_h`, `pen_w`, `pen_l` in mm.
+
+    Returns:
+        The pair (width, height) in mm.
+    """
     width = (2 * NOTEPAD_EDGE_MARGIN_MM + values["bloc_w"] + NOTEPAD_PEN_GAP_MM + values["pen_w"])
     height = max(values["pen_l"] + 2 * NOTEPAD_PEN_END_MARGIN_MM, values["bloc_h"] + 2 * NOTEPAD_TEXT_ZONE_MM)
     return width, height
@@ -75,6 +82,18 @@ def _rounded_rect(x, y, w, h, r):
 def _organic_outer(x, y, w, h, r, belly_side=3.0, belly_tb=0.0):
     """Outer plate: rounded corners + optional concave curves. belly_side: depth of the long sides (left/right), mm.
     belly_tb: depth of the top and bottom, mm (0 = straight).
+
+    Args:
+        x: left in mm.
+        y: top in mm.
+        w: width in mm.
+        h: height in mm.
+        r: corner radius in mm.
+        belly_side: depth of the hollow of the left and right sides in mm.
+        belly_tb: depth of the hollow of the top and bottom in mm.
+
+    Returns:
+        The SVG path data.
     """
     r = min(float(r), w / 2.0, h / 2.0)
     bs = max(0.0, min(float(belly_side), w / 6.0, max(0.0, (h / 2.0) - r - 1.0)))
@@ -228,6 +247,13 @@ _NOTEPAD_MOTIF_SIZE = {
 def _notepad_motif_count(kind, span):
     """Number of motifs of this type which fit in a band of `span` mm (at most the wanted number; 0 if not even one
     fits).
+
+    Args:
+        kind: motif type.
+        span: length of the band in mm.
+
+    Returns:
+        The number of motifs.
     """
     wanted, height = _NOTEPAD_MOTIF_SIZE[kind]
     if height > span:
@@ -293,6 +319,12 @@ def _text(ident, label, x, y, size, content):
 def notepad_holder_svg(values):
     """Notepad and pen holder: top (opening + slot + optional motif) and solid bottom. Rounded corners, slightly
     concave sides, capsule pen slot. Motif 0–8.
+
+    Args:
+        values: settings: notepad and pen dimensions in mm, `motif` (0 to 8), `curve_side`, `curve_tb`.
+
+    Returns:
+        The SVG document.
     """
     width, height = notepad_holder_plate(values)
     bloc_w, bloc_h = values["bloc_w"], values["bloc_h"]

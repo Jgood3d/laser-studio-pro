@@ -25,6 +25,13 @@ def _distance_to_segment(p, a, b):
 def _douglas_peucker(points, tolerance):
     """Kept points (Ramer-Douglas-Peucker, without recursion): the first, the last and those deviating by more than
     `tolerance` from the straight line that would replace them.
+
+    Args:
+        points: (x, y) points, at least one.
+        tolerance: allowed deviation in mm.
+
+    Returns:
+        The kept points.
     """
     keep = [False] * len(points)
     keep[0] = keep[-1] = True
@@ -54,6 +61,13 @@ def _angle_deg(prev, here, nxt):
 def simplify(sub, tolerance=SIMPLIFY_MM):
     """Fewer nodes, within `tolerance` mm of the original shape. A path that had curves is smoothed again (sharp
     corners remain corners); a straight path remains made of straight lines.
+
+    Args:
+        sub: the `Subpath`.
+        tolerance: allowed deviation in mm.
+
+    Returns:
+        A new `Subpath`.
     """
     points = polyline(sub)
     if len(points) < 3:
@@ -81,6 +95,12 @@ def simplify(sub, tolerance=SIMPLIFY_MM):
 def smooth(sub):
     """All nodes in automatic smoothing: an angular path (freehand drawing, vectorization) becomes a soft curve
     going through the same nodes.
+
+    Args:
+        sub: the `Subpath`.
+
+    Returns:
+        A smoothed copy.
     """
     result = copy.deepcopy(sub)
     for i in range(len(result.nodes)):
@@ -89,7 +109,14 @@ def smooth(sub):
 
 
 def reverse(sub):
-    """Same path, travelled in the other direction (the laser follows the direction of the contour)."""
+    """Same path, travelled in the other direction (the laser follows the direction of the contour).
+
+    Args:
+        sub: the `Subpath`.
+
+    Returns:
+        A new `Subpath`.
+    """
     nodes = [Node(n.x, n.y, n.handle_out, n.handle_in, n.kind) for n in reversed(sub.nodes)]
     if sub.closed and nodes:
         nodes = nodes[-1:] + nodes[:-1]          # le départ reste le même nœud
@@ -99,6 +126,13 @@ def reverse(sub):
 def set_start(sub, i):
     """Closed contour starting at node i (where the laser enters the material). An open path does not change: it
     necessarily starts at one end.
+
+    Args:
+        sub: the `Subpath`.
+        i: index of the new first node.
+
+    Returns:
+        A new `Subpath`.
     """
     result = copy.deepcopy(sub)
     if sub.closed:
@@ -109,6 +143,14 @@ def set_start(sub, i):
 def _chain(subpaths, a, b):
     """Two open paths touched by their ends a and b: (the one that ends there, the one that leaves from there), or
     None.
+
+    Args:
+        subpaths: `Subpath` list.
+        a: end (subpath, node).
+        b: other end.
+
+    Returns:
+        (first, second), or None.
     """
     (pa, ia), (pb, ib) = a, b
     first, second = subpaths[pa], subpaths[pb]
@@ -120,6 +162,14 @@ def _chain(subpaths, a, b):
 def link_ends(subpaths, a, b):
     """A straight line between ends a and b (subpath, node) of open paths: the path closes, or the two become one.
     Return (subpaths, added (subpath, segment)), or None if not possible.
+
+    Args:
+        subpaths: `Subpath` list.
+        a: end (subpath, node).
+        b: other end.
+
+    Returns:
+        (subpaths, (subpath, segment)), or None.
     """
     (pa, ia), (pb, ib) = a, b = sorted((a, b))
     if pa == pb:
@@ -142,6 +192,15 @@ def merge_nodes(subpaths, a, b, point):
     """Nodes a and b (subpath, node) merged into a single one, at `point`: two neighbours, or two ends of open paths
     (the path closes, or the two become one). Return (subpaths, key of the node), or None if these nodes cannot
     be joined.
+
+    Args:
+        subpaths: `Subpath` list.
+        a: node (subpath, node).
+        b: other node.
+        point: (x, y) of the merged node.
+
+    Returns:
+        (subpaths, node key), or None.
     """
     (pa, ia), (pb, ib) = a, b = sorted((a, b))
     first = subpaths[pa]
@@ -188,6 +247,13 @@ def _gap(p, q):
 def close_gaps(subpaths, tolerance=CLOSE_GAP_MM):
     """Join the open paths whose ends are less than `tolerance` mm apart (drawing imported in pieces), and close
     those whose two ends meet. Return (subpaths, number of gaps closed).
+
+    Args:
+        subpaths: `Subpath` list.
+        tolerance: largest gap in mm.
+
+    Returns:
+        (subpaths, number of closed gaps).
     """
     done = [copy.deepcopy(s) for s in subpaths if s.closed or len(s.nodes) < 2]
     pieces = [copy.deepcopy(s) for s in subpaths if not s.closed and len(s.nodes) >= 2]

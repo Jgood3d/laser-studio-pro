@@ -97,17 +97,38 @@ ALIGN = {"align_center", *(entry[0] for entry in tab.ALIGN_ACTIONS if entry)} - 
 
 
 def label(name):
-    """Displayed name of the command `name`."""
+    """Displayed name of the command `name`.
+
+    Args:
+        name: command name, a key of `COMMANDS`.
+
+    Returns:
+        The translated name of the command.
+    """
     return tr(COMMANDS[name][0])
 
 
 def place(name):
-    """Translated place where the command `name` is found, as a list of labels."""
+    """Translated place where the command `name` is found, as a list of labels.
+
+    Args:
+        name: command name, a key of `COMMANDS`.
+
+    Returns:
+        The list of translated labels leading to the command.
+    """
     return [tr(key) for key in COMMANDS[name][1]]
 
 
 def shortcut(name):
-    """Shortcut of the command, according to the keyboard tables; "" if it has none."""
+    """Shortcut of the command, according to the keyboard tables; "" if it has none.
+
+    Args:
+        name: command name.
+
+    Returns:
+        The shortcut text, "" if the command has none.
+    """
     return node_shortcut(name) or sketch_shortcut(name) or command_shortcut(name)
 
 
@@ -121,12 +142,23 @@ class EditorState:
         self.align_reference = align_reference
 
     def why(self, name):
-        """Why the command `name` is impossible right now, or ""."""
+        """Why the command `name` is impossible right now, or "".
+
+        Args:
+            name: command name.
+
+        Returns:
+            The translated reason why the command is impossible, "" if it is possible.
+        """
         reason = self._reason(name)
         return tr(f"search.why.{reason}") if reason else ""
 
     def why_image(self):
-        """For what acts on a canvas image, chosen alone."""
+        """For what acts on a canvas image, chosen alone.
+
+        Returns:
+            "" when a single canvas image is selected, otherwise the translated reason.
+        """
         return "" if len(self.selected) == 1 and isinstance(self.selected[0], RasterObject) else tr(
             "search.why.no_image")
 

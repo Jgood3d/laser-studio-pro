@@ -55,6 +55,16 @@ class EditorForms:
     def text(self, layers, obj, on_preview, is_new=False, before_apply=lambda: None):
         """Settings of the text `obj`, with live preview (`on_preview()`). Validated: the settings are applied to
         `obj` and True is returned; cancelled: `obj` goes back to its original state, False is returned.
+
+        Args:
+            layers: LayersModel of the document.
+            obj: text object being edited.
+            on_preview: called after each change of the live preview.
+            is_new: True for a text that has just been inserted.
+            before_apply: called before the validated settings are applied.
+
+        Returns:
+            True if validated, False if cancelled (the object is then restored).
         """
         dialog = TextInsertDialog(layers, text_obj=obj, parent=self.parent, is_new=is_new, on_preview=on_preview)
         if not dialog.exec():
@@ -64,7 +74,17 @@ class EditorForms:
         return True
 
     def svg_properties(self, layers, obj, title, before_apply=lambda: None):
-        """Layer of an imported path: applied to `obj` if validated (return True)."""
+        """Layer of an imported path: applied to `obj` if validated (return True).
+
+        Args:
+            layers: LayersModel of the document.
+            obj: imported path object.
+            title: title of the dialog.
+            before_apply: called before the choice is applied.
+
+        Returns:
+            True if validated and applied, False if cancelled.
+        """
         dialog = AssignLayerDialog(layers, svg_obj=obj, title=title, parent=self.parent)
         if not dialog.exec():
             return False
@@ -73,13 +93,29 @@ class EditorForms:
         return True
 
     def medal(self, layers):
-        """Medal texts: arguments of text_follow.medal_texts (texts, font, size, margin, layer), or None."""
+        """Medal texts: arguments of text_follow.medal_texts (texts, font, size, margin, layer), or None.
+
+        Args:
+            layers: LayersModel of the document.
+
+        Returns:
+            The arguments of `text_follow.medal_texts`, or None if cancelled.
+        """
         dialog = MedalTextDialog(layers, parent=self.parent)
         return dialog.values() if dialog.exec() else None
 
     def crop_image(self, image, box, mm_per_px, on_accept):
         """Crop window of a canvas image, not modal (GNOME would attach a modal window to the main window);
         validated, `on_accept(frame)` (None: whole image).
+
+        Args:
+            image: image to crop.
+            box: current crop frame, None for the whole image.
+            mm_per_px: size of one image pixel in mm.
+            on_accept: called with the new frame, None for the whole image.
+
+        Returns:
+            The CropDialog, shown but not modal.
         """
         from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
 
@@ -89,7 +125,12 @@ class EditorForms:
         return dialog
 
     def dither_comparison(self, thumbnails, on_choose):
-        """Thumbnails of the dithering algorithms; a click calls `on_choose(algorithm)`."""
+        """Thumbnails of the dithering algorithms; a click calls `on_choose(algorithm)`.
+
+        Args:
+            thumbnails: previews of the image with each dithering algorithm.
+            on_choose: called with the clicked algorithm.
+        """
         from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog   # import ici : à l'ouverture
 
         dialog = DitherComparisonDialog(self.parent, thumbnails)
@@ -97,7 +138,15 @@ class EditorForms:
         dialog.exec()
 
     def group_resize(self, width_mm, height_mm):
-        """New size (width, height) in mm of the selection, from its current size, or None."""
+        """New size (width, height) in mm of the selection, from its current size, or None.
+
+        Args:
+            width_mm: current width of the selection in mm.
+            height_mm: current height of the selection in mm.
+
+        Returns:
+            The new size (width, height) in mm, or None if cancelled.
+        """
         dialog = GroupResizeDialog(width_mm, height_mm, self.parent)
         return dialog.size_mm() if _accepted(dialog) else None
 
@@ -131,6 +180,18 @@ class EditorForms:
         of the built pages}, geometry)` is called at each closing (Import, Cancel, Esc, cross), before returning.
         `fresh(key)`: arguments of the tool without its saved settings, to rebuild a page which cannot be built
         with them (settings of an old version).
+
+        Args:
+            start: key of the generator shown first.
+            requests: arguments of each generator page, by key.
+            geometry: saved size and position of the window as bytes, or None.
+            on_close: called at each closing with the shown tool, the settings of the built pages and the
+                geometry.
+            fresh: returns the arguments of a tool without its saved settings, to rebuild a page that fails
+                to build.
+
+        Returns:
+            The pair (key, choice) of the validated generator, or None if cancelled.
         """
         # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry
@@ -165,7 +226,21 @@ class EditorForms:
         return dialog.chosen, choices[dialog.chosen](dialog.page(dialog.chosen))
 
     def jig(self, layers, obj_w, obj_h, has_selection, bed_w, bed_h, saved):
-        """Jig: params, position_mode, position_xy, with_base, cut_layer, settings."""
+        """Jig: params, position_mode, position_xy, with_base, cut_layer, settings.
+
+        Args:
+            layers: LayersModel of the document.
+            obj_w: width of the object to hold in mm.
+            obj_h: height of the object to hold in mm.
+            has_selection: True if objects are selected.
+            bed_w: bed width in mm.
+            bed_h: bed height in mm.
+            saved: settings kept from the previous use.
+
+        Returns:
+            A namespace (params, position_mode, position_xy, with_base, cut_layer, settings), or None if
+            cancelled.
+        """
         dialog = JigDialog(self.parent, layers, obj_w, obj_h, has_selection, bed_w, bed_h, saved)
         if not _accepted(dialog):
             return None
@@ -176,20 +251,51 @@ class EditorForms:
     # -- mise en page
 
     def nesting(self, bed_w, bed_h, n_selected, n_candidates, saved):
-        """Nesting: scope ("selection" or "all"), options (sheet, margins, angles…), settings."""
+        """Nesting: scope ("selection" or "all"), options (sheet, margins, angles…), settings.
+
+        Args:
+            bed_w: bed width in mm.
+            bed_h: bed height in mm.
+            n_selected: number of selected objects.
+            n_candidates: number of objects that can be nested.
+            saved: settings kept from the previous use.
+
+        Returns:
+            A namespace (scope "selection" or "all", options, settings), or None if cancelled.
+        """
         dialog = NestingDialog(self.parent, bed_w, bed_h, n_selected, n_candidates, saved)
         if not _accepted(dialog):
             return None
         return SimpleNamespace(scope=dialog.scope(), options=dialog.options(), settings=dialog.settings())
 
     def serial(self, texts, n_objects, width, height, bed_w, bed_h, saved):
-        """Serial duplication: params, settings."""
+        """Serial duplication: params, settings.
+
+        Args:
+            texts: texts of the selection that can vary between copies.
+            n_objects: number of objects duplicated.
+            width: width of the selection in mm.
+            height: height of the selection in mm.
+            bed_w: bed width in mm.
+            bed_h: bed height in mm.
+            saved: settings kept from the previous use.
+
+        Returns:
+            A namespace (params, settings), or None if cancelled.
+        """
         dialog = SerialDuplicateDialog(self.parent, texts, n_objects, width, height, bed_w, bed_h, saved)
         if not _accepted(dialog):
             return None
         return SimpleNamespace(params=dialog.params(), settings=dialog.settings())
 
     def circular_array(self, saved):
-        """Circular array: chosen settings (count, radius_mm, sweep_deg, rotate_copies), or None."""
+        """Circular array: chosen settings (count, radius_mm, sweep_deg, rotate_copies), or None.
+
+        Args:
+            saved: settings kept from the previous use.
+
+        Returns:
+            The settings (count, radius_mm, sweep_deg, rotate_copies), or None if cancelled.
+        """
         dialog = CircularArrayDialog(self.parent, saved)
         return dialog.settings() if _accepted(dialog) else None

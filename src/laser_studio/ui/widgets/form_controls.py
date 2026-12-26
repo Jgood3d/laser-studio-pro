@@ -42,11 +42,19 @@ class Section(QWidget):
         self.set_expanded(expanded)
 
     def is_expanded(self) -> bool:
-        """True if the section is unfolded."""
+        """True if the section is unfolded.
+
+        Returns:
+            True if the section is unfolded.
+        """
         return self._expanded
 
     def set_expanded(self, expanded):
-        """Fold or unfold the section."""
+        """Fold or unfold the section.
+
+        Args:
+            expanded: True to unfold, `toggled` being emitted only on a change.
+        """
         if expanded == self._expanded:
             return
         self._expanded = expanded
@@ -56,7 +64,11 @@ class Section(QWidget):
 
     def set_modified(self, modified):
         """Adds « • » after the title when one of the section's settings differs from its starting value, removes it
-        otherwise (optional: a tool that never calls it keeps a plain title)."""
+        otherwise (optional: a tool that never calls it keeps a plain title).
+
+        Args:
+            modified: True if a setting of the section differs from its starting value.
+        """
         title = self.header.text().removesuffix(MODIFIED_MARK)
         self.header.setText(title + MODIFIED_MARK if modified else title)
 
@@ -85,7 +97,13 @@ class ChoiceButtons(QWidget):
         self._row.setContentsMargins(0, 0, 0, 0)
 
     def addItem(self, text, data, tip=""):
-        """Add a choice."""
+        """Add a choice.
+
+        Args:
+            text: label of the button.
+            data: value returned by currentData().
+            tip: tooltip.
+        """
         button = QPushButton()                  # QPushButton : le thème colore celui qui est coché
         button.setText(text)
         button.setToolTip(tip)
@@ -100,36 +118,73 @@ class ChoiceButtons(QWidget):
             button.setChecked(True)
 
     def count(self):
-        """Number of choices."""
+        """Number of choices.
+
+        Returns:
+            The number of choices.
+        """
         return len(self._data)
 
     def currentIndex(self):
-        """Index of the checked choice."""
+        """Index of the checked choice.
+
+        Returns:
+            The index of the checked choice, -1 if there is none.
+        """
         return self._group.checkedId()
 
     def currentData(self):
-        """Data of the checked choice, or None."""
+        """Data of the checked choice, or None.
+
+        Returns:
+            The data of the checked choice, or None.
+        """
         index = self.currentIndex()
         return self._data[index] if 0 <= index < len(self._data) else None
 
     def findData(self, data):
-        """Index of the choice holding `data`, or -1."""
+        """Index of the choice holding `data`, or -1.
+
+        Args:
+            data: value to look for.
+
+        Returns:
+            The index of the choice, or -1.
+        """
         return self._data.index(data) if data in self._data else -1
 
     def setCurrentIndex(self, index):
-        """Check the choice `index`."""
+        """Check the choice `index`.
+
+        Args:
+            index: index of the choice, ignored if it does not exist.
+        """
         button = self._group.button(index)
         if button is not None:
             button.setChecked(True)
 
     def button(self, index):
-        """Button number `index` (tooltip, accessible name…), or None."""
+        """Button number `index` (tooltip, accessible name…), or None.
+
+        Args:
+            index: index of the choice.
+
+        Returns:
+            The button, or None.
+        """
         return self._group.button(index)
 
 
 def with_slider(spin, scale=10):
     """Slider + field on one row, for a setting adjusted by eye. The field remains the value read (the slider
     follows and sets it); `scale`: notches of the slider per unit of the field (10 for one decimal).
+
+    Args:
+        spin: spin box whose value remains the one read.
+        scale: slider notches per unit of the field.
+
+    Returns:
+        The row widget holding the slider and the field.
     """
     slider = QSlider(Qt.Orientation.Horizontal)
     slider.setRange(round(spin.minimum() * scale), round(spin.maximum() * scale))
@@ -171,7 +226,12 @@ class Alert(QFrame):
         self.show_alert([])
 
     def show_alert(self, lines, fix=None):
-        """`lines`: texts of the alert ([]: hidden); `fix`: (button text, function) or None."""
+        """`lines`: texts of the alert ([]: hidden); `fix`: (button text, function) or None.
+
+        Args:
+            lines: texts of the alert, empty to hide it.
+            fix: (button text, function) offering a correction, or None.
+        """
         self.label.setText("\n".join(lines))
         self._fix = fix[1] if fix else None
         self.button.setText(fix[0] if fix else "")
@@ -180,7 +240,14 @@ class Alert(QFrame):
 
 
 def has_italic(family):
-    """True if the font has an italic (or oblique) style: otherwise Qt would slant the letters by hand."""
+    """True if the font has an italic (or oblique) style: otherwise Qt would slant the letters by hand.
+
+    Args:
+        family: font family name.
+
+    Returns:
+        True if the family has an italic or oblique style.
+    """
     return any("italic" in style.lower() or "oblique" in style.lower() for style in QFontDatabase.styles(family))
 
 
@@ -209,18 +276,29 @@ class FontRow(QWidget):
         self.italic.toggled.connect(self.changed)
 
     def value(self):
-        """(family, bold, italic) to draw the text."""
+        """(family, bold, italic) to draw the text.
+
+        Returns:
+            The tuple (family, bold, italic), italic False if the font has none.
+        """
         return (self.combo.currentFont().family(), self.bold.isChecked(),
                 self.italic.isChecked() and self.italic.isEnabled())
 
     def settings(self):
-        """Settings of the row, to remember."""
+        """Settings of the row, to remember.
+
+        Returns:
+            Dictionary with "font", "bold" and "italic".
+        """
         return {"font": self.combo.currentFont().family(), "bold": self.bold.isChecked(),
                 "italic": self.italic.isChecked()}
 
     def set_settings(self, saved):
         """Copy the settings (missing keys: font of the project, bold, no italic), without emitting `changed` for
         each field: a single `changed` at the end.
+
+        Args:
+            saved: dictionary written by settings(), missing keys taking their default.
         """
         for widget in (self.combo, self.bold, self.italic):
             widget.blockSignals(True)
@@ -254,7 +332,11 @@ class PlanAnd3DTabs(QTabWidget):
         self.currentChanged.connect(self._build_if_needed)
 
     def showing_3d(self):
-        """True if the 3D tab is shown."""
+        """True if the 3D tab is shown.
+
+        Returns:
+            True if the 3D tab is shown.
+        """
         return self.currentWidget() is self.view_3d
 
     def invalidate(self):

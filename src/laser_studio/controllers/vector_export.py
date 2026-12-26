@@ -42,6 +42,12 @@ def export_color(layer):
     """Colour of a layer in the file: its own if LSP reads it back as the same role (red for cutting, green for
     marking), otherwise the conventional colour of its mode. The blue of the Engraving layer, for instance, would
     be imported back as cutting (an unknown hue goes to the default layer): it comes out black.
+
+    Args:
+        layer: layer to export.
+
+    Returns:
+        The colour as a hexadecimal string.
     """
     role, conventional = MODE_COLORS.get(layer.mode, (None, "#000000"))
     return layer.color if color_role(layer.color) == role else conventional
@@ -50,6 +56,12 @@ def export_color(layer):
 def path_to_subpaths(path):
     """Subpaths of a QPainterPath, as neutral segments ("M", x, y) / ("L", x, y) / ("C", x1, y1, x2, y2, x, y).
     Bézier curves stay curves; a subpath reduced to a point is discarded.
+
+    Args:
+        path: QPainterPath to convert.
+
+    Returns:
+        The subpaths, each a list of segments.
     """
     subpaths, current = [], None
     index, count = 0, path.elementCount()
@@ -72,6 +84,13 @@ def path_to_subpaths(path):
 def collect_layers(objects, layers):
     """(layers to export, number of raster images left aside). A layer keeps its place and name, its colour if it
     has one which LSP reads back (see export_color); disabled or empty layers are not in the result.
+
+    Args:
+        objects: objects of the drawing.
+        layers: layer model.
+
+    Returns:
+        The pair (layers with shapes, number of raster images skipped).
     """
     by_id = {layer.id: export.ExportLayer(layer.name, export_color(layer), layer.mode == MODE_FILL)
              for layer in layers.layers if layer.enabled}
@@ -93,6 +112,13 @@ def collect_tree(objects, layers):
     """(tree of the drawing for the SVG: ExportShape and ExportGroup in the order of the objects, number of raster
     images left aside). Same paths as collect_layers; a plain group stays a group (empty: omitted), a boolean
     group gives its resulting path.
+
+    Args:
+        objects: objects of the drawing.
+        layers: layer model.
+
+    Returns:
+        The pair (tree of shapes and groups, number of raster images skipped).
     """
     paints = {layer.id: (export_color(layer), layer.mode == MODE_FILL) for layer in layers.layers if layer.enabled}
 
@@ -133,7 +159,14 @@ class VectorExporter:
         self.editor = editor
 
     def export(self, kind):
-        """Save the drawing as `kind` ("svg" or "dxf") into a file chosen by the user."""
+        """Save the drawing as `kind` ("svg" or "dxf") into a file chosen by the user.
+
+        Args:
+            kind: "svg" or "dxf".
+
+        Returns:
+            The path of the file, empty if nothing was written.
+        """
         editor = self.editor
         collect, write, file_filter = FORMATS[kind]
         content, skipped_rasters = collect(editor.document.closed_objects(), editor.layers)

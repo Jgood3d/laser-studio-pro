@@ -39,13 +39,21 @@ class ZoomableSvgView(QGraphicsView):
         self._has_content = False
 
     def changeEvent(self, event):
-        """Follow a theme change."""
+        """Follow a theme change.
+
+        Args:
+            event: Qt change event.
+        """
         if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
             self.setBackgroundBrush(theme_color("canvas", "#ffffff"))
         super().changeEvent(event)
 
     def load_svg_bytes(self, svg_bytes: bytes):
-        """Show the SVG given as bytes."""
+        """Show the SVG given as bytes.
+
+        Args:
+            svg_bytes: content of an SVG file.
+        """
         self._renderer = QSvgRenderer(QByteArray(svg_bytes))
         self._svg_item.setSharedRenderer(self._renderer)
         rect = self._svg_item.boundingRect()
@@ -83,7 +91,11 @@ class ZoomableSvgView(QGraphicsView):
         self.scale(0.8, 0.8)
 
     def wheelEvent(self, event):
-        """Zoom with the mouse wheel."""
+        """Zoom with the mouse wheel.
+
+        Args:
+            event: Qt wheel event.
+        """
         if not self._has_content:
             return
         factor = 1.15 if event.angleDelta().y() > 0 else (1 / 1.15)

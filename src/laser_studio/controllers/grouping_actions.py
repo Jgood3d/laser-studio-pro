@@ -43,6 +43,12 @@ class GroupingActions:
     def group_selection(self, operation=boolean_ops.GROUP):
         """Group the selection (plain group) or combine it (union, difference…); a lone group changes operation.
         Return the group, or None.
+
+        Args:
+            operation: operation of the group, from `boolean_ops`.
+
+        Returns:
+            The group, or None.
         """
         objects = self.editor.selected_objects()
         if len(objects) == 1 and isinstance(objects[0], GroupObject):
@@ -59,6 +65,13 @@ class GroupingActions:
         ungrouped) and the group is handled as one block. With a boolean operation, the objects make only one
         path, on the layer of the bottom one. The group takes the place of the topmost object in the stacking.
         Return the group, or None.
+
+        Args:
+            objects: objects to group, at least 2.
+            operation: operation of the group.
+
+        Returns:
+            The group, or None.
         """
         if len(objects) < 2:
             return None
@@ -85,6 +98,12 @@ class GroupingActions:
         Inkscape, on the layer of the bottom object; one undo step. A combined group chosen alone is flattened
         with this operation. The editable group remains on Shift (group_selection). Return the path, or None
         (fewer than two objects, or empty result: nothing changes).
+
+        Args:
+            operation: boolean operation.
+
+        Returns:
+            The path, or None.
         """
         objects = self._stacked(self.editor.selected_objects())
         if len(objects) == 1 and isinstance(objects[0], GroupObject):
@@ -106,7 +125,15 @@ class GroupingActions:
         return baked
 
     def set_operation(self, group, operation):
-        """Change the operation of a group (plain group, union, difference…). True if it changed."""
+        """Change the operation of a group (plain group, union, difference…). True if it changed.
+
+        Args:
+            group: group to change.
+            operation: new operation.
+
+        Returns:
+            True if it changed.
+        """
         if not isinstance(group, GroupObject) or group.operation == operation:
             return False
         with self.editor.changing([group], show=False):
@@ -116,6 +143,9 @@ class GroupingActions:
     def flatten_selection(self):
         """"Aplatir" (flatten): each chosen combined group (union…) becomes a plain path, at its place; its objects
         can no longer be found. Return the paths.
+
+        Returns:
+            The paths.
         """
         editor, document = self.editor, self.editor.document
         groups = [obj for obj in editor.selected_objects() if isinstance(obj, GroupObject) and obj.is_boolean()]
@@ -132,6 +162,9 @@ class GroupingActions:
     def weld_selection(self):
         """"Souder" (weld): the overlapping parts of a same path (pen crossing itself, joined pieces) become a
         single area, engraved without hole. Return the changed paths (none if nothing to weld).
+
+        Returns:
+            The changed paths.
         """
         paths = [obj for obj in self.editor.selected_objects()
                  if isinstance(obj, SvgPathObject) and fill_rule.rules_differ(obj._local_path_data)]
@@ -146,6 +179,9 @@ class GroupingActions:
     def preview_operation(self, operation):
         """Boolean button hovered: the result drawn in blue on the canvas before clicking, if the mouse stops on it;
         "" erases it.
+
+        Args:
+            operation: operation hovered, empty to erase the preview.
         """
         self._hovered = operation
         self.editor.canvas.show_overlay(None)
@@ -177,6 +213,9 @@ class GroupingActions:
     def punch_selection(self):
         """"Percer avec" (punch with): the topmost chosen object cuts its shape out of each of the other chosen
         objects, which remain separate (each on its layer), then disappears. Return the punched objects.
+
+        Returns:
+            The punched objects.
         """
         objects = self._stacked([obj for obj in self.editor.selected_objects() if path_ops.can_offset(obj)])
         if len(objects) < 2:
@@ -196,6 +235,9 @@ class GroupingActions:
     def cut_with_line_selection(self):
         """"Couper avec le trait" (cut with the line): the chosen open strokes cut the chosen shapes they cross,
         each piece becoming an object (the strokes remain, to start over). Return the pieces.
+
+        Returns:
+            The pieces.
         """
         selected = self.editor.selected_objects()
         lines = [obj for obj in selected if path_ops.can_retouch(obj) and not path_ops.can_offset(obj)]
@@ -223,6 +265,12 @@ class GroupingActions:
         """Open a group (double click) to modify its objects one by one: they take their place back in the drawing,
         selected, and the rest is dimmed; Esc without selection (close_group) closes it again. A group inside the
         open group opens in turn.
+
+        Args:
+            group: group to open.
+
+        Returns:
+            Its objects, empty if it cannot be opened.
         """
         editor, document = self.editor, self.editor.document
         if not isinstance(group, GroupObject) or not group.children or not any(o is group for o in document.objects):
@@ -238,6 +286,9 @@ class GroupingActions:
     def close_group(self):
         """Close the open group again with its objects (same operation, same name), those drawn meanwhile included.
         Return the group, or None (no open group, or fewer than two objects left: they stay free).
+
+        Returns:
+            The group, or None.
         """
         editor, document = self.editor, self.editor.document
         if not document.open_groups:
@@ -254,6 +305,14 @@ class GroupingActions:
         """Nodes tool, click on a group: the object of the group whose stroke is closest goes into node editing, in
         place; the group closes on leaving (finish_direct_edit). Return True if editing starts; a text is not
         converted.
+
+        Args:
+            group: clicked group.
+            x_mm: clicked X in mm.
+            y_mm: clicked Y in mm.
+
+        Returns:
+            True if node editing starts.
         """
         editor, document, nodes = self.editor, self.editor.document, self.editor.canvas.nodes
         found = path_ops.nearest_in_group(group, x_mm, y_mm)
@@ -286,6 +345,9 @@ class GroupingActions:
     def divide_selection(self):
         """"Diviser" (divide): the chosen objects (at least 2) that overlap are replaced by all the regions they cut
         out, one per object, on the layer of the bottom one. Return the regions.
+
+        Returns:
+            The regions.
         """
         editor, document = self.editor, self.editor.document
         objects = [obj for obj in editor.selected_objects() if path_ops.can_offset(obj)]
@@ -307,6 +369,9 @@ class GroupingActions:
     def ungroup_selection(self):
         """Ungroup the selection: a group gives back its objects, at their place in the stacking (a text becomes a
         text again); an imported path is split into subpaths. Return the new objects.
+
+        Returns:
+            The released objects.
         """
         editor, document = self.editor, self.editor.document
         targets = [obj for obj in editor.selected_objects()
@@ -335,6 +400,9 @@ class GroupingActions:
     def explode_selection(self):
         """Cut each selected object into independent segments (one line = one object): delete a single notch or a
         single stroke, then redraw it. Return the segments.
+
+        Returns:
+            The segments.
         """
         editor = self.editor
         editor.canvas.nodes.exit()

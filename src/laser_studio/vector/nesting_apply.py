@@ -10,12 +10,26 @@ from laser_studio.vector import order as vo
 
 
 def object_polygons(obj):
-    """Contours of the object in mm, world coordinates (origin at the bottom left, Y upwards)."""
+    """Contours of the object in mm, world coordinates (origin at the bottom left, Y upwards).
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        Contours, lists of (x, y).
+    """
     return [[(pt.x(), pt.y()) for pt in poly] for poly in obj.world_path().toSubpathPolygons(QTransform())]
 
 
 def build_pieces(objects):
-    """(pieces, members): `pieces[i]` = all the contours of group i, `members[i]` = its objects."""
+    """(pieces, members): `pieces[i]` = all the contours of group i, `members[i]` = its objects.
+
+    Args:
+        objects: drawing objects.
+
+    Returns:
+        (pieces, members).
+    """
     pieces, members, _ = build_pieces_with_flags(objects)
     return pieces, members
 
@@ -29,6 +43,13 @@ def build_pieces_with_flags(objects, is_cut=None):
     contour (a photo wider than the folder): it moves and rotates with it without counting in its footprint
     (outside the part, nothing is engraved). Sitting on no cutting contour, it keeps its old role: its frame is a
     part that receives the objects it contains.
+
+    Args:
+        objects: drawing objects.
+        is_cut: function telling if an object is cut, None for all.
+
+    Returns:
+        (pieces, members, flags).
     """
     hosts = [o for o in objects if not _is_attachment(o)]
     loose = [o for o in objects if _is_attachment(o)]
@@ -67,6 +88,13 @@ def _is_attachment(obj):
 def _frame_samples(frame, count=9):
     """Points spread in the frame (largest polygon of `frame`): a `count` x `count` grid of its bounding rectangle,
     reduced to what is inside the frame (it may be rotated).
+
+    Args:
+        frame: polygons of the image frame.
+        count: grid size.
+
+    Returns:
+        (points, outline), or ([], None).
     """
     polys = [p for p in frame if len(p) >= 3]
     if not polys:
@@ -81,6 +109,14 @@ def _frame_samples(frame, count=9):
 def _owner_piece(frame, pieces, flags):
     """Index of the cutting part carrying the image whose frame is `frame`, or None: the one whose material (its
     cutting contours, even-odd rule: a hole is not material) covers the most points of the frame.
+
+    Args:
+        frame: polygons of the image frame.
+        pieces: contours of each part.
+        flags: cutting flags of each part.
+
+    Returns:
+        The part index, or None.
     """
     samples, _ = _frame_samples(frame)
     if not samples:
@@ -113,6 +149,13 @@ def apply_result(members, result):
     The transformation of an object is: translation (x, y), then rotation, then scale. Rotating a group by
     `angle` around its pivot therefore amounts to rotating the position of each object around the pivot, and
     adding `angle` to its own rotation. Return the list of moved objects.
+
+    Args:
+        members: objects of each part.
+        result: `NestResult`.
+
+    Returns:
+        The moved objects.
     """
     moved = []
     for placement in result.placements:

@@ -21,6 +21,12 @@ def list_cameras(max_index: int = 8) -> list[CameraDevice]:
 
     On Linux the name stays generic ("Camera 0") for lack of a stable API without extra dependencies; on Windows
     OpenCV sometimes returns a more telling label through the MSMF / DSHOW backends.
+
+    Args:
+        max_index: number of indices probed, from 0.
+
+    Returns:
+        One `CameraDevice` per webcam that opens, with its default frame size in pixels.
     """
     devices: list[CameraDevice] = []
     for i in range(max_index):
@@ -56,6 +62,9 @@ class CameraCapture:
     def open(self) -> bool:
         """Open the camera (no effect if it already is) and ask for the requested resolution, which the webcam may not
         follow. False if it does not open.
+
+        Returns:
+            True if the camera is open, False if it does not open.
         """
         if self._cap is not None and self._cap.isOpened():
             return True
@@ -93,7 +102,11 @@ class CameraCapture:
         return self._cap is not None and self._cap.isOpened()
 
     def size(self) -> tuple[int, int]:
-        """(width, height) in pixels actually obtained; (0, 0) if the camera is closed."""
+        """(width, height) in pixels actually obtained; (0, 0) if the camera is closed.
+
+        Returns:
+            (width, height) in pixels.
+        """
         if not self.is_open:
             return (0, 0)
         w = int(self._cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
@@ -101,7 +114,11 @@ class CameraCapture:
         return (w, h)
 
     def read(self) -> tuple[bool, np.ndarray | None]:
-        """Read a BGR frame. Return (False, None) on failure."""
+        """Read a BGR frame. Return (False, None) on failure.
+
+        Returns:
+            The pair (ok, frame): the BGR frame, or (False, None) if the camera is closed or the read fails.
+        """
         if not self.is_open:
             return False, None
         ok, frame = self._cap.read()
@@ -110,7 +127,14 @@ class CameraCapture:
         return True, frame
 
     def grab_average(self, n: int = 3) -> np.ndarray | None:
-        """Average of n frames to reduce noise (useful for calibration)."""
+        """Average of n frames to reduce noise (useful for calibration).
+
+        Args:
+            n: number of frames to read; at least one is read.
+
+        Returns:
+            The mean BGR frame as uint8, None if no frame could be read.
+        """
         frames = []
         for _ in range(max(1, n)):
             ok, frame = self.read()
@@ -123,7 +147,19 @@ class CameraCapture:
 
 
 def open_camera(index: int = 0, width: int = 0, height: int = 0) -> CameraCapture:
-    """Shortcut: open and return an already opened CameraCapture."""
+    """Shortcut: open and return an already opened CameraCapture.
+
+    Args:
+        index: camera index.
+        width: requested width in pixels, 0 for the camera default.
+        height: requested height in pixels, 0 for the camera default.
+
+    Returns:
+        The opened camera.
+
+    Raises:
+        RuntimeError: the camera does not open.
+    """
     cam = CameraCapture(index, width, height)
     if not cam.open():
         raise RuntimeError(f"Impossible d'ouvrir la caméra {index}")

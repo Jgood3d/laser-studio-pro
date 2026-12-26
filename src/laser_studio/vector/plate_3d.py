@@ -52,12 +52,26 @@ class PlateFace(Face):
 
 
 def engrave_color(material):
-    """Color of the engraving on the `material` material (key of `view_3d.MATERIALS`)."""
+    """Color of the engraving on the `material` material (key of `view_3d.MATERIALS`).
+
+    Args:
+        material: material key.
+
+    Returns:
+        The color.
+    """
     return ENGRAVE_COLORS.get(material, ENGRAVE_COLORS[DEFAULT_MATERIAL])
 
 
 def clamp_thickness(value):
-    """Thickness brought back within the limits of the 3D preview."""
+    """Thickness brought back within the limits of the 3D preview.
+
+    Args:
+        value: thickness in mm.
+
+    Returns:
+        The bounded thickness.
+    """
     return min(max(float(value), MIN_THICKNESS), MAX_THICKNESS)
 
 
@@ -65,7 +79,14 @@ def clamp_thickness(value):
 # Contours : allègement, imbrication
 # ----------------------------------------------------------------------
 def signed_area(loop):
-    """Algebraic area (positive: counterclockwise)."""
+    """Algebraic area (positive: counterclockwise).
+
+    Args:
+        loop: (x, y) points.
+
+    Returns:
+        The area.
+    """
     return 0.5 * sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(loop, loop[1:] + loop[:1]))
 
 
@@ -94,7 +115,15 @@ def _rdp(pts, tol):
 
 
 def simplify_loop(loop, tol=SIMPLIFY_MM):
-    """Closed contour relieved of its nearly aligned points (within `tol` mm); never fewer than 3 points."""
+    """Closed contour relieved of its nearly aligned points (within `tol` mm); never fewer than 3 points.
+
+    Args:
+        loop: (x, y) points.
+        tol: allowed deviation in mm.
+
+    Returns:
+        The list of points.
+    """
     pts = [tuple(p) for p in loop]
     if len(pts) > 1 and pts[0] == pts[-1]:
         pts.pop()
@@ -120,6 +149,12 @@ def nest_contours(contours):
     """[(outer contour, [holes])]: the depth of a contour is the number of contours containing it; even depth =
     material, odd = hole of its smallest container. Islands in a hole (the inside of an "o" cut out of a disc)
     are material again.
+
+    Args:
+        contours: lists of points.
+
+    Returns:
+        [(outer, [holes]), …].
     """
     loops = [list(c) for c in contours if len(c) >= 3]
     areas = [abs(signed_area(c)) for c in loops]
@@ -147,7 +182,15 @@ def nest_contours(contours):
 
 
 def regions_of(contours, tol=SIMPLIFY_MM):
-    """Simplified then nested contours: [(outer, [holes])]."""
+    """Simplified then nested contours: [(outer, [holes])].
+
+    Args:
+        contours: lists of points.
+        tol: simplification in mm.
+
+    Returns:
+        [(outer, [holes]), …].
+    """
     return nest_contours([simplify_loop(c, tol) for c in contours])
 
 
@@ -155,7 +198,18 @@ def regions_of(contours, tol=SIMPLIFY_MM):
 # Faces
 # ----------------------------------------------------------------------
 def extrude(regions, z0, z1, name, tier=0):
-    """Faces of the z0..z1 plate: bottom, top (with their holes) and one wall per edge of each contour."""
+    """Faces of the z0..z1 plate: bottom, top (with their holes) and one wall per edge of each contour.
+
+    Args:
+        regions: [(outer, [holes])].
+        z0: bottom height.
+        z1: top height.
+        name: part name.
+        tier: layer rank.
+
+    Returns:
+        The `PlateFace` list.
+    """
     faces = []
     for outer, holes in regions:
         for z, sign in ((z0, -1.0), (z1, 1.0)):
@@ -176,7 +230,16 @@ def extrude(regions, z0, z1, name, tier=0):
 
 
 def engraving(regions, z, name="engrave"):
-    """Engraved overlay placed at height `z` (the top of the part)."""
+    """Engraved overlay placed at height `z` (the top of the part).
+
+    Args:
+        regions: [(outer, [holes])].
+        z: height of the top.
+        name: part name.
+
+    Returns:
+        The `PlateFace` list.
+    """
     return [PlateFace([(x, y, z + _ENGRAVE_LIFT) for x, y in outer],
                       [[(x, y, z + _ENGRAVE_LIFT) for x, y in h] for h in holes],
                       (0.0, 0.0, 1.0), name, _ENGRAVE_TIER, "engrave")
@@ -184,7 +247,16 @@ def engraving(regions, z, name="engrave"):
 
 
 def plate_faces(cut, engrave=(), thickness=DEFAULT_THICKNESS):
-    """Plate cut according to `cut` (outer, holes, islands), engraved according to `engrave`."""
+    """Plate cut according to `cut` (outer, holes, islands), engraved according to `engrave`.
+
+    Args:
+        cut: cut contours.
+        engrave: engraved contours.
+        thickness: thickness in mm.
+
+    Returns:
+        The `PlateFace` list.
+    """
     t = clamp_thickness(thickness)
     faces = extrude(regions_of(cut), 0.0, t, "plate")
     if engrave:
@@ -198,6 +270,13 @@ def keychain_faces(result, thickness=DEFAULT_THICKNESS):
     name is cut right through: the background is seen through the letters. The letters are contours within the
     contour of the plate: the even-odd nesting makes holes of them. Letters to glue: the plate, and the letters
     cut out separately, glued on top (the placement engraving is hidden underneath).
+
+    Args:
+        result: `KeychainResult` of one name.
+        thickness: thickness in mm.
+
+    Returns:
+        The `PlateFace` list.
     """
     t = clamp_thickness(thickness)
     if getattr(result, "glue_letters", False):
@@ -213,6 +292,13 @@ def keychain_faces(result, thickness=DEFAULT_THICKNESS):
 def garland_faces(result, thickness=DEFAULT_THICKNESS):
     """Garland or standing first name (`GarlandResult`): all parts flat, as on the sheet (letters, feet, flat
     bases), each extruded by `thickness`; the vector engraved drawing is placed on top.
+
+    Args:
+        result: `GarlandResult`.
+        thickness: thickness in mm.
+
+    Returns:
+        The `PlateFace` list.
     """
     t = clamp_thickness(thickness)
     faces = []
@@ -223,12 +309,27 @@ def garland_faces(result, thickness=DEFAULT_THICKNESS):
 
 
 def ornament_faces(parts, thickness=DEFAULT_THICKNESS):
-    """Christmas ornament (`ornament_region.OrnamentParts`): cut plate, first name and fillet engraved if any."""
+    """Christmas ornament (`ornament_region.OrnamentParts`): cut plate, first name and fillet engraved if any.
+
+    Args:
+        parts: `OrnamentParts`.
+        thickness: thickness in mm.
+
+    Returns:
+        The `PlateFace` list.
+    """
     return plate_faces(parts.cut, list(parts.name) + list(parts.frame), thickness)
 
 
 def extent(faces):
-    """(centre, radius) of a sphere containing all the faces: the scale does not move when rotating."""
+    """(centre, radius) of a sphere containing all the faces: the scale does not move when rotating.
+
+    Args:
+        faces: `PlateFace` list.
+
+    Returns:
+        (centre, radius).
+    """
     pts = [q for face in faces for q in face.points]
     if not pts:
         return (0.0, 0.0, 0.0), 1.0
@@ -247,6 +348,14 @@ def visible_faces(faces, yaw, pitch):
     Top view (pitch >= 0): layer by layer going up; within a layer the walls from back to front (a top covers the
     bottom of the walls of a hole, never the reverse), then the top; the engraving last. Bottom view: the reverse
     (the upper layer is the farthest).
+
+    Args:
+        faces: `PlateFace` list.
+        yaw: yaw of the view.
+        pitch: pitch of the view.
+
+    Returns:
+        [(face, points, holes, brightness), …].
     """
     grad = view_3d.view_gradient(yaw, pitch)
     above = pitch >= 0.0
@@ -270,6 +379,13 @@ def visible_faces(faces, yaw, pitch):
 def grain_lines(face, grain):
     """Grain of a top or bottom face: [(3D point, 3D point, opacity 0..255)], lines parallel to X (the wood grain
     follows the length of the sheet), a bit irregular. Nothing for a small face or a plain material.
+
+    Args:
+        face: `PlateFace`.
+        grain: grain strength, 0 for none.
+
+    Returns:
+        [(point, point, opacity), …].
     """
     if grain <= 0.0 or face.kind != "body" or abs(face.normal[2]) < 0.5:
         return []

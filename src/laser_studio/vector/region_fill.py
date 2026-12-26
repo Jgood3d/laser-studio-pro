@@ -41,6 +41,13 @@ class RegionMap:
     def region_at(self, x, y):
         """[outer contour, holes…] (lists of (x, y) mm) of the closed area around (x, y); None outside the strokes,
         on a stroke, or if the area is not closed (it reaches the edge of the image).
+
+        Args:
+            x: X in mm.
+            y: Y in mm.
+
+        Returns:
+            [outer contour, holes…], or None.
         """
         if self.image is None:
             return None
