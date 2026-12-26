@@ -69,15 +69,8 @@ en haut du canevas (et son menu **Plus**), ou recherche **F3**.
 
 ### Dupliquer en série
 
-Reproduit la sélection en plusieurs exemplaires, rangés en grille ou
-imbriqués automatiquement. Chaque exemplaire peut recevoir son propre
-texte : saisissez une liste de prénoms, un par ligne, et vous obtenez un
-porte-clés par prénom. Sans liste, un texte qui contient `{n}` est
-numéroté : « N° {n} » donne « N° 1 », « N° 2 »… (`{n:03}` : 001, 002…).
-
-La case **Graver et découper pièce par pièce** fait graver puis découper
-chaque exemplaire avant de passer au suivant (voir *L'ordre de découpe*
-dans « Graver et découper en vectoriel »).
+Reproduit la sélection en plusieurs exemplaires, rangés en grille ou imbriqués automatiquement, chacun
+avec son propre texte (liste de prénoms, fichier CSV, numéro) : voir [Graver une série](serie-et-csv.md).
 
 ### Imbrication automatique
 
@@ -89,17 +82,14 @@ autorisées.
 
 ### Gabarit de placement
 
-Découpe une plaque percée d'une poche par objet, à sa forme et à sa
-taille, avec un peu de jeu. Posez-y vos porte-clés, stylos ou
-décapsuleurs : ils seront toujours gravés au même endroit. Les poches sont
-rangées comme les exemplaires de *Dupliquer en série*, pour que chaque
-gravure tombe pile sur sa poche.
+Découpe une plaque percée d'une poche par objet, pour graver des objets déjà fabriqués toujours au même
+endroit : voir [Gabarit de placement](gabarit.md).
 
 ### Texte le long d'un objet
 
-Choisissez un texte et une forme, puis **Plus › Courber le texte sur le tracé**
-(ou F3)
-fait suivre au texte le contour de la forme, par exemple un cercle.
+Choisissez un texte et une forme, puis **Tracés et textes › Courber le texte sur le tracé** (ou F3) : le
+texte suit le contour de la forme. Texte sur un cercle et texte de médaille : voir
+[Texte sur un contour](texte-sur-un-contour.md).
 
 ## Préparer les images
 
@@ -138,46 +128,8 @@ l'image sélectionnée sur le canevas (ou la seule du canevas), avec ses réglag
 
 ### Caméra
 
-**Fichier › Paramètres › Caméra** : une caméra au-dessus du plateau affiche la plaque
-dans l'éditeur vectoriel, pour placer le dessin exactement sur la pièce.
-Deux assistants guident les réglages : la calibration de l'objectif (avec
-un damier imprimé), puis l'alignement sur le plateau (avec des repères
-gravés).
-
-La caméra peut aussi être branchée à un **Laser Studio Compagnon** : ses
-caméras apparaissent dans la liste (« Compagnon Atelier / Webcam ») et
-s'utilisent comme une webcam du poste, assistants compris. Chaque image est
-une photo prise par le Compagnon au moment de la demande.
-
-**Job › Vue caméra en direct…** ouvre l'image de la caméra choisie dans
-**Fichier › Paramètres › Caméra**, dans une fenêtre à part : on peut la garder ouverte
-pendant la gravure, la poser sur un second écran et l'agrandir. **Corriger
-la déformation** applique la calibration de l'objectif (grisé tant qu'il
-n'est pas calibré). En bas, la taille de l'image et le nombre d'images par
-seconde (quelques-unes seulement avec une caméra du Compagnon). La caméra
-n'est allumée que tant que la fenêtre est ouverte.
-
-**L'alignement** utilise 4 repères (des AprilTags de 40 mm) aux coins du
-plateau, imprimés sur une feuille ou gravés. Leur orientation n'a pas
-d'importance. Le portique peut en cacher une partie : faites 2 à 3
-captures en le déplaçant entre deux, l'assistant garde tous les repères
-vus. Il indique la taille d'une case en pixels (6 px ou plus pour une
-détection fiable). Indiquez aussi la **hauteur des repères** : 0 s'ils sont
-imprimés sur une feuille à plat sur le plateau, l'épaisseur de la matière
-s'ils sont gravés dessus. Les repères imprimés restent en place : on ne
-refait pas l'alignement à chaque pièce.
-
-**Fond caméra** : dans l'éditeur vectoriel, le menu **Affichage**, en haut
-à droite du canevas : « Fond caméra » affiche l'image de la caméra sous la grille, et « Actualiser l'image
-caméra » la recapture (après avoir posé ou déplacé la matière). Le
-logiciel demande à chaque fois l'**épaisseur de la matière**, mesurée
-depuis le plateau : le dessus d'une pièce épaisse est vu plus haut que les
-repères et paraît décalé vers les bords de l'image, et cette correction
-le remet à sa vraie place. Mettez 0 si la pièce est à plat sur le plateau.
-
-Ces deux hauteurs se règlent aussi dans **Fichier › Paramètres › Caméra** : « Hauteur des
-tags » (groupe Préparation, partagée avec l'assistant d'alignement) et
-« Épaisseur de la matière » (mémorisée, utilisée par « Actualiser l'overlay »).
+Une webcam au-dessus du plateau affiche la plaque sous le dessin de l'éditeur vectoriel, pour placer le
+travail exactement sur la pièce : voir [La caméra](camera.md).
 
 ### Historique des gravures
 

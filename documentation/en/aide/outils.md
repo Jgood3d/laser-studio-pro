@@ -55,12 +55,8 @@ These tools act on the objects of the vector editor: editing bar at the top of t
 
 ### Duplicate in series
 
-Reproduces the selection in several copies, laid out in a grid or nested automatically. Each copy can
-get its own text: enter a list of names, one per line, and you get one keychain per name. Without a
-list, a text that contains `{n}` is numbered: "No. {n}" gives "No. 1", "No. 2"… (`{n:03}`: 001, 002…).
-
-The **Engrave and cut piece by piece** box makes each copy engraved then cut before moving on to the
-next (see *The cutting order* in [How to engrave or cut with a vector image](graver-decouper-vectoriel.md)).
+Reproduces the selection in several copies, in a grid or nested automatically, each with its own text
+(list of names, CSV file, number): see [Engraving a series](serie-et-csv.md).
 
 ### Auto-nesting
 
@@ -71,14 +67,14 @@ between pieces and the allowed rotations.
 
 ### Placement jig
 
-Cuts a sheet with one pocket per object, in its shape and size, with a little play. Put your keychains,
-pens or bottle openers in it: they will always be engraved in the same place. The pockets are laid out
-like the copies of *Duplicate in series*, so that each engraving lands right on its pocket.
+Cuts a plate with one pocket per object, to engrave ready-made objects always in the same place: see
+[Placement jig](gabarit.md).
 
 ### Text along an object
 
-Choose a text and a shape, then **More › Bend text along the curve** (or F3) makes the text follow the
-outline of the shape, a circle for example.
+Choose a text and a shape, then **Paths and text › Bend text along the curve** (or F3): the text follows
+the outline of the shape. Text on a circle and medal text: see
+[Text along an outline](texte-sur-un-contour.md).
 
 ## Preparing images
 
@@ -112,36 +108,8 @@ one on the canvas), with its settings.
 
 ### Camera
 
-**File › Settings › Camera**: a camera above the bed shows the sheet in the vector editor, to place the
-drawing exactly on the piece. Two wizards guide the settings: lens calibration (with a printed
-chessboard), then alignment with the bed (with engraved markers).
-
-The camera can also be connected to a **Laser Studio Compagnon**: its cameras appear in the list
-("Compagnon Workshop / Webcam") and are used like a webcam of the computer, wizards included. Each image
-is a photo taken by the Compagnon at the moment of the request.
-
-**Tools › Live camera view…** opens the image of the camera chosen in **File › Settings › Camera**, in a
-separate window: you can keep it open during the engraving, put it on a second screen and enlarge it.
-**Correct distortion** applies the lens calibration (grayed out as long as the lens is not calibrated).
-At the bottom, the image size and the number of frames per second (only a few with a Compagnon camera).
-The camera is only on while the window is open.
-
-**Alignment** uses 4 markers (40 mm AprilTags) at the corners of the bed, printed on a sheet or
-engraved. Their orientation doesn't matter. The gantry may hide some of them: take 2 or 3 captures,
-moving it in between, and the wizard keeps all the markers it has seen. It gives the size of a cell in
-pixels (6 px or more for reliable detection). Also enter the **height of the markers**: 0 if they are
-printed on a sheet lying flat on the bed, the thickness of the material if they are engraved on it.
-Printed markers stay in place: you don't redo the alignment for every piece.
-
-**Camera background**: in the vector editor, the **View** menu, at the top right of the canvas: "Camera
-background" shows the camera image under the grid, and "Refresh camera image" captures it again (after
-putting down or moving the material). Each time, the software asks for the **thickness of the
-material**, measured from the bed: the top of a thick piece is seen higher than the markers and looks
-shifted towards the edges of the image, and this correction puts it back in its real place. Enter 0 if
-the piece lies flat on the bed.
-
-These two heights can also be set in **File › Settings › Camera**: "Tag height" (shared with the
-alignment wizard) and "Material thickness" (remembered, and used when refreshing the camera image).
+A webcam above the bed shows the sheet under the drawing of the vector editor, to place the work exactly
+on the piece: see [The camera](camera.md).
 
 ### Engraving history
 

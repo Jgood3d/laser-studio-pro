@@ -58,14 +58,8 @@ menú **Más**), o la búsqueda **F3**.
 
 ### Duplicar en serie
 
-Reproduce la selección en varios ejemplares, dispuestos en cuadrícula o anidados automáticamente. Cada copia
-puede recibir su propio texto: introduzca una lista de nombres, uno por línea, y obtendrá un llavero por
-nombre. Sin lista, un texto que contiene `{n}` se numera: «N.º {n}» da «N.º 1», «N.º 2»… (`{n:03}`: 001,
-002…).
-
-La casilla **Grabar y cortar pieza por pieza** hace que cada copia se grabe y después se corte antes de pasar
-a la siguiente (véase *El orden de corte* en
-[Cómo grabar o cortar con una imagen vectorial](graver-decouper-vectoriel.md)).
+Reproduce la selección en varios ejemplares, en cuadrícula o anidados automáticamente, cada uno con su
+propio texto (lista de nombres, archivo CSV, número): véase [Grabar una serie](serie-et-csv.md).
 
 ### Anidado automático
 
@@ -76,14 +70,14 @@ separación entre piezas y las rotaciones permitidas.
 
 ### Plantilla de colocación
 
-Corta una plancha con un alojamiento por objeto, con su forma y su tamaño, con un poco de holgura. Coloque en
-ella sus llaveros, bolígrafos o abrebotellas: siempre se grabarán en el mismo sitio. Los alojamientos se
-disponen como las copias de *Duplicar en serie*, para que cada grabado caiga justo sobre su alojamiento.
+Corta una placa con un hueco por objeto, para grabar objetos ya fabricados siempre en el mismo sitio:
+véase [Plantilla de colocación](gabarit.md).
 
 ### Texto sobre un objeto
 
-Elija un texto y una forma, y después **Más › Curvar el texto sobre el trazado** (o F3) hace que el texto
-siga el contorno de la forma, un círculo por ejemplo.
+Elija un texto y una forma, y después **Trazados y textos › Curvar el texto sobre el trazado** (o F3): el
+texto sigue el contorno de la forma. Texto sobre un círculo y texto de medalla: véase
+[Texto sobre un contorno](texte-sur-un-contour.md).
 
 ## Preparar las imágenes
 
@@ -120,37 +114,8 @@ o la imagen seleccionada en el lienzo (o la única del lienzo), con sus ajustes.
 
 ### Cámara
 
-**Archivo › Ajustes › Cámara**: una cámara sobre la mesa muestra la plancha en el editor vectorial, para
-colocar el dibujo exactamente sobre la pieza. Dos asistentes guían los ajustes: la calibración del objetivo
-(con un tablero de ajedrez impreso) y después la alineación con la mesa (con marcas grabadas).
-
-La cámara también puede estar conectada a un **Laser Studio Compagnon**: sus cámaras aparecen en la lista
-(«Compagnon Taller / Webcam») y se usan como una webcam del ordenador, asistentes incluidos. Cada imagen es
-una foto tomada por el Compagnon en el momento de la petición.
-
-**Herramientas › Vista de cámara en directo…** abre la imagen de la cámara elegida en **Archivo › Ajustes ›
-Cámara**, en una ventana aparte: puede dejarla abierta durante el grabado, ponerla en una segunda pantalla y
-agrandarla. **Corregir la distorsión** aplica la calibración del objetivo (en gris mientras el objetivo no
-esté calibrado). Abajo, el tamaño de la imagen y el número de imágenes por segundo (solo unas pocas con una
-cámara del Compagnon). La cámara solo está encendida mientras la ventana está abierta.
-
-La **alineación** usa 4 marcas (AprilTag de 40 mm) en las esquinas de la mesa, impresas en una hoja o
-grabadas. Su orientación no importa. El pórtico puede ocultar algunas: haga 2 o 3 capturas, moviéndolo entre
-ellas, y el asistente conserva todas las marcas que ha visto. Da el tamaño de una celda en píxeles (6 px o
-más para una detección fiable). Indique también la **Altura de las etiquetas**: 0 si están impresas en una
-hoja colocada sobre la mesa, el grosor del material si están grabadas en él. Las marcas impresas se quedan
-en su sitio: no se repite la alineación para cada pieza.
-
-**Fondo de cámara**: en el editor vectorial, el menú **Vista**, arriba a la derecha del lienzo: «Fondo de
-cámara» muestra la imagen de la cámara bajo la cuadrícula, y «Actualizar la imagen de la cámara» la vuelve a
-capturar (después de colocar o mover el material). Cada vez, el programa pide el **grosor del material**,
-medido desde la mesa: la parte superior de una pieza gruesa se ve más alta que las marcas y parece
-desplazada hacia los bordes de la imagen, y esta corrección la devuelve a su lugar real. Indique 0 si la
-pieza está plana sobre la mesa.
-
-Estas dos alturas también se ajustan en **Archivo › Ajustes › Cámara**: «Altura de las etiquetas»
-(compartida con el asistente de alineación) y «Grosor del material» (recordado, y usado al actualizar la
-imagen de la cámara).
+Una webcam sobre el área de trabajo muestra la plancha bajo el dibujo del editor vectorial, para colocar
+el trabajo exactamente sobre la pieza: véase [La cámara](camera.md).
 
 ### Historial de grabados
 

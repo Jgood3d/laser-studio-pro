@@ -58,14 +58,8 @@ ihr Menü **Mehr**) oder die Suche **F3**.
 
 ### In Serie duplizieren
 
-Vervielfältigt die Auswahl in mehreren Exemplaren, in einem Raster angeordnet oder automatisch
-verschachtelt. Jedes Exemplar kann seinen eigenen Text erhalten: Geben Sie eine Liste von Namen ein, einen
-pro Zeile, und Sie erhalten einen Schlüsselanhänger pro Name. Ohne Liste wird ein Text, der `{n}` enthält,
-nummeriert: „Nr. {n}“ ergibt „Nr. 1“, „Nr. 2“… (`{n:03}`: 001, 002…).
-
-Das Kästchen **Teil für Teil gravieren und schneiden** lässt jedes Exemplar gravieren und dann schneiden,
-bevor es zum nächsten geht (siehe *Die Schneidreihenfolge* in
-[Wie Sie mit einem Vektorbild gravieren oder schneiden](graver-decouper-vectoriel.md)).
+Vervielfältigt die Auswahl in mehreren Exemplaren, im Raster oder automatisch angeordnet, jedes mit
+eigenem Text (Namensliste, CSV-Datei, Nummer): siehe [Eine Serie gravieren](serie-et-csv.md).
 
 ### Auto-Anordnung
 
@@ -76,15 +70,14 @@ den Abstand zwischen den Teilen und die erlaubten Drehungen ein.
 
 ### Platzierungsschablone
 
-Schneidet eine Platte mit einer Aussparung pro Objekt, in seiner Form und Größe, mit etwas Spiel. Legen Sie
-Ihre Schlüsselanhänger, Stifte oder Flaschenöffner hinein: Sie werden immer an derselben Stelle graviert.
-Die Aussparungen sind wie die Exemplare von *In Serie duplizieren* angeordnet, damit jede Gravur genau auf
-ihre Aussparung trifft.
+Schneidet eine Platte mit einer Tasche pro Objekt, um fertige Objekte immer an derselben Stelle zu
+gravieren: siehe [Platzierungsschablone](gabarit.md).
 
 ### Text entlang eines Objekts
 
-Wählen Sie einen Text und eine Form, dann lässt **Mehr › Text entlang der Kurve biegen** (oder F3) den Text
-dem Umriss der Form folgen, zum Beispiel einem Kreis.
+Wählen Sie einen Text und eine Form, dann **Pfade und Text › Text entlang der Kurve biegen** (oder F3):
+Der Text folgt dem Umriss der Form. Text auf einem Kreis und Medaillentext: siehe
+[Text entlang einer Kontur](texte-sur-un-contour.md).
 
 ## Bilder vorbereiten
 
@@ -121,40 +114,8 @@ Einstellungen.
 
 ### Kamera
 
-**Datei › Einstellungen › Kamera**: Eine Kamera über der Arbeitsfläche zeigt die Platte im Vektoreditor, um
-die Zeichnung genau auf dem Werkstück zu platzieren. Zwei Assistenten führen durch die Einstellungen:
-Kalibrierung des Objektivs (mit einem gedruckten Schachbrett), dann Ausrichtung auf die Arbeitsfläche (mit
-gravierten Markern).
-
-Die Kamera kann auch an einem **Laser Studio Compagnon** angeschlossen sein: Seine Kameras erscheinen in der
-Liste („Compagnon Werkstatt / Webcam“) und werden wie eine Webcam des Computers verwendet, Assistenten
-inbegriffen. Jedes Bild ist ein Foto, das der Compagnon im Moment der Anfrage aufnimmt.
-
-**Werkzeuge › Live-Kameraansicht…** öffnet das Bild der unter **Datei › Einstellungen › Kamera** gewählten
-Kamera in einem eigenen Fenster: Sie können es während der Gravur geöffnet lassen, auf einen zweiten
-Bildschirm legen und vergrößern. **Verzerrung korrigieren** wendet die Kalibrierung des Objektivs an
-(ausgegraut, solange das Objektiv nicht kalibriert ist). Unten die Bildgröße und die Anzahl der Bilder pro
-Sekunde (nur wenige mit einer Compagnon-Kamera). Die Kamera ist nur eingeschaltet, solange das Fenster offen
-ist.
-
-Die **Ausrichtung** nutzt 4 Marker (AprilTags von 40 mm) in den Ecken der Arbeitsfläche, auf ein Blatt
-gedruckt oder graviert. Ihre Ausrichtung spielt keine Rolle. Das Portal kann manche verdecken: Machen Sie 2
-oder 3 Aufnahmen und verschieben Sie es dazwischen, und der Assistent behält alle Marker, die er gesehen hat.
-Er nennt die Größe einer Zelle in Pixeln (6 px oder mehr für eine zuverlässige Erkennung). Geben Sie auch
-die **Höhe der Marker** an: 0, wenn sie auf ein flach auf der Arbeitsfläche liegendes Blatt gedruckt sind,
-die Materialstärke, wenn sie darauf graviert sind. Gedruckte Marker bleiben an ihrem Platz: Sie wiederholen
-die Ausrichtung nicht für jedes Werkstück.
-
-**Kamera-Hintergrund**: im Vektoreditor das Menü **Ansicht** oben rechts über der Arbeitsfläche:
-„Kamera-Hintergrund“ zeigt das Kamerabild unter dem Raster, und „Kamerabild aktualisieren“ nimmt es neu auf
-(nach dem Hinlegen oder Verschieben des Materials). Jedes Mal fragt das Programm nach der **Materialstärke**,
-von der Arbeitsfläche aus gemessen: Die Oberseite eines dicken Werkstücks wird höher als die Marker gesehen
-und erscheint zu den Bildrändern hin verschoben, und diese Korrektur bringt sie an ihren echten Platz zurück.
-Geben Sie 0 ein, wenn das Werkstück flach auf der Arbeitsfläche liegt.
-
-Diese beiden Höhen lassen sich auch unter **Datei › Einstellungen › Kamera** einstellen: „Höhe der Tags“
-(mit dem Ausrichtungsassistenten geteilt) und „Materialstärke“ (gespeichert und beim Aktualisieren des
-Kamerabilds verwendet).
+Eine Webcam über der Arbeitsfläche zeigt die Platte unter der Zeichnung des Vektoreditors, um die Arbeit
+genau auf dem Werkstück zu platzieren: siehe [Die Kamera](camera.md).
 
 ### Gravurverlauf
 

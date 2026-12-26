@@ -26,6 +26,8 @@ Installation (System, Versionen), den Start des Programms und die Verbindungsver
 2. Klicken Sie auf **Kopieren**.
 3. Fügen Sie den Text in Ihre Nachricht ein.
 
+Was es enthält und das ausführliche Protokoll: siehe [Das Diagnoseprotokoll](aide/journal-de-diagnostic.md).
+
 Es enthält weder Ihre Zeichnungen noch Ihre Dateien. Seit Version 3.0.6 werden die persönlichen Daten, die
 manche Lasergravierer bei der Verbindung senden (WLAN-Passwort und -Name, IP- und MAC-Adressen), und Ihr
 Benutzername in Dateipfaden durch Sternchen ersetzt.

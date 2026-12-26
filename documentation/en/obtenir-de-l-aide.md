@@ -25,6 +25,8 @@ For a connection or engraving problem, the **diagnostic log** helps a lot: it sh
 2. Click **Copy**.
 3. Paste the text into your message.
 
+What it contains, and the detailed log: see [The diagnostic log](aide/journal-de-diagnostic.md).
+
 It contains neither your drawings nor your files. Since version 3.0.6, the personal data some engravers
 send on connection (Wi-Fi password and name, IP and MAC addresses) and your user name in file paths are
 replaced with asterisks.
