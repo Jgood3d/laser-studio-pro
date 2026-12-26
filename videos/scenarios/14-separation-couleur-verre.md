@@ -1,0 +1,91 @@
+---
+titre: Une image *en couleur* sur du verre
+sous-titre: Séparation couleur / verre · Laser Studio Pro
+langue: fr
+simulation: 20
+style: cadre
+---
+
+# Séparation couleur / verre
+
+Une image, deux calques : le noir est gravé sur le verre, la couleur est imprimée sur un film transparent collé
+derrière. L'outil règle la plaque de verre, le recadrage, le calque noir, le calque couleur (support,
+saturation, miroir), la simulation en rétroéclairage, puis exporte la séparation.
+
+Durée estimée : 2 min 30 s.
+
+## ouverture : Une image *en couleur* sur du verre
+
+> Le noir gravé, la couleur imprimée derrière
+- image ../../docs/result-backlit.jpg
+
+## chapitre 1 : Une image, deux calques
+
+> Le calque noir gravé, le calque couleur imprimé sur film
+- image ../../docs/result-color-layer.jpg
+
+## 1. Ouvrir l'outil
+
+> Outils › Séparation couleur / verre : il s'ouvre dans un onglet à lui
+
+- cliquer menu « Outils » › « Séparation couleur / verre »
+- pause 2 s
+
+## 2. Charger l'image
+
+> « Charger une image » (ou glissez-la dans la fenêtre)
+
+- cliquer « Charger une image (ou glisser-déposer) »
+- ouvrir le fichier « ../medias/chouette-effraie.jpg »
+- pause 3 s
+
+## 3. Les quatre vues
+
+> L'original, le fichier de gravure (noir), le fichier d'impression (couleur), la simulation
+
+- cliquer « Original »
+- pause 2 s
+- cliquer « Fichier de gravure »
+- pause 2 s
+- cliquer « Fichier d'impression »
+- pause 2 s
+- cliquer « Simulation »
+- pause 2 s
+
+## 4. La plaque de verre
+
+> Largeur, hauteur, résolution d'impression ; recadrer ou étirer l'image
+
+- zoomer sur « Plaque de verre »
+- pause 3 s
+- dézoomer
+
+## 5. Le calque noir
+
+> Le tramage se règle sur l'image « Séparation » du canevas ; l'engraissement compense le point qui s'étale
+
+- zoomer sur « Calque noir (gravure) »
+- pause 3 s
+- dézoomer
+
+## 6. Le calque couleur
+
+> Le support (film transparent, papier calque), la saturation, le miroir pour l'impression
+
+- zoomer sur « Calque couleur (impression) »
+- pause 3 s
+- dézoomer
+
+## 7. Exporter
+
+> « Exporter la séparation… » : le PDF à imprimer à 100 %, sans mise à l'échelle
+
+- encadrer « Exporter la séparation… »
+- pause 2.5 s
+
+## avant/après
+
+- avant « La gravure seule » ../../docs/result-black-layer.jpg
+- après « Avec la couleur » ../../docs/result-ambient.jpg
+
+## fin
