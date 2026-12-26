@@ -32,19 +32,48 @@ scannen, oder sein Link zum Anklicken am Computer) und die ko-fi-Seite zusammen.
 
 ## Inhalt
 
-- [Wie Sie ein Bild gravieren](graver-une-image.md)
-- [Wie Sie mit einem Vektorbild gravieren oder schneiden](graver-decouper-vectoriel.md)
+**Gut anfangen**
+
+- [Rundgang durch die Oberfläche](../interface.md): was Sie auf dem Bildschirm sehen
+- [Einstieg](../guide/index.md): Sicherheit, erster Start, Gravierer einrichten, erste Projekte Schritt
+  für Schritt
+- [Glossar](../glossaire.md): die Begriffe des Lasers und des Programms
+
+**Einen Auftrag vorbereiten**
+
+- [Wie Sie ein Bild gravieren](graver-une-image.md): Foto, Zeichnung
+- [Wie Sie mit einem Vektorbild gravieren oder schneiden](graver-decouper-vectoriel.md): der
+  Vektoreditor und alle seine Befehle
 - [Vektorbilder](images-vectorielles.md): Was ist ein Vektor?
+- [Die Werkzeuge](outils.md): Bibliothek, Generatoren, Serie, Verschachtelung…
+
+**Einstellen und gravieren**
+
 - [Ebenen und Materialien verstehen](calques-et-materiaux.md)
-- [Die Graviermodi verstehen](modes-de-gravure.md): konstante oder variable Leistung, Overscan
-- [Die Werkzeuge](outils.md): Bibliothek, Generatoren, Verschachtelung…
+- [Die verschiedenen Graviermodi verstehen](modes-de-gravure.md): konstante oder variable Leistung,
+  Überfahren
+- [Der Schritt Konfigurieren](../reference/configurer.md), [Der Schritt Gravieren](../reference/graver.md)
+  und [Einstellungen](../reference/parametres.md)
+- [Die Kamera](camera.md), [Makros](macros.md) und [Gravierer parallel](graveuses-en-parallele.md)
+
+**Wenn etwas schiefgeht**
+
+- [Diagnoseprotokoll](journal-de-diagnostic.md), [GRBL-Fehler und -Alarme](../materiel/erreurs-grbl.md)
+  und [Häufige Fragen](../faq.md)
 
 ## Erste Schritte
 
-1. **Importieren Sie ein Bild** im Reiter *Vorbereiten*.
-2. **Passen Sie** Größe, Kontrast und Rasterverfahren **an**.
-3. **Erzeugen Sie den G-Code** und prüfen Sie ihn dann im Reiter *Gravieren*.
-4. **Verbinden Sie den Lasergravierer** und starten Sie den Auftrag.
+1. **Verbinden Sie den Gravierer**: USB-Kabel einstecken, Gravierer einschalten, dann im Schritt
+   *Gravieren* auf **Verbinden** klicken; danach die **Referenzfahrt** (Homing, die Rückkehr des Kopfes zu
+   seinem Ausgangspunkt) ausführen, wenn Ihre Maschine Endschalter hat.
+2. **Bringen Sie Ihre Arbeit auf die Arbeitsfläche**, im Schritt *Vorbereiten*: ein Foto, eine SVG- oder
+   DXF-Zeichnung importieren, mit einer Vorlage beginnen oder direkt zeichnen.
+3. **Sagen Sie dem Laser, was er tun soll**: Jedes Element liegt auf einer Ebene (Gravur, Markierung,
+   Schnitt), deren Geschwindigkeit und Leistung der Schritt *Konfigurieren* nach Ihrem Material einstellt.
+4. **Prüfen Sie die Vorschau** im Schritt *Gravieren*: Der G-Code (die an den Gravierer gesendeten
+   Anweisungen) wird automatisch berechnet.
+5. **Fahren Sie den Rahmen ab** (**F6**), um zu sehen, wo der Laser entlangfährt, dann **starten** Sie die
+   Arbeit und bleiben Sie in der Nähe.
 
 Wenn das USB-Kabel abgezogen wird, wechselt das Abzeichen zu „Lasergravierer getrennt“: Stecken Sie es
 wieder ein, verbinden Sie neu und führen Sie erneut eine Referenzfahrt aus. Wird der Lasergravierer
