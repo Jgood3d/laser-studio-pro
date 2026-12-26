@@ -74,6 +74,13 @@ BRIDGE_MODES = ("stencil", "qr", "lowpoly")      # rendus où l'on pose des pont
 RENDER_VIEWS = (("render", "Plate"), ("assembled", "Assembled"), ("box", "Box"))
 CANVAS_PX = 2400                  # image du canevas : grand côté (celui de la copie de travail du calcul)
 PRESETS_FILE = "stencil_presets.json"
+# Fichiers du caisson enregistrés seuls (menu « Exporter » de la page web) : (clé du fichier rendu par le calcul,
+# libellé, demande « what », suffixe du nom, filtre).
+BOX_FILES = (("box_svg", "Export box (SVG)", "box", "_box.svg", "SVG (*.svg)"),
+             ("box_dxf", "Export box (DXF)", "box", "_box.dxf", "DXF (*.dxf)"),
+             ("flex_svg", "Flexibility test (SVG)", "flextest", "_flex_test.svg", "SVG (*.svg)"),
+             ("flex_dxf", "Flexibility test (DXF)", "flextest", "_flex_test.dxf", "DXF (*.dxf)"),
+             ("diffuser_pdf", "Save the diffuser template (PDF)...", "box", "_diffuser.pdf", "PDF (*.pdf)"))
 
 
 def _default_settings():
@@ -258,8 +265,19 @@ class StencilPage(QDialog):
             form.addRow(check)
         self.pdf_button = QPushButton(self.tr_("Save the diffuser template (PDF)..."))
         self.pdf_button.setToolTip(self.tr_("Diffuser at actual size: print at 100 % (no scaling)"))
-        self.pdf_button.clicked.connect(self.save_diffuser_pdf)
-        form.addRow(self.pdf_button)
+        self.pdf_button.clicked.connect(lambda: self.save_file("diffuser_pdf"))
+        self.files_button = QPushButton(self.tr_("Export"))
+        self.files_button.setToolTip(self.tr_("Saves the box or the flexibility test alone, in SVG or DXF."))
+        menu = QMenu(self.files_button)
+        for key, label, _what, _suffix, _filter in BOX_FILES[:4]:
+            menu.addAction(self.tr_(label), lambda k=key: self.save_file(k))
+        self.files_button.setMenu(menu)
+        row = QWidget()
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.addWidget(self.pdf_button, 1)
+        line.addWidget(self.files_button)
+        form.addRow(row)
 
     def _photo_tab(self):
         tab = QWidget()
@@ -967,40 +985,46 @@ class StencilPage(QDialog):
             self.image_path = ""                               # rien à rouvrir : l'image n'est pas un fichier
             self.image_label.setText(f"{self.tr_('Canvas image')}\n{flat.width()} × {flat.height()} px")
 
-    # -- caisson lumineux : diffuseur en PDF
+    # -- caisson lumineux : fichiers enregistrés seuls (diffuseur en PDF, pièces, test de souplesse)
 
-    def save_diffuser_pdf(self):
-        """Gabarit du diffuseur en taille réelle, en PDF : un document à imprimer, pas des contours à découper."""
+    def save_file(self, key):
+        """Asks where to save the file `key` of BOX_FILES, then writes it (see write_file)."""
         if not self.service.session.has_image():
             self.page_state.update(status=self.tr_("Choose an image to start."), level="")
             return
-        name = os.path.splitext(self.service.session.name or "stencil")[0] + "_diffuser.pdf"
-        path, _filter = QFileDialog.getSaveFileName(self, self.tr_("Save the diffuser template (PDF)..."),
-                                                    os.path.join(os.path.dirname(self.image_path), name),
-                                                    "PDF (*.pdf)")
+        _key, label, _what, suffix, file_filter = next(f for f in BOX_FILES if f[0] == key)
+        name = os.path.splitext(self.service.session.name or "stencil")[0] + suffix
+        path, _filter = QFileDialog.getSaveFileName(self, self.tr_(label),
+                                                    os.path.join(os.path.dirname(self.image_path), name), file_filter)
         if path:
-            self.write_diffuser_pdf(path)
+            self.write_file(key, path)
 
-    def write_diffuser_pdf(self, path):
-        """Écrit le PDF du diffuseur dans `path` ; vrai s'il est écrit (sinon, la raison dans le pied)."""
+    def write_file(self, key, path):
+        """Writes the file `key` of BOX_FILES (box parts, flexibility test, diffuser PDF) to `path`, computed at
+        the export resolution; returns True if written, otherwise the reason is shown in the footer."""
+        what = next(f[2] for f in BOX_FILES if f[0] == key)
         QApplication.setOverrideCursor(Qt.CursorShape.WaitCursor)
         try:
             req = self._request(REST_PX, "result")
-            req["what"] = "box"
-            pdf = self.service.export_result(req).get("diffuser_pdf")
-            if pdf:
+            req["what"] = what
+            content = self.service.export_result(req).get(key)
+            if content:
                 with open(path, "wb") as f:
-                    f.write(pdf)
+                    f.write(content if isinstance(content, bytes) else content.encode("utf-8"))
         except Exception as error:      # calcul ou écriture en échec : message dans le pied
             self.page_state.update(status=self.tr_("Error: {msg}", msg=str(error)), level="error")
             return False
         finally:
             QApplication.restoreOverrideCursor()
-        if not pdf:
+        name = os.path.basename(path)
+        if not content:                 # seul le diffuseur peut manquer : feuille diffusante décochée
             self.page_state.update(status=self.tr_("No diffuser in this box: tick the diffuser sheet."), level="")
             return False
-        self.page_state.update(status=self.tr_("Diffuser saved: {name}. Print it at 100 % (no scaling).",
-                                               name=os.path.basename(path)), level="")
+        if key == "diffuser_pdf":
+            self.page_state.update(status=self.tr_("Diffuser saved: {name}. Print it at 100 % (no scaling).",
+                                                   name=name), level="")
+        else:
+            self.page_state.update(status=self.tr_("Saved: {name}", name=name), level="")
         return True
 
     # -- mes réglages enregistrés

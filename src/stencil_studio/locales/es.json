@@ -626,5 +626,6 @@
  "Strips to cut in your real material to choose the walls that bend best (finger joints).": "Tiras para cortar en su material real y elegir las paredes que mejor se curvan (uniones de dedos).",
  "Uses the image placed on the canvas of the editor.": "Usa la imagen colocada en el lienzo del editor.",
  "click to change it with the picker": "haga clic para cambiarlo con la pipeta",
- "{n} colours picked; number of plates: {p}": "{n} colores elegidos; número de placas: {p}"
+ "{n} colours picked; number of plates: {p}": "{n} colores elegidos; número de placas: {p}",
+ "Saves the box or the flexibility test alone, in SVG or DXF.": "Guarda la caja o la prueba de flexibilidad sola, en SVG o DXF."
 }

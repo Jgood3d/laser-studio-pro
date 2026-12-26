@@ -336,9 +336,15 @@ class StencilPageTests(unittest.TestCase):
         folder = tempfile.mkdtemp(prefix="stencil-box-")
         self.addCleanup(shutil.rmtree, folder, True)
         pdf = os.path.join(folder, "diffuseur.pdf")
-        self.assertTrue(page.write_diffuser_pdf(pdf))
+        self.assertTrue(page.write_file("diffuser_pdf", pdf))
         with open(pdf, "rb") as f:
             self.assertEqual(f.read(4), b"%PDF")
+        for key, start in (("box_dxf", b"0\nSECTION"), ("flex_svg", b"<"), ("flex_dxf", b"0\nSECTION")):
+            path = os.path.join(folder, key)                             # enregistrés seuls, sans l'import
+            self.assertTrue(page.write_file(key, path), key)
+            with open(path, "rb") as f:
+                self.assertTrue(f.read().lstrip().startswith(start), key)
+        self.assertEqual(len(page.files_button.menu().actions()), 4)
         page.tabs.setCurrentIndex(2)
         page.render_views.setCurrentIndex(page.render_views.findData("box"))
         self.settle(page)
