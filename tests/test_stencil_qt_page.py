@@ -234,6 +234,53 @@ class StencilPageTests(unittest.TestCase):
         page.redo()
         self.assertEqual(page.state["size_mm"], 150)
 
+    def test_frame_drag_alt_wheel_handles_and_image_width(self):
+        from stencil_studio.models import frame as frame_model
+        page = self.page()
+        page.open_path(IMAGE)
+        page.tabs.setCurrentIndex(0)
+        view = page.source_view
+
+        def wheel(dy, modifiers=Qt.KeyboardModifier.NoModifier):
+            view.wheelEvent(QWheelEvent(QPointF(10, 10), QPointF(10, 10), QPoint(0, 0), QPoint(0, dy),
+                                        Qt.MouseButton.NoButton, modifiers, Qt.ScrollPhase.NoScrollPhase, False))
+        wheel(600)                                                         # cadre plus petit que la photo
+        start, centre = view.frame()["cx"], QPointF(view.rect().center())
+        self.mouse(view, [(view.mousePressEvent, centre), (view.mouseMoveEvent, centre + QPointF(40, 0)),
+                          (view.mouseReleaseEvent, centre + QPointF(40, 0))])
+        self.assertGreater(view.frame()["cx"], start)                      # glissé vers la droite
+        wheel(-120, Qt.KeyboardModifier.AltModifier)                       # Alt + molette : rotation
+        self.assertEqual((page.state["rot"], page.column.value("rot")), (1.0, 1.0))
+        page.column.widgets["rot"].setValue(0)
+        page.column.widgets["shape"].setCurrentIndex(page.column.widgets["shape"].findData("rect"))
+        page.column.widgets["aspect"].setCurrentIndex(page.column.widgets["aspect"].findData("custom"))
+        scale, ox, oy = view._view()
+        f = view.frame()
+        fw, fh = frame_model.dims(page.state, view.iw, view.ih, f)
+        corner = QPointF(ox + (f["cx"] * view.iw + fw / 2) * scale, oy + (f["cy"] * view.ih + fh / 2) * scale)
+        inside = corner - QPointF(40, 40)
+        width_before = page.state["custom_w"]
+        self.mouse(view, [(view.mousePressEvent, corner), (view.mouseMoveEvent, inside),
+                          (view.mouseReleaseEvent, inside)])
+        self.assertLess(page.state["custom_w"], width_before)              # poignée du coin tirée vers l'intérieur
+        self.assertEqual(page.column.value("custom_w"), page.state["custom_w"])
+        page.column.widgets["img_mm"].setValue(round(page.state["img_mm"] / 3))   # photo plus petite que le cadre
+        self.assertTrue(page.state["free"])                                # placement libre, marges vides
+
+    def test_legend_and_backlight(self):
+        page = self.page()
+        legend = page.stencil_pane.legend.text
+        self.assertIn(page.tr_("bridges"), legend())
+        page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("halftone"))
+        self.assertIn(page.tr_("holes"), legend())                         # trame : des trous, pas de ponts
+        self.assertNotIn(page.tr_("bridges"), legend())
+        on = bool(page.state["backlight"])
+        page.backlight_check.click()
+        self.assertEqual(page.state["backlight"], not on)
+        self.assertEqual(page.light_combo.isHidden(), on)                  # couleur de la lumière : rétroéclairé
+        page.reset_settings()
+        self.assertEqual(page.backlight_check.isChecked(), bool(DEFAULT_SETTINGS["backlight"]))
+
     def test_in_the_generators_window_with_the_other_tools(self):
         """L'outil « stencil » : sa page dans la liste de la fenêtre des générateurs, « Importer » du pied commun ;
         le choix rend le SVG exporté et les réglages."""
