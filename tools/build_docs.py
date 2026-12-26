@@ -10,7 +10,9 @@ Zensical est installé dans son propre environnement virtuel (build/docs-venv/),
 épinglée dans requirements-docs.txt : rien n'est ajouté à l'environnement de l'application.
 
 Les pages de documentation/ reprennent des textes du dépôt par l'extension Snippets
-(voir zensical.toml). Les images, elles, doivent se trouver dans documentation/ : le script y
+(voir zensical.toml). La référence du code (documentation/code/) est régénérée à chaque lancement : une page
+par module des PAQUETS_REFERENCE, que mkdocstrings remplit depuis les docstrings. En français seulement.
+Les images, elles, doivent se trouver dans documentation/ : le script y
 copie celles du dépôt (dossiers ignorés par git) avant de construire, dont les captures et photos
 de docs/ que montre la page d'accueil.
 
@@ -22,6 +24,7 @@ aux titres traduits (TITRES_MENU) : chaque page du menu français doit exister d
 """
 
 import argparse
+import ast
 import os
 import re
 import shutil
@@ -40,6 +43,19 @@ VENV = RACINE / "build" / "docs-venv"
 EXIGENCES = RACINE / "requirements-docs.txt"
 CONFIG = RACINE / "zensical.toml"
 CONFIG_HORS_LIGNE = RACINE / "zensical-hors-ligne.toml"  # temporaire, ignoré par git
+REFERENCE = SOURCE / "code"  # pages générées (ignorées par git), sauf reference.md écrite à la main
+LISTE_REFERENCE = RACINE / "build" / "reference-code-liste.md"  # incluse par code/reference.md
+# Paquets et modules de src/ publiés dans la référence du code.
+PAQUETS_REFERENCE = (
+    "laser_common",
+    "laser_studio.plugin_api",
+    "laser_studio.plugin_ui",
+    "laser_studio.models",
+    "laser_studio.controllers",
+    "laser_studio.gcode",
+    "laser_studio.vector",
+    "laser_studio.image",
+)
 
 # Images du dépôt -> emplacement dans documentation/, là où les pages incluses les cherchent
 # (le guide écrit « images/… » relativement à lui-même). Celles de l'aide vivent déjà dans documentation/aide/images/.
@@ -200,8 +216,46 @@ def copier_ressources_langue(dossier: Path) -> None:
         shutil.copy2(SOURCE / image, cible)
 
 
+def modules_reference(paquet: str) -> list[tuple[str, str]]:
+    """Modules publics d'un paquet (ou le module lui-même) : (nom, première phrase de sa docstring).
+
+    Lus sans être importés. Les « __init__.py » sans fonction ni classe n'ont pas de page.
+    """
+    chemin = RACINE / "src" / Path(*paquet.split("."))
+    fichiers = sorted(chemin.rglob("*.py")) if chemin.is_dir() else [chemin.with_suffix(".py")]
+    modules = []
+    for fichier in fichiers:
+        parties = list(fichier.relative_to(RACINE / "src").with_suffix("").parts)
+        arbre = ast.parse(fichier.read_text(encoding="utf-8"))
+        if parties[-1] == "__init__":
+            parties.pop()
+            if not any(isinstance(n, ast.FunctionDef | ast.ClassDef) for n in arbre.body):
+                continue
+        if not any(partie.startswith("_") for partie in parties):
+            paragraphe = " ".join((ast.get_docstring(arbre) or "").partition("\n\n")[0].split())
+            modules.append((".".join(parties), re.split(r"(?<=\.) | ?:(?: |$)", paragraphe)[0]))
+    return modules
+
+
+def ecrire_reference() -> None:
+    """Réécrit les pages de la référence du code (une par module) et la liste qu'inclut code/reference.md."""
+    for page in REFERENCE.glob("*.md"):
+        if page.name != "reference.md":  # un module renommé ou supprimé ne doit pas laisser sa page
+            page.unlink()
+    liste = []
+    for paquet in PAQUETS_REFERENCE:
+        liste.append(f"\n## {paquet}\n")
+        for module, resume in modules_reference(paquet):
+            (REFERENCE / f"{module}.md").write_text(f"# {module}\n\n::: {module}\n", encoding="utf-8")
+            liste.append(f"- [`{module}`]({module}.md)" + (f" : {resume}" if resume else ""))
+    LISTE_REFERENCE.parent.mkdir(parents=True, exist_ok=True)
+    LISTE_REFERENCE.write_text("\n".join(liste) + "\n", encoding="utf-8")
+
+
 def config_langue(langue: str) -> str:
     """zensical.toml adapté à une traduction : ses dossiers, sa langue, le menu aux titres traduits.
+
+    La référence du code, en français seulement, est retirée du menu.
 
     Les liens du sélecteur de langue remontent d'un dossier.
     """
@@ -224,6 +278,7 @@ def config_langue(langue: str) -> str:
         (r'(?m)^site_description = .*$', f'site_description = "{LANGUES[langue]}"'),
         (r'(?m)^language = "fr"$', f'language = "{langue}"'),
         (r'(?ms)^exclude_docs = """.*?"""\n', ""),
+        (r'(?m)^ *\{ "Référence du code" = .*\n', ""),
         (r'(?ms)^nav = \[\n.*?^\]\n', traduire_menu),
         (r'(?m)^link = "(?!https?:)', 'link = "../'),   # sélecteur de langue, pas les liens externes
     ]
@@ -312,6 +367,7 @@ def main() -> int:
 
     python = preparer_venv()
     copier_images()
+    ecrire_reference()
     # Depuis la racine : zensical.toml s'y trouve, et les inclusions sont relatives à elle.
     zensical = [str(python), "-m", "zensical"]
     if args.commande == "serve":

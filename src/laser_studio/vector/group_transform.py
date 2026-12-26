@@ -114,5 +114,6 @@ def skewed_objects(objects, angle_x_deg, angle_y_deg, pivot):
 
 
 def assign_layer(objects, layer_id):
+    """Place tous les objets sur le calque `layer_id`."""
     for obj in objects:
         obj.set_layer(layer_id)

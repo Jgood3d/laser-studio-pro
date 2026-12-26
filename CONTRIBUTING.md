@@ -245,6 +245,8 @@ Le site de documentation est construit par [Zensical](https://zensical.org). Ses
 
 Le site existe en quatre langues. Le français est complet ; `documentation/en/`, `de/` et `es/` ne traduisent pour l’instant que l’accueil et l’installation, et renvoient au français pour le reste. Chaque traduction est construite comme un petit site à part (servi dans `en/`, `de/`, `es/`), avec la configuration de `zensical.toml` adaptée par `build_docs.py` ; son menu suit simplement ses pages. Une modification de l’accueil ou de l’installation se reporte dans les trois traductions. Pour traduire une nouvelle page, ajoutez-la dans le dossier de la langue, sous le même nom de fichier que la page française : le sélecteur de langue de l’en-tête y mène alors directement.
 
+La « Référence du code » (menu Contribuer, en français seulement) est tirée des docstrings par mkdocstrings, qui lit les sources sans les importer : à chaque lancement, `build_docs.py` écrit une page par module des paquets listés dans `PAQUETS_REFERENCE` (`documentation/code/`, ignoré par git, sauf `reference.md`). Une fonction, une classe ou une méthode publique de ces paquets a sa docstring, en français ; ruff l’exige déjà (règles D100 à D104) sauf dans `models/` et `controllers/`, à compléter.
+
 ```bash
 python tools/build_docs.py          # construit le site dans build/documentation/ (ouvrir index.html)
 python tools/build_docs.py serve    # le sert sur http://localhost:8000, rechargé à chaque modification

@@ -10,6 +10,7 @@ _STAR_INNER = {4: 0.32, 5: 0.42, 8: 0.50}
 
 
 def circle(cx, cy, r, n=48) -> Polygon:
+    """Cercle en polygone de `n` points."""
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 

@@ -38,6 +38,7 @@ def object_bounds(obj):
 
 
 def clone_object(obj):
+    """Copie indépendante d'un objet, avec un nouvel identifiant."""
     clone = VectorObject.from_dict(copy.deepcopy(obj.to_dict()))
     clone.id = uuid.uuid4().hex[:8]
     return clone
@@ -45,6 +46,7 @@ def clone_object(obj):
 
 @dataclass
 class SerialResult:
+    """Résultat d'une duplication en série : les exemplaires, leur emprise et ceux qui manquent."""
     copies: list = field(default_factory=list)          # exemplaires gardés ; copies[0] = les objets d'origine
     extent: tuple = (0.0, 0.0)                          # emprise (largeur, hauteur) en mm
     unplaced: int = 0                                   # exemplaires abandonnés faute de place (mode imbrication)
@@ -52,6 +54,7 @@ class SerialResult:
 
     @property
     def n_copies(self):
+        """Nombre d'exemplaires, l'original compris."""
         return len(self.copies)
 
 

@@ -132,6 +132,7 @@ class SnapTargets:
 
     @classmethod
     def build(cls, objects):
+        """Cibles de l'accroche de tous les objets donnés."""
         points, polylines = [], []
         for obj in objects:
             try:

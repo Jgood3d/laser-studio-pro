@@ -145,6 +145,7 @@ class StyleSheet:
 
     @classmethod
     def from_root(cls, root):
+        """Feuille de style tirée des éléments `<style>` du document SVG."""
         rules = []
         for elem in root.iter():
             if elem.tag.split("}")[-1] != "style" or not elem.text:

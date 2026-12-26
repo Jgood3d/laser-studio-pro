@@ -38,6 +38,7 @@ class DxfError(ValueError):
 
 @dataclass
 class DxfPath:
+    """Un tracé lu dans un DXF : ses points en mm, fermé ou non, et son calque."""
     points: list            # [(x, y), ...] en mm
     closed: bool
     layer: str = "0"
@@ -46,6 +47,7 @@ class DxfPath:
 
 @dataclass
 class DxfDrawing:
+    """Les tracés d'un fichier DXF et son unité."""
     paths: list = field(default_factory=list)
     units_code: int = 0
     scale_to_mm: float = 1.0
@@ -53,6 +55,7 @@ class DxfDrawing:
     layers: list = field(default_factory=list)       # noms de calques DXF rencontrés, dans l'ordre
 
     def bounds(self):
+        """(x min, y min, x max, y max) des tracés, ou None sans point."""
         xs = [p[0] for path in self.paths for p in path.points]
         ys = [p[1] for path in self.paths for p in path.points]
         if not xs:
@@ -123,6 +126,7 @@ def split_sections(tags):
 
 
 def header_units(header_tags):
+    """Code d'unité du dessin ($INSUNITS) lu dans l'en-tête, 0 s'il est absent."""
     for i, (code, value) in enumerate(header_tags):
         if code == 9 and value.upper() == "$INSUNITS":
             for c2, v2 in header_tags[i + 1:i + 3]:
@@ -210,6 +214,7 @@ def mat_mul(m, n):
 
 
 def mat_apply(m, p):
+    """Point `p` transformé par la matrice affine `m` = (a, b, c, d, e, f)."""
     a, b, c, d, e, f = m
     return (a * p[0] + c * p[1] + e, b * p[0] + d * p[1] + f)
 

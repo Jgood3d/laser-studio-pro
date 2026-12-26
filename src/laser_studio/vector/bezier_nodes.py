@@ -20,6 +20,7 @@ _EPS = 1e-9
 
 @dataclass
 class Node:
+    """Un nœud : son point et ses deux poignées."""
     x: float
     y: float
     handle_in: tuple | None = None       # poignée vers le nœud précédent
@@ -29,10 +30,12 @@ class Node:
 
 @dataclass
 class Subpath:
+    """Une suite de nœuds, ouverte ou fermée."""
     nodes: list = field(default_factory=list)
     closed: bool = False
 
     def segment_count(self):
+        """Nombre de segments, celui de fermeture compris."""
         n = len(self.nodes)
         return n if self.closed and n > 1 else max(n - 1, 0)
 
@@ -52,6 +55,7 @@ class Subpath:
 
 
 def point_at(segment, t):
+    """Point du segment au paramètre `t` (0 au début, 1 à la fin)."""
     p0, c1, c2, p3 = segment
     if c1 is None:
         return p0[0] + (p3[0] - p0[0]) * t, p0[1] + (p3[1] - p0[1]) * t
@@ -521,6 +525,7 @@ def to_data(subpaths):
 
 
 def from_data(data):
+    """Sous-tracés reconstruits depuis les données enregistrées."""
     def handle(h):
         return None if h is None else (float(h[0]), float(h[1]))
     return [Subpath([Node(float(x), float(y), handle(h_in), handle(h_out)) for x, y, h_in, h_out in sub["nodes"]],

@@ -67,6 +67,7 @@ def cartoon_radius_px(radius_mm, lines_per_mm):
 
 
 def cartoon_detail_px(lines_per_mm):
+    """Taille en pixels des détails de l'effet cartoon, d'après la résolution de gravure."""
     return max(_CARTOON_DETAIL_MM * float(lines_per_mm or 0), 0.5)
 
 

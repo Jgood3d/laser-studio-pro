@@ -26,6 +26,7 @@ class JigError(Exception):
 
 @dataclass
 class JigParams:
+    """Réglages du gabarit : taille de l'objet à loger et disposition des poches."""
     obj_w: float                      # dimensions de l'objet à loger
     obj_h: float
     cols: int = 1
@@ -42,6 +43,7 @@ class JigParams:
 
 @dataclass
 class Jig:
+    """Un gabarit calculé : ses réglages, la taille des poches et leurs positions."""
     params: JigParams
     pocket_w: float
     pocket_h: float
@@ -57,6 +59,7 @@ class Jig:
 
     @property
     def count(self):
+        """Nombre de poches."""
         return len(self.pockets)
 
     def thin_wall(self):

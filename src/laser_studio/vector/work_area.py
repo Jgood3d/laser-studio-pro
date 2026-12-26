@@ -54,10 +54,12 @@ class WorkArea:
 
     @property
     def width_px(self):
+        """Largeur du plateau sur la scène, en pixels."""
         return self.width_mm * self.px_per_mm
 
     @property
     def height_px(self):
+        """Hauteur du plateau sur la scène, en pixels."""
         return self.height_mm * self.px_per_mm
 
     def to_scene(self, x_mm, y_mm):

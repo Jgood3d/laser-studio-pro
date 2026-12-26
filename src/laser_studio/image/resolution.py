@@ -15,6 +15,7 @@ def dpi_to_lmm(dpi):
 
 
 def lmm_to_dpi(lmm):
+    """Lignes par millimètre converties en points par pouce."""
     return lmm * MM_PER_INCH
 
 
@@ -27,6 +28,7 @@ def focal_to_lmm(focal_mm):
 
 
 def clamp(value, minimum, maximum):
+    """`value` ramenée entre `minimum` et `maximum`."""
     return max(minimum, min(maximum, value))
 
 

@@ -43,6 +43,7 @@ ANGLE_SETS = {
 
 @dataclass
 class Placement:
+    """Position trouvée pour une pièce : sa rotation et son déplacement."""
     index: int                    # position de la pièce dans la liste d'entrée
     angle: float                  # rotation (degrés, sens trigonométrique) autour du centre de la pièce
     pivot: tuple                  # centre du rectangle englobant d'origine (x, y)
@@ -56,6 +57,7 @@ class Placement:
 
 @dataclass
 class NestResult:
+    """Résultat d'une imbrication : les pièces placées, les autres et la feuille."""
     placements: list = field(default_factory=list)
     unplaced: list = field(default_factory=list)       # indices des pièces qui n'ont pas trouvé de place
     sheet: tuple = (0.0, 0.0, 0.0, 0.0)                # x0, y0, largeur, hauteur de la feuille
@@ -70,6 +72,7 @@ class NestResult:
 
 
 def rotate_point(p, angle_deg, cx, cy, tx=0.0, ty=0.0):
+    """Point `p` tourné autour de (cx, cy), puis décalé de (tx, ty)."""
     a = math.radians(angle_deg)
     c, s = math.cos(a), math.sin(a)
     dx, dy = p[0] - cx, p[1] - cy
@@ -77,6 +80,7 @@ def rotate_point(p, angle_deg, cx, cy, tx=0.0, ty=0.0):
 
 
 def bounds_of(polygons):
+    """(x min, y min, x max, y max) des polygones."""
     xs = [p[0] for poly in polygons for p in poly]
     ys = [p[1] for poly in polygons for p in poly]
     return min(xs), min(ys), max(xs), max(ys)

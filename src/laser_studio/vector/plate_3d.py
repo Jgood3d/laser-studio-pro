@@ -55,6 +55,7 @@ def engrave_color(material):
 
 
 def clamp_thickness(value):
+    """Épaisseur ramenée dans les limites de l'aperçu 3D."""
     return min(max(float(value), MIN_THICKNESS), MAX_THICKNESS)
 
 

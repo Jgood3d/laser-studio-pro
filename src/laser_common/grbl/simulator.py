@@ -174,7 +174,7 @@ class SimulatedGrblSerial:
             self._out.clear()
 
     def flush(self):
-        pass
+        """Rien à vider : présent pour ressembler à un port série."""
 
     def close(self):
         """Ferme le port simulé."""

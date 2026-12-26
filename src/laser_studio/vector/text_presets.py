@@ -15,6 +15,7 @@ KEYS = {
 
 
 def default_path():
+    """Chemin du fichier des préréglages de texte."""
     from laser_studio.core.paths import get_autosave_dir
     return os.path.join(get_autosave_dir(), PRESET_FILE)
 
@@ -68,6 +69,7 @@ def save_user(name, settings, path=None):
 
 
 def delete_user(name, path=None):
+    """Supprime un préréglage de l'utilisateur ; False s'il n'existe pas ou si l'écriture échoue."""
     path = path or default_path()
     data = load_user(path)
     if name not in data:

@@ -63,6 +63,7 @@ class BarSpec(NamedTuple):
 
     @property
     def thickness_mm(self):
+        """Épaisseur de la barre : proportionnelle à la taille, entre son minimum et son maximum."""
         return min(BAR_MAX_MM, max(self.minimum_mm, self.ratio * self.size_mm))
 
 

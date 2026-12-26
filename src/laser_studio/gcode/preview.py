@@ -98,6 +98,7 @@ class TraceGroup:
 
     @property
     def key(self):
+        """Ce qui identifie le groupe : sorte de trait, nom et couleur."""
         return (self.kind, self.name, self.color)
 
 

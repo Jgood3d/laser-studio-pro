@@ -19,6 +19,7 @@ class ScanFrame:
 
     @property
     def active(self):
+        """Le balayage est incliné : la rotation a un effet."""
         return self.angle % 180.0 != 0.0
 
     def _cs(self):
@@ -26,11 +27,13 @@ class ScanFrame:
         return math.cos(a), math.sin(a)
 
     def to_machine(self, x, y):
+        """Point du repère de balayage ramené dans le repère de la machine."""
         c, s = self._cs()
         dx, dy = x - self.cx, y - self.cy
         return self.cx + c * dx - s * dy, self.cy + s * dx + c * dy
 
     def to_scan(self, x, y):
+        """Point de la machine exprimé dans le repère de balayage."""
         c, s = self._cs()
         dx, dy = x - self.cx, y - self.cy
         return self.cx + c * dx + s * dy, self.cy - s * dx + c * dy
