@@ -50,6 +50,10 @@ TEXTS = {
         "fr": "Italique", "en": "Italic",
         "de": "Kursiv", "es": "Cursiva",
     },
+    "vector.dlg.italic_none": {
+        "fr": "Cette police n'a pas d'italique.", "en": "This font has no italic.",
+        "de": "Diese Schriftart hat keine Kursivschrift.", "es": "Esta fuente no tiene cursiva.",
+    },
     "vector.dlg.style": {
         "fr": "Style :", "en": "Style:",
         "de": "Stil:", "es": "Estilo:",

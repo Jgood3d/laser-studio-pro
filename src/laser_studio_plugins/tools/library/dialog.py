@@ -93,7 +93,6 @@ class LibraryDialog(QDialog):
     def __init__(self, parent, categories, icon_size=ICON_SIZE_DEFAULT, saved=None, bed=None):
         super().__init__(parent)
         self.setWindowTitle(tr("library.title"))
-        self.resize(1100, 720)
         saved = saved if isinstance(saved, dict) else {}
         self._categories = categories
         self._items = {item.key: item for c in categories for item in c.items}
@@ -692,7 +691,7 @@ class LibraryDetails(QWidget):
         col.addWidget(self.pane, 1)
         self.bed_warning = QLabel()
         self.bed_warning.setWordWrap(True)
-        self.bed_warning.setStyleSheet("border: 1px solid #d9534f; border-radius: 4px; padding: 4px 8px;")
+        self.bed_warning.setProperty("warning", True)      # ambre du thème, comme les avertissements des autres pages
         self.bed_warning.hide()
         col.addWidget(self.bed_warning)
         return area

@@ -935,8 +935,8 @@ class JobController(QObject):
         self.dialogs.info(tr("gen.bidir_test_title"), tr("gen.bidir_test_body"))
 
     def generate_gain_test(self, lines_mm=None, mirror=False):
-        """Génère la grille de test du gain de point (verre peint, onglet
-        Séparation) : une ligne par valeur du curseur « Gain de point » (0 à
+        """Génère la grille de test de l'engraissement du point (verre peint, onglet
+        Séparation) : une ligne par valeur de « Engraissement du point » (0 à
         20), une colonne par ton (0 à 100 %), avec la résolution, la vitesse,
         la puissance et la machine actuelles. Une fois gravée, on repère la
         ligne dont les cases passent régulièrement du noir au clair, et on
@@ -962,11 +962,11 @@ class JobController(QObject):
 
     def _on_gain_test_ready(self, gcode, n_lines, avg_power, seconds):
         header = (
-            "; --- TEST DU GAIN DE POINT ---\n"
-            "; Lignes de haut en bas : gain 0, 5, 10, 15, 20. "
+            "; --- TEST DE L'ENGRAISSEMENT DU POINT ---\n"
+            "; Lignes de haut en bas : engraissement 0, 5, 10, 15, 20. "
             "Colonnes : 0 % (peinture intacte) a 100 % (verre degage).\n"
-            "; Repere la ligne dont les cases passent regulierement du noir au clair,\n"
-            "; puis regle le curseur Gain de point sur la valeur ecrite a gauche de cette ligne.\n"
+            "; Reperez la ligne dont les cases passent regulierement du noir au clair,\n"
+            "; puis reglez Engraissement du point sur la valeur ecrite a gauche de cette ligne.\n"
         )
         self.generated.emit(header + gcode, n_lines + header.count("\n"), avg_power, seconds)
         self.dialogs.info(tr("sep.gain_test_title"), tr("sep.gain_test_done"))

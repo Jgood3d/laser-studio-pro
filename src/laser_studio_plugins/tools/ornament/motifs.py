@@ -17,8 +17,9 @@ from collections.abc import Sequence
 
 from laser_studio.plugin_api import plate_shapes
 
-# Communs avec la guirlande (vector/plate_shapes.py) ; aussi lus ici : om.star_polygon.
+# Communs avec la guirlande (vector/plate_shapes.py) ; aussi lus ici : om.star_polygon, om.point_in_polygon.
 circle, star_polygon = plate_shapes.circle, plate_shapes.star_polygon
+point_in_polygon = plate_shapes.point_in_polygon
 
 Point = tuple[float, float]
 Polygon = list[Point]
@@ -44,17 +45,6 @@ def star_points_for(style, index):
     if style == "Mixte":
         return (5, 4, 8)[index % 3]
     return {"4 branches": 4, "8 branches": 8}.get(style, 5)
-
-
-def point_in_polygon(x, y, poly: Sequence[Point]) -> bool:
-    inside = False
-    n = len(poly)
-    for i in range(n):
-        x0, y0 = poly[i]
-        x1, y1 = poly[(i + 1) % n]
-        if (y0 > y) != (y1 > y) and x < (x1 - x0) * (y - y0) / (y1 - y0) + x0:
-            inside = not inside
-    return inside
 
 
 class MotifShape:

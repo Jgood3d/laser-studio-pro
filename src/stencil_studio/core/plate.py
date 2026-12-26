@@ -343,7 +343,13 @@ def add_bridges(mat, anchor, bridge_mm, px_per_mm, min_island_mm2=3.0, max_bridg
             mat[np.isin(lab, small)] = 0
             dropped += len(small)
             continue
-        dist, (iy, ix) = ndi.distance_transform_edt(lab != main, return_indices=True)
+        # Distance d'OpenCV (5 à 10 fois plus rapide que celle de SciPy) ; `near` : étiquette du pixel de la pièce
+        # principale le plus proche, rendue en coordonnées par `lut`.
+        src = (lab != main).astype(np.uint8)
+        dist, near = cv2.distanceTransformWithLabels(src, cv2.DIST_L2, 5, labelType=cv2.DIST_LABEL_PIXEL)
+        zy, zx = np.nonzero(src == 0)
+        lut = np.zeros((int(near.max()) + 1, 2), np.int32)
+        lut[near[zy, zx]] = np.stack([zx, zy], 1)
         mins = np.atleast_1d(np.asarray(ndi.minimum(dist, lab, index=idx)))
         reach = [(float(m), i) for i, m in zip(idx, mins) if m <= max_dist]
         if not reach:  # plus rien d'atteignable : on supprime le reste
@@ -351,11 +357,11 @@ def add_bridges(mat, anchor, bridge_mm, px_per_mm, min_island_mm2=3.0, max_bridg
             dropped += len(idx)
             break
         reach.sort()
-        for _, i in reach[: max(1, len(reach) // 2)]:
+        for _, i in reach:      # tous les îlots atteignables à ce tour, du plus proche au plus lointain
             ys, xs = np.nonzero(lab == i)
             j = int(np.argmin(dist[ys, xs]))
             y, x = int(ys[j]), int(xs[j])
-            tx, ty = int(ix[y, x]), int(iy[y, x])
+            tx, ty = (int(v) for v in lut[near[y, x]])
             cv2.line(mat, (x, y), (tx, ty), 1, thick)
             cv2.line(bridges, (x, y), (tx, ty), 1, thick)
             linked += 1

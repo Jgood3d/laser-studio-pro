@@ -2,6 +2,8 @@
 
 Partie du calcul de Stencil Studio (voir core/__init__.py)."""
 
+import re
+
 import numpy as np
 
 from .layers import LAYER_COLORS
@@ -29,6 +31,23 @@ def svg_string(polys_mm, w_mm, h_mm, frame=None, marks=None, layers=None, colors
             + "\n".join(parts) + "\n</g>\n"
             + _marks_svg(marks)
             + (frame_svg(frame) if frame else "") + "</svg>\n")
+
+
+def side_by_side_svg(svgs, gap_mm=10.0):
+    """Plusieurs SVG de l'export (en mm, viewBox « 0 0 l h ») réunis en un seul, posés de gauche à droite, `gap_mm`
+    entre deux : la plaque, puis les pièces du caisson, puis le test de souplesse (import de la version Qt). Les
+    groupes gardent leur nom (CUT, FRAME, front_1…) ; les étiquettes <text> des pièces sont retirées, sinon
+    l'éditeur les découperait avec elles."""
+    parts, x, height = [], 0.0, 0.0
+    for svg in svgs:
+        w, h = (float(v) for v in re.search(r'viewBox="0 0 ([\d.]+) ([\d.]+)"', svg).groups())
+        body = svg[svg.index(">", svg.index("<svg")) + 1:svg.rindex("</svg>")]
+        body = re.sub(r"<text\b.*?</text>", "", body, flags=re.S)
+        parts.append(f'<g transform="translate({x:.3f},0)">{body}</g>')
+        x, height = x + w + gap_mm, max(height, h)
+    width = max(0.0, x - gap_mm)
+    return (f'<svg xmlns="http://www.w3.org/2000/svg" width="{width:.3f}mm" height="{height:.3f}mm" '
+            f'viewBox="0 0 {width:.3f} {height:.3f}">\n' + "\n".join(parts) + "\n</svg>\n")
 
 
 def _layers_svg(layers, w_mm, h_mm, frame=None, colors=None, marks=None):

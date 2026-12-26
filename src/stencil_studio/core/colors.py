@@ -485,3 +485,17 @@ def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
     rgb_c = cv2.cvtColor(np.clip(cen, 0, 255).reshape(1, n, 3).astype(np.uint8),
                          cv2.COLOR_LAB2RGB).reshape(n, 3)
     return labels, [tuple(int(v) for v in q) for q in rgb_c]
+
+
+def guess_style(rgb):
+    """Style de pochoir pour commencer, d'après l'image : « portrait » pour une photo (beaucoup de demi-teintes),
+    « lineart » pour un dessin au trait (le noir est fait de traits fins), « silhouette » pour un logo en aplats."""
+    gray = cv2.cvtColor(rgb[..., :3], cv2.COLOR_RGB2GRAY)
+    k = 600.0 / max(gray.shape)
+    if k < 1:
+        gray = cv2.resize(gray, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    if ((gray > 40) & (gray < 215)).mean() > 0.35:
+        return "portrait"
+    dark = (gray < 128).astype(np.uint8)
+    kept = cv2.erode(dark, np.ones((5, 5), np.uint8)).sum() / max(1, int(dark.sum()))   # noir en traits fins : peu reste
+    return "lineart" if kept < 0.5 else "silhouette"

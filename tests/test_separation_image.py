@@ -4,7 +4,9 @@ import unittest
 try:
     from PIL import Image
     from PyQt6.QtWidgets import QApplication
-    from laser_studio.controllers.separation_image import SeparationImage
+    from laser_studio.controllers.separation_image import LEGACY_SEPARATION_NAME, SeparationImage
+    from laser_studio.i18n.language import set_language
+    from laser_studio.models.vector_objects import RasterObject
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
@@ -93,6 +95,36 @@ class SeparationImageTests(unittest.TestCase):
         self.document.remove(obj)
         self.assertIsNone(self.image.current())
         self.assertIsNot(self.image.show(self.tone(), 40.0, 20.0), obj)
+
+    def test_name_is_translated_and_a_mark_finds_the_image(self):
+        set_language("en")
+        self.addCleanup(set_language, "fr")
+        obj = self.image.show(self.tone(), 40.0, 20.0)
+        self.assertEqual((obj.name, obj.tool_mark), ("Separation", "separation"))
+        obj.name = "Mon vitrail"                                         # renommée : retrouvée par sa marque
+        copy = RasterObject.from_dict(obj.to_dict())                     # annuler / refaire, projet relu
+        self.document.remove(obj)
+        self.document.add(copy)
+        self.assertIs(self.image.current(), copy)
+
+    def test_image_of_an_old_project_is_found_by_its_french_name(self):
+        sent = self.image.show(self.tone(), 40.0, 20.0)
+        old = RasterObject.from_dict(sent.to_dict())
+        del old.__dict__["tool_mark"]                                    # d'avant la marque
+        old.name = LEGACY_SEPARATION_NAME
+        self.document.remove(sent)
+        self.document.add(old)
+        self.assertIs(self.image.current(), old)
+        again = self.image.show(self.tone(90), 40.0, 20.0)               # mise à jour sur place, puis marquée
+        self.assertIs(again, old)
+        self.assertEqual(old.tool_mark, "separation")
+
+    def test_black_layer_task_works_on_a_copy(self):
+        obj = self.image.show(self.tone(0), 10.0, 5.0)
+        task = self.image.engraved_task()
+        obj.settings = {k: v for k, v in obj.settings.items() if k != "invert"}   # changée après la prise
+        self.assertTrue((task() == 255).all())                           # la copie : négatif, rien de gravé
+        self.assertTrue((self.image.engraved() == 0).all())
 
 
 if __name__ == "__main__":

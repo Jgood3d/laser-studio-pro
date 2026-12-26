@@ -1152,18 +1152,6 @@ TEXTS = {
         "de": "Das Dekor auf „{face}“ wird nicht graviert: Die Box hat diese Seite nicht.",
         "es": "La decoración en «{face}» no se grabará: la caja no tiene esa cara.",
     },
-    "box.tab_plan": {
-        "fr": "Plan de découpe",
-        "en": "Cutting plan",
-        "de": "Schnittplan",
-        "es": "Plano de corte",
-    },
-    "box.tab_3d": {
-        "fr": "Boîte montée (3D)",
-        "en": "Assembled box (3D)",
-        "de": "Zusammengebaute Box (3D)",
-        "es": "Caja montada (3D)",
-    },
     "box.legend_cut": {
         "fr": "Découpe",
         "en": "Cut",

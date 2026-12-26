@@ -177,7 +177,6 @@ class PuzzleGeneratorDialog(QDialog):
                  saved_settings=None, target_image_rect=None, image_picture=None):
         super().__init__(parent)
         self.setWindowTitle(tr("puzzle.title"))
-        self.resize(740, 520)
         self.layers = layers or []
         self.bed_w, self.bed_h = bed_w, bed_h
         saved = saved_settings or {}

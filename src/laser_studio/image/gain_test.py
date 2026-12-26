@@ -1,4 +1,4 @@
-"""Image de calibrage du gain de point pour le verre peint (onglet Séparation),
+"""Image de calibrage de l'engraissement du point pour le verre peint (onglet Séparation),
 sans Qt : JobController.generate_gain_test la grave."""
 import numpy as np
 from PIL import Image, ImageDraw
@@ -6,13 +6,13 @@ from PIL import Image, ImageDraw
 from laser_studio.image import separation as separation_engine
 from laser_studio.vector.font import VectorFont
 
-GAIN_TEST_GAINS = (0, 5, 10, 15, 20)              # valeurs du curseur « gain de point » (en %)
+GAIN_TEST_GAINS = (0, 5, 10, 15, 20)              # valeurs de « Engraissement du point » (en %)
 GAIN_TEST_TONES = tuple(i / 10.0 for i in range(11))   # 0 % (verre intact) ... 100 % (verre dégagé)
 
 
 def build_gain_test_array(lines_per_mm, mirror=False, patch_mm=8.0, gap_mm=1.5, label_mm=7.0,
                           gains=GAIN_TEST_GAINS, tones=GAIN_TEST_TONES):
-    """Image de calibrage du gain de point pour le verre peint.
+    """Image de calibrage de l'engraissement du point pour le verre peint.
 
     Grille : une LIGNE par valeur de gain (celles du curseur de l'onglet
     Séparation), une COLONNE par ton, de 0 % (peinture intacte) à 100 % (verre

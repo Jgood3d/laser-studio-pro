@@ -617,18 +617,6 @@ TEXTS = {
         "de": "Zum Aufkleben",
         "es": "Letras para pegar",
     },
-    "keychain.bold_short": {
-        "fr": "G",
-        "en": "B",
-        "de": "F",
-        "es": "N",
-    },
-    "keychain.italic_short": {
-        "fr": "I",
-        "en": "I",
-        "de": "K",
-        "es": "C",
-    },
     "keychain.err.image_missing": {
         "fr": "Image introuvable : {name}",
         "en": "Image not found: {name}",

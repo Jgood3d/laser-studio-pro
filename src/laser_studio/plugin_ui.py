@@ -5,8 +5,10 @@ ici plutôt qu'importée directement : la liste dit ce que l'application s'engag
 import_names(fenêtre) : demande un CSV et la colonne, renvoie la liste de prénoms (ou None) ; add_csv_button en fait
 un bouton sous un champ « un prénom par ligne ».
 Section (formulaire repliable, signal toggled), ChoiceButtons (choix exclusif en boutons, lu comme une QComboBox) et
-with_slider(champ) (curseur à côté d'un champ numérique) et Alert(formulaire) (alerte ambre sous une rubrique, avec
-le bouton qui corrige) : les briques d'une colonne de réglages.
+with_slider(champ) (curseur à côté d'un champ numérique), Alert(formulaire) (alerte ambre sous une rubrique, avec
+le bouton qui corrige) et FontRow(réglages) (police + Gras + Italique, clés « font », « bold », « italic ») : les
+briques d'une colonne de réglages.
+PlanAnd3DTabs(plan, vue 3D, construire) : onglets Plan / 3D, la 3D construite seulement quand on la regarde.
 LayerPicker(calques, rôle, calque gardé) : liste du calque de destination (« cut » / « engrave »), qui retient le
 dernier calque choisi à la main, commun à tous les outils.
 PageState(page, reset_tip) : contrat facultatif d'une page avec la fenêtre des générateurs (« Importer » actif, son
@@ -25,7 +27,7 @@ from laser_studio.ui.fonts import TEXT_FONT
 from laser_studio.ui.utils import palette_icon, zoom_shortcuts
 from laser_studio.ui.widgets.csv_import import add_csv_button, import_names
 from laser_studio.ui.widgets.font_combo import FontComboBox
-from laser_studio.ui.widgets.form_controls import Alert, ChoiceButtons, Section, with_slider
+from laser_studio.ui.widgets.form_controls import Alert, ChoiceButtons, FontRow, PlanAnd3DTabs, Section, with_slider
 from laser_studio.ui.widgets.layer_picker import LayerPicker
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, Plate3DView, texture_from_pil
 from laser_studio.ui.widgets.background_preview import BackgroundPreview
@@ -34,8 +36,9 @@ from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.ui.widgets.zoomable_graphics_view import ZoomableGraphicsView
 
-__all__ = ["ENGRAVE_MODE", "TEXT_FONT", "Alert", "ChoiceButtons", "FontComboBox", "LayerPicker", "PageState",
-           "Plate3DPanel", "Plate3DView", "BackgroundPreview", "PreviewPane", "Section", "ZoomablePreview",
+__all__ = ["ENGRAVE_MODE", "TEXT_FONT", "Alert", "ChoiceButtons", "FontComboBox", "FontRow", "LayerPicker",
+           "PageState", "PlanAnd3DTabs", "Plate3DPanel", "Plate3DView", "BackgroundPreview", "PreviewPane", "Section",
+           "ZoomablePreview",
            "ZoomableGraphicsView",
            "add_csv_button", "double_spin",
            "fit_scroll_width", "import_names", "int_spin", "layer_label", "palette_icon", "texture_from_pil",

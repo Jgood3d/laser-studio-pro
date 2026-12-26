@@ -20,9 +20,10 @@ _app = QApplication.instance() or QApplication([])
 
 
 def setUpModule():
-    from laser_studio.i18n.translations import TRANSLATIONS
-    from laser_studio_plugins.tools.coaster.texts import TEXTS
-    TRANSLATIONS.update(TEXTS)
+    # Textes des outils chargés comme au démarrage : les recopier à la main ferait écarter le dessous de verre
+    # (« clés déjà définies ») par un test lancé ensuite dans le même processus.
+    from laser_studio import plugin_loader
+    plugin_loader.tool_plugins()
 
 
 def _codes(result):
@@ -229,7 +230,7 @@ class PageTest(unittest.TestCase):
         dlg.combo_source.setCurrentIndex(dlg.combo_source.findData("image"))
         self.assertTrue(dlg.group_text.isHidden())
         dlg.combo_engrave.setCurrentIndex(dlg.combo_engrave.findData("vector"))
-        image_form = dlg._forms[[f.parentWidget() for f in dlg._forms].index(dlg.group_image)]
+        image_form = dlg.group_image.form
         self.assertFalse(image_form.isRowVisible(dlg.combo_algo))
         # le champ du texte montre 3 lignes
         self.assertGreaterEqual(dlg.edit_text.height(), 3 * dlg.edit_text.fontMetrics().lineSpacing())

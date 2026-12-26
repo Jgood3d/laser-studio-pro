@@ -4,9 +4,15 @@ Le calque NOIR (luminosité, contraste, gamma, tramage, spot) n'est plus calcul�
 ici : c'est le pipeline de l'onglet « Image & Filtres » qui s'en charge. Ce
 module fournit seulement ce qui est propre à la séparation : tonalité (canal V)
 envoyée à Image & Filtres, calque couleur, simulation, PDF d'impression.
+Les fonctions ne touchent à aucun objet partagé : elles tournent dans un fil à part.
 """
+import math
+
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageOps
+
+# Feuille A4 en portrait puis en paysage (mm) : le PDF d'impression tient sur l'une ou l'autre.
+FEUILLES_A4 = ((210, 297), (297, 210))
 
 
 def boite_recadrage(sw, sh, aspect, zoom=1.0, ox=0.5, oy=0.5):
@@ -43,7 +49,7 @@ def tonalite_v(img_array):
 
 
 def compenser_gain_point(tone, gain=0.0):
-    """Compense l'élargissement des points brûlés (gain de point), gain 0..1."""
+    """Compense l'élargissement des points brûlés (engraissement du point, « gain de point »), gain 0..1."""
     if gain <= 0:
         return tone
     x = np.linspace(0.0, 1.0, 1025, dtype=np.float32)
@@ -97,10 +103,40 @@ def array_vers_image(a):
     return Image.fromarray((np.clip(a, 0.0, 1.0) * 255 + 0.5).astype(np.uint8))
 
 
+def tonalite_plaque(source, w_mm, h_mm, px_mm, cadrage=(0, 1.0, 0.5, 0.5), gain=0.0):
+    """Tonalité de l'image `source` (PIL RGB) cadrée sur une plaque de `w_mm` × `h_mm`, engraissement du point
+    `gain` (0..1) compensé : image PIL en niveaux de gris. Densité : au moins `px_mm` (résolution de gravure),
+    au moins 2000 px et au plus 6000 px sur le grand côté."""
+    longest = max(w_mm, h_mm)
+    scale = min(max(px_mm, 2000.0 / longest), 6000.0 / longest)
+    framed = cadrer(source, round(w_mm * scale), round(h_mm * scale), *cadrage)
+    tone = compenser_gain_point(tonalite_v(np.asarray(framed)), gain)
+    return Image.fromarray((tone * 255 + 0.5).astype(np.uint8))
+
+
+def calque_impression(source, w_mm, h_mm, dpi, cadrage=(0, 1.0, 0.5, 0.5), saturation=1.4, clarte=1.0,
+                      miroir=False):
+    """Calque couleur à imprimer : même taille physique que la plaque, à `dpi`, retourné si `miroir`."""
+    img = cadrer(source, round(w_mm / 25.4 * dpi), round(h_mm / 25.4 * dpi), *cadrage)
+    color = array_vers_image(calculer_calque_couleur(np.asarray(img), saturation, clarte))
+    return ImageOps.mirror(color) if miroir else color
+
+
+def tient_sur_a4(w_mm, h_mm):
+    """Vrai si une plaque de `w_mm` × `h_mm` tient sur une feuille A4, en portrait ou en paysage."""
+    return any(w_mm <= pw and h_mm <= ph for pw, ph in FEUILLES_A4)
+
+
+def ramener_a4(w_mm, h_mm):
+    """La plus grande taille de mêmes proportions qui tient sur une feuille A4 (au 1/100 mm près, par défaut)."""
+    scale = min(1.0, max(min(pw / w_mm, ph / h_mm) for pw, ph in FEUILLES_A4))
+    return math.floor(w_mm * scale * 100) / 100, math.floor(h_mm * scale * 100) / 100
+
+
 def generer_pdf_impression(img_couleur, dpi, chemin_pdf, w_mm, h_mm):
     """PDF A4 avec le calque couleur à l'échelle 1:1, centré, avec repères de coin.
     Renvoie False si la plaque ne tient pas sur une feuille A4."""
-    for pw_mm, ph_mm in ((210, 297), (297, 210)):
+    for pw_mm, ph_mm in FEUILLES_A4:
         if w_mm <= pw_mm and h_mm <= ph_mm:
             pw, ph = round(pw_mm / 25.4 * dpi), round(ph_mm / 25.4 * dpi)
             page = Image.new("RGB", (pw, ph), "white")

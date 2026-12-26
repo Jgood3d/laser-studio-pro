@@ -8,6 +8,8 @@ tombe pile sur sa poche (espacement = distance entre deux objets, bord à bord).
 import math
 from dataclasses import dataclass
 
+from laser_studio.vector.plate_shapes import rounded_rect
+
 MAX_POCKETS = 400
 MIN_WALL_MM = 2.0          # en dessous, la paroi entre deux poches est fragile (avertissement)
 _EPS = 1e-9
@@ -61,21 +63,6 @@ class Jig:
         """Vrai si une paroi entre deux poches est inférieure à MIN_WALL_MM."""
         p = self.params
         return (p.cols > 1 and self.wall_x < MIN_WALL_MM) or (p.rows > 1 and self.wall_y < MIN_WALL_MM)
-
-
-def rounded_rect(x, y, w, h, radius=0.0, segments=8):
-    """Rectangle (coin bas-gauche x, y) aux coins arrondis, polygone fermé dans le sens trigonométrique."""
-    r = max(0.0, min(float(radius), w / 2.0, h / 2.0))
-    if r <= _EPS:
-        return [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]
-    pts = []
-    corners = ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180))
-    for cx, cy, start in corners:
-        for i in range(segments + 1):
-            a = math.radians(start + 90.0 * i / segments)
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    pts.append(pts[0])
-    return pts
 
 
 def ellipse(x, y, w, h, segments=72):

@@ -1,0 +1,1 @@
+**Survoler un calque ne le choisit plus.** Dans le tableau des calques, passer la souris sur la liste du mode ou sur un champ d'un autre calque pouvait le choisir, sans clic : le calque réglé changeait sous la souris. Seul un clic (ou Tab au clavier) choisit maintenant un calque.
