@@ -1,10 +1,10 @@
-"""Boules de Noël en série : logique pure (sans Qt), testable seule.
+"""Series of Christmas baubles: pure logic (without Qt), testable alone.
 
-Une ligne de la liste = une boule. Chaque boule est calculée séparément (`region.cached_parts`), puis les boules
-sont rangées en grille sur des feuilles de la taille du matériau : autant de colonnes et de rangées qu'une feuille
-en tient, puis la feuille suivante, posée à droite de la précédente. Les décalages sont calculés d'après la boîte
-englobante réelle de chaque boule, donc quelle que soit l'origine de ses coordonnées. C'est le seul endroit qui
-calcule la grille : la page (ligne d'état) et la pose (build.py) l'appellent toutes les deux.
+One row of the list = one bauble. Each bauble is computed separately (`region.cached_parts`), then the baubles
+are arranged as a grid on sheets of the size of the material: as many columns and rows as a sheet holds, then the
+next sheet, placed on the right of the previous one. The offsets are computed from the real bounding box of each
+bauble, hence whatever the origin of its coordinates. It is the only place which computes the grid: the page
+(status line) and the placement (build.py) both call it.
 """
 from laser_studio.plugin_api import parse_names as parse_lines
 
@@ -15,12 +15,12 @@ SHEET_GAP_MM = 20.0      # écart entre deux feuilles posées côte à côte sur
 
 
 def parse_names(text):
-    """Une ligne = une boule (règle commune des listes de prénoms), 100 boules au maximum."""
+    """One line = one bauble (common rule of the lists of names), 100 baubles at most."""
     return parse_lines(text)[:MAX_BALLS]
 
 
 def contours_bounds(contours):
-    """(xmin, ymin, xmax, ymax) d'une liste de contours [(x, y), ...] ; None si elle est vide."""
+    """(xmin, ymin, xmax, ymax) of a list of contours [(x, y), ...]; None if it is empty."""
     points = [pt for contour in contours for pt in contour]
     if not points:
         return None
@@ -30,16 +30,17 @@ def contours_bounds(contours):
 
 
 def _fit(room, cell, gap):
-    """Cases de `cell` qui tiennent dans `room` avec `gap` entre elles : au moins 1."""
+    """Cells of `cell` which fit in `room` with `gap` between them: at least 1."""
     if cell <= 0:
         return 1
     return max(1, int((room + gap + 1e-9) // (cell + gap)))
 
 
 def sheet_grid(n, cell_w, cell_h, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MARGIN_MM):
-    """(colonnes, rangées, feuilles) pour `n` boules de `cell_w` × `cell_h` mm sur des feuilles de `sheet_w` ×
-    `sheet_h` mm : une feuille en tient colonnes × rangées. Une boule plus grande que la feuille en prend une à elle
-    seule (elle dépasse : `fits` le dit)."""
+    """(columns, rows, sheets) for `n` baubles of `cell_w` × `cell_h` mm on sheets of `sheet_w` × `sheet_h` mm: a
+    sheet holds columns × rows of them. A bauble larger than the sheet takes one for itself (it sticks out:
+    `fits` says so).
+    """
     if n <= 0:
         return 0, 0, 0
     cols = min(_fit(sheet_w - 2 * margin, cell_w, gap), n)
@@ -49,16 +50,17 @@ def sheet_grid(n, cell_w, cell_h, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MAR
 
 
 def fits(cell_w, cell_h, sheet_w, sheet_h, margin=SHEET_MARGIN_MM):
-    """Vrai si une boule tient sur la feuille, marges comprises."""
+    """True if a bauble fits on the sheet, margins included."""
     return cell_w + 2 * margin <= sheet_w + 1e-9 and cell_h + 2 * margin <= sheet_h + 1e-9
 
 
 def layout(boxes, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MARGIN_MM, sheet_gap=SHEET_GAP_MM):
-    """Rangement des boules : (décalages (dx, dy) à appliquer à chaque boule, nombre de feuilles).
+    """Arrangement of the baubles: (offsets (dx, dy) to apply to each bauble, number of sheets).
 
-    `boxes` : boîtes englobantes (xmin, ymin, xmax, ymax). Toutes les cases ont la taille de la plus grande boule ;
-    lecture de gauche à droite, rangées vers le haut, coin bas-gauche de la première feuille en (0, 0) (sans la
-    marge, que le générateur ajoute en posant les boules à 10 mm). La feuille k commence à k × (largeur + écart)."""
+    `boxes`: bounding boxes (xmin, ymin, xmax, ymax). All cells have the size of the largest bauble; read from
+    left to right, rows upwards, bottom left corner of the first sheet at (0, 0) (without the margin, which the
+    generator adds by placing the baubles at 10 mm). Sheet k starts at k × (width + gap).
+    """
     if not boxes:
         return [], 0
     cell_w = max(b[2] - b[0] for b in boxes)

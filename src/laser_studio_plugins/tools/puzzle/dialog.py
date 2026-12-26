@@ -1,11 +1,12 @@
-"""Dialogue puzzle : réglages en sections repliables (taille, pièces, forme, découpe et position), curseurs liés aux
-champs, aperçu du vrai puzzle.
+"""Puzzle dialog: settings in foldable sections (size, pieces, shape, cut and position), sliders linked to the
+fields, preview of the real puzzle.
 
-L'aperçu est calculé ET dessiné dans un fil à part (BackgroundPreview) : le fil de l'interface ne fait que poser
-l'image. Le zoom refait l'image à la nouvelle échelle avec le puzzle gardé (net à tout zoom).
+The preview is computed AND drawn in a separate thread (BackgroundPreview): the interface thread only places the
+image. Zooming redoes the image at the new scale with the kept puzzle (sharp at any zoom).
 
-L'image montrée sous la découpe est celle du canevas, ou une photo choisie dans la fenêtre (« Choisir une
-image… », lue dans un autre fil) : celle-ci prime, et « Importer » la pose avec la découpe."""
+The image shown under the cut is that of the canvas, or a photo chosen in the window ("Choose an image…", read in
+another thread): this one takes precedence, and "Import" places it with the cut.
+"""
 import os
 
 from PyQt6.QtCore import Qt, QPointF, QRectF
@@ -52,17 +53,18 @@ ERROR_FIELDS = {"size": ("spin_w", "spin_h"), "grid": ("spin_cols", "spin_rows")
 
 
 def fit_scale(width_mm, height_mm, width_px, height_px):
-    """Échelle (px/mm) du puzzle entier cadré dans l'aperçu (zoom 1)."""
+    """Scale (px/mm) of the whole puzzle framed in the preview (zoom 1)."""
     return max(1e-6, min((width_px - 2 * PAD) / max(width_mm, 1e-6), (height_px - 2 * PAD) / max(height_mm, 1e-6)))
 
 
 def render_puzzle(result, width, height, zoom, pan, ratio, picture=None, numbers=None):
-    """Image (fond transparent) du puzzle vu à `zoom`, déplacé de `pan` (px), dans un aperçu de `width` x `height`
-    px. Faite dans le fil de l'aperçu : QImage et QPainter y sont permis. Une polyligne par arête : un seul chemin
-    de milliers de sous-chemins coûte 9 fois plus cher à lisser (étude du puzzle, O1). Renvoie (image, échelle).
-    `picture` : (QImage, (x, y, largeur, hauteur) en mm) de l'image du canevas, dessinée sous la découpe ;
-    `numbers` : ((colonnes, lignes), couleur du texte, couleur du fond) pour numéroter les pièces, de gauche à
-    droite et de haut en bas."""
+    """Image (transparent background) of the puzzle seen at `zoom`, moved by `pan` (px), in a preview of `width` x
+    `height` px. Made in the preview thread: QImage and QPainter are allowed there. One polyline per edge: a
+    single path of thousands of subpaths costs 9 times more to smooth (puzzle study, O1). Returns (image, scale).
+    `picture`: (QImage, (x, y, width, height) in mm) of the canvas image, drawn under the cut; `numbers`:
+    ((columns, rows), text colour, background colour) to number the pieces, from left to right and from top to
+    bottom.
+    """
     image = QImage(max(1, round(width * ratio)), max(1, round(height * ratio)),
                    QImage.Format.Format_ARGB32_Premultiplied)
     image.setDevicePixelRatio(ratio)
@@ -89,8 +91,9 @@ def render_puzzle(result, width, height, zoom, pan, ratio, picture=None, numbers
 
 
 def _draw_numbers(p, view, result, scale, grid, text_color, back_color):
-    """Numéro de chaque pièce au centre de sa case, sur une pastille ; rien si les pièces sont trop petites à
-    l'écran pour le lire."""
+    """Number of each piece in the centre of its cell, on a disc; nothing if the pieces are too small on screen to
+    read it.
+    """
     nx, ny = grid
     dx, dy = result.width / nx, result.height / ny
     size = min(dx, dy) * scale * 0.28
@@ -118,9 +121,10 @@ def _draw_numbers(p, view, result, scale, grid, text_color, back_color):
 
 
 class PuzzlePreview(ZoomablePreview):
-    """Aperçu du puzzle : pose l'image faite dans le fil. Chaque changement de vue (zoom, déplacement) émet
-    `view_changed` : la fenêtre refait l'image à la nouvelle échelle ; en attendant, l'image affichée est étirée et
-    déplacée pour suivre le geste."""
+    """Preview of the puzzle: places the image made in the thread. Each change of view (zoom, panning) emits
+    `view_changed`: the window redoes the image at the new scale; meanwhile, the displayed image is stretched and
+    moved to follow the gesture.
+    """
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -131,11 +135,11 @@ class PuzzlePreview(ZoomablePreview):
         self.message = ""                   # erreur : dite par-dessus le dernier puzzle valide, estompé
 
     def view(self):
-        """Ce que le fil doit dessiner : largeur, hauteur (px), zoom, déplacement, densité de pixels de l'écran."""
+        """What the thread must draw: width, height (px), zoom, panning, pixel density of the screen."""
         return self.width(), self.height(), self.zoom, QPointF(self.pan), self.devicePixelRatioF()
 
     def set_image(self, image, dims, view, scale):
-        """Image faite par `render_puzzle` pour `view` (voir `view()`), puzzle de `dims` (mm)."""
+        """Image made by `render_puzzle` for `view` (see `view()`), puzzle of `dims` (mm)."""
         self.image = image
         self._dims = dims
         width, height, _zoom, pan, _ratio = view
@@ -143,10 +147,12 @@ class PuzzlePreview(ZoomablePreview):
         self.update()
 
     def set_message(self, message):
+        """Show a message instead of the puzzle."""
         self.message = message
         self.update()
 
     def paintEvent(self, _event):
+        """Draw the image or the message."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         p.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
@@ -173,6 +179,8 @@ class PuzzlePreview(ZoomablePreview):
 
 
 class PuzzleGeneratorDialog(QDialog):
+    """Page of the puzzle generator."""
+
     def __init__(self, parent=None, layers=None, bed_w=400.0, bed_h=400.0,
                  saved_settings=None, target_image_rect=None, image_picture=None):
         super().__init__(parent)
@@ -400,7 +408,7 @@ class PuzzleGeneratorDialog(QDialog):
 
     @staticmethod
     def _row(*widgets):
-        """Plusieurs champs sur une ligne du formulaire."""
+        """Several fields on one row of the form."""
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
@@ -422,8 +430,9 @@ class PuzzleGeneratorDialog(QDialog):
             spin.parentWidget().setEnabled(classic)              # le champ et son curseur
 
     def _sync_grid(self):
-        """Par nombre : la grille la plus proche de pièces carrées, mise dans les colonnes et les lignes (gardée si on
-        repasse en colonnes × lignes) et dite sous le choix ; montre les champs du mode choisi."""
+        """By count: the grid closest to square pieces, put into the columns and rows (kept if one goes back to
+        columns × rows) and stated under the choice; shows the fields of the chosen mode.
+        """
         by_count = self.combo_pieces_mode.currentData() == "count"
         preset = self.combo_count.currentData()
         if preset is not None:
@@ -442,21 +451,21 @@ class PuzzleGeneratorDialog(QDialog):
             nx=nx, ny=ny, count=nx * ny, pw=self._mm(self.spin_w.value() / nx), ph=self._mm(self.spin_h.value() / ny)))
 
     def fit_to_image(self):
-        """« Caler sur l'image » : la taille et la position de l'image (choisie, sinon celle du canevas)."""
+        """"Fit to the image": the size and position of the image (chosen, otherwise that of the canvas)."""
         x, y, w, h = self._image_frame
         for spin, value in ((self.spin_w, w), (self.spin_h, h), (self.spin_x, x), (self.spin_y, y)):
             spin.setValue(value)
 
     # -- image choisie dans la fenêtre ----------------------------------------------------------------------
     def choose_image(self):
-        """« Choisir une image… » : la photo devient l'image du puzzle, qui se cale dessus une fois lue."""
+        """"Choose an image…": the photo becomes the image of the puzzle, which fits to it once read."""
         start = self._file[0] if self._file else ""
         path, _filter = QFileDialog.getOpenFileName(self, tr("image.open_title"), start, image_file_filter())
         if path:
             self._load_image(path, fit=True)
 
     def remove_image(self):
-        """Retire la photo choisie : retour à l'image du canevas, s'il y en a une, sinon à aucune."""
+        """Remove the chosen photo: back to the canvas image, if there is one, otherwise to none."""
         self._loader.cancel()
         self._loading = None
         self._file = None
@@ -473,7 +482,7 @@ class PuzzleGeneratorDialog(QDialog):
         return lambda: (path, fit, *image_file_preview(path, *bed, PICTURE_MAX_PX))
 
     def _image_loaded(self, res, error):
-        """Photo lue dans le fil : elle remplace l'image du canevas ; illisible, on revient sans elle."""
+        """Photo read in the thread: it replaces the canvas image; unreadable, we go back without it."""
         path, _fit = self._loading
         self._loading = None
         if error is not None:
@@ -491,8 +500,9 @@ class PuzzleGeneratorDialog(QDialog):
             self.fit_to_image()
 
     def _use_image_source(self):
-        """Branche l'image du puzzle (photo choisie, sinon image du canevas, sinon aucune) sur « Caler sur
-        l'image », « Image dessous », le nom affiché et l'aperçu."""
+        """Connect the image of the puzzle (chosen photo, otherwise canvas image, otherwise none) to "Fit to the
+        image", "Image below", the displayed name and the preview.
+        """
         if self._file is not None:
             path, image, self._image_frame = self._file
             self._get_picture = lambda _max_px: image
@@ -512,25 +522,27 @@ class PuzzleGeneratorDialog(QDialog):
         self._worker.run_now()
 
     def _set_image_text(self, text, tip):
-        """Nom de la photo (ou état de sa lecture) à côté du bouton, raccourci au milieu ; en entier en infobulle."""
+        """Name of the photo (or state of its reading) beside the button, shortened in the middle; in full as a
+        tooltip.
+        """
         metrics = self.image_label.fontMetrics()
         self.image_label.setText(metrics.elidedText(text, Qt.TextElideMode.ElideMiddle, IMAGE_NAME_PX))
         self.image_label.setToolTip(tip)
         self.image_error.setVisible(False)
 
     def _show_image_error(self, text, tip):
-        """Photo introuvable ou illisible : le message en entier sous le bouton, le détail en infobulle."""
+        """Photo not found or unreadable: the full message under the button, the detail as a tooltip."""
         self._set_image_text("", tip)
         self.image_error.setText(text)
         self.image_error.setToolTip(tip)
         self.image_error.setVisible(True)
 
     def image_path(self):
-        """Chemin de la photo choisie et lue (« Importer » la pose avec la découpe), ou None."""
+        """Path of the chosen and read photo ("Import" places it with the cut), or None."""
         return self._file[0] if self._file else None
 
     def _refresh_fitted(self):
-        """« Calé sur l'image » quand la taille et la position sont celles de l'image (au centième de mm)."""
+        """"Fitted to the image" when the size and position are those of the image (to the hundredth of mm)."""
         frame = self._image_frame
         fitted = frame is not None and all(
             abs(spin.value() - value) < 0.006
@@ -538,15 +550,16 @@ class PuzzleGeneratorDialog(QDialog):
         self.fitted_label.setText(tr("puzzle.fitted") if fitted else "")
 
     def new_draw(self):
-        """« Autre tirage » : une autre graine, donc un autre puzzle avec les mêmes réglages."""
+        """"Another draw": another seed, hence another puzzle with the same settings."""
         seed = self.spin_seed.value()
         while seed == self.spin_seed.value():
             seed = new_seed()
         self.spin_seed.setValue(seed)
 
     def reset_settings(self):
-        """« Réinitialiser » (pied de la fenêtre des générateurs) : pièces et forme par défaut (par nombre, 24 pièces,
-        classique), trait de 0,1 mm. Restent la taille et la position (calées sur l'image), le tirage et le calque."""
+        """"Reset" (footer of the generators window): default pieces and shape (by count, 24 pieces, classic), line
+        of 0.1 mm. The size and position (fitted to the image), the draw and the layer stay.
+        """
         self._select(self.combo_pieces_mode, "count")
         self._select(self.combo_count, DEFAULT_COUNT)
         self.spin_count.setValue(DEFAULT_COUNT)
@@ -558,17 +571,19 @@ class PuzzleGeneratorDialog(QDialog):
         self._sync_grid()
 
     def folded_sections(self):
+        """Keys of the folded sections."""
         return [key for key, section in self.sections.items() if not section.is_expanded()]
 
     # -- aperçu ---------------------------------------------------------------------------------------------
     @staticmethod
     def _preview_key(params):
-        """Ce qui fait le puzzle : tous les réglages sauf le calque (le même puzzle va sur n'importe quel calque)."""
+        """What makes the puzzle: all the settings except the layer (the same puzzle goes on any layer)."""
         return repr({k: v for k, v in vars(params).items() if k != "cut_layer_id"})
 
     def _prepare_preview(self):
-        """Fil de l'interface : lit et vérifie les réglages (erreur dans la fenêtre, tout de suite), puis renvoie le
-        calcul et le dessin à faire dans le fil de l'aperçu."""
+        """Interface thread: read and check the settings (error in the window, at once), then return the computation
+        and the drawing to run in the preview thread.
+        """
         params = self.params()
         picture = self._preview_picture()
         try:
@@ -605,7 +620,7 @@ class PuzzleGeneratorDialog(QDialog):
         return job
 
     def _preview_picture(self):
-        """(image, cadre) de l'image du canevas à montrer sous la découpe, ou None ; copiée une seule fois."""
+        """(image, box) of the canvas image to show under the cut, or None; copied only once."""
         if not self.chk_image.isChecked():
             return None
         if self._picture is None:
@@ -617,8 +632,9 @@ class PuzzleGeneratorDialog(QDialog):
         return self._picture, self._image_frame
 
     def _show_preview(self, res, error):
-        """Résultat du fil, rendu au fil de l'interface : (réglages ou None si erreur, puzzle, (colonnes, lignes),
-        vue, image, échelle)."""
+        """Result of the thread, given back to the interface thread: (settings or None on error, puzzle, (columns,
+        rows), view, image, scale).
+        """
         if error is not None:
             raise error                              # réglages vérifiés avant : une erreur ici est un bogue
         key, result, grid, view, image, scale = res
@@ -631,8 +647,9 @@ class PuzzleGeneratorDialog(QDialog):
         self._refresh_status()
 
     def _refresh_status(self, busy=False):
-        """Pied de la fenêtre : l'erreur, « Calcul de l'aperçu… » ou « Aperçu à jour » ; sous l'aperçu : le nombre et
-        la taille des pièces."""
+        """Footer of the window: the error, "Computing the preview…" or "Preview up to date"; under the preview: the
+        number and size of the pieces.
+        """
         _key, result = self._shown
         if self._error_text:
             self.page_state.update(status=self._error_text, level="error")
@@ -655,7 +672,7 @@ class PuzzleGeneratorDialog(QDialog):
         return text if get_current_language() == "en" else text.replace(".", ",")
 
     def _error_fields_for(self, error, params):
-        """Champs à encadrer pour l'erreur : pièces trop petites, les colonnes et/ou les lignes en cause."""
+        """Fields to frame for the error: pieces too small, the columns and/or rows at fault."""
         if error.code in ("piece_too_small", "grid") and self.combo_pieces_mode.currentData() == "count":
             names = ["spin_count" if self.combo_count.currentData() is None else "combo_count"]
         elif error.code == "piece_too_small":
@@ -667,7 +684,7 @@ class PuzzleGeneratorDialog(QDialog):
         return [getattr(self, name) for name in names]
 
     def _mark_error(self, fields):
-        """Encadre en rouge les champs `fields` (liste vide : plus d'erreur) et déplie leur section."""
+        """Frame in red the fields `fields` (empty list: no more error) and unfold their section."""
         for widget in set(self._error_fields) | set(fields):
             widget.setProperty("error", widget in fields)
             widget.style().unpolish(widget)      # le thème relit la propriété
@@ -682,19 +699,22 @@ class PuzzleGeneratorDialog(QDialog):
                 parent.set_expanded(True)
 
     def preview_busy(self) -> bool:
-        """Vrai tant que l'aperçu attend ou fait un calcul, ou que la photo choisie est en cours de lecture."""
+        """True while the preview is waiting for or running a computation, or the chosen photo is being read."""
         return self._worker.busy() or self._loader.busy()
 
     def preview_result(self):
-        """Le puzzle de l'aperçu s'il correspond aux réglages affichés, sinon None : « Importer » le reprend tel quel
-        au lieu de le recalculer."""
+        """The puzzle of the preview if it matches the displayed settings, otherwise None: "Import" takes it as is
+        instead of computing it again.
+        """
         key, result = self._shown
         return result if result is not None and key == self._preview_key(self.params()) else None
 
     def cut_layer_id(self):
+        """Identifier of the chosen cutting layer."""
         return self.combo_layer.currentData()
 
     def params(self):
+        """Parameters of the puzzle read from the fields."""
         pos_random, jitter = irregularity_params(self.spin_irregularity.value() / 100)
         return PuzzleParams(
             width=self.spin_w.value(),
@@ -715,6 +735,7 @@ class PuzzleGeneratorDialog(QDialog):
         )
 
     def settings(self):
+        """Settings to remember."""
         params = self.params()
         return {
             "style": params.style,

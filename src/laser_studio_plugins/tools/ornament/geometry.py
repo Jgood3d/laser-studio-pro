@@ -1,20 +1,20 @@
-"""Générateur de boules de Noël personnalisables (prénom + motifs), géométrie pure.
+"""Generator of customizable Christmas baubles (name + motifs), pure geometry.
 
-Repère LSP : X vers la droite, Y vers le haut, en mm. Le centre de la boule est en (0, 0) pendant le calcul ;
-`OrnamentGeometry.bounds` donne l'étendue réelle (l'accroche dépasse au-dessus du cercle).
+LSP reference: X to the right, Y upwards, in mm. The centre of the bauble is at (0, 0) during the computation;
+`OrnamentGeometry.bounds` gives the real extent (the hanger goes beyond the top of the circle).
 
-Ce module ne dépend pas de Qt. Il décrit les FORMES, pas leur assemblage :
+This module does not depend on Qt. It describes the SHAPES, not their assembly:
 
-    outer   formes pleines qui forment le corps de la boule (disque, accroche)
-    voids   zones à évider dans le corps (disque intérieur : on ne garde que l'anneau)
-    solids  formes pleines ajoutées dans le vide (flocons, suspentes, barre de soutien) ; elles sont
-            rognées au disque extérieur, jamais au-delà
-    holes   trous retirés en dernier (trou de la ficelle)
-    text    où et à quelle échelle poser le contour du prénom
+    outer   full shapes which form the body of the bauble (disc, hanger)
+    voids   zones to hollow out of the body (inner disc: only the ring is kept)
+    solids  full shapes added in the void (flakes, hanging rods, support bar); they are clipped to the outer
+    disc, never beyond
+    holes   holes removed last (string hole)
+    text    where and at which scale to place the contour of the name
 
-La soudure de toutes ces formes (union / soustraction, y compris les contreformes des lettres a, e, o…) est
-faite par `region.py`, avec les opérations booléennes de QPainterPath : le laser ne doit jamais
-suivre un contour qui traverse de la matière, sinon il découpe l'intérieur d'une lettre ou d'un flocon.
+The welding of all these shapes (union / subtraction, including the counters of the letters a, e, o…) is done by
+`region.py`, with the boolean operations of QPainterPath: the laser must never follow a contour which crosses
+material, otherwise it cuts out the inside of a letter or of a flake.
 """
 from __future__ import annotations
 
@@ -83,7 +83,7 @@ SMALL_ENGRAVED_LETTERS_MM = 3.0
 
 
 class OrnamentError(ValueError):
-    """Paramètres invalides (le code sert de clé de traduction `ornament.err.<code>`)."""
+    """Invalid parameters (the code is the translation key `ornament.err.<code>`)."""
 
     def __init__(self, code, **info):
         super().__init__(code)
@@ -92,6 +92,8 @@ class OrnamentError(ValueError):
 
 
 class OrnamentParams:
+    """Input parameters of a bauble."""
+
     def __init__(
         self,
         diameter=80.0,
@@ -158,7 +160,7 @@ class OrnamentParams:
 
 
 class Flake:
-    """Un flocon posé : centre, rayon (du centre à la pointe) et rotation en degrés."""
+    """A placed flake: centre, radius (from the centre to the tip) and rotation in degrees."""
 
     def __init__(self, cx, cy, radius, rotation, polygon):
         self.cx = cx
@@ -169,9 +171,10 @@ class Flake:
 
 
 class TextPlacement:
-    """Transformation du contour du prénom : x_mm = scale * x + tx, y_mm = scale * y + ty.
+    """Transform of the contour of the name: x_mm = scale * x + tx, y_mm = scale * y + ty.
 
-    Le contour du texte est en Y vers le haut, la ligne de base à y = 0."""
+    The contour of the text is Y up, the baseline at y = 0.
+    """
 
     def __init__(self, scale, tx, ty, width, height, center_y=0.0):
         self.scale = scale
@@ -183,15 +186,18 @@ class TextPlacement:
 
     @property
     def baseline(self):
+        """Ordinate of the baseline (mm)."""
         return self.ty
 
     @property
     def cap_height(self):
-        """Hauteur des majuscules en mm : la « Taille du prénom » des autres outils à texte."""
+        """Height of the capitals in mm: the "Name size" of the other text tools."""
         return self.scale * TEXT_CAP_REF
 
 
 class OrnamentGeometry:
+    """Shapes of a bauble, before welding."""
+
     def __init__(self, params, radius, inner_radius):
         self.params = params
         self.radius = radius
@@ -222,10 +228,12 @@ class OrnamentGeometry:
 
     @property
     def width(self):
+        """Width of the real extent (mm)."""
         return self.bounds[2] - self.bounds[0]
 
     @property
     def height(self):
+        """Height of the real extent (mm)."""
         return self.bounds[3] - self.bounds[1]
 
 
@@ -234,10 +242,12 @@ class OrnamentGeometry:
 # ---------------------------------------------------------------------------------------------------------
 
 def circle_polygon(cx, cy, r, n=CIRCLE_POINTS) -> Polygon:
+    """Circle as a polygon."""
     return [(cx + r * math.cos(2 * math.pi * i / n), cy + r * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def rect_polygon(x0, y0, x1, y1) -> Polygon:
+    """Rectangle as a polygon."""
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
@@ -254,8 +264,9 @@ _TAN30 = math.tan(math.radians(30.0))
 
 
 def _spike(x, length, w, lean=0.13):
-    """Branche posée sur le bord du bras en `x` : (pied, pointe, retour au bord). Sa hauteur est limitée pour
-    rester à bonne distance de la bissectrice ; vide si la tige est trop large pour la loger."""
+    """Branch placed on the edge of the arm at `x`: (foot, tip, back to the edge). Its height is limited to stay
+    well away from the bisector; empty if the rod is too wide to hold it.
+    """
     apex_x = x + lean
     room = _TAN30 * apex_x - w
     g = min(length, 0.45 * room)
@@ -282,10 +293,11 @@ def _arm_profile(style, w):
 
 
 def snowflake_polygon(cx, cy, radius, rotation=0.0, style="Classique") -> Polygon:
-    """Flocon à six bras, UN seul contour simple (aucune auto-intersection), prêt à découper.
+    """Six armed flake, a SINGLE simple contour (no self-intersection), ready to cut.
 
-    `radius` : du centre à la pointe d'un bras. `rotation` : angle du premier bras en degrés (90 = un bras
-    vers le haut). La tige garde au moins MIN_STEM_MM de large, même pour un petit flocon."""
+    `radius`: from the centre to the tip of an arm. `rotation`: angle of the first arm in degrees (90 = one arm
+    upwards). The rod keeps at least MIN_STEM_MM of width, even for a small flake.
+    """
     if radius <= 0:
         raise OrnamentError("flake_size", value=radius)
     w = max(0.075, (MIN_STEM_MM / 2.0) / radius)
@@ -300,12 +312,12 @@ def snowflake_polygon(cx, cy, radius, rotation=0.0, style="Classique") -> Polygo
 
 
 def polygon_area(points: Sequence[Point]) -> float:
-    """Aire signée (positive si les points tournent dans le sens trigonométrique)."""
+    """Signed area (positive if the points turn counterclockwise)."""
     return 0.5 * sum(x0 * y1 - x1 * y0 for (x0, y0), (x1, y1) in zip(points, list(points[1:]) + [points[0]]))
 
 
 def is_simple(points: Sequence[Point]) -> bool:
-    """Vrai si aucun côté non adjacent n'en croise un autre."""
+    """True if no non adjacent side crosses another."""
     n = len(points)
     segs = [(points[i], points[(i + 1) % n]) for i in range(n)]
 
@@ -329,13 +341,14 @@ def is_simple(points: Sequence[Point]) -> bool:
 # ---------------------------------------------------------------------------------------------------------
 
 def hole_wall(params):
-    """Paroi de matière autour du trou de la ficelle (mm) : max(1,8 mm, 3 % du diamètre), et au moins la moitié
-    de l'anneau, pour que la petite boucle ne paraisse pas plus fine que lui."""
+    """Wall of material around the string hole (mm): max(1.8 mm, 3 % of the diameter), and at least half of the
+    ring, so that the small loop does not look thinner than it.
+    """
     return max(HOLE_WALL_MIN_MM, HOLE_WALL_RATIO * params.diameter, params.ring_width * 0.5)
 
 
 def _hanger_shapes(params, radius):
-    """(formes pleines, centre du trou) de l'accroche, ou ([], None)."""
+    """(full shapes, centre of the hole) of the hanger, or ([], None)."""
     if params.hanger == "Aucun":
         return [], None
     hole_r = params.hole_diameter / 2.0
@@ -357,7 +370,7 @@ def _hanger_shapes(params, radius):
 
 
 def _cap_slots(params, radius) -> list[Polygon]:
-    """Les trois fentes verticales du capuchon (nervures), ou [] si le capuchon est trop petit pour les tenir."""
+    """The three vertical slots of the cap (ribs), or [] if the cap is too small to hold them."""
     if params.hanger != "Capuchon":
         return []
     ring_r = params.hole_diameter / 2.0 + hole_wall(params)
@@ -376,7 +389,7 @@ def _cap_slots(params, radius) -> list[Polygon]:
 # ---------------------------------------------------------------------------------------------------------
 
 def _note_edge(geo, upper=None, lower=None):
-    """Retient le bord bas le plus bas des motifs du haut (`upper`) et le bord haut le plus haut de ceux du bas."""
+    """Keep the lowest bottom edge of the top motifs (`upper`) and the highest top edge of the bottom ones."""
     if upper is not None:
         geo.upper_edge = upper if geo.upper_edge is None else min(geo.upper_edge, upper)
     if lower is not None:
@@ -384,14 +397,14 @@ def _note_edge(geo, upper=None, lower=None):
 
 
 def _radial_polygon(params, index, cx, cy, radius, rotation):
-    """Forme d'un motif symétrique (flocon ou étoile) centrée en (cx, cy), une pointe à `rotation` degrés."""
+    """Shape of a symmetrical motif (flake or star) centred at (cx, cy), one tip at `rotation` degrees."""
     if params.motif == "Étoiles":
         return star_polygon(cx, cy, radius, star_points_for(params.flake_style, index), rotation)
     return snowflake_polygon(cx, cy, radius, rotation, params.flake_style)
 
 
 def _stem_polygon(x0, y0, x1, y1, w):
-    """Tige de largeur `w` entre deux points (rectangle orienté)."""
+    """Rod of width `w` between two points (oriented rectangle)."""
     dx, dy = x1 - x0, y1 - y0
     n = math.hypot(dx, dy) or 1.0
     nx, ny = -dy / n * w / 2.0, dx / n * w / 2.0
@@ -399,35 +412,38 @@ def _stem_polygon(x0, y0, x1, y1, w):
 
 
 def _stem_width(params, size):
-    """Largeur de la suspente d'un motif : celle demandée, sinon automatique ; jamais sous MIN_STEM_MM."""
+    """Width of the hanging rod of a motif: the requested one, otherwise automatic; never below MIN_STEM_MM."""
     if params.stem_width > 0.0:
         return max(params.stem_width, MIN_STEM_MM)
     return max(STEM_AUTO_MIN_MM, STEM_AUTO_RATIO * size)
 
 
 def _stem_embed(size):
-    """Profondeur dont la suspente s'enfonce dans le motif : assez pour sortir de la pointe fine du motif et
-    s'ancrer là où il est plus large (au lieu d'un col étroit sous la suspente)."""
+    """Depth by which the hanging rod sinks into the motif: enough to get out of the thin tip of the motif and
+    anchor where it is wider (instead of a narrow neck under the rod).
+    """
     return min(max(1.5, 0.12 * size), 3.0)
 
 
 def _pointed(params):
-    """Motif pendu par une pointe effilée (étoiles, flocon « Étoile ») : à quelques millimètres de la pointe, la
-    branche fait moins de MIN_STEM_MM ; la suspente doit descendre jusqu'au corps du motif."""
+    """Motif hung by a tapered tip (stars, "Star" flake): at a few millimetres from the tip, the branch is less than
+    MIN_STEM_MM; the rod must go down to the body of the motif.
+    """
     return params.motif == "Étoiles" or (params.motif == "Flocons" and params.flake_style == "Étoile")
 
 
 def _stem_shapes(x0, y0, x1, y1, w, r_in=None, r_out=None):
-    """Suspente de (x0, y0), côté motif, à (x1, y1), côté anneau : UN seul contour.
+    """Hanging rod from (x0, y0), motif side, to (x1, y1), ring side: a SINGLE contour.
 
-    - côté anneau : la tige de largeur `w` monte droit et finit par un arc au milieu de la bande de l'anneau :
-      ses deux flancs y sont toujours enfoncés, même décentrée, sans cran côté centre ni dépassement côté
-      extérieur. Pas d'évasement : à grande largeur, il dessinait une pointe qui dépassait de l'anneau ;
-    - côté motif : la tige se resserre en douceur (courbe en S) jusqu'à MIN_STEM_MM, la largeur du bras du motif,
-      au lieu de finir par une marche brutale sur un bras fin. Ce resserrement commence dans le motif : il n'est
-      visible que lorsque la suspente est large.
+    - ring side: the rod of width `w` goes straight up and ends with an arc in the middle of the band of the
+      ring: its two sides are always sunk in it, even off centre, without notch on the centre side nor overshoot
+      on the outer side. No flaring: at large width, it drew a tip which stuck out of the ring;
+    - motif side: the rod narrows smoothly (S curve) down to MIN_STEM_MM, the width of the arm of the motif,
+      instead of ending with an abrupt step on a thin arm. This narrowing starts inside the motif: it is only
+      visible when the rod is wide.
 
-    Le contour est fusionné avec l'anneau et le motif plus loin."""
+    The contour is merged with the ring and the motif further on.
+    """
     dx, dy = x1 - x0, y1 - y0
     n = math.hypot(dx, dy)
     if n < 1e-9:
@@ -441,7 +457,7 @@ def _stem_shapes(x0, y0, x1, y1, w, r_in=None, r_out=None):
         rm = (r_in + r_out) / 2.0
 
     def wall_end(sign):
-        """Point du flanc (sign = +1 gauche, -1 droit) qui atteint le rayon `rm`, ou le bout `x1, y1`."""
+        """Point of the side (sign = +1 left, -1 right) which reaches the radius `rm`, or the end `x1, y1`."""
         if rm is None:
             return x1 + sign * nx * half, y1 + sign * ny * half
         lo, hi = 0.0, n + r_out
@@ -482,7 +498,7 @@ def _stem_shapes(x0, y0, x1, y1, w, r_in=None, r_out=None):
 
 
 def _hanging_flakes(params, geo, rng):
-    """Flocons suspendus à l'anneau par une fine suspente, comme sur la boule « Emma »."""
+    """Flakes hung from the ring by a thin rod, as on the "Emma" bauble."""
     n, size, r_in = params.flake_count, params.flake_size, geo.inner_radius
     a = size / 2.0
     stem = _stem_width(params, size)
@@ -508,7 +524,7 @@ def _hanging_flakes(params, geo, rng):
 
 
 def _ring_flakes(params, geo, rng, top, bottom):
-    """Flocons posés contre l'anneau, en haut et/ou en bas, comme sur la boule « Daniela »."""
+    """Flakes placed against the ring, at the top and/or bottom, as on the "Daniela" bauble."""
     n, size, r_in = params.flake_count, params.flake_size, geo.inner_radius
     a = size / 2.0
     # Un bras du flocon pointe vers l'anneau et s'y enfonce de 2 mm : le flocon est soudé à l'anneau.
@@ -544,16 +560,17 @@ def _add_shape(geo, shape: MotifShape, cx, cy, radius, rotation):
 
 
 def _axis_y(shape: MotifShape, side):
-    """Hauteur du point d'attache d'un motif posé, sur son axe : le haut (side > 0) ou le bas (side < 0)."""
+    """Height of the attach point of a placed motif, on its axis: the top (side > 0) or the bottom (side < 0)."""
     return shape.axis_top() if side > 0 else shape.axis_bottom()
 
 
 def _upright_motifs(params, geo):
-    """Motifs à haut et bas (sapin, Père Noël, bonhomme de neige, cadeau). Suspendus : accrochés à l'anneau par une
-    suspente. En haut : le sommet s'enfonce directement dans l'anneau. En bas : le pied repose dans l'anneau (la
-    forêt de sapins au bas de la boule, la tête du Père Noël posée sur l'anneau). Contre l'anneau, ils restent
-    DROITS (un sapin penché ou un Père Noël couché ferait bizarre) ; si les `flake_count` motifs ne tiennent pas côte
-    à côte à la taille demandée, ils sont réduits (de 7 % à la fois, jusqu'à 8 mm) plutôt que de se chevaucher."""
+    """Motifs with a top and a bottom (fir, Santa Claus, snowman, gift). Hung: attached to the ring by a rod. At the
+    top: the summit sinks directly into the ring. At the bottom: the foot rests in the ring (the forest of firs
+    at the bottom of the bauble, the head of Santa Claus placed on the ring). Against the ring, they stay UPRIGHT
+    (a slanted fir or a lying Santa Claus would look odd); if the `flake_count` motifs do not fit side by side at
+    the requested size, they are reduced (by 7 % at a time, down to 8 mm) rather than overlapping.
+    """
     n, r_in = params.flake_count, geo.inner_radius
     build = UPRIGHT_BUILDERS[params.motif]
     size = params.flake_size
@@ -592,9 +609,10 @@ def _upright_motifs(params, geo):
 
     def make_placement(shape, top_anchor, bottom_anchor):
         def placement(x, side):
-            """Motif droit posé à l'abscisse x contre l'anneau du haut (side > 0) ou du bas (side < 0). Le point
-            d'appui s'enfonce le plus possible dans l'anneau (2,5 mm au plus) tant que le reste du motif reste dans
-            le disque : une base plate large ne peut s'enfoncer que de peu."""
+            """Upright motif placed at abscissa x against the top ring (side > 0) or bottom ring (side < 0). The
+            support point sinks into the ring as much as possible (2.5 mm at most) as long as the rest of the
+            motif stays in the disc: a wide flat base can only sink a little.
+            """
             ring_y = math.sqrt(max(r_in * r_in - x * x, 0.0))
             d = depth
             while True:
@@ -654,8 +672,9 @@ def _upright_motifs(params, geo):
 
 
 def _garland(params, geo):
-    """Guirlande : un fil qui plonge d'un côté du haut de l'anneau à l'autre, avec `flake_count` ampoules qui
-    pendent. Le fil et ses deux extrémités s'enfoncent dans l'anneau ; chaque ampoule est soudée au fil."""
+    """Garland: a wire which dips from one side of the top of the ring to the other, with `flake_count` bulbs
+    hanging. The wire and its two ends sink into the ring; each bulb is welded to the wire.
+    """
     n, size, r_in = params.flake_count, params.flake_size, geo.inner_radius
     string_w = max(MIN_STEM_MM, 0.03 * params.diameter)
     end_angle = math.radians(36.0)
@@ -701,8 +720,7 @@ def _auto_name_offset(params, radius):
 
 
 def place_text(params, geo, bounds):
-    """Échelle et position du prénom. `bounds` = (x0, y0, x1, y1) de son contour (Y vers le haut, ligne de
-    base à 0, unités quelconques)."""
+    """Scale and position of the name. `bounds` = (x0, y0, x1, y1) of its contour (Y up, baseline at 0, any units)."""
     x0, y0, x1, y1 = bounds
     tw, th = x1 - x0, y1 - y0
     if tw <= 0 or th <= 0:
@@ -734,8 +752,9 @@ def place_text(params, geo, bounds):
 
 
 def _band_geometry(params, geo):
-    """(bas, haut) de la bande du prénom gravé. Elle se pose directement sous les motifs du haut, directement au-dessus
-    de ceux du bas, ou au milieu de la bande libre quand il y en a des deux côtés."""
+    """(bottom, top) of the band of the engraved name. It sits directly under the top motifs, directly above the
+    bottom ones, or in the middle of the free band when there are motifs on both sides.
+    """
     r_in = geo.inner_radius
     bh = params.band_height if params.band_height > 0 else 0.24 * params.diameter
     bh = min(max(bh, 6.0), 0.6 * params.diameter)
@@ -773,7 +792,7 @@ def _place_name_in_band(params, geo, bounds, span):
 
 
 def _band_frame(geo, span, line=0.6, inset=1.2) -> list[Polygon]:
-    """Filet gravé en retrait des bords de la bande : [contour extérieur, contour intérieur] (un trait de `line`)."""
+    """Engraved rule inset from the edges of the band: [outer contour, inner contour] (a stroke of `line`)."""
     lo, hi = span
     y0, y1 = lo + inset, hi - inset
     if y1 - y0 < 3.0:
@@ -789,7 +808,7 @@ def _band_frame(geo, span, line=0.6, inset=1.2) -> list[Polygon]:
 
 
 def _add_fills(params, geo):
-    """Remplissages à motif au-dessus et/ou au-dessous du prénom."""
+    """Patterned fills above and/or below the name."""
     if params.fill == "Aucun" or geo.name_block is None:
         return
     lo, hi = geo.name_block
@@ -813,6 +832,7 @@ def _add_fills(params, geo):
 # ---------------------------------------------------------------------------------------------------------
 
 def validate(params):
+    """Check the parameters; raises OrnamentError."""
     d = params.diameter
     if not 30.0 <= d <= 400.0:
         raise OrnamentError("diameter", value=d)
@@ -852,8 +872,9 @@ def validate(params):
 
 
 def build_ornament(params, text_bounds=None) -> OrnamentGeometry:
-    """Calcule les formes d'une boule. `text_bounds` : étendue du contour du prénom (voir `place_text`),
-    ou None s'il n'y a pas de prénom."""
+    """Compute the shapes of a bauble. `text_bounds`: extent of the contour of the name (see `place_text`), or None
+    if there is no name.
+    """
     validate(params)
     radius = params.diameter / 2.0
     geo = OrnamentGeometry(params, radius, radius - params.ring_width)

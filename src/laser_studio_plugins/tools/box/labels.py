@@ -1,5 +1,6 @@
-"""Noms affichés des faces, des panneaux et des couvercles de la boîte (traduits), sans Qt : pour la fenêtre,
-l'aperçu et le message de fin."""
+"""Displayed names of the faces, panels and lids of the box (translated), without Qt: for the window, the preview
+and the end message.
+"""
 from laser_studio.plugin_api import tr
 
 FACE_LABEL_KEYS = {
@@ -13,7 +14,7 @@ LID_LABEL_KEYS = {
 
 
 def panel_label(name):
-    """Nom affiché d'un panneau : « Face avant », « Cloison X2 », « Rebord »…"""
+    """Displayed name of a panel: "Front face", "Divider X2", "Rim"…"""
     if name in FACE_LABEL_KEYS:
         return tr(FACE_LABEL_KEYS[name])
     if name == "lip":

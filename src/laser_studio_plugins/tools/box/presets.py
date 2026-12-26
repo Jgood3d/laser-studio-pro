@@ -1,5 +1,6 @@
-"""Préréglages du générateur de boîte : des jeux de réglages nommés, enregistrés dans un fichier JSON du dossier
-de données de l'utilisateur. Sans Qt. Les calques et les décors ne sont pas mémorisés (ils dépendent du projet)."""
+"""Presets of the box generator: named sets of settings, saved in a JSON file of the user data folder. Without Qt.
+Layers and decorations are not stored (they depend on the project).
+"""
 import json
 import os
 
@@ -25,16 +26,17 @@ BUILTIN = {
 
 
 def default_path():
+    """Path of the file of the user presets."""
     return os.path.join(user_data_dir(), PRESET_FILE)
 
 
 def clean(settings):
-    """Réglages sans ce qui dépend du projet (calques, décors)."""
+    """Settings without what depends on the project (layers, decorations)."""
     return {k: v for k, v in dict(settings).items() if k not in _PROJECT_KEYS}
 
 
 def load_user(path=None):
-    """{nom: réglages} lu dans le fichier ; vide si le fichier manque ou est abîmé."""
+    """{name: settings} read from the file; empty if the file is missing or damaged."""
     path = path or default_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -47,7 +49,7 @@ def load_user(path=None):
 
 
 def save_user(name, settings, path=None):
-    """Enregistre (ou remplace) le préréglage `name` ; renvoie False si le nom est vide ou l'écriture échoue."""
+    """Save (or replace) the preset `name`; returns False if the name is empty or the write fails."""
     name = name.strip()
     if not name:
         return False
@@ -58,6 +60,7 @@ def save_user(name, settings, path=None):
 
 
 def delete_user(name, path=None):
+    """Delete the preset `name`; False if it does not exist or the write fails."""
     path = path or default_path()
     data = load_user(path)
     if name not in data:
@@ -67,7 +70,7 @@ def delete_user(name, path=None):
 
 
 def _write(path, data):
-    """Écriture atomique : un disque plein ou un arrêt en cours d'écriture laisse l'ancien fichier intact."""
+    """Atomic write: a full disk or an interruption during writing leaves the old file intact."""
     try:
         atomic_write_json(path, data, ensure_ascii=False, indent=1)
     except (OSError, TypeError, ValueError):

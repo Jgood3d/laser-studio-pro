@@ -1,6 +1,7 @@
-"""Cadre photo 10 × 15 éclairé : boîte rétroéclairée assemblée par tenons, pour un ruban LED.
+"""Lit 10 × 15 photo frame: backlit box assembled with tenons, for an LED strip.
 
-Générateur de la bibliothèque (voir builders.py), sans Qt."""
+Generator of the library (see builders.py), without Qt.
+"""
 
 from .assembly import DEFAULT_CLEARANCE, clearance
 from .bloc_note import _TEXT_STYLE
@@ -54,8 +55,9 @@ def _cadre_text(ident, label, x, y, size, content):
 
 
 def _plate(t, notch_top, notch_bottom, clear=DEFAULT_CLEARANCE):
-    """Plaque OUTER_W x OUTER_H (y vers le haut, centrée) avec mortaises de profondeur t+jeu sur les 4 bords.
-    Les bords haut / bas ne reçoivent des mortaises que si demandé (comme le modèle de référence)."""
+    """Plate OUTER_W x OUTER_H (y up, centred) with mortises of depth t+clearance on the 4 edges. The top / bottom
+    edges only receive mortises if asked (like the reference model).
+    """
     hw, hh, e, h = OUTER_W / 2, OUTER_H / 2, t + clear, _TAB_W / 2
     top = [-1.5 * _EDGE_PITCH, -0.5 * _EDGE_PITCH, 0.5 * _EDGE_PITCH, 1.5 * _EDGE_PITCH]
     side = [-70.0, -42.0, -14.0, 14.0, 42.0, 70.0]
@@ -82,7 +84,7 @@ def _plate(t, notch_top, notch_bottom, clear=DEFAULT_CLEARANCE):
 
 
 def _side_piece(depth, t, clear=DEFAULT_CLEARANCE):
-    """Côté (à découper 2 fois) : longueur OUTER_H, 6 tenons sur chaque bord long, mortaise à chaque bout."""
+    """Side (to be cut twice): length OUTER_H, 6 tenons on each long edge, mortise at each end."""
     hl, h, e = OUTER_H / 2, _TAB_W / 2, t + clear
     body = depth - 2 * t
     y_lo, y_hi = t, t + body            # bords de corps ; les pointes des tenons sont en 0 et depth
@@ -99,7 +101,7 @@ def _side_piece(depth, t, clear=DEFAULT_CLEARANCE):
 
 
 def _top_bottom(depth, t, with_recess, clear=DEFAULT_CLEARANCE):
-    """Dessous (tenons sur les deux bords) ou Dessus (fente de passage vers l'Avant + tenons côté fond)."""
+    """Bottom (tenons on both edges) or Top (passage slot towards the Front + tenons on the back side)."""
     hw, h, e = OUTER_W / 2, _TAB_W / 2, t + clear
     bw = hw - e                         # demi-largeur du corps
     y_lo, y_hi = t, depth - t
@@ -120,7 +122,7 @@ def _top_bottom(depth, t, with_recess, clear=DEFAULT_CLEARANCE):
 
 
 def _support(t):
-    """Support chevalet : triangle long, 3 tenons sur le grand côté, ouverture triangulaire d'allègement."""
+    """Easel support: long triangle, 3 tenons on the long side, triangular lightening opening."""
     h = _TAB_W / 2
     pts = [(-33.63, -5.78), (-32.5, 0.0)]
     for c in _SUPPORT_TAB_C:
@@ -131,7 +133,7 @@ def _support(t):
 
 
 def _passage(t, half_open, top_margin):
-    """Cadre en U (entretoise) : la photo / vitre / litho glisse dans l'ouverture."""
+    """U frame (spacer): the photo / glass / lithophane slides into the opening."""
     hw = (OUTER_W - 2 * t - 0.6) / 2
     hh = (OUTER_H - 2 * t - 1.0) / 2
     return [(-hw, -hh), (-half_open, -hh), (-half_open, hh - top_margin), (half_open, hh - top_margin),
@@ -139,7 +141,7 @@ def _passage(t, half_open, top_margin):
 
 
 def _norm(pts, holes=()):
-    """Passe en coordonnées SVG (y vers le bas) et recale l'ensemble en (0, 0)."""
+    """Switch to SVG coordinates (y down) and bring the whole back to (0, 0)."""
     flip = [(x, -y) for x, y in pts]
     hl = [[(x, -y) for x, y in hole] for hole in holes]
     minx = min(p[0] for p in flip)
@@ -156,10 +158,10 @@ def _norm(pts, holes=()):
 
 
 def cadre_photo_10x15_eclaire_svg(values):
-    """Cadre boîte rétroéclairé 10x15 (d'après le modèle de référence) : Avant avec fenêtre de retenue, 2 fonds
-    (avec / sans support), 2 côtés, Dessus à échancrure, Dessous, 2 supports chevalet à 3 tenons, 2 cadres de
-    passage en U (grande ouverture vitre / litho, petite ouverture arrière). Tenons et mortaises suivent
-    l'épaisseur du bois."""
+    """Backlit box frame 10x15 (after the reference model): Front with retaining window, 2 backs (with / without
+    support), 2 sides, Top with cut out, Bottom, 2 easel supports with 3 tenons, 2 U passage frames (large glass
+    / lithophane opening, small back opening). Tenons and mortises follow the wood thickness.
+    """
     t = float(values["thickness"])
     clear = clearance(values)
     # Le corps d'un côté (profondeur - 2 épaisseurs) doit laisser un pont de matière de chaque côté de la mortaise.
@@ -269,4 +271,5 @@ def cadre_photo_10x15_eclaire_svg(values):
 
 # Alias attendu par BUILDERS
 def cadre_photo_10x15_eclaire(values):
+    """Builder of the lit 10 × 15 photo frame."""
     return cadre_photo_10x15_eclaire_svg(values)

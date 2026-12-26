@@ -1,15 +1,15 @@
-"""Assemblage d'une boule de Noël avec les opérations booléennes de Qt.
+"""Assembly of a Christmas bauble with the boolean operations of Qt.
 
-`geometry.py` décrit les formes ; ici on les soude pour obtenir les contours que le laser suit, chacun
-UNE seule fois :
+`geometry.py` describes the shapes; here they are welded to get the contours the laser follows, each ONE single
+time:
 
-    matière = (disque ∪ accroche) − disque intérieur          l'anneau
-    matière = matière ∪ ((prénom ∪ flocons ∪ suspentes ∪ barre) ∩ disque)
-    matière = matière ∪ ponts            morceaux détachés (point d'un i, accent) reliés au reste
-    matière = matière − trou de la ficelle
+    material = (disc ∪ hanger) − inner disc          the ring
+    material = material ∪ ((name ∪ flakes ∪ rods ∪ bar) ∩ disc)
+    material = material ∪ bridges        detached pieces (dot of an i, accent) linked to the rest
+    material = material − string hole
 
-Les lettres qui se chevauchent (écriture cursive) sont d'abord fusionnées ; les contreformes (le trou d'un a,
-d'un e, d'un o) restent des contours à part. Repère : Y vers le haut, en mm, coin bas-gauche de la boule à (0, 0).
+The overlapping letters (cursive writing) are merged first; the counters (the hole of an a, an e, an o) stay
+separate contours. Reference: Y up, in mm, bottom left corner of the bauble at (0, 0).
 """
 import threading
 from collections import OrderedDict, namedtuple
@@ -31,6 +31,7 @@ BRIDGE_MM = 1.5
 
 
 def union_path(polygons):
+    """Union of polygons as a QPainterPath (winding fill)."""
     path = QPainterPath()
     path.setFillRule(Qt.FillRule.WindingFill)
     for points in polygons:
@@ -39,18 +40,19 @@ def union_path(polygons):
 
 
 def text_path(text, family, bold=False, italic=False):
-    """Contour du prénom, Y vers le haut, majuscules de TEXT_CAP_REF unités (règle commune des outils à texte),
-    lettres fusionnées. Chemin vide si pas de texte."""
+    """Contour of the name, Y up, capitals of TEXT_CAP_REF units (common rule of the text tools), letters merged.
+    Empty path without text.
+    """
     if not text.strip():
         return QPainterPath()
     return common_text_path(text, family, TEXT_CAP_REF, bold, italic)
 
 
 def migrate_settings(saved, default_font):
-    """Réglages enregistrés d'une version précédente, convertis une seule fois (`settings_version`) : une « Taille du
-    prénom » réglée à la main était la hauteur du prénom entier (accents et jambages compris), c'est maintenant celle
-    des majuscules. Recalculée sur le premier prénom enregistré, qui garde ainsi la même taille. Taille
-    automatique (0) : rien à convertir."""
+    """Saved settings of a previous version, converted only once (`settings_version`): a "Name size" set by hand was
+    the height of the whole name (accents and descenders included), it is now that of the capitals. Recomputed on
+    the first saved name, which thus keeps the same size. Automatic size (0): nothing to convert.
+    """
     out = dict(saved or {})
     if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
         return out
@@ -70,7 +72,7 @@ def migrate_settings(saved, default_font):
 
 
 def text_bounds(path):
-    """(x0, y0, x1, y1) du contour du prénom, ou None s'il est vide."""
+    """(x0, y0, x1, y1) of the contour of the name, or None if it is empty."""
     if path.isEmpty():
         return None
     r = path.boundingRect()
@@ -78,7 +80,7 @@ def text_bounds(path):
 
 
 def _contours(region, dx, dy):
-    """Contours fermés de `region`, en mm, décalés de (dx, dy). Les points en double sont retirés."""
+    """Closed contours of `region`, in mm, offset by (dx, dy). Duplicate points are removed."""
     out = []
     for poly in region.toSubpathPolygons(QTransform.fromScale(FLATTEN_SCALE, FLATTEN_SCALE)):
         pts = []
@@ -94,8 +96,9 @@ def _contours(region, dx, dy):
 
 
 def _rings(region):
-    """Contours de `region` (QPolygonF, en 1/FLATTEN_SCALE mm) et leur profondeur : 0 pour l'extérieur de la boule,
-    1 pour ses vides, 2 pour un morceau posé dans un vide (détaché), 3 pour le trou de ce morceau…"""
+    """Contours of `region` (QPolygonF, in 1/FLATTEN_SCALE mm) and their depth: 0 for the outside of the bauble, 1
+    for its voids, 2 for a piece placed in a void (detached), 3 for the hole of this piece…
+    """
     polys = [p for p in region.toSubpathPolygons(QTransform.fromScale(FLATTEN_SCALE, FLATTEN_SCALE)) if p.count() >= 3]
     rects = [p.boundingRect() for p in polys]
     boxes = np.array([(r.left(), r.top(), r.right(), r.bottom()) for r in rects]).reshape(-1, 4)
@@ -111,7 +114,7 @@ def _rings(region):
 
 
 def _contours_of(polys, dx, dy):
-    """Contours en mm (décalés de dx, dy) de QPolygonF en 1/FLATTEN_SCALE mm."""
+    """Contours in mm (offset by dx, dy) of QPolygonF in 1/FLATTEN_SCALE mm."""
     path = QPainterPath()
     for poly in polys:
         path.addPolygon(poly)
@@ -120,13 +123,14 @@ def _contours_of(polys, dx, dy):
 
 
 def assemble(geometry, text=None, bridge=True):
-    """Contours de découpe de la boule : `Assembly` (contours, ponts, îlots, contours des îlots, contours des ponts),
-    en mm, coin bas-gauche à (0, 0).
+    """Cutting contours of the bauble: `Assembly` (contours, bridges, islands, contours of the islands, contours of
+    the bridges), in mm, bottom left corner at (0, 0).
 
-    `text` : le chemin renvoyé par `text_path` (ou None). Le premier contour est l'extérieur, les suivants les
-    contours intérieurs (trous, contreformes). `bridge` : les morceaux détachés (point d'un i, accent, tréma, trait
-    d'union, lettre qui ne touche rien) sont reliés au reste par des ponts de BRIDGE_MM ; sinon ils sont comptés
-    (`islands`) et leurs contours rendus à part (`island_contours`) pour que l'aperçu les montre."""
+    `text`: the path returned by `text_path` (or None). The first contour is the outer one, the following ones
+    the inner contours (holes, counters). `bridge`: the detached pieces (dot of an i, accent, diaeresis, hyphen,
+    letter touching nothing) are linked to the rest by bridges of BRIDGE_MM; otherwise they are counted
+    (`islands`) and their contours returned apart (`island_contours`) so that the preview shows them.
+    """
     disc = union_path(geometry.outer[:1])
     body = union_path(geometry.outer)
     inner = union_path(geometry.voids)
@@ -183,9 +187,10 @@ Assembly = namedtuple("Assembly", "contours bridges islands island_contours brid
 
 
 def assemble_engraving(geometry, text=None):
-    """Contours GRAVÉS (prénom gravé sur la bande et filet) : (contours du prénom, contours du filet), dans le même
-    repère que `assemble`. Le prénom garde ses contreformes (le trou d'un a, d'un e, d'un o) comme contours à part.
-    Deux listes vides si le prénom est découpé."""
+    """ENGRAVED contours (name engraved on the band and rule): (contours of the name, contours of the rule), in the
+    same reference as `assemble`. The name keeps its counters (the hole of an a, an e, an o) as separate
+    contours. Two empty lists if the name is cut out.
+    """
     if not geometry.engrave_text:
         return [], []
     min_x, min_y, _max_x, _max_y = geometry.bounds
@@ -204,7 +209,7 @@ OrnamentParts = namedtuple("OrnamentParts", "geometry cut name frame bridges isl
 
 
 def warnings_for(geometry, islands, missing=""):
-    """Avertissements d'une boule, sans bloquer l'import : codes `ornament.warn.<code>` et leurs valeurs."""
+    """Warnings of a bauble, without blocking the import: codes `ornament.warn.<code>` and their values."""
     out = []
     if islands:
         out.append(("islands", {"n": islands}))
@@ -220,8 +225,10 @@ def warnings_for(geometry, islands, missing=""):
 
 
 def build_ornament_parts(params, family="Sans Serif", bold=False, italic=False):
-    """Du paramétrage aux pièces : `OrnamentParts` (géométrie, contours de découpe, du prénom gravé, du filet gravé ;
-    nombre de ponts ajoutés et de morceaux qui tomberaient, leurs contours pour l'aperçu ; avertissements)."""
+    """From the parameters to the parts: `OrnamentParts` (geometry, cutting contours, contours of the engraved name
+    and of the engraved rule; number of added bridges and of pieces which would fall, their contours for the
+    preview; warnings).
+    """
     from .geometry import build_ornament
 
     text = text_path(params.name, family, bold, italic)
@@ -240,8 +247,9 @@ _CACHE_LOCK = threading.Lock()
 
 
 def cached_parts(params, family="Sans Serif", bold=False, italic=False):
-    """Comme `build_ornament_parts`, gardé en mémoire (les `_CACHE_MAX` dernières boules) ; sûr depuis un fil de
-    calcul. Une `OrnamentError` n'est pas gardée : elle est levée à chaque appel."""
+    """Like `build_ornament_parts`, kept in memory (the last `_CACHE_MAX` baubles); safe from a computation thread.
+    An `OrnamentError` is not kept: it is raised at each call.
+    """
     key = (tuple(sorted(vars(params).items())), family, bool(bold), bool(italic))
     with _CACHE_LOCK:
         if key in _CACHE:

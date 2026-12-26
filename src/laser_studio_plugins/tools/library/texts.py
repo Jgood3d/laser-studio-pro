@@ -1,4 +1,4 @@
-"""Traductions de la bibliothèque."""
+"""Translations of the library."""
 
 TEXTS = {
     "library.title": {

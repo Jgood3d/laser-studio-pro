@@ -1,10 +1,10 @@
-"""Guirlande / prénom : image gravée en RASTER (niveaux de gris, tramée ensuite au moment du job).
+"""Garland / name: image engraved as RASTER (grayscale, dithered later at job time).
 
-Module pur (numpy, PIL, OpenCV, pas de Qt). `compose_raster` assemble UNE image au format de l'ensemble de la
-guirlande (coin bas-gauche = (0, 0), comme les objets vectoriels) : l'image de l'utilisateur recouvre chaque lettre
-(ou chaque ligne), agrandie par `decor_zoom_pct`, et tout ce qui est hors des lettres (et de leurs trous) est blanc,
-donc ne brûle pas. Le tramage est celui du RasterObject (`algo`) ou, s'il est vide, le dernier
-choisi."""
+Pure module (numpy, PIL, OpenCV, no Qt). `compose_raster` assembles ONE image in the format of the whole garland
+(bottom left corner = (0, 0), like the vector objects): the image of the user covers each letter (or each line),
+enlarged by `decor_zoom_pct`, and everything outside the letters (and their holes) is white, so it does not burn.
+The dithering is that of the RasterObject (`algo`) or, if empty, the last chosen one.
+"""
 import math
 from collections.abc import Sequence
 
@@ -21,8 +21,9 @@ ART_KINDS = ("letter", "word")        # pièces qui reçoivent l'image (ni les p
 
 
 def flatten_gray(path: str, invert: bool = False, brightness: int = 0, contrast: int = 0) -> Image.Image:
-    """L'image en niveaux de gris ; transparent = blanc. Lève GarlandError('image_unreadable').
-    `brightness` / `contrast` (−100…+100) : mêmes tons que ImageSettings, appliqués après l'inversion."""
+    """The image in grayscale; transparent = white. Raises GarlandError('image_unreadable'). `brightness` /
+    `contrast` (−100…+100): same tones as ImageSettings, applied after the inversion.
+    """
     try:
         img = Image.open(path)
         if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
@@ -45,8 +46,9 @@ def _box(polys: Sequence[gl.Polygon]) -> tuple[float, float, float, float]:
 
 
 def _line_groups(boxes: list[tuple[float, float, float, float]]) -> list[list[int]]:
-    """Regroupe les pièces par ligne : deux pièces dont les hauteurs se recouvrent (au moins un tiers de la plus
-    basse) sont sur la même ligne."""
+    """Group the parts per line: two parts whose heights overlap (at least a third of the lower one) are on the same
+    line.
+    """
     order = sorted(range(len(boxes)), key=lambda i: -(boxes[i][1] + boxes[i][3]))
     groups: list[list[int]] = []
     spans: list[list[float]] = []
@@ -66,8 +68,9 @@ def _line_groups(boxes: list[tuple[float, float, float, float]]) -> list[list[in
 
 def piece_mask(contours: Sequence[gl.Polygon], box: tuple[float, float, float, float], ppm: float,
                size: tuple[int, int]) -> np.ndarray:
-    """Masque 255 = dans la matière (règle pair-impair : les trous restent vides), pour la zone `box` (mm, Y vers le
-    haut) échantillonnée à `ppm`, en `size` = (largeur, hauteur) pixels."""
+    """Mask 255 = in the material (even-odd rule: the holes stay empty), for the zone `box` (mm, Y up) sampled at
+    `ppm`, in `size` = (width, height) pixels.
+    """
     w, h = size
     mask = np.zeros((h, w), np.uint8)
     for contour in contours:
@@ -80,7 +83,7 @@ def piece_mask(contours: Sequence[gl.Polygon], box: tuple[float, float, float, f
 
 
 def choose_ppm(density_px_per_mm: float, width_mm: float, height_mm: float) -> float:
-    """Résolution de l'image composée : celle de l'image de l'utilisateur, bornée."""
+    """Resolution of the composed image: that of the user's image, bounded."""
     ppm = max(MIN_PPM, min(MAX_PPM, density_px_per_mm or MAX_PPM))
     return min(ppm, math.sqrt(MAX_PIXELS / max(width_mm * height_mm, 1e-6)))
 
@@ -88,11 +91,12 @@ def choose_ppm(density_px_per_mm: float, width_mm: float, height_mm: float) -> f
 def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0, scope: str = "letter",
                    dx_pct: float = 0.0, dy_pct: float = 0.0, margin_mm: float = 0.0, invert: bool = False,
                    ppm: float = 0.0, brightness: int = 0, contrast: int = 0) -> tuple[Image.Image, float, float] | None:
-    """(image « L », largeur mm, hauteur mm) ou None s'il n'y a aucune pièce à décorer.
+    """(image "L", width mm, height mm) or None if there is no part to decorate.
 
-    scope « letter » : l'image recouvre chaque lettre ; « line » : elle recouvre toute la ligne (les lettres en
-    montrent chacune leur morceau). `margin_mm` : l'image reste à cette distance du bord de la pièce.
-    `brightness` / `contrast` (−100…+100) : tons de la gravure, appliqués à la source avant composition."""
+    scope "letter": the image covers each letter; "line": it covers the whole line (the letters each show their
+    piece of it). `margin_mm`: the image stays at this distance from the edge of the part. `brightness` /
+    `contrast` (−100…+100): tones of the engraving, applied to the source before composition.
+    """
     src = flatten_gray(path, invert, brightness=brightness, contrast=contrast)
     iw, ih = src.size
     if iw < 1 or ih < 1:
@@ -159,10 +163,11 @@ def compose_raster(result: gl.GarlandResult, path: str, zoom_pct: float = 100.0,
 
 
 def piece_rasters(result: gl.GarlandResult, image: Image.Image, width_mm: float, height_mm: float) -> dict:
-    """Image de chaque pièce décorée, découpée dans l'image composée (compose_raster) : {indice de la pièce dans
-    result.pieces: (gris, masque, x mm, y mm, largeur mm, hauteur mm)}, (x, y) = coin bas-gauche de la zone dans le
-    repère de l'ensemble. Le masque (255 = dans la pièce, trous exclus) évite que le tramage déborde de la pièce.
-    Chaque image suit ensuite sa pièce (models.vector_objects.RasterObject)."""
+    """Image of each decorated part, cut from the composed image (compose_raster): {index of the part in
+    result.pieces: (gray, mask, x mm, y mm, width mm, height mm)}, (x, y) = bottom left corner of the zone in the
+    reference of the whole. The mask (255 = in the part, holes excluded) prevents the dithering from spilling out
+    of the part. Each image then follows its part (models.vector_objects.RasterObject).
+    """
     full = np.asarray(image, dtype=np.uint8)
     full_h, full_w = full.shape
     ppm = full_w / max(width_mm, 1e-6)

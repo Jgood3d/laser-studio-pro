@@ -1,4 +1,4 @@
-"""Porte-clés prénom."""
+"""Name keychain."""
 from laser_studio.plugin_api import ToolPlugin, sheet_choice
 
 from . import build

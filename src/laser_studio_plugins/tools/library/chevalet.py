@@ -1,6 +1,7 @@
-"""Chevalet photo : 2 jambes et 2 contreventes, fente = épaisseur + jeu.
+"""Photo easel: 2 legs and 2 braces, slot = thickness + clearance.
 
-Générateur de la bibliothèque (voir builders.py), sans Qt."""
+Generator of the library (see builders.py), without Qt.
+"""
 import json
 
 from .assembly import DEFAULT_CLEARANCE, clearance
@@ -68,7 +69,7 @@ def _chevalet_poly(pts):
 
 
 def _chevalet_morph(pts, T, side, clear=DEFAULT_CLEARANCE):
-    """Élargit la fente d'assemblage à thickness + jeu, silhouette inchangée."""
+    """Widen the assembly slot to thickness + clearance, silhouette unchanged."""
     target = T + clear
     out = []
     for x, y in pts:
@@ -82,9 +83,9 @@ def _chevalet_morph(pts, T, side, clear=DEFAULT_CLEARANCE):
 
 
 def chevalet_photo(values):
-    """Chevalet pour cadre / photo : 2 jambes à fente croisée et 2 contreventes.
-    Courbes issues du DXF (arcs / bulges aplatis). La largeur de fente suit
-    l'épaisseur du bois (conçu pour 3 mm, adapté 2,5–6 mm)."""
+    """Easel for a frame / photo: 2 legs with crossed slot and 2 braces. Curves from the DXF (arcs / bulges
+    flattened). The slot width follows the wood thickness (designed for 3 mm, adapted 2.5–6 mm).
+    """
     T = float(values["thickness"])
     parts_raw = _CHEVALET_GEOM["parts"]
     left = _chevalet_morph(parts_raw[0]["pts"], T, "left", clearance(values))

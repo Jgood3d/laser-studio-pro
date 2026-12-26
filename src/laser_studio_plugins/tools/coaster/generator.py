@@ -1,14 +1,14 @@
-"""Générateur de dessous de verre (coaster) : forme, bordure décorative, texte, trou optionnel.
+"""Coaster generator: shape, decorative border, text, optional hole.
 
-Repère LSP : Y vers le haut, en mm, coin bas-gauche de la pièce ramené à (0, 0).
+LSP reference: Y up, in mm, bottom left corner of the part brought to (0, 0).
 
-Modes de contenu (combinables) :
-  - texte gravé au centre
-  - image (voir coaster_image) : gravure vectorielle ou raster à l'intérieur de la forme
+Content modes (combinable):
+  - text engraved in the centre
+  - image (see coaster_image): vector or raster engraving inside the shape
 
-Produit :
-  - base_contours : contour extérieur (+ trou éventuel) → calque Découpe
-  - text_contours  : lettres → calque Gravure
+Produces:
+  - base_contours: outer contour (+ possible hole) → Cut layer
+  - text_contours: letters → Engrave layer
 """
 from __future__ import annotations
 
@@ -75,7 +75,7 @@ def _min_pitch(border: str, shape: str, depth_mm: float) -> float | None:
 
 
 class CoasterError(ValueError):
-    """Paramètres invalides (clé de traduction `coaster.err.<code>`)."""
+    """Invalid parameters (translation key `coaster.err.<code>`)."""
 
     def __init__(self, code: str, **info):
         super().__init__(code)
@@ -85,6 +85,8 @@ class CoasterError(ValueError):
 
 @dataclass
 class CoasterParams:
+    """Input parameters of a coaster."""
+
     shape: str = "circle"
     size_mm: float = 90.0
     corner_mm: float = 8.0
@@ -107,8 +109,9 @@ class CoasterParams:
 
 @dataclass
 class CoasterResult:
-    """Un dessous de verre (repère de la pièce, coin bas-gauche de sa découpe en (0, 0)), un lot ou une planche
-    (`pieces` : une pièce par dessous, aux coordonnées de la grille ou de la feuille)."""
+    """A coaster (reference of the part, bottom left corner of its cut at (0, 0)), a batch or a board (`pieces`: one
+    part per coaster, at the coordinates of the grid or of the sheet).
+    """
     base_contours: list = field(default_factory=list)   # contour extérieur (+ trou) : découpe
     text_contours: list = field(default_factory=list)   # lettres : gravure
     width: float = 0.0
@@ -133,18 +136,22 @@ class CoasterResult:
 
 
 def corner_max(size_mm: float) -> float:
+    """Largest corner radius (mm) for this size."""
     return size_mm / 2.0
 
 
 def border_depth_max(size_mm: float) -> float:
+    """Largest border depth (mm) for this size."""
     return size_mm / 4.0
 
 
 def hole_d_max(size_mm: float) -> float:
+    """Largest hole diameter (mm) for this size."""
     return size_mm / 3.0
 
 
 def text_height_max(size_mm: float) -> float:
+    """Largest text height (mm) for this size."""
     return round(size_mm * TEXT_HEIGHT_MAX_RATIO, 1)
 
 
@@ -156,7 +163,7 @@ def _perimeter(shape: str, size_mm: float, corner_mm: float) -> float:
 
 
 def max_border_count(shape: str, size_mm: float, corner_mm: float, border: str, depth_mm: float) -> int:
-    """Nombre de motifs le plus grand qui tient à la découpe pour cette profondeur (au moins BORDER_COUNT_MIN)."""
+    """Largest number of motifs which holds at cutting for this depth (at least BORDER_COUNT_MIN)."""
     pitch = _min_pitch(border, shape, depth_mm)
     if pitch is None:
         return BORDER_COUNT_MAX
@@ -191,9 +198,10 @@ def _validate(params: CoasterParams) -> None:
 
 
 def migrate_settings(saved: dict | None, default_font: str) -> dict:
-    """Réglages enregistrés d'une version précédente, convertis une seule fois (`settings_version`) :
-    la « Hauteur du texte » était la taille de la police, c'est maintenant celle des majuscules. La gravure garde la
-    même taille : la hauteur est multipliée par la proportion du « H » de la police enregistrée (environ 0,7)."""
+    """Saved settings of a previous version, converted only once (`settings_version`): the "Text height" was the
+    size of the font, it is now that of the capitals. The engraving keeps the same size: the height is multiplied
+    by the proportion of the "H" of the saved font (about 0.7).
+    """
     out = dict(saved or {})
     if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
         return out
@@ -235,7 +243,7 @@ def _rounded_rect_poly(cx: float, cy: float, size: float, corner: float, n_arc: 
 
 
 def _dedupe_closed(pts: Polygon, eps: float = 1e-9) -> Polygon:
-    """Retire les points consécutifs identiques (coin de rayon 0 : tous les points de l'arc se confondent)."""
+    """Remove identical consecutive points (corner of radius 0: all points of the arc merge)."""
     out: Polygon = []
     for p in pts:
         if not out or abs(p[0] - out[-1][0]) > eps or abs(p[1] - out[-1][1]) > eps:
@@ -246,7 +254,7 @@ def _dedupe_closed(pts: Polygon, eps: float = 1e-9) -> Polygon:
 
 
 def _border_offset(kind: str, frac: float, depth: float) -> float:
-    """Relief (de 0 à `depth`) du motif `kind` à la fraction `frac` (0 <= frac < 1) d'une période."""
+    """Relief (from 0 to `depth`) of the motif `kind` at the fraction `frac` (0 <= frac < 1) of a period."""
     if kind == "lace":       # festons : demi-arches vers l'extérieur
         return depth * abs(math.sin(math.pi * frac))
     if kind == "gear":       # dents carrées : moitié haute, moitié basse
@@ -267,7 +275,7 @@ def _radial_border(
     kind: str,
     samples_per_tooth: int = SAMPLES_PER_TOOTH,
 ) -> Polygon:
-    """Contour fermé autour d'un cercle : dentelle, engrenage, vague, perlé."""
+    """Closed contour around a circle: lace, gear, wave, beads."""
     n = max(count * samples_per_tooth, MIN_BORDER_POINTS)
     pts: list[Point] = []
     for i in range(n):
@@ -295,10 +303,10 @@ def _square_border(
     count: int,
     kind: str,
 ) -> Polygon:
-    """Bordure décorative sur un carré arrondi.
+    """Decorative border on a rounded square.
 
-    Le contour de base est rééchantillonné à pas régulier (abscisse curviligne) : les `count` motifs se répartissent
-    sur tout le périmètre, côtés droits compris, et chaque point est décalé le long de la normale sortante.
+    The base contour is resampled at a regular step (curvilinear abscissa): the `count` motifs spread over the
+    whole perimeter, straight sides included, and each point is offset along the outward normal.
     """
     base = _dedupe_closed(_rounded_rect_poly(cx, cy, size, corner, n_arc=16))
     m = len(base)
@@ -404,7 +412,7 @@ def _text_anchor(params: CoasterParams) -> Point:
 
 
 def _raw_text_contours(params: CoasterParams, family: str, bold: bool, italic: bool) -> list[Polygon]:
-    """Texte multi-lignes à la hauteur demandée, centré sur le point d'ancrage (centre + décalage), tourné."""
+    """Multi-line text at the requested height, centred on the anchor point (centre + offset), rotated."""
     if not params.text.strip():
         return []
     path = text_path(params.text, family, params.text_height_mm, bold, italic, params.letter_spacing)
@@ -423,7 +431,7 @@ def _raw_text_contours(params: CoasterParams, family: str, bold: bool, italic: b
 
 
 def _convex_hull(polys: list[Polygon]) -> list[Point]:
-    """Enveloppe convexe de tous les points des contours (OpenCV)."""
+    """Convex hull of all points of the contours (OpenCV)."""
     import cv2
     import numpy as np
 
@@ -434,7 +442,7 @@ def _convex_hull(polys: list[Polygon]) -> list[Point]:
 
 
 def _edge_distance(points, poly: Polygon):
-    """Distance de chaque point au côté le plus proche du polygone (tableau numpy), par paquets : mémoire bornée."""
+    """Distance of each point to the nearest side of the polygon (numpy array), in batches: bounded memory."""
     import numpy as np
 
     pts = np.asarray(points, dtype=float).reshape(-1, 2)
@@ -453,9 +461,10 @@ def _edge_distance(points, poly: Polygon):
 
 
 def _fit_factor(text_polys: list[Polygon], outer: Polygon, anchor: Point, wood: float) -> float | None:
-    """Plus grand facteur (<= 1), appliqué autour de `anchor`, qui garde le texte dans `outer` avec `wood` mm de bois
-    autour. Contrôle sur l'enveloppe convexe du texte, redécoupée tous les 2 mm (elle ne coupe pas un creux de
-    la bordure sans le voir). None si même un texte minuscule ne tient pas (ancrage hors de la pièce)."""
+    """Largest factor (<= 1), applied around `anchor`, which keeps the text within `outer` with `wood` mm of wood
+    around. Checked on the convex hull of the text, resampled every 2 mm (it does not cut a hollow of the border
+    without seeing it). None if even a tiny text does not fit (anchor outside the part).
+    """
     import numpy as np
 
     hull = _convex_hull(text_polys)
@@ -494,8 +503,9 @@ def _fit_factor(text_polys: list[Polygon], outer: Polygon, anchor: Point, wood: 
 
 def _text_contours(params: CoasterParams, family: str, bold: bool, italic: bool,
                    outer: Polygon | None = None) -> tuple[list[Polygon], float]:
-    """Texte placé sur la pièce : (contours, hauteur des majuscules retenue). Avec `shrink_text` et le contour
-    `outer`, un texte qui dépasse est réduit autour de son ancrage pour garder TEXT_WOOD_MM de bois autour."""
+    """Text placed on the part: (contours, retained height of the capitals). With `shrink_text` and the contour
+    `outer`, a text sticking out is reduced around its anchor to keep TEXT_WOOD_MM of wood around.
+    """
     polys = _raw_text_contours(params, family, bold, italic)
     height = params.text_height_mm
     if polys and outer is not None and params.shrink_text:
@@ -508,7 +518,7 @@ def _text_contours(params: CoasterParams, family: str, bold: bool, italic: bool,
 
 
 def _points_in_polygon(points, poly: Polygon):
-    """Pour chaque point, vrai s'il est dans `poly` (lancer de rayon, règle pair-impair). Tableau numpy de booléens."""
+    """For each point, true if it is in `poly` (ray casting, even-odd rule). Numpy array of booleans."""
     import numpy as np
 
     pts = np.asarray(points, dtype=float).reshape(-1, 2)
@@ -528,7 +538,7 @@ def _points_in_polygon(points, poly: Polygon):
 
 
 def _touches_circle(polys: list[Polygon], cx: float, cy: float, r: float) -> bool:
-    """Vrai si un côté d'un des contours passe à moins de `r` du point (cx, cy)."""
+    """True if a side of one of the contours passes less than `r` from the point (cx, cy)."""
     import numpy as np
 
     arrays = [np.asarray(p, dtype=float) for p in polys if len(p) >= 2]
@@ -557,10 +567,11 @@ def _layout_warnings(
     bold: bool = True,
     italic: bool = False,
 ) -> list[str]:
-    """Avertissements (non bloquants) : caractères que la police ne dessine pas, texte réduit sous TEXT_SMALL_MM, texte
-    qui dépasse de la pièce, qui touche le trou ou en passe à moins de NEAR_CUT_MM.
+    """Warnings (not blocking): characters that the font does not draw, text reduced below TEXT_SMALL_MM, text
+    sticking out of the part, touching the hole or passing less than NEAR_CUT_MM from it.
 
-    Codes `coaster.warn.<code>`, avec le texte concerné après « : » (et la hauteur avant « | » pour text_small)."""
+    Codes `coaster.warn.<code>`, with the concerned text after ":" (and the height before "|" for text_small).
+    """
     warnings: list[str] = []
     label = _text_label(params.text)
     if params.text.strip() and family:
@@ -586,7 +597,7 @@ def _layout_warnings(
 
 
 def collect_warnings(result) -> list[str]:
-    """Avertissements d'un résultat et de ses pièces (lot, planche), sans doublon, dans l'ordre."""
+    """Warnings of a result and of its parts (batch, board), without duplicate, in order."""
     seen = set()
     out: list[str] = []
 
@@ -608,7 +619,7 @@ def _build_coaster_core(
     bold: bool,
     italic: bool,
 ) -> CoasterResult:
-    """Un seul dessous (texte multi-lignes éventuel sur la même pièce)."""
+    """A single coaster (possible multi-line text on the same part)."""
     _validate(params)
 
     outer = _outer_polygon(params)
@@ -639,7 +650,7 @@ def _build_coaster_core(
 
 
 def moved_piece(piece, dx: float, dy: float):
-    """Copie d'une pièce (CoasterResult) déplacée de (dx, dy) : contours et cadre de l'image."""
+    """Copy of a part (CoasterResult) moved by (dx, dy): contours and image box."""
     def moved(polys):
         return [[(x + dx, y + dy) for x, y in poly] for poly in (polys or [])]
 
@@ -661,7 +672,7 @@ def moved_piece(piece, dx: float, dy: float):
 
 
 def _layout_pieces(pieces, gap: float = BATCH_GAP_MM):
-    """Grille d'aperçu pour un lot, dans l'ordre de lecture (la planche fera le vrai rangement à la pose)."""
+    """Preview grid for a batch, in reading order (the board will do the real arrangement at placement)."""
     if not pieces:
         return CoasterResult(base_contours=[], text_contours=[], width=0, height=0, pieces=[])
     cols = min(4, len(pieces))
@@ -680,14 +691,14 @@ def _layout_pieces(pieces, gap: float = BATCH_GAP_MM):
 
 
 def batch_names(params: CoasterParams) -> list[str]:
-    """Les lignes du texte qui font chacune un dessous (lot), ou [] pour un seul dessous."""
+    """The lines of the text which each make a coaster (batch), or [] for a single coaster."""
     names = [ln.strip() for ln in (params.text or "").splitlines() if ln.strip()]
     return names if len(names) > 1 and params.text_batch else []
 
 
 def build_single(params: CoasterParams, family: str = "Sans Serif", bold: bool = True,
                  italic: bool = False) -> CoasterResult:
-    """Un seul dessous (le texte entier sur la pièce), avec ou sans image."""
+    """A single coaster (the whole text on the part), with or without image."""
     if params.image is not None:
         from . import image as coaster_image
         return coaster_image.build_image_coaster(params, family=family, bold=bold, italic=italic)
@@ -700,9 +711,9 @@ def build_coaster(
     bold: bool = True,
     italic: bool = False,
 ) -> CoasterResult:
-    """Construit un ou plusieurs dessous de verre.
+    """Build one or several coasters.
 
-    Plusieurs lignes de texte + lot activé → un dessous par ligne (avec la même image éventuelle).
+    Several lines of text + batch enabled → one coaster per line (with the same image if any).
     """
     names = batch_names(params)
     if names:
@@ -716,9 +727,9 @@ THIN_MAX_POINTS = 2_000_000    # grille de contrôle bornée
 
 
 def thin_material(piece):
-    """Matière de la découpe plus étroite que THIN_MM (dents, perles, cols) : (masque numpy uint8, Y vers le bas,
-    pixels par mm) sur le cadre de la pièce, ou None s'il n'y en a pas. Les taches de moins de 1 mm² (marches de la
-    grille aux pointes) sont ignorées."""
+    """Cut material narrower than THIN_MM (teeth, beads, necks): (uint8 numpy mask, Y down, pixels per mm) over the
+    box of the part, or None if there is none. Spots of less than 1 mm² (grid steps at the tips) are ignored.
+    """
     import cv2
     import numpy as np
 
@@ -746,8 +757,9 @@ def thin_material(piece):
 
 
 def sturdy_border_count(params: CoasterParams) -> int | None:
-    """Plus grand nombre de motifs, sous celui demandé, dont la découpe n'a plus de matière trop fine (THIN_MM) :
-    la correction « Passer à N motifs » de la page. None si aucun ne tient (ou bordure lisse)."""
+    """Largest number of motifs, below the requested one, whose cut no longer has too thin material (THIN_MM): the
+    "Switch to N motifs" fix of the page. None if none holds (or smooth border).
+    """
     if params.border == "smooth":
         return None
 
@@ -768,7 +780,7 @@ def sturdy_border_count(params: CoasterParams) -> int | None:
 
 
 def coaster_faces(result, thickness=3.0):
-    """Faces 3D d'un dessous (plaque + gravure texte/art). Lot : premier exemplaire."""
+    """3D faces of a coaster (plate + text/art engraving). Batch: first copy."""
     from laser_studio.plugin_api import plate_3d
 
     pieces = result.pieces or [result]
@@ -777,13 +789,14 @@ def coaster_faces(result, thickness=3.0):
 
 
 def _number(value: str) -> str:
-    """« 5.5 » écrit « 5,5 » sauf en anglais."""
+    """"5.5" written "5,5" except in English."""
     return value if get_current_language() == "en" else value.replace(".", ",")
 
 
 def warning_text(warning):
-    """Texte traduit d'un avertissement de dessous de verre : `code` ou `code:détail` -> `coaster.warn.<code>`
-    (le détail remplit `{detail}` ; « valeur|détail » remplit aussi `{value}`). Code inconnu : tel quel."""
+    """Translated text of a coaster warning: `code` or `code:detail` -> `coaster.warn.<code>` (the detail fills
+    `{detail}`; "value|detail" also fills `{value}`). Unknown code: as is.
+    """
     code, _, detail = str(warning).partition(":")
     key = f"coaster.warn.{code}"
     text = tr(key)

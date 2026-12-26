@@ -1,9 +1,9 @@
-"""Puzzle : grille de pièces à découper (ergots classiques ou ondulés), calée sur l'image à graver.
+"""Puzzle: grid of pieces to cut (classic or wavy knobs), fitted to the image to engrave.
 
-    geometry.py   calcul des pièces, sans Qt
-    dialog.py     fenêtre de réglages et aperçu
-    build.py      arguments de la fenêtre et pose des pièces dans l'éditeur
-    texts.py      traductions
+geometry.py   computation of the pieces, without Qt
+dialog.py     settings window and preview
+build.py      arguments of the window and placement of the pieces in the editor
+texts.py      translations
 """
 from types import SimpleNamespace
 

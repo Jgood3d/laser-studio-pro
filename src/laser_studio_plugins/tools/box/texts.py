@@ -1,4 +1,6 @@
-"""Traductions de la boîte à encoches : clé -> {langue: texte}, ajoutées à celles de l'application par plugin_loader."""
+"""Translations of the finger jointed box: key -> {language: text}, added to those of the application by
+plugin_loader.
+"""
 
 TEXTS = {
     "box.title": {

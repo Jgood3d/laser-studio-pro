@@ -1,12 +1,13 @@
-"""Modèle 3D de la boîte assemblée, sans Qt : de quoi dessiner un rendu en perspective de l'aperçu.
+"""3D model of the assembled box, without Qt: what is needed to draw a perspective rendering of the preview.
 
-Chaque panneau du résultat de `geometry.build_box` est une plaque de `thickness` mm : on la replace dans
-l'espace de la boîte (X largeur, Y profondeur, Z hauteur, Y = 0 sur la façade) et on en tire des faces planes
-(deux faces larges, un quadrilatère par arête de contour ou de trou). Le dessin les trie de l'arrière vers l'avant
-(`visible_faces`) et les remplit : algorithme du peintre, suffisant pour un aperçu.
+Each panel of the result of `geometry.build_box` is a plate of `thickness` mm: it is placed back into the space
+of the box (X width, Y depth, Z height, Y = 0 on the front) and flat faces are derived from it (two wide faces,
+one quadrilateral per edge of contour or of hole). The drawing sorts them from back to front (`visible_faces`)
+and fills them: painter's algorithm, enough for a preview.
 
-Le couvercle s'ouvre : charnière à axe (plaques rigides tournant autour de la tige), charnière vivante
-(la zone de charnière se courbe, longueur constante) ; angle 0 = fermé."""
+The lid opens: pin hinge (rigid plates turning around the rod), living hinge (the hinge zone bends, constant
+length); angle 0 = closed.
+"""
 import math
 
 from laser_studio.plugin_api import view_3d
@@ -26,7 +27,7 @@ _ZONE_SLICES = 10                       # tranches de la zone courbe de la charn
 # Placement d'un panneau (u, v, f) -> (x, y, z) ; f = 0..1 dans l'épaisseur
 # ----------------------------------------------------------------------
 def panel_mapping(name, p, result):
-    """Fonction (u, v, f) -> (x, y, z) du panneau `name`, boîte fermée."""
+    """Function (u, v, f) -> (x, y, z) of the panel `name`, box closed."""
     W, D, H = result.outer
     t, cl = p.thickness, p.clearance
     kind = bg.lid_kind(p)
@@ -73,7 +74,7 @@ def panel_mapping(name, p, result):
 
 
 def _is_lid_part(name, p, result):
-    """Vrai pour une pièce qui suit le couvercle quand il s'ouvre."""
+    """True for a part which follows the lid when it opens."""
     kind = bg.lid_kind(p)
     if name == "top":
         return kind == "pinned"
@@ -86,7 +87,7 @@ def _is_lid_part(name, p, result):
 
 
 def _rotation(axis, degrees):
-    """Rotation autour d'un axe parallèle à X passant par (y, z) = axis : le bord avant du couvercle monte."""
+    """Rotation around an axis parallel to X through (y, z) = axis: the front edge of the lid goes up."""
     phi = -math.radians(degrees)
     c, s = math.cos(phi), math.sin(phi)
     ay, az = axis
@@ -107,8 +108,9 @@ def _rotation(axis, degrees):
 # Charnière vivante : la zone de charnière se courbe (longueur constante)
 # ----------------------------------------------------------------------
 class LivingHinge:
-    """Ligne moyenne de la zone de charnière, dans le plan (y, z) : part du haut de la paroi arrière, cap vers +Z,
-    et tourne vers l'avant (-Y) de (90° - ouverture) en tout."""
+    """Mean line of the hinge zone, in the (y, z) plane: starts from the top of the back wall, heading +Z, and turns
+    forwards (-Y) by (90° - opening) in all.
+    """
 
     def __init__(self, p, result, open_deg):
         W, D, H = result.outer
@@ -120,7 +122,7 @@ class LivingHinge:
         self.start = self.wall_top + self.length             # v du début du couvercle
 
     def centre(self, s):
-        """(y, z, cap) du point d'abscisse s sur la ligne moyenne (cap : angle de la tangente depuis +Y)."""
+        """(y, z, heading) of the point at abscissa s on the mean line (heading: angle of the tangent from +Y)."""
         psi0 = math.pi / 2.0
         k = self.bend / self.length
         psi = psi0 + k * s
@@ -130,7 +132,7 @@ class LivingHinge:
                 self.wall_top + (math.cos(psi0) - math.cos(psi)) / k, psi)
 
     def point(self, v, f):
-        """(y, z) du point de la paroi arrière placé en (v, f), pour v >= le début de la zone."""
+        """(y, z) of the point of the back wall placed at (v, f), for v >= the start of the zone."""
         t = self.t
         if v <= self.wall_top + 1e-12:
             return self.y0 + (f - 0.5) * t, v
@@ -143,7 +145,7 @@ class LivingHinge:
         return y + (f - 0.5) * t * nx, z + (f - 0.5) * t * nz
 
     def lid_transform(self):
-        """Mouvement rigide qui amène le repère du couvercle fermé à sa position ouverte."""
+        """Rigid motion which brings the reference of the closed lid to its open position."""
         y_end, z_end, _ = self.centre(self.length)
         y_closed = LivingHinge.__new__(LivingHinge)
         y_closed.__dict__.update(self.__dict__)
@@ -169,7 +171,7 @@ class LivingHinge:
 # Géométrie plane
 # ----------------------------------------------------------------------
 def _clip_loop(loop, v0, v1):
-    """Contour fermé découpé à v0 <= v <= v1 (Sutherland-Hodgman). Peut être vide."""
+    """Closed contour clipped to v0 <= v <= v1 (Sutherland-Hodgman). May be empty."""
     def clip(points, keep, edge):
         out = []
         for i, cur in enumerate(points):
@@ -191,7 +193,7 @@ def _clip_loop(loop, v0, v1):
 
 
 def _clip_segment(a, b, v0, v1):
-    """Segment ab restreint à v0 <= v <= v1, ou None."""
+    """Segment ab restricted to v0 <= v <= v1, or None."""
     lo, hi = 0.0, 1.0
     dv = b[1] - a[1]
     if abs(dv) < 1e-12:
@@ -213,7 +215,7 @@ def _unit(vec):
 
 
 def _faces_of_slice(panel, fn, v0, v1, after, after_vec):
-    """Faces de la tranche v0..v1 du panneau, placées par `fn` puis par le mouvement `after` (ou None)."""
+    """Faces of the slice v0..v1 of the panel, placed by `fn` then by the motion `after` (or None)."""
     place = (lambda u, v, f: after(fn(u, v, f))) if after else fn
     loops = [panel.cut] + list(panel.holes)
     faces = []
@@ -257,8 +259,9 @@ _MIN_GRAIN_AREA = 60.0                  # mm² : sous cette taille (tranches), l
 
 
 def extent(faces):
-    """(centre (x, y, z), rayon) d'une sphère qui contient toutes les faces : passée à la vue, l'échelle ne change
-    plus quand on tourne la vue, qu'on ouvre le couvercle ou qu'on éclate la boîte."""
+    """(centre (x, y, z), radius) of a sphere containing all faces: passed to the view, the scale no longer changes
+    when the view is rotated, the lid opened or the box exploded.
+    """
     pts = [q for face in faces for q in face.points]
     if not pts:
         return (0.0, 0.0, 0.0), 1.0
@@ -269,9 +272,10 @@ def extent(faces):
 
 
 def grain_lines(face, grain):
-    """Veinage d'une face de la boîte, pour Plate3DView : [(point 3D, point 3D, opacité 0..255)], lignes parallèles
-    au plus long côté de la face (le fil du bois suit la longueur de la planche), un peu irrégulières. Rien pour
-    une tranche ou un matériau uni."""
+    """Grain of a face of the box, for Plate3DView: [(3D point, 3D point, opacity 0..255)], lines parallel to the
+    longest side of the face (the wood fibre follows the length of the board), a bit irregular. Nothing for an
+    edge or a plain material.
+    """
     pts = face.points
     if grain <= 0.0 or len(pts) < 3:
         return []
@@ -299,8 +303,9 @@ def grain_lines(face, grain):
 
 
 def explode_faces(faces, centre, amount):
-    """Écarte chaque pièce de `amount` mm du centre de la boîte, selon l'axe dominant de sa position
-    (les cloisons, qui restent au centre, ne bougent pas)."""
+    """Move each part `amount` mm away from the centre of the box, along the dominant axis of its position (the
+    dividers, which stay in the centre, do not move).
+    """
     if amount <= 0.0:
         return faces
     boxes = {}
@@ -331,8 +336,9 @@ def explode_faces(faces, centre, amount):
 
 
 def build_faces(p, result, open_deg=0.0, explode=0.0):
-    """Toutes les faces de la boîte assemblée ; `open_deg` ouvre le couvercle (charnière à axe ou vivante) ;
-    `explode` (0..1) écarte les pièces pour voir l'assemblage."""
+    """All faces of the assembled box; `open_deg` opens the lid (pin or living hinge); `explode` (0..1) spreads the
+    parts to see the assembly.
+    """
     faces = _build_closed_or_open(p, result, open_deg)
     if explode > 0.0:
         W, D, H = result.outer
@@ -367,7 +373,7 @@ def _build_closed_or_open(p, result, open_deg):
 
 
 def _living_back_faces(panel, p, result, living):
-    """Paroi arrière d'une charnière vivante : paroi droite, zone courbe (tranches), puis couvercle."""
+    """Back wall of a living hinge: straight wall, curved zone (slices), then lid."""
     W = result.outer[0]
     base = panel_mapping("back", p, result)
     faces = _faces_of_slice(panel, base, -1e9, living.wall_top, None, None)

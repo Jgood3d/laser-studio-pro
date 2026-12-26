@@ -1,6 +1,7 @@
-"""Banc coffre : épaisseur paramétrique, tenons, texte sur le dossier.
+"""Chest bench: parametric thickness, tenons, text on the backrest.
 
-Générateur de la bibliothèque (voir builders.py), sans Qt."""
+Generator of the library (see builders.py), without Qt.
+"""
 import json
 import math
 
@@ -76,9 +77,10 @@ BANC_HOLE_Y = -4.0 - BANC_PIVOT_SHIFT      # centre du trou de pivot (sy) = des 
 
 
 def _banc_tabbed_edge(x_outer, y_from, y_to, T, centers, tab_len):
-    """Points d'un bord vertical x = x_outer, de y_from (exclu) à y_to (inclus), tenons de longueur `tab_len` centrés
-    sur `centers` et de profondeur T (vers l'extérieur : signe de x_outer). Le parcours peut être montant ou
-    descendant : le dessin est le même, dans l'autre sens."""
+    """Points of a vertical edge x = x_outer, from y_from (excluded) to y_to (included), tenons of length `tab_len`
+    centred on `centers` and of depth T (outwards: sign of x_outer). The path may go up or down: the drawing is
+    the same, in the other direction.
+    """
     sign = 1.0 if x_outer >= 0 else -1.0
     x_tip = x_outer + sign * T
     lo, hi = min(y_from, y_to), max(y_from, y_to)
@@ -104,7 +106,7 @@ def _banc_dedupe(pts):
 
 
 def _banc_tabbed_rect(x0, y0, x1, y1, T, centers, tab_len):
-    """Rectangle avec tenons sur les deux côtés (x0 et x1), alignés sur les centres de mortaises."""
+    """Rectangle with tenons on both sides (x0 and x1), aligned on the mortise centres."""
     pts = [(x0, y0), (x1, y0)]
     pts += _banc_tabbed_edge(x1, y0, y1, T, centers, tab_len)
     pts.append((x0, y1))
@@ -113,9 +115,10 @@ def _banc_tabbed_rect(x0, y0, x1, y1, T, centers, tab_len):
 
 
 def _banc_arriere_tabs(pts, T, centers, tab_len):
-    """Dossier, bord courbe EN HAUT (montage réel) : le DXF (courbe en bas) est retourné verticalement, le bord plat
-    repose alors sur le sol. Tenons sur les deux montants, centrés à `centers` (hauteurs au-dessus du bord plat,
-    comme les mortaises des côtés au-dessus du sol)."""
+    """Backrest, curved edge AT THE TOP (real assembly): the DXF (curve at the bottom) is flipped vertically, the
+    flat edge then rests on the floor. Tenons on both uprights, centred on `centers` (heights above the flat
+    edge, like the mortises of the sides above the floor).
+    """
     flipped = [(x, -y) for x, y in pts]
     y_flat = min(y for _, y in flipped)                         # bord plat (bas)
     y_top = min(y for x, y in flipped if abs(abs(x) - 75.0) < 1e-6 and y > y_flat + 1.0)  # haut des montants
@@ -130,8 +133,9 @@ def _banc_arriere_tabs(pts, T, centers, tab_len):
 
 
 def _banc_morph_dessus(pts, T):
-    """Couvercle d'après le DXF (coins avant arrondis, bord arrière d'origine) : les deux pattes de pivot, de profondeur
-    T, sont décalées de BANC_PIVOT_SHIFT vers l'avant, donc en retrait du bord arrière."""
+    """Lid after the DXF (rounded front corners, original back edge): the two pivot lugs, of depth T, are offset by
+    BANC_PIVOT_SHIFT forwards, hence set back from the back edge.
+    """
     front = [p for p in pts[:-1] if p[1] <= -83.0 + 1e-6 and abs(p[0]) <= 75.0 + 1e-6]
     tab_ys = [y for x, y in pts if abs(x) > 75.0 + 1e-6]
     back = max(tab_ys)                                   # bord arrière du couvercle (-1,5 dans le DXF)
@@ -143,7 +147,7 @@ def _banc_morph_dessus(pts, T):
 
 
 def _banc_assembly_centers(T, n=3):
-    """Centres des tenons/mortaises dérivés de l'assemblage 3D (en coords monde puis côté)."""
+    """Centres of the tenons/mortises derived from the 3D assembly (in world then side coordinates)."""
     # Bas (dessous) : le long de Z, Y=8.5 → sx=69.5
     z0, z1 = -30.0, 28.0
     pitch_z = (z1 - z0) / (2 * n + 1)
@@ -178,7 +182,7 @@ def _banc_assembly_centers(T, n=3):
 
 
 def _banc_side_slots(T, n=3, clear=DEFAULT_CLEARANCE):
-    """Mortaises fermées du dessous, alignées sur les centres d'assemblage, largeur = T + jeu."""
+    """Closed mortises of the bottom, aligned on the assembly centres, width = T + clearance."""
     slot_w = T + clear
     c = _banc_assembly_centers(T, n)
     # la face basse du dessous est fixe : la mortaise grandit vers l'intérieur, le pont avec le bord concave du côté
@@ -191,8 +195,9 @@ def _banc_side_slots(T, n=3, clear=DEFAULT_CLEARANCE):
 
 
 def _banc_side_notches(T, n=3, clear=DEFAULT_CLEARANCE):
-    """Encoches ouvertes de l'avant et du dossier : la plaque arrive au ras du bord du côté. Chacune est le rectangle
-    (sx_a, sx_b, sy_bord, sy_fond) ; elles se fondent dans le contour (pas de trait en double)."""
+    """Open notches of the front and of the backrest: the plate comes flush with the edge of the side. Each is the
+    rectangle (sx_a, sx_b, sy_edge, sy_bottom); they merge into the contour (no doubled line).
+    """
     slot_w = T + clear
     c = _banc_assembly_centers(T, n)
     half = c["tab_len_y"] / 2
@@ -207,8 +212,9 @@ def _banc_side_notches(T, n=3, clear=DEFAULT_CLEARANCE):
 
 
 def _banc_side_outline(pts, T, clear=DEFAULT_CLEARANCE):
-    """Contour du côté avec les encoches de l'avant (bord y = -82, sx croissant) et du dossier (bord y = 3, sx
-    décroissant) intégrées au tracé."""
+    """Contour of the side with the notches of the front (edge y = -82, increasing sx) and of the backrest (edge y =
+    3, decreasing sx) built into the path.
+    """
     front, back = _banc_side_notches(T, clear=clear)
     out = []
     for p in pts:
@@ -225,8 +231,9 @@ def _banc_side_outline(pts, T, clear=DEFAULT_CLEARANCE):
 
 
 def banc_coffre(values):
-    """Banc coffre enfant : 2 côtés, dessous, avant, dossier (courbe + texte), dessus.
-    Épaisseur paramétrique (tenons / mortaises alignés, à ras). Zone gravure « Nom »."""
+    """Child chest bench: 2 sides, bottom, front, backrest (curve + text), lid. Parametric thickness (tenons /
+    mortises aligned, flush). "Name" engraving zone.
+    """
     T = float(values["thickness"])
     clear = clearance(values)
     margin, gap = 8.0, 12.0

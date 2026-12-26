@@ -1,14 +1,14 @@
-"""Motifs des boules de Noël, géométrie pure (sans Qt) : étoiles, sapins, Père Noël, bonhomme de neige, cadeau.
+"""Motifs of the Christmas baubles, pure geometry (without Qt): stars, firs, Santa Claus, snowman, gift.
 
-Repère local d'un motif : X vers la droite, Y vers le haut, en mm ; le « haut » du motif est son sommet (pointe du
-sapin, bonnet du Père Noël…), son « bas » est son pied. Un motif est fait de trois listes de polygones :
+Local reference of a motif: X to the right, Y upwards, in mm; the "top" of the motif is its summit (tip of the
+fir, cap of Santa Claus…), its "bottom" is its foot. A motif is made of three lists of polygons:
 
-    solids  formes pleines, qui se soudent entre elles
-    cuts    découpes dans ces formes pleines (visage du Père Noël, yeux, fente du ruban…)
-    late    formes pleines ajoutées APRÈS les découpes (moustache et nez dans le visage évidé)
+    solids  full shapes, which weld together
+    cuts    cuts in these full shapes (face of Santa Claus, eyes, slot of the ribbon…)
+    late    full shapes added AFTER the cuts (moustache and nose in the hollowed face)
 
-Tous les polygones sont lus par `region.py`, qui les met dans le sens trigonométrique avant de les
-souder : l'orientation écrite ici n'a pas d'importance.
+All polygons are read by `region.py`, which puts them counterclockwise before welding them: the orientation
+written here does not matter.
 """
 from __future__ import annotations
 
@@ -33,21 +33,25 @@ HOLLY_STYLES = ("Trio", "Duo")
 
 
 def ellipse(cx, cy, rx, ry, n=48) -> Polygon:
+    """Ellipse as a polygon."""
     return [(cx + rx * math.cos(2 * math.pi * i / n), cy + ry * math.sin(2 * math.pi * i / n)) for i in range(n)]
 
 
 def rect(x0, y0, x1, y1) -> Polygon:
+    """Rectangle as a polygon."""
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]
 
 
 def star_points_for(style, index):
-    """Nombre de branches de la `index`-ième étoile pour un style (« Mixte » alterne 5, 4 et 8)."""
+    """Number of branches of the `index`-th star for a style ("Mixed" alternates 5, 4 and 8)."""
     if style == "Mixte":
         return (5, 4, 8)[index % 3]
     return {"4 branches": 4, "8 branches": 8}.get(style, 5)
 
 
 class MotifShape:
+    """Polygons of one motif: solids, cuts and late additions."""
+
     def __init__(self, solids, cuts=(), late=()):
         self.solids: list[Polygon] = [list(p) for p in solids]
         self.cuts: list[Polygon] = [list(p) for p in cuts]
@@ -58,35 +62,40 @@ class MotifShape:
 
     @property
     def ymin(self):
+        """Lowest ordinate of the material."""
         return min(p[1] for p in self._points())
 
     @property
     def ymax(self):
+        """Highest ordinate of the material."""
         return max(p[1] for p in self._points())
 
     @property
     def width(self):
+        """Width of the motif."""
         xs = [p[0] for p in self._points()]
         return max(xs) - min(xs)
 
     @property
     def height(self):
+        """Height of the motif."""
         return self.ymax - self.ymin
 
     def contains(self, x, y):
-        """Vrai si (x, y) est dans de la matière du motif (formes pleines moins découpes, plus formes tardives)."""
+        """True if (x, y) is in material of the motif (full shapes minus cuts, plus late shapes)."""
         if any(point_in_polygon(x, y, p) for p in self.late):
             return True
         return any(point_in_polygon(x, y, p) for p in self.solids) and not any(
             point_in_polygon(x, y, c) for c in self.cuts)
 
     def axis_top(self):
-        """Hauteur du point le plus haut de l'axe (x = 0) qui est dans de la matière : là où s'attache la suspente
-        ou la pointe qui s'enfonce dans l'anneau."""
+        """Height of the highest point of the axis (x = 0) which is in material: where the hanging rod or the tip
+        sinking into the ring is attached.
+        """
         return self._scan(self.ymax, self.ymin)
 
     def axis_bottom(self):
-        """Idem pour le point le plus bas de l'axe : là où le motif repose sur l'anneau."""
+        """Same for the lowest point of the axis: where the motif rests on the ring."""
         return self._scan(self.ymin, self.ymax)
 
     def _scan(self, start, stop, steps=400):
@@ -97,7 +106,7 @@ class MotifShape:
         return (self.ymax + self.ymin) / 2.0
 
     def transformed(self, rotation=0.0, dx=0.0, dy=0.0):
-        """Copie tournée de `rotation` degrés autour de l'origine puis décalée de (dx, dy)."""
+        """Copy rotated by `rotation` degrees around the origin then offset by (dx, dy)."""
         a = math.radians(rotation)
         ca, sa = math.cos(a), math.sin(a)
 
@@ -112,7 +121,7 @@ class MotifShape:
 # ---------------------------------------------------------------------------------------------------------
 
 def tree_shape(h, style="Classique") -> MotifShape:
-    """Sapin à étages de hauteur `h`, pied en (0, 0), UN contour simple."""
+    """Tiered fir of height `h`, foot at (0, 0), ONE simple contour."""
     tiers = {"Simple": 1, "Fin": 5}.get(style, 3)
     top_w = {"Simple": 0.55, "Fin": 0.50}.get(style, 0.62) * h
     trunk_w = max(1.6, 0.09 * h)
@@ -135,7 +144,7 @@ def tree_shape(h, style="Classique") -> MotifShape:
 # ---------------------------------------------------------------------------------------------------------
 
 def _smooth_closed(points, iterations=2):
-    """Contour fermé arrondi (Chaikin) : les coins du polygone de contrôle deviennent des courbes."""
+    """Rounded closed contour (Chaikin): the corners of the control polygon become curves."""
     for _ in range(iterations):
         out = []
         n = len(points)
@@ -147,7 +156,7 @@ def _smooth_closed(points, iterations=2):
 
 
 def _capsule(x0, y0, x1, y1, n=10) -> Polygon:
-    """Rectangle aux deux bouts en demi-cercle (bandeau de fourrure du bonnet)."""
+    """Rectangle with half circle ends (fur band of the cap)."""
     r = (y1 - y0) / 2.0
     cy = (y0 + y1) / 2.0
     right = [(x1 - r + r * math.cos(math.radians(-90 + 180 * i / n)),
@@ -159,10 +168,11 @@ def _capsule(x0, y0, x1, y1, n=10) -> Polygon:
 
 
 def santa_shape(h) -> MotifShape:
-    """Tête de Père Noël de hauteur `h`, pied (bas de la barbe) en (0, 0) : bonnet dont la pointe retombe sur le côté
-    avec son pompon, bandeau de fourrure arrondi, barbe à deux lobes, visage évidé fermé en bas par la moustache
-    (deux boucles) et le nez. Tout est soudé : le pompon touche la pointe du bonnet, la moustache la barbe.
-    Sous ~17 mm de haut, le visage serait trop fin : il reste une silhouette pleine."""
+    """Head of Santa Claus of height `h`, foot (bottom of the beard) at (0, 0): cap whose tip falls to the side with
+    its pompom, rounded fur band, two lobed beard, hollowed face closed at the bottom by the moustache (two
+    loops) and the nose. Everything is welded: the pompom touches the tip of the cap, the moustache the beard.
+    Under ~17 mm of height, the face would be too thin: a full silhouette remains.
+    """
     s = h
     # Bonnet : le sommet est sur l'axe (là s'attache la suspente), la pointe retombe vers la droite.
     hat_ctrl = [(-0.29, 0.62), (-0.27, 0.78), (-0.17, 0.90), (-0.02, 0.96), (0.15, 0.95), (0.29, 0.90), (0.37, 0.82),
@@ -191,8 +201,9 @@ def santa_shape(h) -> MotifShape:
 # ---------------------------------------------------------------------------------------------------------
 
 def snowman_shape(h) -> MotifShape:
-    """Bonhomme de neige de hauteur `h`, pied en (0, 0) : deux boules et un haut-de-forme ; yeux et boutons évidés
-    quand il est assez grand."""
+    """Snowman of height `h`, foot at (0, 0): two balls and a top hat; eyes and buttons hollowed when it is large
+    enough.
+    """
     s = h
     body = circle(0.0, 0.27 * s, 0.27 * s, 64)
     head = circle(0.0, 0.66 * s, 0.19 * s, 64)
@@ -211,8 +222,9 @@ def snowman_shape(h) -> MotifShape:
 # ---------------------------------------------------------------------------------------------------------
 
 def gift_shape(h) -> MotifShape:
-    """Paquet cadeau de hauteur `h`, pied en (0, 0) : boîte, couvercle, nœud à deux boucles ; fente du ruban dans
-    la boîte et boucles évidées quand elles sont assez grandes."""
+    """Gift parcel of height `h`, foot at (0, 0): box, lid, two loop bow; ribbon slot in the box and hollowed loops
+    when they are large enough.
+    """
     s = h
     box = rect(-0.42 * s, 0.0, 0.42 * s, 0.57 * s)
     lid = rect(-0.46 * s, 0.56 * s, 0.46 * s, 0.72 * s)
@@ -239,8 +251,9 @@ def _arc(cx, cy, r, a0, a1, n=40):
 
 
 def moon_shape(h) -> MotifShape:
-    """Croissant de lune de hauteur `h`, ouvert vers la droite, pied en (0, 0). Les deux pointes sont
-    émoussées (arrêtées avant le point de rencontre des cercles) pour ne pas casser."""
+    """Crescent moon of height `h`, open to the right, foot at (0, 0). The two tips are blunted (stopped before the
+    meeting point of the circles) so as not to break.
+    """
     big = h / 2.0
     inner, dx = 0.82 * big, 0.42 * big
     # Les deux cercles se coupent en x = (R² - r² + dx²) / (2 dx).
@@ -255,7 +268,7 @@ def moon_shape(h) -> MotifShape:
 
 
 def _holly_leaf(length, width, lobes=3) -> Polygon:
-    """Feuille de houx le long de +Y : base en (0, 0), pointe en (0, length), `lobes` pointes de chaque côté."""
+    """Holly leaf along +Y: base at (0, 0), tip at (0, length), `lobes` points on each side."""
     n = 36
     side = []
     for i in range(n + 1):
@@ -267,7 +280,7 @@ def _holly_leaf(length, width, lobes=3) -> Polygon:
 
 
 def holly_shape(h, style="Trio") -> MotifShape:
-    """Houx de hauteur `h`, baies en bas : trois feuilles (« Trio », la centrale droite) ou deux (« Duo »)."""
+    """Holly of height `h`, berries at the bottom: three leaves ("Trio", the central one straight) or two ("Duo")."""
     leaf_len, leaf_w = 0.82 * h, 0.34 * h
     leaves = []
     angles = (-42.0, 0.0, 42.0) if style != "Duo" else (-30.0, 30.0)
@@ -286,8 +299,9 @@ def holly_shape(h, style="Trio") -> MotifShape:
 
 
 def _min_gap(inner: Sequence[Point], outer: Sequence[Point], above=-math.inf) -> float:
-    """Plus petite distance des sommets de `inner` aux côtés de `outer` situés au-dessus de `above` : la paroi qui
-    les sépare (plus bas, une autre forme pleine double la paroi)."""
+    """Smallest distance from the vertices of `inner` to the sides of `outer` located above `above`: the wall which
+    separates them (lower down, another full shape doubles the wall).
+    """
     best = math.inf
     for i, (ax, ay) in enumerate(outer):
         bx, by = outer[(i + 1) % len(outer)]
@@ -302,8 +316,9 @@ def _min_gap(inner: Sequence[Point], outer: Sequence[Point], above=-math.inf) ->
 
 
 def candle_shape(h) -> MotifShape:
-    """Bougie de hauteur `h`, pied en (0, 0) : soucoupe, corps, flamme en goutte soudée au corps ; la flamme est
-    évidée quand elle est assez grande."""
+    """Candle of height `h`, foot at (0, 0): saucer, body, drop shaped flame welded to the body; the flame is
+    hollowed when it is large enough.
+    """
     s = h
     body_w = max(0.22 * s, 2 * MIN_DETAIL_MM)
     dish_h = max(0.06 * s, MIN_DETAIL_MM)
@@ -340,7 +355,7 @@ def _chaikin(points, iterations=2):
 
 
 def bell_shape(h) -> MotifShape:
-    """Cloche de hauteur `h`, pied (bas du battant) en (0, 0) : bouton, dôme évasé, rebord, battant."""
+    """Bell of height `h`, foot (bottom of the clapper) at (0, 0): knob, flared dome, rim, clapper."""
     s = h
     half = [(0.0, 0.88), (0.07, 0.86), (0.12, 0.80), (0.15, 0.68), (0.17, 0.54), (0.20, 0.40), (0.25, 0.26),
             (0.31, 0.17), (0.34, 0.14), (0.34, 0.10)]
@@ -357,7 +372,7 @@ def bell_shape(h) -> MotifShape:
 
 
 def bulb_shape(h) -> MotifShape:
-    """Ampoule de guirlande de hauteur `h`, la douille en haut (point d'accroche), pied de l'ampoule en y = 0."""
+    """Garland bulb of height `h`, the socket at the top (hanging point), foot of the bulb at y = 0."""
     s = h
     return MotifShape([circle(0.0, 0.42 * s, 0.34 * s, 40), rect(-0.13 * s, 0.66 * s, 0.13 * s, s)])
 

@@ -1,8 +1,8 @@
-"""Cadrage d'une image dans la zone image d'un modèle de la bibliothèque (voir vector/library_image.py).
+"""Framing of an image in the image zone of a library model (see vector/library_image.py).
 
-`ImageFraming` montre la zone (sa forme, le reste de l'image assombri) : on fait glisser l'image avec la souris,
-on zoome avec la molette (autour du pointeur) ou le curseur, un double-clic recentre. La partie visible est
-exactement celle qui sera gravée : le calcul est celui de `library_image.crop_window`.
+`ImageFraming` shows the zone (its shape, the rest of the image darkened): the image is dragged with the mouse,
+zoomed with the wheel (around the pointer) or the slider, a double click recentres. The visible part is exactly
+the one which will be engraved: the computation is that of `library_image.crop_window`.
 """
 import math
 import os
@@ -22,8 +22,9 @@ _REDUCED = {}                  # (fichier, date) -> (taille réelle, QImage réd
 
 
 def _reduced(path):
-    """(taille réelle en pixels, image en gris réduite à PREVIEW_MAX_PX) de `path`, gardée tant que l'application
-    tourne : recadrer ou rouvrir la fiche ne relit pas une photo de 4000 × 3000."""
+    """(real size in pixels, gray image reduced to PREVIEW_MAX_PX) of `path`, kept while the application runs:
+    cropping again or reopening the sheet does not read a 4000 × 3000 photo again.
+    """
     try:
         key = (path, os.path.getmtime(path))
     except OSError:
@@ -80,7 +81,7 @@ class _Canvas(QWidget):
 
     # -- géométrie
     def _frame(self):
-        """Rectangle de la zone dans le widget (les proportions de la zone, centré)."""
+        """Rectangle of the zone in the widget (the proportions of the zone, centred)."""
         room = QRectF(self.rect()).adjusted(4, 4, -4, -4)
         width = min(room.width(), CANVAS_MAX, room.height() * self._aspect)
         height = width / self._aspect
@@ -90,7 +91,9 @@ class _Canvas(QWidget):
         return library_image.crop_window(*self._size, self._aspect, self.zoom, self.cx, self.cy)
 
     def _normalize(self):
-        """Ramène le centre dans ce que permet l'image (la fenêtre ne sort pas de l'image au zoom 1 ou plus)."""
+        """Bring the centre back within what the image allows (the window does not leave the image at zoom 1 or
+        more).
+        """
         self.zoom = min(library_image.MAX_ZOOM, max(library_image.MIN_ZOOM, self.zoom))
         left, top, width, height = self._window()
         self.cx = (left + width / 2) / self._size[0]
@@ -165,7 +168,7 @@ class _Canvas(QWidget):
         event.accept()
 
     def zoom_at(self, zoom, point=None):
-        """Zoom de `zoom` en gardant sous `point` (widget ; None : le centre) le même point de l'image."""
+        """Zoom by `zoom` keeping the same point of the image under `point` (widget; None: the centre)."""
         frame = self._frame()
         if point is None:
             point = frame.center()
@@ -183,7 +186,7 @@ class _Canvas(QWidget):
 
 
 class ImageFraming(QWidget):
-    """La zone et ses commandes : curseur de zoom, « Recentrer »."""
+    """The zone and its controls: zoom slider, "Recentre"."""
     changed = pyqtSignal()
     committed = pyqtSignal()
 
@@ -210,11 +213,11 @@ class ImageFraming(QWidget):
         self.reset.clicked.connect(self._reset)
 
     def set_slot(self, shape, aspect):
-        """Forme de la zone (QPainterPath dans un carré de côté 1) et ses proportions (largeur / hauteur)."""
+        """Shape of the zone (QPainterPath in a square of side 1) and its proportions (width / height)."""
         self.canvas.set_slot(shape, aspect)
 
     def set_image(self, path, view=None):
-        """Montre `path` ; `view` : (zoom, cx, cy) à reprendre, sinon image remplissant la zone."""
+        """Show `path`; `view`: (zoom, cx, cy) to take back, otherwise image filling the zone."""
         self.canvas.set_image(path)
         if view:
             self.canvas.set_view(*view)
@@ -222,10 +225,12 @@ class ImageFraming(QWidget):
         self.setVisible(True)
 
     def clear(self):
+        """Remove the image and hide the widget."""
         self.canvas.clear()
         self.setVisible(False)
 
     def view(self):
+        """(zoom, cx, cy) of the current framing."""
         return self.canvas.view()
 
     def _sync_slider(self):

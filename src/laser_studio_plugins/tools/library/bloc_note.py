@@ -1,6 +1,7 @@
-"""Support bloc-note et stylo : deux plaques collées, un fond plein et un dessus évidé.
+"""Notepad and pen holder: two glued plates, a solid bottom and a hollowed top.
 
-Générateur de la bibliothèque (voir builders.py), sans Qt."""
+Generator of the library (see builders.py), without Qt.
+"""
 import math
 
 # --- Support bloc-note et stylo (deux plaques collées : un fond plein et un dessus évidé) -------------------------
@@ -24,7 +25,7 @@ _TEXT_STYLE = ("font-weight:bold;font-size:{size:.1f}px;line-height:1.25;font-fa
                "fill:#000000")
 
 def notepad_holder_plate(values):
-    """(largeur, hauteur) en mm d'une plaque du support bloc-note et stylo."""
+    """(width, height) in mm of a plate of the notepad and pen holder."""
     width = (2 * NOTEPAD_EDGE_MARGIN_MM + values["bloc_w"] + NOTEPAD_PEN_GAP_MM + values["pen_w"])
     height = max(values["pen_l"] + 2 * NOTEPAD_PEN_END_MARGIN_MM, values["bloc_h"] + 2 * NOTEPAD_TEXT_ZONE_MM)
     return width, height
@@ -53,7 +54,7 @@ NOTEPAD_MOTIF_GOUTTES = 8
 
 
 def _rounded_rect(x, y, w, h, r):
-    """Rectangle à coins arrondis (rayon r, borné à la demi-côté)."""
+    """Rectangle with rounded corners (radius r, bounded to the half side)."""
     r = min(float(r), w / 2.0, h / 2.0)
     if r <= 0:
         return (f"M {x:.4f} {y:.4f} L {x + w:.4f} {y:.4f} L {x + w:.4f} {y + h:.4f} "
@@ -72,9 +73,8 @@ def _rounded_rect(x, y, w, h, r):
 
 
 def _organic_outer(x, y, w, h, r, belly_side=3.0, belly_tb=0.0):
-    """Plaque extérieure : coins arrondis + courbes concaves optionnelles.
-    belly_side : enfoncement des grands côtés (gauche/droite), mm.
-    belly_tb   : enfoncement du haut et du bas, mm (0 = droit).
+    """Outer plate: rounded corners + optional concave curves. belly_side: depth of the long sides (left/right), mm.
+    belly_tb: depth of the top and bottom, mm (0 = straight).
     """
     r = min(float(r), w / 2.0, h / 2.0)
     bs = max(0.0, min(float(belly_side), w / 6.0, max(0.0, (h / 2.0) - r - 1.0)))
@@ -135,7 +135,7 @@ def _organic_outer(x, y, w, h, r, belly_side=3.0, belly_tb=0.0):
 
 
 def _stadium(x, y, w, h):
-    """Capsule (extrémités semi-circulaires) : fente stylo plus élégante."""
+    """Capsule (semicircular ends): more elegant pen slot."""
     r = min(w / 2.0, h / 2.0)
     if h >= w:
         return (
@@ -226,8 +226,9 @@ _NOTEPAD_MOTIF_SIZE = {
 
 
 def _notepad_motif_count(kind, span):
-    """Nombre de motifs de ce type qui tiennent dans une bande de `span` mm (au plus le nombre voulu ; 0 si un seul
-    ne tient pas)."""
+    """Number of motifs of this type which fit in a band of `span` mm (at most the wanted number; 0 if not even one
+    fits).
+    """
     wanted, height = _NOTEPAD_MOTIF_SIZE[kind]
     if height > span:
         return 0
@@ -238,7 +239,7 @@ def _notepad_motif_count(kind, span):
 
 
 def _notepad_motifs(kind, gap_cx, gap_top, gap_bot):
-    """Liste de paths SVG pour le motif décoratif (bande entre bloc et stylo)."""
+    """List of SVG paths for the decorative motif (band between pad and pen)."""
     kind = int(round(float(kind)))
     if kind <= 0 or kind not in _NOTEPAD_MOTIF_SIZE:
         return []
@@ -290,8 +291,9 @@ def _text(ident, label, x, y, size, content):
 
 
 def notepad_holder_svg(values):
-    """Support bloc-note et stylo : dessus (ouverture + fente + motif optionnel) et fond plein.
-    Coins arrondis, côtés légèrement concaves, fente stylo en capsule. Motif 0–8."""
+    """Notepad and pen holder: top (opening + slot + optional motif) and solid bottom. Rounded corners, slightly
+    concave sides, capsule pen slot. Motif 0–8.
+    """
     width, height = notepad_holder_plate(values)
     bloc_w, bloc_h = values["bloc_w"], values["bloc_h"]
     pen_w, pen_l = values["pen_w"], values["pen_l"]

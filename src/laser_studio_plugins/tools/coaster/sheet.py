@@ -1,12 +1,12 @@
-"""Série de dessous de verre : plusieurs modèles (texte, image, texte+image) et leurs exemplaires sur la feuille.
+"""Series of coasters: several models (text, image, text+image) and their copies on the sheet.
 
-Chaque modèle est un `CoasterResult` (`generator.build_coaster`), avec un nombre d'exemplaires. La découpe de chaque
-exemplaire est une pièce rigide. Rangement : le meilleur de l'imbrication (`vector.nesting.nest`) et d'une grille,
-droite ou en quinconce pour des ronds (l'imbrication pose 5 ronds de 90 mm sur 300 × 200 mm, la grille 6). Ce qui ne
-tient pas sur la feuille va sur une 2e feuille posée à droite, puis une 3e… Gravure vectorielle (texte, art) et
-raster suivent chaque pièce ; l'image raster de la planche est composée par `plugin_api.sheet_raster`.
+Each model is a `CoasterResult` (`generator.build_coaster`), with a number of copies. The cut of each copy is a
+rigid part. Arrangement: the best of nesting (`vector.nesting.nest`) and of a grid, straight or staggered for
+discs (nesting places 5 discs of 90 mm on 300 × 200 mm, the grid 6). What does not fit on the sheet goes on a 2nd
+sheet placed on the right, then a 3rd… Vector engraving (text, art) and raster follow each part; the raster image
+of the board is composed by `plugin_api.sheet_raster`.
 
-Repère : mm, Y vers le haut, coin bas-gauche de la planche en (0, 0).
+Reference: mm, Y up, bottom left corner of the board at (0, 0).
 """
 from __future__ import annotations
 
@@ -29,7 +29,7 @@ flatten_gray = sr.flatten_gray       # repris par image.py (aperçu raster d'une
 
 
 class SheetError(ValueError):
-    """Planche impossible (clé `coaster.sheet.err.<code>`)."""
+    """Impossible board (key `coaster.sheet.err.<code>`)."""
 
     def __init__(self, code: str, **info):
         super().__init__(code)
@@ -39,6 +39,8 @@ class SheetError(ValueError):
 
 @dataclass
 class SheetEntry:
+    """One model of the series and its number of copies."""
+
     label: str
     result: object  # CoasterResult
     copies: int = 1
@@ -46,6 +48,8 @@ class SheetEntry:
 
 @dataclass
 class SheetPlan:
+    """Result of the arrangement of a series."""
+
     result: object
     width: float = 0.0
     height: float = 0.0
@@ -75,7 +79,7 @@ def _units(entries: list[SheetEntry]):
 
 
 def _cut_polygons(res) -> list[Polygon]:
-    """Découpe du dessous : contour extérieur + trou éventuel."""
+    """Cut of the coaster: outer contour + possible hole."""
     return [p for p in (res.base_contours or []) if len(p) >= 3]
 
 
@@ -86,15 +90,16 @@ def _bbox(polys):
 
 
 def _is_disc(polys) -> bool:
-    """Le contour extérieur tient dans le cercle inscrit dans son cadre (rond lisse ou à bordure)."""
+    """The outer contour fits in the circle inscribed in its box (smooth or bordered disc)."""
     x0, y0, x1, y1 = _bbox(polys[:1])
     cx, cy, r = (x0 + x1) / 2.0, (y0 + y1) / 2.0, max(x1 - x0, y1 - y0) / 2.0
     return all(math.hypot(x - cx, y - cy) <= r * 1.001 + 0.01 for x, y in polys[0])
 
 
 def _grid(pieces: list[list[Polygon]], sheet_w: float, sheet_h: float, gap: float, origin=(0.0, 0.0)):
-    """Rangement en grille, dans l'ordre, de la 1re ligne (en haut) vers le bas : droite, ou en quinconce quand toutes
-    les pièces sont des ronds. Une case a la taille de la plus grande pièce. NestResult de l'imbrication."""
+    """Grid arrangement, in order, from the 1st row (at the top) downwards: straight, or staggered when all parts
+    are discs. A cell has the size of the largest part. NestResult of the nesting.
+    """
     boxes = [_bbox(p) for p in pieces]
     cw = max(b[2] - b[0] for b in boxes)
     ch = max(b[3] - b[1] for b in boxes)
@@ -123,8 +128,9 @@ def _grid(pieces: list[list[Polygon]], sheet_w: float, sheet_h: float, gap: floa
 
 def arrange(pieces: list[list[Polygon]], sheet_w: float, sheet_h: float, gap: float, angles=None, cell=1.0,
             origin=(0.0, 0.0), progress=None):
-    """Le meilleur rangement d'une feuille : celui de l'imbrication ou de la grille qui pose le plus de pièces (à
-    égalité, l'imbrication, plus serrée)."""
+    """The best arrangement of a sheet: that of the nesting or of the grid which places the most parts (on a tie,
+    the nesting, which is tighter).
+    """
     grid = _grid(pieces, sheet_w, sheet_h, gap, origin)
     if not grid.unplaced:
         return grid                       # tout tient en grille : l'imbrication n'en posera pas plus
@@ -143,8 +149,9 @@ def build_sheet(
     progress=None,
     compose: bool = True,
 ) -> SheetPlan:
-    """Range les dessous de `entries` sur la feuille, puis sur d'autres feuilles posées à droite si besoin, et
-    prépare découpes + gravures. `compose` faux : pas d'image raster (aperçu)."""
+    """Arrange the coasters of `entries` on the sheet, then on other sheets placed on the right if needed, and
+    prepare cuts + engravings. `compose` false: no raster image (preview).
+    """
     if not entries:
         raise SheetError("empty")
     units = _units(entries)
@@ -257,6 +264,7 @@ def _clone(res, fn) -> CoasterResult:
 
 
 def save_image(plan: SheetPlan) -> str:
+    """Save the raster image of the board to a temporary file and return its path ("" without image)."""
     if plan.image is None:
         return ""
     path = sr.save_temp(plan.image, "planche_dessous_verre.png", prefix="lsp_planche_coaster_")

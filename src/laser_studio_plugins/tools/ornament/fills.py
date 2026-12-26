@@ -1,11 +1,11 @@
-"""Remplissages à motif et bois de renne des boules de Noël, géométrie pure (sans Qt).
+"""Patterned fills and reindeer antlers of the Christmas baubles, pure geometry (without Qt).
 
-Repère : X vers la droite, Y vers le haut, en mm, centre de la boule en (0, 0).
+Reference: X to the right, Y upwards, in mm, centre of the bauble at (0, 0).
 
-Un remplissage est un réseau de BARRES (tiges de largeur constante) qui traversent toute une zone, d'un bord à
-l'autre : `region.py` les rogne à la zone voulue (au-dessus ou au-dessous de la bande du prénom) puis au
-disque, si bien que chaque barre se retrouve soudée à l'anneau et à la bande. Rien ne peut donc tomber à la découpe.
-Les barres se recoupent librement : les polygones sont soudés par union, jamais découpés deux fois.
+A fill is a network of BARS (rods of constant width) which cross a whole zone, from one edge to the other:
+`region.py` clips them to the wanted zone (above or below the name band) then to the disc, so that each bar ends
+up welded to the ring and to the band. Nothing can therefore fall at cutting. The bars cross freely: the polygons
+are welded by union, never cut twice.
 """
 from __future__ import annotations
 
@@ -22,7 +22,7 @@ MIN_BAR_MM = 1.2
 
 
 def bar_width(pitch: float) -> float:
-    """Largeur d'une barre pour un pas donné : toujours cuttable, et jamais plus de 35 % du pas."""
+    """Width of a bar for a given step: always cuttable, and never more than 35 % of the step."""
     return max(MIN_BAR_MM, min(0.20 * pitch, pitch - 1.6))
 
 
@@ -38,7 +38,7 @@ def _dot(cx, cy, r, n=10) -> Polygon:
 
 
 def _ribbon(points: Sequence[Point], w: float) -> Polygon:
-    """Ruban de largeur `w` le long d'une courbe lisse (décalage de chaque côté, perpendiculairement)."""
+    """Ribbon of width `w` along a smooth curve (offset on each side, perpendicularly)."""
     left: list[Point] = []
     right: list[Point] = []
     n = len(points)
@@ -54,7 +54,7 @@ def _ribbon(points: Sequence[Point], w: float) -> Polygon:
 
 
 def _lens(x0, y0, x1, y1, width, n=14) -> Polygon:
-    """Feuille en forme de lentille entre deux points (pointue aux deux bouts), `width` en son milieu."""
+    """Lens shaped leaf between two points (pointed at both ends), `width` at its middle."""
     dx, dy = x1 - x0, y1 - y0
     length = math.hypot(dx, dy) or 1.0
     ux, uy = dx / length, dy / length
@@ -70,7 +70,7 @@ def _lens(x0, y0, x1, y1, width, n=14) -> Polygon:
 
 
 def fill_shapes(kind: str, pitch: float, box: tuple[float, float, float, float]) -> list[Polygon]:
-    """Barres d'un remplissage qui couvrent largement `box` = (x0, y0, x1, y1). L'appelant rogne à la zone."""
+    """Bars of a fill which largely cover `box` = (x0, y0, x1, y1). The caller clips to the zone."""
     pitch = max(float(pitch), MIN_PITCH_MM)
     x0, y0, x1, y1 = box
     w = bar_width(pitch)
@@ -151,8 +151,10 @@ def _smooth(points: Sequence[Point], iterations: int = 2) -> list[Point]:
 
 
 def antler_shapes(radius: float, width: float) -> list[Polygon]:
-    """Les deux bois d'un renne, posés sur le haut de la boule de rayon `radius`. Chacun part de l'anneau (le pied
-    s'y enfonce) et se ramifie ; `width` : largeur des branches. Polygones à unir au corps de la boule."""
+    """The two antlers of a reindeer, placed on the top of the bauble of radius `radius`. Each starts from the ring
+    (the foot sinks into it) and branches; `width`: width of the branches. Polygons to unite with the body of the
+    bauble.
+    """
     r = radius
     # Perche principale puis andouillers, en fraction du rayon (côté droit ; le gauche est son miroir).
     beam = [(0.56, 0.80), (0.72, 1.02), (0.70, 1.26), (0.84, 1.50)]

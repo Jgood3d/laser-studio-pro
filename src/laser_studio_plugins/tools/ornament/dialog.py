@@ -1,5 +1,6 @@
-"""Page « Boule de Noël » : modèles en bandeau, réglages en cadres titrés (seuls ceux qui servent sont montrés),
-liste des prénoms d'une série avec l'état de chacun, aperçu Plan / 3D calculé hors du fil de l'interface."""
+""""Christmas bauble" page: models as a banner, settings in titled frames (only the useful ones are shown), list of
+the names of a series with the state of each, Plan / 3D preview computed off the interface thread.
+"""
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt
 from PyQt6.QtGui import QColor, QIcon, QImage, QPainter, QPainterPath, QPalette, QPen, QPixmap
 from PyQt6.QtWidgets import (
@@ -44,7 +45,7 @@ _THUMBS_MAX = 200
 
 
 def _path(contours, w, h):
-    """QPainterPath des contours, en mm, Y retourné (vers le bas) dans une boîte de `w` × `h`."""
+    """QPainterPath of the contours, in mm, Y flipped (downwards) in a box of `w` × `h`."""
     path = QPainterPath()
     path.setFillRule(Qt.FillRule.OddEvenFill)
     for contour in contours:
@@ -56,8 +57,9 @@ def _path(contours, w, h):
 
 
 def shapes_of(parts):
-    """Ce que l'aperçu dessine d'une boule (`OrnamentParts`), calculé dans le fil de l'aperçu : largeur, hauteur et
-    chemins de la découpe, de la gravure, des ponts et des morceaux qui tomberont."""
+    """What the preview draws of a bauble (`OrnamentParts`), computed in the preview thread: width, height and paths
+    of the cut, of the engraving, of the bridges and of the pieces which will fall.
+    """
     w, h = parts.geometry.width, parts.geometry.height
     return {"w": w, "h": h, "cut": _path(parts.cut, w, h),
             "engrave": _path(list(parts.name) + list(parts.frame), w, h),
@@ -65,7 +67,7 @@ def shapes_of(parts):
 
 
 def paint_shapes(p, shapes, rect, background, zoom=1.0, pan=None, pad=14, line=1.6):
-    """Dessine une boule (`shapes_of`) cadrée dans `rect`, au zoom et au déplacement donnés : aperçu et vignettes."""
+    """Draw a bauble (`shapes_of`) framed in `rect`, at the given zoom and offset: preview and thumbnails."""
     w, h = max(shapes["w"], 1e-6), max(shapes["h"], 1e-6)
     scale = min((rect.width() - 2 * pad) / w, (rect.height() - 2 * pad) / h) * zoom
     if scale <= 0:
@@ -89,7 +91,7 @@ def paint_shapes(p, shapes, rect, background, zoom=1.0, pan=None, pad=14, line=1
 
 
 def render_thumbnail(parts, size, background):
-    """Vignette `size` × `size` d'un modèle (QImage : se dessine hors du fil de l'interface)."""
+    """`size` × `size` thumbnail of a model (QImage: can be drawn outside the interface thread)."""
     image = QImage(size, size, QImage.Format.Format_ARGB32_Premultiplied)
     image.fill(background)
     p = QPainter(image)
@@ -100,12 +102,12 @@ def render_thumbnail(parts, size, background):
 
 
 def _plural(n, key):
-    """Clé `key_1` pour un seul, `key` sinon."""
+    """Key `key_1` for a single one, `key` otherwise."""
     return tr(f"{key}_1") if n == 1 else tr(key).format(n=n)
 
 
 def summary(parts):
-    """Ponts ajoutés ou morceaux qui tomberont, en quelques mots (ligne sous l'aperçu, pied de la page) ; ""."""
+    """Added bridges or pieces which will fall, in a few words (line under the preview, footer of the page); ""."""
     if parts.islands:
         return _plural(parts.islands, "ornament.line.islands")
     if parts.bridges:
@@ -114,7 +116,7 @@ def summary(parts):
 
 
 def state_text(parts, error=None):
-    """État d'un prénom dans la liste de la série : (texte, vrai s'il y a un souci)."""
+    """State of a name in the list of the series: (text, true if there is a problem)."""
     if error is not None:
         return tr("ornament.state.error").format(error=error_text(error)), True
     for code, values in parts.warnings:
@@ -130,9 +132,9 @@ def state_text(parts, error=None):
 
 
 class OrnamentPreview(ZoomablePreview):
-    """Contours exactement tels que le laser les suivra (après soudure), Y vers le haut : la découpe en rouge, le
-    prénom gravé et le filet en bleu, les ponts ajoutés en vert, ce qui tombera en ambre. Se zoome (molette, glisser,
-    double-clic)."""
+    """Contours exactly as the laser will follow them (after welding), Y up: the cut in red, the engraved name and
+    the rule in blue, the added bridges in green, what will fall in amber. Zoomable (wheel, drag, double click).
+    """
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -141,11 +143,13 @@ class OrnamentPreview(ZoomablePreview):
         self.message = ""
 
     def set_shapes(self, shapes, message=""):
+        """Show the computed shapes, or a message."""
         self.shapes = shapes
         self.message = message
         self.update()
 
     def paintEvent(self, _event):
+        """Draw the bauble."""
         p = QPainter(self)
         p.setRenderHint(QPainter.RenderHint.Antialiasing)
         background = theme_color("canvas", "#1a1d24")
@@ -162,6 +166,8 @@ class OrnamentPreview(ZoomablePreview):
 
 
 class OrnamentGeneratorDialog(QDialog):
+    """Page of the Christmas bauble generator."""
+
     def __init__(self, parent=None, layers=None, saved_settings=None, sheet=(300.0, 200.0)):
         super().__init__(parent)
         self.setWindowTitle(tr("ornament.title"))
@@ -413,7 +419,7 @@ class OrnamentGeneratorDialog(QDialog):
 
     @staticmethod
     def _row(*widgets):
-        """Plusieurs champs sur une ligne du formulaire."""
+        """Several fields on one row of the form."""
         box = QWidget()
         row = QHBoxLayout(box)
         row.setContentsMargins(0, 0, 0, 0)
@@ -423,7 +429,7 @@ class OrnamentGeneratorDialog(QDialog):
         return box
 
     def _choices(self, keys, prefix, current):
-        """Choix en boutons côte à côte (textes `prefix.<clé>`), `current` coché s'il existe."""
+        """Choice as buttons side by side (texts `prefix.<key>`), `current` checked if it exists."""
         buttons = ChoiceButtons()
         for key in keys:
             buttons.addItem(tr(f"{prefix}.{key}"), key)
@@ -431,7 +437,7 @@ class OrnamentGeneratorDialog(QDialog):
         return buttons
 
     def _group(self, column, key):
-        """Rubrique repliable (comme les autres outils) et son formulaire, ajoutés à la colonne des réglages."""
+        """Foldable heading (like the other tools) and its form, added to the settings column."""
         name = key.rsplit(".", 1)[-1].removeprefix("group_")
         section = Section(tr(key), expanded=bool(self._opened.get(name, True)))
         self._sections[name] = section
@@ -440,7 +446,7 @@ class OrnamentGeneratorDialog(QDialog):
         return section, section.form
 
     def _show_rows(self, widgets, visible):
-        """Une option sans effet dans le choix en cours est cachée, avec son libellé."""
+        """An option without effect in the current choice is hidden, with its label."""
         for w in widgets:
             # Le widget lui-même, ou la ligne qui le porte (champ avec son curseur, case « Auto » et champ)
             while w is not None and not any(f.getWidgetPosition(w)[0] >= 0 for f in self._forms):
@@ -451,7 +457,7 @@ class OrnamentGeneratorDialog(QDialog):
             form.setRowVisible(w, visible)
 
     def _fill_styles(self, wanted=None):
-        """Liste les styles du motif choisi ; garde `wanted` s'il existe pour ce motif."""
+        """List the styles of the chosen motif; keep `wanted` if it exists for this motif."""
         motif = self.combo_motif.currentData()
         styles = og.MOTIF_STYLES.get(motif, ("Classique",))
         blocked = self.combo_style.blockSignals(True)
@@ -465,8 +471,7 @@ class OrnamentGeneratorDialog(QDialog):
             self.combo_style.blockSignals(blocked)
 
     def _on_motif_changed(self, *_args):
-        """Un autre motif : ses styles, et une taille qui lui convient (un Père Noël de 16 mm n'aurait pas de
-        visage)."""
+        """Another motif: its styles, and a size which suits it (a Santa Claus of 16 mm would have no face)."""
         self._fill_styles(self.combo_style.currentData())
         default = og.MOTIF_DEFAULT_SIZE.get(self.combo_motif.currentData())
         if default:
@@ -474,8 +479,9 @@ class OrnamentGeneratorDialog(QDialog):
         self.spin_drop.setValue(0.0)   # le bon décalage dépend du motif : on repart de zéro
 
     def _update_bounds(self, *_args):
-        """Maximum des champs = celui de la validation pour le diamètre choisi : on ne peut plus saisir un anneau
-        ou un motif plus grand que la boule ne le permet."""
+        """Maximum of the fields = that of the validation for the chosen diameter: one can no longer type a ring or
+        a motif larger than the bauble allows.
+        """
         d = self.spin_d.value()
         self.spin_ring.setMaximum(d * 0.25)
         self.spin_flake.setMaximum(d * 0.6)
@@ -483,7 +489,7 @@ class OrnamentGeneratorDialog(QDialog):
         self.spin_band.setMaximum(0.6 * d)
 
     def _update_visibility(self, *_args):
-        """Seuls les réglages qui changent quelque chose dans le choix en cours sont montrés."""
+        """Only the settings which change something in the current choice are shown."""
         engraved = self.is_engraved()
         motif = self.combo_motif.currentData()
         has_motif, garland = motif != "Aucun", motif == "Guirlande"
@@ -511,23 +517,23 @@ class OrnamentGeneratorDialog(QDialog):
             self.edit_name.setPlainText("\n".join(names))
 
     def preview_busy(self):
-        """Vrai tant qu'un calcul de l'aperçu ou de la série attend ou tourne (tests)."""
+        """True while a computation of the preview or of the series is waiting or running (tests)."""
         return self._worker.busy() or self._series_worker.busy()
 
     # -- modèles ---------------------------------------------------------------------------------------------
     def apply_preset(self, key):
-        """Recopie les réglages d'un modèle dans le formulaire (prénom, police, dimensions et calques restent)."""
+        """Copy the settings of a model into the form (name, font, dimensions and layers stay)."""
         preset = ornament_presets.BY_KEY.get(key)
         if preset is not None:
             self._apply_settings(preset.settings)
 
     def _preset_values(self):
-        """Réglages du formulaire qu'un modèle pose, pour reconnaître le modèle appliqué."""
+        """Settings of the form that a model sets, to recognise the applied model."""
         p = self.params()
         return {key: getattr(p, key) for key in ornament_presets.SETTING_KEYS}
 
     def _sync_preset_selection(self):
-        """La vignette du modèle dont la page a exactement les réglages est sélectionnée (aucune sinon)."""
+        """The thumbnail of the model whose settings the page has exactly is selected (none otherwise)."""
         current = self._preset_values()
         blocked = self.list_presets.blockSignals(True)
         try:
@@ -543,8 +549,9 @@ class OrnamentGeneratorDialog(QDialog):
             self.list_presets.blockSignals(blocked)
 
     def _prepare_thumbs(self):
-        """Vignettes des modèles au premier prénom, à la police et aux dimensions du moment : celles déjà dessinées
-        sont reprises, les autres sont calculées dans le fil (une à une)."""
+        """Thumbnails of the models with the first name, the current font and dimensions: those already drawn are
+        reused, the others are computed in the thread (one by one).
+        """
         family, bold, italic = self.font_options()
         name = (self.names() or [""])[0] or "Emma"
         diameter, ring = self.spin_d.value(), self.spin_ring.value()
@@ -580,15 +587,16 @@ class OrnamentGeneratorDialog(QDialog):
                 self.list_presets.item(row).setIcon(QIcon(QPixmap.fromImage(image)))
 
     def reset_settings(self):
-        """« Réinitialiser » (pied de la fenêtre des générateurs) : dimensions, accroche, motifs et bande par défaut ;
-        restent les prénoms, la police, les calques, la feuille et la vue 3D."""
+        """"Reset" (footer of the generators window): default dimensions, hanging, motifs and band; the names, the
+        font, the layers, the sheet and the 3D view stay.
+        """
         self.spin_d.setValue(DEFAULTS["diameter"])
         self.spin_ring.setValue(DEFAULTS["ring_width"])
         self.spin_hole.setValue(DEFAULTS["hole_diameter"])
         self._apply_settings(DEFAULTS)
 
     def _apply_settings(self, s):
-        """Recopie les réglages d'un modèle (ou ceux par défaut) dans le formulaire."""
+        """Copy the settings of a model (or the default ones) into the form."""
         # Le motif d'abord : en changer remet la taille et le décalage par défaut, qu'on écrase ensuite.
         self._select(self.combo_motif, s["motif"])
         self._fill_styles(s.get("flake_style"))
@@ -621,27 +629,31 @@ class OrnamentGeneratorDialog(QDialog):
 
     # -- état ----------------------------------------------------------------------------------------------
     def cut_layer_id(self):
+        """Identifier of the chosen cutting layer."""
         return self.combo_layer.currentData()
 
     def engrave_layer_id(self):
+        """Identifier of the chosen engraving layer."""
         return self.combo_engrave_layer.currentData()
 
     def is_engraved(self):
+        """True if the name is engraved."""
         return self.combo_name_mode.currentData() == "Gravé"
 
     def font_options(self):
+        """(family, bold, italic) of the name."""
         return self.font_row.value()
 
     def sheet(self):
-        """Dimensions du matériau (largeur, hauteur) en mm."""
+        """Dimensions of the material (width, height) in mm."""
         return self.spin_sheet_w.value(), self.spin_sheet_h.value()
 
     def names(self):
-        """Les prénoms saisis, un par ligne (une boule chacun)."""
+        """The typed names, one per line (one bauble each)."""
         return ornament_batch.parse_names(self.edit_name.toPlainText())
 
     def params(self, name=None):
-        """Paramètres d'une boule ; sans `name`, celle du premier prénom."""
+        """Parameters of a bauble; without `name`, that of the first name."""
         if name is None:
             name = (self.names() or [""])[0]
         return og.OrnamentParams(
@@ -661,6 +673,7 @@ class OrnamentGeneratorDialog(QDialog):
         )
 
     def settings(self):
+        """Settings to remember."""
         p = self.params()
         return {
             "settings_version": SETTINGS_VERSION,
@@ -682,7 +695,7 @@ class OrnamentGeneratorDialog(QDialog):
         return self._preview_name if self._preview_name in names else (names or [""])[0]
 
     def _prepare_preview(self):
-        """Dans le fil de l'interface : lit les réglages, renvoie le calcul à faire dans le fil de l'aperçu."""
+        """In the interface thread: read the settings, return the computation to run in the preview thread."""
         params, font = self.params(self._shown_name()), self.font_options()
 
         def job():
@@ -725,8 +738,9 @@ class OrnamentGeneratorDialog(QDialog):
         self.tabs_preview.invalidate()
 
     def _prepare_series(self):
-        """Série : chaque prénom calculé dans le fil (repris du cache s'il l'a déjà été), pour son état dans la liste
-        et la planche ; la pose n'aura plus qu'à les poser."""
+        """Series: each name computed in the thread (taken from the cache if it already was), for its state in the
+        list and the board; the placement will only have to place them.
+        """
         names = self.names()
         if len(names) < 2:
             self._series = {}
@@ -755,7 +769,7 @@ class OrnamentGeneratorDialog(QDialog):
         self._refresh_status()
 
     def _fill_table(self):
-        """Une ligne par prénom et son état ; la ligne du prénom montré dans l'aperçu reste sélectionnée."""
+        """One row per name and its state; the row of the name shown in the preview stays selected."""
         names = self.names() if len(self.names()) > 1 else []
         shown = self._shown_name()
         blocked = self.table_names.blockSignals(True)
@@ -781,7 +795,7 @@ class OrnamentGeneratorDialog(QDialog):
             self._worker.run_now()
 
     def _series_layout(self):
-        """(boules, feuilles) de la série calculée ; (0, 0) tant qu'elle ne l'est pas."""
+        """(baubles, sheets) of the computed series; (0, 0) while it is not."""
         ok = [parts for parts, _error in self._series.values() if parts is not None and parts.cut]
         if not ok:
             return 0, 0
@@ -790,7 +804,7 @@ class OrnamentGeneratorDialog(QDialog):
         return len(ok), sheets
 
     def _refresh_status(self, *_args):
-        """Pied de la page : erreur, « Calcul… », état de la série (boules, feuilles) ou de la boule."""
+        """Footer of the page: error, "Computing…", state of the series (baubles, sheets) or of the bauble."""
         if self._error:
             self.page_state.update(ready=False, status=self._error, level="error", import_text="")
             return
@@ -814,7 +828,7 @@ class OrnamentGeneratorDialog(QDialog):
 
     # -- aperçu 3D ------------------------------------------------------------------------------------------
     def _rebuild_3d(self):
-        """Construit la plaque 3D de la boule de l'aperçu (onglet 3D ouvert, ou épaisseur changée)."""
+        """Build the 3D plate of the bauble of the preview (3D tab open, or thickness changed)."""
         if self._parts is not None and self._parts.cut:
             note = tr("plate3d.batch_first").format(name=self._shown_name()) if len(self.names()) > 1 else ""
             self.panel_3d.set_faces(plate_3d.ornament_faces(self._parts, self.panel_3d.thickness()), note)
@@ -823,5 +837,5 @@ class OrnamentGeneratorDialog(QDialog):
 
 
 def error_text(error):
-    """Message traduit d'une OrnamentError (clé `ornament.err.<code>`)."""
+    """Translated message of an OrnamentError (key `ornament.err.<code>`)."""
     return generator_error_text("ornament", error)

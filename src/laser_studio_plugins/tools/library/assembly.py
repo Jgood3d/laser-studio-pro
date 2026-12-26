@@ -1,9 +1,9 @@
-"""Réglage commun aux modèles assemblés de la bibliothèque (fentes, tenons) : le jeu des fentes, sans Qt."""
+"""Setting common to the assembled models of the library (slots, tenons): the clearance of the slots, without Qt."""
 
 # Jeu des fentes commun aux modèles assemblés (fente = épaisseur du bois + jeu), réglable dans la fiche (« clearance »).
 DEFAULT_CLEARANCE = 0.1
 
 
 def clearance(values):
-    """Jeu des fentes demandé (mm), DEFAULT_CLEARANCE s'il manque (anciens réglages, tests)."""
+    """Requested clearance of the slots (mm), DEFAULT_CLEARANCE if missing (old settings, tests)."""
     return float(values.get("clearance", DEFAULT_CLEARANCE))

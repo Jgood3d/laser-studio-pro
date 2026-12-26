@@ -1,15 +1,14 @@
-"""Images des modèles de la bibliothèque.
+"""Images of the library models.
 
-- render_artwork : aperçu de la pièce telle qu'elle sortira de la machine,
-  dessiné à partir de ce qui sera importé (vector.svg_tree_import) : la matière
-  (bois clair) à l'intérieur des découpes, les trous transparents, la
-  gravure en brun foncé (brûlure), les textes dans leur police ;
-- render_svg : le fichier SVG lui-même (onglet « Fichier SVG ») ;
-- details_preview : aperçu de la fiche, avec sa taille et son nombre de pièces (calculé dans un fil à part) ;
-- thumbnail / stored_thumbnail : vignette de la grille (la photo pour un assemblage qui le demande), gardée en
-  mémoire et sur disque, préchargée au démarrage. Calculée hors du verrou : le verrou ne protège que le
-  dictionnaire, et une vignette déjà en cours dans un autre fil est attendue par ce fil seulement, jamais par
-  l'interface (qui ne lit que `stored_thumbnail`).
+- render_artwork: preview of the part as it will come out of the machine, drawn from what will be imported
+  (vector.svg_tree_import): the material (light wood) inside the cuts, transparent holes, engraving in dark brown
+  (burn), texts in their font;
+- render_svg: the SVG file itself ("SVG file" tab);
+- details_preview: preview of the sheet, with its size and number of parts (computed in a separate thread);
+- thumbnail / stored_thumbnail: thumbnail of the grid (the photo for an assembly which asks for it), kept in
+  memory and on disk, preloaded at startup. Computed outside the lock: the lock only protects the dictionary, and
+  a thumbnail already in progress in another thread is waited for by this thread only, never by the interface
+  (which only reads `stored_thumbnail`).
 """
 import hashlib
 import os
@@ -48,8 +47,9 @@ MARK_WIDTH_MM = 0.3
 
 
 def render_svg(svg_data, max_px):
-    """Image du SVG (chemin ou octets), dans un carré de `max_px` pixels au
-    plus, proportions gardées, sur fond blanc. Image nulle si illisible."""
+    """Image of the SVG (path or bytes), in a square of `max_px` pixels at most, proportions kept, on a white
+    background. Null image if unreadable.
+    """
     renderer = QSvgRenderer(QByteArray(svg_data)) if isinstance(svg_data, (bytes, bytearray)) \
         else QSvgRenderer(svg_data)
     if not renderer.isValid():
@@ -76,8 +76,9 @@ def _leaves(objects):
 
 
 def _burn_image(raster):
-    """Ce que brûle une image (RasterObject) : la couleur de la gravure, d'autant plus opaque que le gris est
-    sombre, et rien hors de la zone (masque). Aperçu sans les réglages de tramage."""
+    """What an image burns (RasterObject): the colour of the engraving, the more opaque as the gray is dark, and
+    nothing outside the zone (mask). Preview without the dithering settings.
+    """
     import numpy as np
 
     gray, alpha = raster.cropped_arrays()
@@ -89,9 +90,10 @@ def _burn_image(raster):
 
 
 def render_artwork(objects, max_px, margin_px=4):
-    """Aperçu de la pièce sur fond transparent, dans un carré de `max_px` pixels au plus. `objects` : import
-    de import_library_svg dont le calque de chaque objet est son rôle (le reste n'est pas dessiné). Sans
-    découpe, la matière est le rectangle qui englobe le dessin. Image nulle si le dessin est vide."""
+    """Preview of the part on a transparent background, in a square of `max_px` pixels at most. `objects`: import of
+    import_library_svg in which the layer of each object is its role (the rest is not drawn). Without cut, the
+    material is the rectangle enclosing the drawing. Null image if the drawing is empty.
+    """
     paths = {ROLE_CUT: [], ROLE_ENGRAVE: [], ROLE_MARK: []}
     rasters = []
     bounds = None
@@ -148,7 +150,7 @@ def render_artwork(objects, max_px, margin_px=4):
 
 
 def _source(item):
-    """Fichier dont la vignette est tirée : la photo (assemblage, « thumbnail »: « photo »), sinon le SVG."""
+    """File the thumbnail is taken from: the photo (assembly, "thumbnail": "photo"), otherwise the SVG."""
     return item.preview_path if item.has_photo_thumbnail() else item.svg_path
 
 
@@ -161,7 +163,7 @@ def _memory_key(item):
 
 
 def _cache_dir():
-    """Dossier des vignettes gardées sur disque, ou None s'il n'est pas utilisable."""
+    """Folder of the thumbnails kept on disk, or None if it is not usable."""
     try:
         path = os.path.join(user_data_dir(), THUMBNAIL_CACHE_DIRNAME)
         os.makedirs(path, exist_ok=True)
@@ -171,7 +173,7 @@ def _cache_dir():
 
 
 def _cache_file(item):
-    """Fichier PNG de la vignette de `item` (propre à la version du SVG), ou None."""
+    """PNG file of the thumbnail of `item` (specific to the version of the SVG), or None."""
     folder = _cache_dir()
     if folder is None:
         return None
@@ -187,8 +189,9 @@ def _cache_file(item):
 
 
 def stored_thumbnail(item):
-    """Vignette déjà connue (mémoire, puis disque), ou None : rien à calculer. Ne fait jamais attendre : le
-    verrou n'est pris que le temps de lire le dictionnaire."""
+    """Thumbnail already known (memory, then disk), or None: nothing to compute. Never makes anyone wait: the lock
+    is only held while reading the dictionary.
+    """
     key = _memory_key(item)
     with _THUMBNAILS_LOCK:
         image = _THUMBNAILS.get(key)
@@ -203,9 +206,10 @@ def stored_thumbnail(item):
 
 
 def thumbnail(item):
-    """Vignette de la grille, calculée si besoin, puis gardée en mémoire et sur disque. Appelée par le
-    préchargement et par la grille, chacun dans son fil : une vignette en cours dans l'autre fil est attendue
-    (pas refaite) ; le calcul lui-même se fait hors du verrou."""
+    """Thumbnail of the grid, computed if needed, then kept in memory and on disk. Called by the preloading and by
+    the grid, each in its thread: a thumbnail in progress in the other thread is waited for (not redone); the
+    computation itself is done outside the lock.
+    """
     image = stored_thumbnail(item)
     if image is not None:
         return image
@@ -238,9 +242,10 @@ def thumbnail(item):
 
 
 def item_image(item, max_px=THUMBNAIL_MAX, variants=None, texts=None, svg_path=None, images=None):
-    """Aperçu d'un modèle (LibraryItem), avec ses options, textes (ceux du fichier par défaut) et images ({zone
-    image: fichier}). Le SVG dessiné tel quel si l'import échoue. `svg_path` : le dessin à utiliser à la
-    place de celui du modèle (modèle paramétrique, d'après ses dimensions : parametric.svg_path)."""
+    """Preview of a model (LibraryItem), with its options, texts (those of the file by default) and images ({image
+    zone: file}). The SVG drawn as is if the import fails. `svg_path`: the drawing to use instead of that of the
+    model (parametric model, from its dimensions: parametric.svg_path).
+    """
     svg_path = svg_path or item.svg_path
     try:
         image = render_artwork(import_library_svg(svg_path, lambda role: role, 0.0, variants, texts, images), max_px)
@@ -250,8 +255,9 @@ def item_image(item, max_px=THUMBNAIL_MAX, variants=None, texts=None, svg_path=N
 
 
 def _cut_pieces(paths):
-    """Nombre de pièces découpées : contours de découpe qui ne sont dans aucun autre (les ajours ne comptent pas).
-    Comparaison des rectangles englobants : rapide, et juste pour des pièces posées côte à côte."""
+    """Number of cut parts: cutting contours which are inside no other (openings do not count). Comparison of
+    bounding rectangles: fast, and right for parts placed side by side.
+    """
     boxes = [polygon.boundingRect() for path in paths for polygon in path.toSubpathPolygons()]
     boxes = [box for box in boxes if box.width() > 0 or box.height() > 0]
     return sum(1 for i, box in enumerate(boxes)
@@ -259,8 +265,10 @@ def _cut_pieces(paths):
 
 
 def details_preview(svg_path, max_px, variants=None, texts=None, images=None):
-    """Aperçu de la fiche (comme item_image) et ce qu'on en dit sous l'aperçu : (image, (largeur, hauteur) en mm de
-    ce qui sera importé, ou None, nombre de pièces découpées). Sans fenêtre : à calculer dans un fil à part."""
+    """Preview of the sheet (like item_image) and what is said of it under the preview: (image, (width, height) in
+    mm of what will be imported, or None, number of cut parts). Without window: to be computed in a separate
+    thread.
+    """
     objects = import_library_svg(svg_path, lambda role: role, 0.0, variants, texts, images)
     bounds, cuts = None, []
     for obj in _leaves(objects):
@@ -277,7 +285,7 @@ def details_preview(svg_path, max_px, variants=None, texts=None, images=None):
 
 
 def photo_image(item, max_px=2000):
-    """Photo fournie avec le modèle (voir LibraryItem.preview_path), ou image nulle."""
+    """Photo provided with the model (see LibraryItem.preview_path), or null image."""
     if not item.preview_path:
         return QImage()
     image = QImage(item.preview_path)

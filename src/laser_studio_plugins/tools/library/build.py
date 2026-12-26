@@ -1,7 +1,7 @@
-"""Bibliothèque : arguments de sa page (catalogue, taille des vignettes) et import du modèle choisi.
+"""Library: arguments of its page (catalogue, thumbnail size) and import of the chosen model.
 
-Le modèle est lu comme un SVG ordinaire (plugin_api.svg_tree_import) : chaque tracé va sur le calque du rôle de
-sa couleur (découpe, gravure, marquage) ; sans calque de ce rôle, sur le calque SVG par défaut.
+The model is read like an ordinary SVG (plugin_api.svg_tree_import): each path goes onto the layer of the role of
+its colour (cut, engrave, mark); without a layer of that role, onto the default SVG layer.
 """
 from laser_studio.plugin_api import get_current_language, raster_algo, tr, ui_preferences
 
@@ -14,9 +14,9 @@ ICON_SIZE_DEFAULT = 160
 
 
 def request(ctx, saved, roots=library_roots):
-    """(catégories, taille des vignettes, rappel qui la mémorise, réglages retenus, plateau (l, h) en mm ou None),
-    ou None si la bibliothèque est vide (pas de page). `roots()` : dossiers de la bibliothèque, remplaçable
-    pour les tests."""
+    """(categories, thumbnail size, callback which stores it, kept settings, bed (w, h) in mm or None), or None if
+    the library is empty (no page). `roots()`: folders of the library, replaceable for tests.
+    """
     categories = load_catalog(roots(), get_current_language())
     if not categories:
         return None
@@ -29,8 +29,9 @@ def request(ctx, saved, roots=library_roots):
 
 
 def preload(roots=library_roots):
-    """Vignettes de tous les modèles, calculées d'avance (ToolPlugin.preload, hors du fil de l'interface) : la
-    bibliothèque s'ouvre ensuite sans attendre, même quand elle grossit."""
+    """Thumbnails of all models, computed in advance (ToolPlugin.preload, off the interface thread): the library
+    then opens without waiting, even when it grows.
+    """
     from .thumbnails import thumbnail   # Qt : chargé ici, pas à la découverte des outils
 
     for category in load_catalog(roots(), get_current_language()):
@@ -39,10 +40,10 @@ def preload(roots=library_roots):
 
 
 def build(ctx, choice):
-    """Importe le modèle choisi (avec ses variantes, ses textes remplacés, ses images et, pour un modèle
-    paramétrique, ses dimensions : `choice.params`, absent ou vide = dimensions par défaut). Renvoie les objets
-    ajoutés (liste
-    vide en cas d'erreur)."""
+    """Import the chosen model (with its variants, its replaced texts, its images and, for a parametric model, its
+    dimensions: `choice.params`, absent or empty = default dimensions). Returns the added objects (empty list on
+    error).
+    """
     from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt : chargé au premier import
 
     try:

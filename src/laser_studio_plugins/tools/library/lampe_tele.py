@@ -1,6 +1,7 @@
-"""Lampe télé rétro : assemblage à tenons, épaisseur et jeu des fentes réglables.
+"""Retro TV lamp: tenon assembly, adjustable thickness and slot clearance.
 
-Générateur de la bibliothèque (voir builders.py), sans Qt."""
+Generator of the library (see builders.py), without Qt.
+"""
 import json
 
 from .assembly import DEFAULT_CLEARANCE, clearance
@@ -248,8 +249,9 @@ _LAMPE_NAME_ZONE = (0.52, 0.89)
 
 
 def _lampe_name_anchor(facade, thickness, size, clear=DEFAULT_CLEARANCE):
-    """(x, y) de la ligne de base du texte « Nom », dans le repère de la façade placée : au centre de la bande comprise
-    entre les fentes de la fenêtre et le bord (moins la mortaise), au milieu de la zone entre les boutons."""
+    """(x, y) of the baseline of the "Name" text, in the reference of the placed front: in the centre of the band
+    between the window slots and the edge (minus the mortise), in the middle of the zone between the knobs.
+    """
     window, slots = None, []
     for hole in facade["holes"]:
         xs, ys = [p[0] for p in hole], [p[1] for p in hole]
@@ -267,9 +269,10 @@ def _lampe_name_anchor(facade, thickness, size, clear=DEFAULT_CLEARANCE):
 
 
 def lampe_tele_retro(values):
-    """Lampe télévision rétro : tenons et fentes adaptés à l'épaisseur du bois (3–5 mm).
-    Pièces issues des DXF d'origine (conçus pour 3,6 mm) ; le paramètre thickness
-    recalcule la profondeur des tenons et la largeur des fentes."""
+    """Retro television lamp: tenons and slots adapted to the wood thickness (3–5 mm). Parts from the original DXF
+    files (designed for 3.6 mm); the thickness parameter recomputes the depth of the tenons and the width of the
+    slots.
+    """
     T = float(values["thickness"])
     GAP, M = 10.0, 8.0
     order = [

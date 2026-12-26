@@ -1,37 +1,29 @@
-"""Générateur de boîte à encoches (assemblage « doigts »), sans dépendance à Qt.
+"""Generator of finger jointed boxes, without dependency on Qt.
 
-Une boîte rectangulaire est décrite par ses trois dimensions X (largeur),
-Y (profondeur) et Z (hauteur), l'épaisseur du matériau et la compensation du
-trait de découpe (kerf). Le module calcule les contours des panneaux (jusqu'à
-six), prêts à être découpés, et leur disposition sur le plateau.
+A rectangular box is described by its three dimensions X (width), Y (depth) and Z (height), the thickness of the
+material and the compensation of the cutting line (kerf). The module computes the contours of the panels (up to
+six), ready to be cut, and their layout on the bed.
 
-Convention des repères (mm) — boîte posée sur le plan XY, vue de dessus :
-    X vers la droite, Y vers l'arrière, Z vers le haut.
-Chaque panneau a un repère local (u, v) tel qu'on le voit DE L'EXTÉRIEUR de la
-boîte, haut du panneau vers le haut : un texte gravé en u -> droite, v -> haut
-se lit donc à l'endroit sur la face extérieure (voir model_3d.panel_mapping).
+Reference convention (mm), box placed on the XY plane, top view: X to the right, Y to the back, Z upwards. Each
+panel has a local reference (u, v) as seen FROM OUTSIDE the box, top of the panel upwards: a text engraved with u
+-> right, v -> up is therefore read the right way on the outer face (see model_3d.panel_mapping).
 
-Principe des encoches : chaque arête de la boîte est partagée par deux
-panneaux ; l'un porte les doigts (« mâle »), l'autre les fentes (« femelle »),
-en alternance sur n segments égaux (n impair : les extrémités sont des doigts
-sur le mâle, des fentes sur la femelle). Pour qu'un coin ne soit occupé que par
-un seul panneau, le panneau mâle d'une arête est toujours le plus prioritaire
-des deux selon un même ordre de priorité (par défaut : avant, arrière, gauche,
-droite, dessus, dessous). Un ordre total garantit qu'en chaque coin un seul
-panneau est mâle sur ses deux arêtes : c'est lui qui occupe le coin.
+Principle of the fingers: each edge of the box is shared by two panels; one carries the fingers ("male"), the
+other the slots ("female"), alternating over n equal segments (n odd: the ends are fingers on the male, slots on
+the female). So that a corner is only occupied by one panel, the male panel of an edge is always the one of
+highest priority of the two according to a same priority order (by default: front, back, left, right, top,
+bottom). A total order guarantees that at each corner a single panel is male on its two edges: it is the one
+which occupies the corner.
 
-Couvercles (`lid_type`) : « none » (boîte ouverte), « finger » (dessus à doigts),
-« lip » (plaque posée + rebord intérieur qui la centre), « sliding » (plaque qui
-coulisse dans une rainure des parois gauche / droite ; la façade est abaissée),
-« hinged » (charnière vivante : la paroi arrière se prolonge par une zone à fentes qui
-fléchit, puis par la plaque du couvercle, le tout d'une seule pièce), « pinned »
-(charnière à axe : plaques percées empilées autour d'une tige, une sur deux dans la
-paroi arrière, les autres dans le couvercle ; à coller, la tige reste libre).
+Lids (`lid_type`): "none" (open box), "finger" (top with fingers), "lip" (laid plate + inner rim which centres
+it), "sliding" (plate sliding in a groove of the left / right walls; the front is lowered), "hinged" (living
+hinge: the back wall is extended by a slit zone which bends, then by the lid plate, all in one piece), "pinned"
+(pin hinge: drilled plates stacked around a rod, every other one in the back wall, the others in the lid; to be
+glued, the rod stays free).
 
-Cloisons (`dividers_x`, `dividers_y`) : plaques verticales qui partagent
-l'intérieur en compartiments égaux. Leurs languettes traversent des fentes
-(trous) découpées dans les parois et dans le fond ; quand les deux sens sont
-présents, elles s'emboîtent à mi-hauteur (assemblage « à moitié »).
+Dividers (`dividers_x`, `dividers_y`): vertical plates which share the inside into equal compartments. Their tabs
+go through slots (holes) cut in the walls and the bottom; when both directions are present, they fit together at
+mid height (half lap joint).
 """
 import math
 from dataclasses import dataclass, field
@@ -78,7 +70,7 @@ ARC_STEP_DEG = 10.0               # finesse des arcs des plaques de charnière
 
 
 class BoxError(ValueError):
-    """Paramètres de boîte invalides (message prêt à être affiché)."""
+    """Invalid box parameters (message ready to be displayed)."""
 
     def __init__(self, code, **info):
         super().__init__(code)
@@ -88,6 +80,8 @@ class BoxError(ValueError):
 
 @dataclass
 class BoxParams:
+    """Input parameters of a box."""
+
     width: float                      # X
     depth: float                      # Y
     height: float                     # Z
@@ -133,6 +127,8 @@ class BoxParams:
 
 @dataclass
 class Panel:
+    """One panel of the box: its contour, holes, slits and position."""
+
     name: str
     width: float                      # a : taille nominale le long de u
     height: float                     # b : taille nominale le long de v
@@ -145,26 +141,28 @@ class Panel:
     faces: dict = field(default_factory=dict)   # faces portées en plus : {"top": (u0, v0, u1, v1)} (repère local)
 
     def placed(self):
-        """Contour de découpe en coordonnées plateau (mm)."""
+        """Cutting contour in bed coordinates (mm)."""
         return [(px + self.x, py + self.y) for px, py in self.cut]
 
     def placed_holes(self):
-        """Trous de découpe en coordonnées plateau (mm)."""
+        """Cutting holes in bed coordinates (mm)."""
         return [[(px + self.x, py + self.y) for px, py in hole] for hole in self.holes]
 
     def bounds(self):
+        """(xmin, ymin, xmax, ymax) of the placed contour."""
         xs = [p[0] for p in self.placed()]
         ys = [p[1] for p in self.placed()]
         return min(xs), min(ys), max(xs), max(ys)
 
     def placed_slits(self):
-        """Fentes de charnière (segments ouverts) en coordonnées plateau (mm)."""
+        """Hinge slits (open segments) in bed coordinates (mm)."""
         return [[(px + self.x, py + self.y) for px, py in slit] for slit in self.slits]
 
     def face_center(self, face=None):
-        """Centre de la face (repère plateau), pour y placer un décor.
+        """Centre of the face (bed reference), to place a decoration there.
 
-        `face` désigne une face portée par ce panneau (voir `faces`) ; sinon le panneau entier."""
+        `face` designates a face carried by this panel (see `faces`); otherwise the whole panel.
+        """
         if face in self.faces:
             u0, v0, u1, v1 = self.faces[face]
             return (u0 + u1) / 2.0 + self.x, (v0 + v1) / 2.0 + self.y
@@ -174,6 +172,8 @@ class Panel:
 
 @dataclass
 class BoxResult:
+    """Computed box: dimensions, panels and information for the display."""
+
     outer: tuple                      # (X, Y, Z) extérieurs retenus
     thickness: float
     panels: list = field(default_factory=list)
@@ -188,8 +188,9 @@ class BoxResult:
     height: float = 0.0
 
     def face_panels(self):
-        """{face: objet avec face_center()} : un panneau par face, y compris les faces portées par un
-        autre panneau (le couvercle à charnière fait partie de la paroi arrière)."""
+        """{face: object with face_center()}: one panel per face, including the faces carried by another panel (the
+        hinged lid is part of the back wall).
+        """
         out = {panel.name: panel for panel in self.panels}
         for panel in self.panels:
             for face in panel.faces:
@@ -198,7 +199,7 @@ class BoxResult:
 
 
 class _FaceView:
-    """Vue d'une face portée par un panneau : même interface que Panel pour poser un décor."""
+    """View of a face carried by a panel: same interface as Panel to place a decoration."""
 
     def __init__(self, panel, face):
         self.panel, self.name = panel, face
@@ -209,7 +210,7 @@ class _FaceView:
 
 @dataclass
 class BoxDecor:
-    """Décor gravé sur une face : un texte ou un fichier SVG, centré sur la face puis décalé de (dx, dy) mm."""
+    """Decoration engraved on a face: a text or an SVG file, centred on the face then offset by (dx, dy) mm."""
     face: str
     kind: str = "text"              # "text" | "svg"
     text: str = ""
@@ -223,13 +224,14 @@ class BoxDecor:
     dy: float = 0.0
 
     def to_dict(self):
-        """Valeurs simples, pour les réglages gardés en JSON."""
+        """Plain values, for the settings kept as JSON."""
         return dict(vars(self))
 
     @classmethod
     def from_dict(cls, data):
-        """Décor relu des réglages : un BoxDecor, ou un dictionnaire dont les clés inconnues ou de mauvais type sont
-        ignorées ; None s'il est illisible ou sans face connue."""
+        """Decoration read back from the settings: a BoxDecor, or a dictionary whose unknown or wrongly typed keys
+        are ignored; None if it is unreadable or without known face.
+        """
         if isinstance(data, cls):
             return data
         if not isinstance(data, dict) or data.get("face") not in FACE_NAMES:
@@ -248,7 +250,7 @@ class BoxDecor:
 # Validation et nombre de doigts
 # ----------------------------------------------------------------------
 def odd_finger_count(length, target):
-    """Plus grand nombre IMPAIR de segments de largeur >= target dans `length` (au moins 1)."""
+    """Largest ODD number of segments of width >= target within `length` (at least 1)."""
     n = int(length // target)
     if n % 2 == 0:
         n -= 1
@@ -256,16 +258,18 @@ def odd_finger_count(length, target):
 
 
 def inner_height_extra(p):
-    """Matière (mm) entre la hauteur extérieure et l'espace utile : le fond, et ce qui ferme le dessus. Boîte
-    ouverte : le fond seul ; couvercle posé : la plaque et son rebord ; coulissant : la plaque, posée au fond de sa
-    rainure, et le dessus des parois au-dessus d'elle."""
+    """Material (mm) between the outer height and the usable space: the bottom, and what closes the top. Open box:
+    the bottom alone; laid lid: the plate and its rim; sliding: the plate, placed at the bottom of its groove,
+    and the top of the walls above it.
+    """
     t = p.thickness
     return {"none": t, "lip": 3 * t, "sliding": 3 * t + p.clearance}.get(lid_kind(p), 2 * t)
 
 
 def resolve_outer_dimensions(p):
-    """Cotes extérieures (X, Y, Z). En cotes intérieures, la hauteur saisie est l'espace vraiment utilisable sous
-    le couvercle (voir inner_height_extra)."""
+    """Outer dimensions (X, Y, Z). With inner dimensions, the typed height is the space really usable under the lid
+    (see inner_height_extra).
+    """
     t = p.thickness
     if p.dimensions == "inner":
         return p.width + 2 * t, p.depth + 2 * t, p.height + inner_height_extra(p)
@@ -273,22 +277,22 @@ def resolve_outer_dimensions(p):
 
 
 def lid_kind(p):
-    """Type de couvercle effectif : « none » si la boîte est ouverte."""
+    """Effective lid type: "none" if the box is open."""
     return p.lid_type if p.lid else "none"
 
 
 def short_wall(kind):
-    """Paroi plus basse que les autres : la façade (couvercle coulissant) ou l'arrière (charnière)."""
+    """Wall lower than the others: the front (sliding lid) or the back (hinge)."""
     return {"sliding": "front", "hinged": "back"}.get(kind)
 
 
 def hinge_radius(p):
-    """Rayon (ligne neutre) du quart de cercle que décrit la charnière une fois pliée."""
+    """Radius (neutral line) of the quarter circle that the hinge describes once bent."""
     return 2.0 * p.hinge_length / math.pi
 
 
 def wall_heights(p, H):
-    """(hauteur des parois, hauteur de la paroi basse). Hors couvercle coulissant ou à charnière, égales."""
+    """(height of the walls, height of the low wall). Except for a sliding or hinged lid, equal."""
     t, cl = p.thickness, p.clearance
     kind = lid_kind(p)
     if kind in ("lip", "pinned"):
@@ -302,12 +306,14 @@ def wall_heights(p, H):
 
 
 def lid_length(p, D):
-    """Longueur de la plaque d'un couvercle à charnière : de l'arc jusqu'à la face avant."""
+    """Length of the plate of a hinged lid: from the arc to the front face."""
     return D - p.thickness / 2.0 - hinge_radius(p)
 
 
 @dataclass
 class PinGeometry:
+    """Dimensions of a pin hinge."""
+
     r_hole: float        # rayon du trou de la tige (jeu compris)
     radius: float        # rayon extérieur des plaques (anneau autour de la tige)
     ring_depth: float    # dégagement creusé sous le dessus de la paroi arrière, au droit des plaques du couvercle
@@ -318,8 +324,9 @@ class PinGeometry:
 
 
 def pin_geometry(p):
-    """Dimensions d'une charnière à axe (indépendantes de la boîte). La tige est à mi-épaisseur du couvercle,
-    à l'aplomb du milieu de la paroi arrière."""
+    """Dimensions of a pin hinge (independent of the box). The rod is at half thickness of the lid, above the middle
+    of the back wall.
+    """
     t, cl = p.thickness, p.clearance
     r_hole = (p.pin_diameter + cl) / 2.0
     radius = max(r_hole + t, p.plate_radius)
@@ -331,8 +338,9 @@ def pin_geometry(p):
 
 
 def pin_hinge_columns(p, W):
-    """[[(x0, fixe)] par charnière] : bord gauche de chaque plaque ; fixe = plaque de la boîte (sinon du couvercle).
-    Les plaques sont jointives et alternent ; les charnières se répartissent en parts égales de la largeur."""
+    """[[(x0, fixed)] per hinge]: left edge of each plate; fixed = plate of the box (otherwise of the lid). The
+    plates are contiguous and alternate; the hinges spread over equal parts of the width.
+    """
     t, k, n = p.thickness, int(p.hinge_plates), int(p.hinge_count)
     out = []
     for i in range(n):
@@ -342,8 +350,9 @@ def pin_hinge_columns(p, W):
 
 
 def _disk_stub_outline(cu, cv, radius, half_w, length, direction):
-    """Contour anti-horaire de l'union d'un disque (centre cu, cv) et d'une patte de largeur 2 x half_w qui part
-    du centre vers le bas (« down ») ou vers l'avant, -u (« left »), sur `length` mm."""
+    """Counterclockwise contour of the union of a disc (centre cu, cv) and of a tab of width 2 x half_w which leaves
+    the centre downwards ("down") or forwards, -u ("left"), over `length` mm.
+    """
     h = math.sqrt(radius * radius - half_w * half_w)
     a0 = math.atan2(-h, half_w)
     a1 = math.atan2(-h, -half_w) + 2 * math.pi
@@ -365,8 +374,9 @@ def _circle(cu, cv, radius, clockwise):
 
 
 def offset_polygon(poly, d):
-    """Décale un contour anti-horaire de `d` mm vers l'extérieur (d < 0 : vers l'intérieur), angles vifs compris
-    (coin au point de rencontre des deux côtés décalés)."""
+    """Offset a counterclockwise contour by `d` mm outwards (d < 0: inwards), sharp corners included (corner at the
+    meeting point of the two offset sides).
+    """
     n = len(poly)
     out = []
     for i in range(n):
@@ -388,7 +398,7 @@ _BUTTERFLY_STEP_DEG = 2.0
 
 
 def _wing_reach(theta, wing, radius):
-    """Distance à laquelle le rayon d'angle `theta` (depuis l'axe) quitte une aile ronde ; 0 s'il la manque."""
+    """Distance at which the ray of angle `theta` (from the axis) leaves a round wing; 0 if it misses it."""
     angle, dist, size = wing
     d, a = dist * radius, size * radius
     phi = theta - math.radians(angle)
@@ -399,7 +409,7 @@ def _wing_reach(theta, wing, radius):
 
 
 def _stub_reach(theta, half_w, length):
-    """Distance à laquelle le rayon d'angle `theta` quitte la patte (rectangle sous l'axe, largeur 2 x half_w)."""
+    """Distance at which the ray of angle `theta` leaves the tab (rectangle under the axis, width 2 x half_w)."""
     sin, cos = math.sin(theta), math.cos(theta)
     if sin >= -1e-12:
         return 0.0
@@ -410,9 +420,10 @@ def _stub_reach(theta, half_w, length):
 
 
 def _butterfly_stub_outline(cu, cv, radius, body, half_w, length, direction):
-    """Contour anti-horaire de l'union du papillon (inscrit dans le cercle de `radius`) et d'une patte,
-    même convention que _disk_stub_outline. La fonction « portée » est étoilée autour de l'axe : le contour
-    de l'union est le maximum des portées."""
+    """Counterclockwise contour of the union of the butterfly (inscribed in the circle of `radius`) and of a tab,
+    same convention as _disk_stub_outline. The "reach" function is star shaped around the axis: the contour of
+    the union is the maximum of the reaches.
+    """
     corners = [math.atan2(-length, half_w), math.atan2(-length, -half_w)]
     steps = int(round(360.0 / _BUTTERFLY_STEP_DEG))
     angles = {-math.pi + 2 * math.pi * i / steps for i in range(steps)}
@@ -429,7 +440,7 @@ def _butterfly_stub_outline(cu, cv, radius, body, half_w, length, direction):
 
 
 def _pin_plate(name, p, pin, axis, fixed, wall_top):
-    """Plaque percée d'une charnière à axe, dans son plan (u = Y, v = Z de la boîte)."""
+    """Drilled plate of a pin hinge, in its plane (u = Y, v = Z of the box)."""
     t, k = p.thickness, p.kerf / 2.0
     y_p, z_p = axis
     if fixed:       # pied qui descend dans l'encoche de la paroi arrière
@@ -449,9 +460,10 @@ def _pin_plate(name, p, pin, axis, fixed, wall_top):
 
 
 def _ear_outline(outline, side, wall_top, axis_u, axis_v, ear):
-    """Contour d'une paroi gauche ou droite avec son oreille : un disque de rayon `ear` centré sur l'axe de la tige,
-    posé sur le dessus de la paroi au coin arrière (il dépasse un peu du dessus du couvercle et de l'arrière de la
-    boîte). `side` : « left » (arrière en u = 0) ou « right » (arrière en u = largeur de la paroi)."""
+    """Contour of a left or right wall with its ear: a disc of radius `ear` centred on the axis of the rod, placed
+    on the top of the wall at the back corner (it sticks out a little above the lid and behind the box). `side`:
+    "left" (back at u = 0) or "right" (back at u = width of the wall).
+    """
     drop = wall_top - axis_v                                   # < 0 : le dessus de la paroi est sous l'axe
     chord = math.sqrt(ear * ear - drop * drop)
     a_start = math.atan2(drop, chord)                          # extrémité droite de la corde
@@ -468,12 +480,13 @@ def _ear_outline(outline, side, wall_top, axis_u, axis_v, ear):
 
 
 def _rounded_hinge_corner(outline, side, wall_top, floor, radius, t):
-    """Contour d'une paroi gauche ou droite dont le coin arrière haut est arrondi comme l'extérieur de la charnière
-    vivante : un arc de rayon `radius + t / 2` (la zone qui plie) centré en (t / 2 + radius, `floor`) à partir de
-    l'arrière, où `floor` est la hauteur de la paroi arrière. Sans lui, le coin carré dépasse de la courbe. L'arc
-    va de (arrière, floor) jusqu'au dessus de la paroi, `wall_top`. `side` : « left » (arrière en u = 0) ou « right »
-    (arrière en u = largeur de la paroi). Contour inchangé si le coin n'existe pas ou si la courbe n'atteint pas
-    le dessus."""
+    """Contour of a left or right wall whose top back corner is rounded like the outside of the living hinge: an arc
+    of radius `radius + t / 2` (the zone which bends) centred at (t / 2 + radius, `floor`) from the back, where
+    `floor` is the height of the back wall. Without it, the square corner sticks out of the curve. The arc goes
+    from (back, floor) up to the top of the wall, `wall_top`. `side`: "left" (back at u = 0) or "right" (back at
+    u = width of the wall). Contour unchanged if the corner does not exist or if the curve does not reach the
+    top.
+    """
     big = radius + t / 2.0
     rise = wall_top - floor                                    # = radius - t / 2 : hauteur de l'arc sous le dessus
     if rise <= _EPS or rise >= big - _EPS:
@@ -501,8 +514,9 @@ def _rounded_hinge_corner(outline, side, wall_top, floor, radius, t):
 
 
 def _insert_arc(poly, cu, cv, radius, edge):
-    """Insère dans le contour anti-horaire `poly` un arc de cercle (centre cu, cv) qui entame un bord droit :
-    « bottom » : bord bas, l'arc monte dans la matière ; « top » : bord haut, l'arc descend."""
+    """Insert into the counterclockwise contour `poly` an arc of circle (centre cu, cv) which cuts into a straight
+    edge: "bottom": lower edge, the arc goes up into the material; "top": upper edge, the arc goes down.
+    """
     n = len(poly)
     for i in range(n):
         p0, p1 = poly[i], poly[(i + 1) % n]
@@ -534,14 +548,15 @@ def _insert_arc(poly, cu, cv, radius, edge):
 
 
 def _add_handle(panel, cu, cv, radius, edge, kerf):
-    """Encoche demi-circulaire au bord (« bottom » ou « top ») du panneau ; elle s'agrandit de kerf / 2 côté vide :
-    le trait de découpe, décalé hors de la matière, passe sur un cercle plus petit."""
+    """Half circle notch at the edge ("bottom" or "top") of the panel; it grows by kerf / 2 on the empty side: the
+    cutting line, offset outside the material, runs on a smaller circle.
+    """
     panel.outline = _insert_arc(panel.outline, cu, cv, radius, edge)
     panel.cut = _insert_arc(panel.cut, cu, cv, radius - kerf / 2.0, edge)
 
 
 def handle_limit(p, W, D):
-    """(rayon minimal, rayon maximal) de l'encoche d'ouverture du couvercle."""
+    """(minimum radius, maximum radius) of the opening notch of the lid."""
     t, cl = p.thickness, p.clearance
     kind = lid_kind(p)
     width = W - cl if kind == "sliding" else W
@@ -551,7 +566,7 @@ def handle_limit(p, W, D):
 
 
 def top_face_size(p, W, D):
-    """(largeur, profondeur) de la face visible du dessus."""
+    """(width, depth) of the visible face of the top."""
     t, cl = p.thickness, p.clearance
     kind = lid_kind(p)
     if kind == "pinned":
@@ -564,7 +579,7 @@ def top_face_size(p, W, D):
 
 
 def motif_limit(p, W, D):
-    """(envergure minimale, maximale) du papillon gravé : il reste loin de l'encoche et des encoches de charnière."""
+    """(minimum, maximum) span of the engraved butterfly: it stays away from the notch and from the hinge notches."""
     fw, fh = top_face_size(p, W, D)
     front = p.handle_radius + 2.0 if p.handle and lid_kind(p) in HANDLE_LIDS else 3.0
     rear = pin_geometry(p).arm + p.clearance + 2.0 if lid_kind(p) == "pinned" else 3.0
@@ -572,7 +587,7 @@ def motif_limit(p, W, D):
 
 
 def butterfly_motif(cx, cy, size):
-    """Contours fermés du papillon gravé (envergure `size`) centré sur (cx, cy) : les ailes et le corps."""
+    """Closed contours of the engraved butterfly (span `size`) centred on (cx, cy): the wings and the body."""
     R = size / 2.0
     body = 0.16 * R
     wings = []
@@ -596,7 +611,7 @@ def _polar(cx, cy, radius_of, n=180):
 
 
 def _fit_width(loops, cx, cy, size):
-    """Met les contours à l'échelle pour que leur largeur totale vaille `size`, centrés sur (cx, cy)."""
+    """Scale the contours so that their total width is `size`, centred on (cx, cy)."""
     xs = [q[0] for loop in loops for q in loop]
     ys = [q[1] for loop in loops for q in loop]
     k = size / (max(xs) - min(xs))
@@ -605,7 +620,7 @@ def _fit_width(loops, cx, cy, size):
 
 
 def motif_loops(shape, cx, cy, size):
-    """Contours fermés du motif gravé `shape` (largeur `size`) centré sur (cx, cy)."""
+    """Closed contours of the engraved motif `shape` (width `size`) centred on (cx, cy)."""
     if shape == "butterfly":
         return butterfly_motif(cx, cy, size)
     R = size / 2.0
@@ -632,14 +647,15 @@ def motif_loops(shape, cx, cy, size):
 
 
 def magnet_layout(p, W):
-    """(côté des plaques carrées, [x du centre de chaque aimant]) : réparti en parts égales de la largeur."""
+    """(side of the square plates, [x of the centre of each magnet]): spread over equal parts of the width."""
     n = int(p.magnet_count)
     return p.magnet_diameter + 2 * p.thickness, [W * (2 * i + 1) / (2.0 * n) for i in range(n)]
 
 
 def _magnet_plates(p, W, H):
-    """Deux plaques carrées par aimant, percées du diamètre de l'aimant : l'une collée sous le couvercle, l'autre
-    sur la face intérieure de la façade, juste dessous. Les aimants se collent dans les trous, face à face."""
+    """Two square plates per magnet, drilled at the diameter of the magnet: one glued under the lid, the other on
+    the inner face of the front, just below. The magnets are glued into the holes, facing each other.
+    """
     cl, k = p.clearance, p.kerf / 2.0
     s, xs = magnet_layout(p, W)
     r_hole = (p.magnet_diameter + cl) / 2.0
@@ -654,18 +670,18 @@ def _magnet_plates(p, W, H):
 
 
 def foot_inset(p):
-    """Retrait des pieds par rapport au bord extérieur de la boîte (mm)."""
+    """Inset of the feet from the outer edge of the box (mm)."""
     return p.thickness + 2.0
 
 
 def foot_origins(p, W, D):
-    """[(x, y)] du coin inférieur gauche de chacun des 4 pieds."""
+    """[(x, y)] of the lower left corner of each of the 4 feet."""
     a, s = foot_inset(p), p.foot_size
     return [(a, a), (W - a - s, a), (a, D - a - s), (W - a - s, D - a - s)]
 
 
 def _foot_plates(p):
-    """4 pieds, chacun de `foot_layers` plaques carrées à coller les unes sur les autres sous le fond."""
+    """4 feet, each made of `foot_layers` square plates to be glued on one another under the bottom."""
     s, k = p.foot_size, p.kerf / 2.0
     square = [(0.0, 0.0), (s, 0.0), (s, s), (0.0, s)]
     plates = []
@@ -677,8 +693,9 @@ def _foot_plates(p):
 
 
 def _label_spot(panel, size, text):
-    """Centre (repère plateau) d'un numéro gravé sur `panel`, ou None s'il n'y a pas la place : un rectangle libre
-    (loin du contour, des trous et de la zone des fentes de charnière), de préférence vers le bas à gauche."""
+    """Centre (bed reference) of a number engraved on `panel`, or None if there is no room: a free rectangle (away
+    from the contour, the holes and the zone of the hinge slits), preferably towards the bottom left.
+    """
     w, h, m = 0.7 * size * len(text) + 1.0, size, 1.5
     xs, ys = [q[0] for q in panel.cut], [q[1] for q in panel.cut]
     x0, y0, x1, y1 = min(xs), min(ys), max(xs), max(ys)
@@ -715,10 +732,11 @@ def _label_spot(panel, size, text):
 
 
 def hinge_slits(width, v0, length):
-    """Fentes (segments [(u0, v), (u1, v)]) d'une charnière vivante de `width` de large, sur [v0, v0 + length].
+    """Slits (segments [(u0, v), (u1, v)]) of a living hinge of width `width`, over [v0, v0 + length].
 
-    Rangées parallèles à l'axe de pliage ; une rangée sur deux est décalée d'une demi-période, de sorte
-    que la matière entre les fentes se tord au lieu de se casser."""
+    Rows parallel to the bending axis; every other row is offset by half a period, so that the material between
+    the slits twists instead of breaking.
+    """
     usable = width - 2 * HINGE_MARGIN
     n = max(1, round((usable + HINGE_BRIDGE) / (HINGE_SEGMENT + HINGE_BRIDGE)))
     seg = (usable - (n - 1) * HINGE_BRIDGE) / n
@@ -739,7 +757,7 @@ def hinge_slits(width, v0, length):
 
 
 def divider_top(p, H):
-    """Cote Z du haut des cloisons : elles restent sous le couvercle."""
+    """Z of the top of the dividers: they stay under the lid."""
     t, cl = p.thickness, p.clearance
     return {"none": H, "finger": H - t, "lip": H - 2 * t, "sliding": H - 2 * t - cl,
             "hinged": H - t, "pinned": H - t}[lid_kind(p)]
@@ -769,6 +787,7 @@ def _validate_magnets(p, W, D):
 
 
 def validate(p):
+    """Check the parameters; raises BoxError."""
     if p.thickness <= 0:
         raise BoxError("thickness", value=p.thickness)
     if p.kerf < 0 or p.kerf >= p.thickness:
@@ -875,7 +894,7 @@ def _segments(length, n):
 
 
 def _removal_rects(a, b, t, edge, segments, male):
-    """Rectangles (x0, y0, x1, y1) à retirer du panneau pour les fentes d'une arête."""
+    """Rectangles (x0, y0, x1, y1) to remove from the panel for the slots of an edge."""
     rects = []
     for i, (s, e) in enumerate(segments):
         slot = (i % 2 == 1) if male else (i % 2 == 0)
@@ -897,7 +916,7 @@ def _snap(value):
 
 
 def _simplify(points):
-    """Supprime les sommets alignés (et doublons consécutifs)."""
+    """Remove aligned vertices (and consecutive duplicates)."""
     pts = []
     for p in points:
         if not pts or abs(p[0] - pts[-1][0]) > _EPS or abs(p[1] - pts[-1][1]) > _EPS:
@@ -919,14 +938,14 @@ def _simplify(points):
 
 
 def rectilinear_loops(rects, removals=()):
-    """Contours de l'union des rectangles `rects` privée des rectangles `removals`.
+    """Contours of the union of the rectangles `rects` minus the rectangles `removals`.
 
-    Chaque rectangle est (x0, y0, x1, y1). La matière reste TOUJOURS à gauche du sens de
-    parcours : contour extérieur anti-horaire, trous horaires (aire négative).
+    Each rectangle is (x0, y0, x1, y1). The material ALWAYS stays on the left of the direction of travel:
+    counterclockwise outer contour, clockwise holes (negative area).
 
-    On découpe le plan en cellules selon toutes les coordonnées en jeu, on garde
-    les cellules remplies, puis on suit leur frontière : méthode sans cas
-    particuliers pour les coins, où deux arêtes se rejoignent."""
+    The plane is cut into cells along all the coordinates in play, the filled cells are kept, then their border
+    is followed: a method without special cases for corners, where two edges meet.
+    """
     # Toutes les coordonnées sont arrondies (1e-9 mm) : sans cela, deux valeurs censées
     # être égales (ex. 100 et 11 x 9,0909…) diffèrent de 1e-14 et créent des cellules
     # « fantômes » d'épaisseur nulle, donc des contours multiples.
@@ -974,6 +993,7 @@ def rectilinear_loops(rects, removals=()):
 
 
 def polygon_area(poly):
+    """Signed area of a polygon (positive: counterclockwise)."""
     s = 0.0
     for i in range(len(poly)):
         x0, y0 = poly[i - 1]
@@ -986,7 +1006,7 @@ def polygon_area(poly):
 # Boîte complète
 # ----------------------------------------------------------------------
 def _make_panel(name, a, b, kerf, rects=None, removals=()):
-    """Panneau nominal a x b (ou union de `rects`) moins `removals`, avec trous éventuels ; kerf appliqué."""
+    """Nominal panel a x b (or union of `rects`) minus `removals`, with possible holes; kerf applied."""
     loops = rectilinear_loops(rects or [(0.0, 0.0, a, b)], removals)
     outers = [loop for loop in loops if polygon_area(loop) > 0]
     if len(outers) != 1:
@@ -1001,10 +1021,10 @@ def _make_panel(name, a, b, kerf, rects=None, removals=()):
 
 
 def _tab_intervals(start, end, target, t):
-    """Languettes dans [start, end] : segments égaux, impairs (>= 3), une languette un segment sur deux.
+    """Tabs within [start, end]: equal segments, odd (>= 3), one tab every other segment.
 
-    Les deux segments des extrémités restent vides (>= t) : une languette ne touche jamais
-    une autre pièce ni le bord."""
+    The two end segments stay empty (>= t): a tab never touches another part nor the edge.
+    """
     length = end - start
     if length < 3 * t - _EPS:
         return []
@@ -1014,7 +1034,7 @@ def _tab_intervals(start, end, target, t):
 
 
 def _free_intervals(length, excluded):
-    """Intervalles de [0, length] hors des intervalles `excluded`."""
+    """Intervals of [0, length] outside the `excluded` intervals."""
     out, cursor = [], 0.0
     for a, b in sorted(excluded):
         if a > cursor + _EPS:
@@ -1026,7 +1046,7 @@ def _free_intervals(length, excluded):
 
 
 def compartment_widths(total, n, t, ratios=()):
-    """Largeurs des n+1 compartiments (égales, ou proportionnelles à `ratios`)."""
+    """Widths of the n+1 compartments (equal, or proportional to `ratios`)."""
     room = (total - 2 * t) - n * t
     if not ratios:
         return [room / (n + 1)] * (n + 1)
@@ -1035,8 +1055,9 @@ def compartment_widths(total, n, t, ratios=()):
 
 
 def divider_positions(total, n, t, ratios=()):
-    """Position (coin inférieur) des n cloisons dans [0, total] : compartiments égaux entre les parois, ou
-    proportionnels à `ratios` (n + 1 valeurs)."""
+    """Position (lower corner) of the n dividers within [0, total]: equal compartments between the walls, or
+    proportional to `ratios` (n + 1 values).
+    """
     widths = compartment_widths(total, n, t, ratios)
     out, cursor = [], t
     for k in range(n):
@@ -1052,14 +1073,14 @@ def _check_ratios(n, ratios, axis):
 
 
 def _back_tab_height(p, H):
-    """Hauteur utile (depuis le fond) des languettes de cloison qui entrent dans la paroi arrière basse."""
+    """Usable height (from the bottom) of the divider tabs which go into the low back wall."""
     t = p.thickness
     floor = H - t - pin_geometry(p).foot if lid_kind(p) == "pinned" else wall_heights(p, H)[1]
     return floor - 2 * t
 
 
 def _build_dividers(p, W, D, H, target, extra):
-    """Cloisons : panneaux + fentes à ajouter aux parois et au fond (dans `extra`, par nom de panneau)."""
+    """Dividers: panels + slots to add to the walls and the bottom (in `extra`, by panel name)."""
     t, cl, half = p.thickness, p.clearance, p.clearance / 2.0
     nx, ny = int(p.dividers_x), int(p.dividers_y)
     xs, ys = divider_positions(W, nx, t, p.ratios_x), divider_positions(D, ny, t, p.ratios_y)
@@ -1119,7 +1140,7 @@ def _build_dividers(p, W, D, H, target, extra):
 
 
 def _hinged_back(p, a, wall_top, D, removals):
-    """Paroi arrière + zone de charnière + plaque du couvercle, d'une seule pièce (rectangle a x total)."""
+    """Back wall + hinge zone + lid plate, in one piece (rectangle a x total)."""
     hinge, lid = p.hinge_length, lid_length(p, D)
     panel = _make_panel("back", a, wall_top + hinge + lid, p.kerf, removals=removals)
     if p.handle:
@@ -1130,7 +1151,7 @@ def _hinged_back(p, a, wall_top, D, removals):
 
 
 def build_box(p):
-    """Calcule les panneaux de la boîte (sans disposition : voir layout_panels)."""
+    """Compute the panels of the box (without layout: see layout_panels)."""
     W, D, H, target = validate(p)
     t, cl = p.thickness, p.clearance
     kind = lid_kind(p)
@@ -1267,7 +1288,7 @@ def build_box(p):
 
 
 def layout_panels(result, gap=3.0, max_width=0.0):
-    """Dispose les panneaux en rangées (les plus hauts d'abord), à partir de (0, 0)."""
+    """Lay the panels in rows (the tallest first), from (0, 0)."""
     items = []
     for panel in result.panels:
         xs = [q[0] for q in panel.cut]
@@ -1287,7 +1308,7 @@ def layout_panels(result, gap=3.0, max_width=0.0):
 
 
 def describe(result):
-    """Résumé lisible : nombre de panneaux, doigts par axe, emprise."""
+    """Readable summary: number of panels, fingers per axis, footprint."""
     return {
         "panels": [p.name for p in result.panels],
         "fingers": dict(result.finger_counts),

@@ -1,5 +1,6 @@
-"""Stencil Studio : réglages de la page et pose des contours exportés, rangés dans les calques comme un export de
-la page web (CUT, FRAME, ENGRAVE, LAYER_n)."""
+"""Stencil Studio: settings of the page and placement of the exported contours, filed in the layers like an export
+of the web page (CUT, FRAME, ENGRAVE, LAYER_n).
+"""
 import json
 import os
 from contextlib import suppress
@@ -11,8 +12,9 @@ OLD_SETTINGS_KEY = "stencil_qt/settings"
 
 
 def request(ctx, saved):
-    """(réglages gardés, image du canevas) : `ctx.image_picture` seulement s'il y a une image sur le canevas (bouton
-    « Image du canevas » de la page, comme le puzzle)."""
+    """(kept settings, canvas image): `ctx.image_picture` only if there is an image on the canvas ("Canvas image"
+    button of the page, like the puzzle).
+    """
     if saved is None:
         try:
             saved = json.loads(ui_preferences().get(OLD_SETTINGS_KEY) or "null")
@@ -23,8 +25,9 @@ def request(ctx, saved):
 
 
 def build(ctx, choice):
-    """Lit le SVG écrit par la page (`choice.path`, dossier temporaire supprimé ensuite) et pose ses objets, en une
-    étape d'annulation."""
+    """Read the SVG written by the page (`choice.path`, temporary folder removed afterwards) and place its objects,
+    in one undo step.
+    """
     path = getattr(choice, "path", None)
     if not path:
         return

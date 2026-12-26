@@ -1,8 +1,8 @@
-"""Modèles paramétriques de la bibliothèque : valeurs des dimensions et fichier SVG qui en découle, sans Qt.
+"""Parametric models of the library: values of the dimensions and the resulting SVG file, without Qt.
 
-Le catalogue (catalog.py) donne à un modèle ses `parameters` ; builders.py calcule le SVG. Ce module fait le lien :
-il borne les valeurs saisies et fournit, à l'aperçu comme à l'import, le chemin d'un SVG. Aux dimensions par
-défaut, c'est le fichier du modèle ; sinon un fichier calculé, dans un dossier temporaire du lancement.
+The catalogue (catalog.py) gives a model its `parameters`; builders.py computes the SVG. This module makes the
+link: it bounds the typed values and provides, to the preview as to the import, the path of an SVG. At the
+default dimensions, it is the file of the model; otherwise a computed file, in a temporary folder of the launch.
 """
 import atexit
 import hashlib
@@ -17,14 +17,15 @@ _PATHS = {}            # (générateur, dimensions) -> SVG déjà écrit : le g�
 
 
 def default_values(item):
-    """{clé: valeur par défaut} des dimensions de `item` ({} pour un modèle ordinaire)."""
+    """{key: default value} of the dimensions of `item` ({} for an ordinary model)."""
     return {p.key: p.default for p in item.parameters}
 
 
 def resolve_values(item, values=None):
-    """Dimensions à utiliser : celles de `values` bornées au minimum et au maximum du modèle et ramenées au pas du
-    réglage (ou au choix permis le plus proche), la valeur par défaut pour toute clé absente ou illisible. Les clés
-    inconnues sont ignorées."""
+    """Dimensions to use: those of `values` bounded to the minimum and maximum of the model and brought to the step
+    of the setting (or to the closest allowed choice), the default value for any missing or unreadable key.
+    Unknown keys are ignored.
+    """
     resolved = {}
     for parameter in item.parameters:
         try:
@@ -44,7 +45,7 @@ def resolve_values(item, values=None):
 
 
 def is_default(item, values=None):
-    """Vrai si `values` redonne les dimensions par défaut (le SVG du dossier est alors le bon)."""
+    """True if `values` gives the default dimensions again (the SVG of the folder is then the right one)."""
     resolved = resolve_values(item, values)
     return all(abs(resolved[key] - value) < 1e-9 for key, value in default_values(item).items())
 
@@ -58,9 +59,10 @@ def _temp_dir():
 
 
 def svg_path(item, values=None):
-    """Chemin du SVG de `item` pour les dimensions `values`. Un modèle ordinaire, ou des dimensions par
-    défaut : le fichier du modèle. Sinon le SVG calculé par le générateur du modèle, écrit une fois par jeu de
-    dimensions dans un dossier temporaire."""
+    """Path of the SVG of `item` for the dimensions `values`. An ordinary model, or default dimensions: the file of
+    the model. Otherwise the SVG computed by the generator of the model, written once per set of dimensions in a
+    temporary folder.
+    """
     build = BUILDERS.get(item.builder)
     if build is None or not item.parameters or is_default(item, values):
         return item.svg_path

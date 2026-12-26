@@ -1,4 +1,4 @@
-"""Boules de Noël."""
+"""Christmas baubles."""
 from types import SimpleNamespace
 
 from laser_studio.plugin_api import ToolPlugin

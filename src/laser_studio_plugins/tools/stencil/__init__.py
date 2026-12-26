@@ -1,8 +1,8 @@
-"""Stencil Studio : une photo ou un dessin devient une plaque à découper.
+"""Stencil Studio: a photo or a drawing becomes a plate to cut.
 
-La page vient de la sous-application `stencil_studio` (ui/qt/), paquet indépendant de LSP qui ne prend de
-l'application que plugin_api et plugin_ui, comme un plugin : elle n'est pas recopiée ici. La version web
-(menu « Stencil Studio ») reste à côté, hors des plugins.
+The page comes from the `stencil_studio` sub-application (ui/qt/), a package independent from LSP which only
+takes plugin_api and plugin_ui from the application, like a plugin: it is not copied here. The web version
+("Stencil Studio" menu) stays beside, outside the plugins.
 """
 from types import SimpleNamespace
 

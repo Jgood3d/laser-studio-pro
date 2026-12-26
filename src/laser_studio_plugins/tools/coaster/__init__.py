@@ -1,4 +1,4 @@
-"""Dessous de verre."""
+"""Coasters."""
 from laser_studio.plugin_api import ToolPlugin, sheet_choice
 
 from . import build

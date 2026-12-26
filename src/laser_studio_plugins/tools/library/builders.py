@@ -1,14 +1,14 @@
-"""Modèles paramétriques de la bibliothèque : le SVG d'un modèle calculé d'après des dimensions, sans Qt.
+"""Parametric models of the library: the SVG of a model computed from dimensions, without Qt.
 
-Un modèle ordinaire est un fichier SVG fixe. Un modèle paramétrique est aussi un dossier de la bibliothèque (son
-`info.json`, son readme, son SVG aux dimensions par défaut pour la vignette), mais son `info.json` porte en plus
-un bloc `parametric` : le nom d'un générateur de ce module et les dimensions à proposer dans la fiche (libellé,
-valeur par défaut, minimum, maximum). Le générateur rend le SVG, qui suit la convention habituelle (calques Cut /
-Engrave, textes remplaçables) : tout le reste (aperçu, textes, import) est celui des autres modèles.
+An ordinary model is a fixed SVG file. A parametric model is also a folder of the library (its `info.json`, its
+readme, its SVG at the default dimensions for the thumbnail), but its `info.json` carries in addition a
+`parametric` block: the name of a generator of this module and the dimensions to offer in the sheet (label,
+default value, minimum, maximum). The generator returns the SVG, which follows the usual convention (Cut /
+Engrave layers, replaceable texts): all the rest (preview, texts, import) is that of the other models.
 
-Un générateur reçoit {clé: valeur en mm} (toutes les clés, déjà bornées par `parametric.resolve_values`) et rend
-le texte du SVG. Les SVG fournis dans les dossiers sont ceux des valeurs par défaut (vérifié par
-`tests/test_library_parametric.py`) : après un changement ici, les régénérer avec `python -m
+A generator receives {key: value in mm} (all keys, already bounded by `parametric.resolve_values`) and returns
+the text of the SVG. The SVGs provided in the folders are those of the default values (checked by
+`tests/test_library_parametric.py`): after a change here, regenerate them with `python -m
 laser_studio_plugins.tools.library.builders`.
 """
 import os
@@ -48,7 +48,7 @@ DEFAULTS = {
 
 
 def regenerate_default_svgs(library_root):
-    """Réécrit le SVG par défaut de chaque modèle paramétrique fourni (dossiers `library_root/*/<nom>/`)."""
+    """Rewrite the default SVG of each provided parametric model (folders `library_root/*/<name>/`)."""
     written = []
     for name, build in BUILDERS.items():
         for category in sorted(os.listdir(library_root)):
