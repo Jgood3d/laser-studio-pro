@@ -221,14 +221,39 @@ TEXTS = {
         "fr": "Recadrer l'image", "en": "Crop the image", "de": "Bild zuschneiden", "es": "Recortar la imagen",
     },
     "img.crop_hint": {
-        "fr": "Tracez le cadre à garder. Glissez dans le cadre pour le déplacer, sur un coin ou un bord pour le redimensionner. La taille gravée suit le cadre, à la même échelle.",
-        "en": "Draw the frame to keep. Drag inside the frame to move it, on a corner or edge to resize it. The engraved size follows the frame, at the same scale.",
-        "de": "Zeichnen Sie den zu behaltenden Rahmen. Im Rahmen ziehen zum Verschieben, an einer Ecke oder Kante zum Ändern der Größe. Die Gravurgröße folgt dem Rahmen im gleichen Maßstab.",
-        "es": "Dibuje el marco que se conserva. Arrastre dentro del marco para moverlo, en una esquina o un borde para cambiar su tamaño. El tamaño grabado sigue al marco, a la misma escala.",
+        "fr": "Tracez le cadre à garder. Glissez dans le cadre pour le déplacer, sur un coin ou un bord pour le redimensionner. La taille gravée suit le cadre, à la même échelle. Un format verrouille les proportions.",
+        "en": "Draw the frame to keep. Drag inside the frame to move it, on a corner or edge to resize it. The engraved size follows the frame, at the same scale. A format locks the proportions.",
+        "de": "Zeichnen Sie den zu behaltenden Rahmen. Im Rahmen ziehen zum Verschieben, an einer Ecke oder Kante zum Ändern der Größe. Die Gravurgröße folgt dem Rahmen im gleichen Maßstab. Ein Format sperrt das Seitenverhältnis.",
+        "es": "Dibuje el marco que se conserva. Arrastre dentro del marco para moverlo, en una esquina o un borde para cambiar su tamaño. El tamaño grabado sigue al marco, a la misma escala. Un formato bloquea las proporciones.",
     },
-    "img.crop_keep_ratio": {
-        "fr": "Garder les proportions", "en": "Keep proportions", "de": "Seitenverhältnis beibehalten",
-        "es": "Mantener las proporciones",
+    "img.crop_format": {
+        "fr": "Format :", "en": "Format:", "de": "Format:", "es": "Formato:",
+    },
+    "img.crop_format_free": {
+        "fr": "Libre", "en": "Free", "de": "Frei", "es": "Libre",
+    },
+    "img.crop_format_image": {
+        "fr": "Proportions de l'image", "en": "Image proportions", "de": "Bildproportionen",
+        "es": "Proporciones de la imagen",
+    },
+    "img.crop_format_square": {
+        "fr": "Carré 1:1", "en": "Square 1:1", "de": "Quadrat 1:1", "es": "Cuadrado 1:1",
+    },
+    "img.crop_format_photo": {
+        "fr": "3:2 (photo 10 × 15)", "en": "3:2 (10 × 15 photo)", "de": "3:2 (Foto 10 × 15)",
+        "es": "3:2 (foto 10 × 15)",
+    },
+    "img.crop_format_custom": {
+        "fr": "Personnalisé…", "en": "Custom…", "de": "Benutzerdefiniert…", "es": "Personalizado…",
+    },
+    "img.crop_rotate": {
+        "fr": "Pivoter le format", "en": "Rotate format", "de": "Format drehen", "es": "Girar el formato",
+    },
+    "img.crop_rotate_tip": {
+        "fr": "Passe le format de paysage à portrait, ou l'inverse : 4:3 devient 3:4, 16:9 devient 9:16.",
+        "en": "Switches the format between landscape and portrait: 4:3 becomes 3:4, 16:9 becomes 9:16.",
+        "de": "Wechselt das Format zwischen Quer und Hoch: 4:3 wird 3:4, 16:9 wird 9:16.",
+        "es": "Cambia el formato entre horizontal y vertical: 4:3 pasa a 3:4, 16:9 pasa a 9:16.",
     },
     "img.crop_whole": {
         "fr": "Toute l'image", "en": "Whole image", "de": "Ganzes Bild", "es": "Toda la imagen",
@@ -246,50 +271,11 @@ TEXTS = {
     "img.filter_cartoon": {
         "fr": "Effet BD", "en": "Comic effect", "de": "Comic-Effekt", "es": "Efecto cómic",
     },
-    "img.filter_charcoal": {
-        "fr": "Fusain", "en": "Charcoal", "de": "Kohle", "es": "Carboncillo",
-    },
     "img.filter_tip": {
-        "fr": "Filtre appliqué à l'image avant le tramage, un seul à la fois. « Effet BD » et « Fusain » ouvrent leurs réglages ; choisir le filtre actif à nouveau permet de les modifier.",
-        "en": "Filter applied to the image before dithering, one at a time. \"Comic effect\" and \"Charcoal\" open their settings; choosing the active filter again lets you change them.",
-        "de": "Filter, der vor der Rasterung auf das Bild angewendet wird, immer nur einer. „Comic-Effekt“ und „Kohle“ öffnen ihre Einstellungen; den aktiven Filter erneut wählen, um sie zu ändern.",
-        "es": "Filtro aplicado a la imagen antes del tramado, uno a la vez. «Efecto cómic» y «Carboncillo» abren sus ajustes; elegir de nuevo el filtro activo permite cambiarlos.",
-    },
-    "img.charcoal_title": {
-        "fr": "Fusain", "en": "Charcoal", "de": "Kohle", "es": "Carboncillo",
-    },
-    "img.charcoal_intro": {
-        "fr": "Transforme l'image en dessin au fusain : traits gras sur les contours, ombres estompées.",
-        "en": "Turns the image into a charcoal drawing: bold strokes on the outlines, smudged shadows.",
-        "de": "Verwandelt das Bild in eine Kohlezeichnung: kräftige Striche an den Konturen, verwischte Schatten.",
-        "es": "Convierte la imagen en un dibujo al carboncillo: trazos gruesos en los contornos, sombras difuminadas.",
-    },
-    "img.charcoal_radius": {
-        "fr": "Rayon du trait", "en": "Stroke radius", "de": "Strichradius", "es": "Radio del trazo",
-    },
-    "img.charcoal_black": {
-        "fr": "Noirceur", "en": "Blackness", "de": "Schwärze", "es": "Negrura",
-    },
-    "img.charcoal_smudge": {
-        "fr": "Estompage", "en": "Smudging", "de": "Verwischen", "es": "Difuminado",
-    },
-    "img.charcoal_radius_tip": {
-        "fr": "Fusain : épaisseur des traits, en mm sur la pièce. Petit rayon : traits fins et détaillés ; grand rayon : traits larges et simplifiés.",
-        "en": "Charcoal: stroke thickness, in mm on the piece. Small radius: thin, detailed strokes; large radius: broad, simplified strokes.",
-        "de": "Kohle: Strichstärke in mm auf dem Werkstück. Kleiner Radius: feine, detailreiche Striche; großer Radius: breite, vereinfachte Striche.",
-        "es": "Carboncillo: grosor de los trazos, en mm sobre la pieza. Radio pequeño: trazos finos y detallados; radio grande: trazos anchos y simplificados.",
-    },
-    "img.charcoal_black_tip": {
-        "fr": "Fusain : intensité du trait. Bas : crayon pâle et fin ; haut : fusain gras et très noir.",
-        "en": "Charcoal: stroke intensity. Low: pale, thin pencil; high: bold, very black charcoal.",
-        "de": "Kohle: Intensität des Strichs. Niedrig: blasser, feiner Bleistift; hoch: kräftige, tiefschwarze Kohle.",
-        "es": "Carboncillo: intensidad del trazo. Bajo: lápiz pálido y fino; alto: carboncillo grueso y muy negro.",
-    },
-    "img.charcoal_smudge_tip": {
-        "fr": "Fusain : part des tons de la photo qui remplit les ombres, comme un fusain passé au doigt. 0 % : traits seuls sur fond blanc ; haut : plus de modelé.",
-        "en": "Charcoal: share of the photo's tones that fills the shadows, like charcoal rubbed with a finger. 0%: strokes only on a white background; high: more shading.",
-        "de": "Kohle: Anteil der Fototöne, der die Schatten füllt, wie mit dem Finger verwischte Kohle. 0 %: nur Striche auf weißem Grund; hoch: mehr Schattierung.",
-        "es": "Carboncillo: parte de los tonos de la foto que rellena las sombras, como un carboncillo difuminado con el dedo. 0 %: solo trazos sobre fondo blanco; alto: más sombreado.",
+        "fr": "Filtre appliqué à l'image avant le tramage. « Effet BD » ouvre ses réglages ; choisir « Effet BD » à nouveau permet de les modifier.",
+        "en": "Filter applied to the image before dithering. \"Comic effect\" opens its settings; choosing it again lets you change them.",
+        "de": "Filter, der vor der Rasterung auf das Bild angewendet wird. „Comic-Effekt“ öffnet seine Einstellungen; erneut wählen, um sie zu ändern.",
+        "es": "Filtro aplicado a la imagen antes del tramado. «Efecto cómic» abre sus ajustes; elegirlo de nuevo permite cambiarlos.",
     },
     "img.cartoon_title": {
         "fr": "Effet BD", "en": "Comic effect", "de": "Comic-Effekt", "es": "Efecto cómic",
@@ -405,14 +391,10 @@ TEXTS = {
         "es": "Esta imagen no es en blanco y negro: grabada tal cual se umbralizará (gris claro → blanco, gris oscuro → negro). Desmarque \"Imagen ya tramada\" para tramarla.",
     },
     "img.show_original_tip": {
-        "fr": "Afficher la photo avec ses réglages (luminosité, contraste, gamma, netteté, filtre), sans le négatif "
-              "ni le tramage.",
-        "en": "Show the photo with its adjustments (brightness, contrast, gamma, sharpness, filter), without the "
-              "negative or the dithering.",
-        "de": "Das Foto mit seinen Einstellungen (Helligkeit, Kontrast, Gamma, Schärfe, Filter) anzeigen, ohne "
-              "Negativ und Rasterung.",
-        "es": "Mostrar la foto con sus ajustes (brillo, contraste, gamma, nitidez, filtro), sin el negativo ni el "
-              "tramado.",
+        "fr": "Afficher l'image originale à côté du rendu tramé.",
+        "en": "Show the original image next to the dithered result.",
+        "de": "Das Originalbild neben dem gerasterten Ergebnis anzeigen.",
+        "es": "Mostrar la imagen original junto al resultado tramado.",
     },
     "img.compare_algos_tip": {
         "fr": "Comparer les algorithmes de tramage : une vignette de l'image chargée par algorithme, "
