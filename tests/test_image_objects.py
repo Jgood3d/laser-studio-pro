@@ -169,7 +169,10 @@ class ImageObjectActionsTests(unittest.TestCase):
         self.assertGreater(pixels.mean(), 200)
 
     def test_compare_chooses_the_algorithm(self):
+        shown = []
+        self.editor.properties_changed.connect(shown.append)       # le panneau se remet à jour (liste Algorithme)
         self.images.compare()
+        self.assertEqual(shown, [self.image])
         self.assertIn("Atkinson", self.forms.compared)
         self.assertEqual(self.image.algo, "Atkinson")
         self.assertEqual(self.preferences["UIConfig"].values.get("image_algorithm"), "Atkinson")

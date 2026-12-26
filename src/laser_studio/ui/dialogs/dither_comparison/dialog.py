@@ -59,7 +59,7 @@ class DitherComparisonDialog(QDialog):
         thumbnail = QLabel()
         thumbnail.setPixmap(QPixmap.fromImage(image))
         thumbnail.setStyleSheet("border: 1px solid #555;")
-        button = QPushButton(algorithm_label(algorithm))
+        button = QPushButton(algorithm_label(algorithm).replace("&", "&&"))   # « & » seul : raccourci clavier
         button.clicked.connect(lambda _checked: self._choose(algorithm))
         layout.addWidget(thumbnail)
         layout.addWidget(button)

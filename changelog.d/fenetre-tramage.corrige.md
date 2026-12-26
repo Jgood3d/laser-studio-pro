@@ -1,0 +1,1 @@
+**Comparaison des tramages : le choix se voit dans le panneau.** Un clic sur une vignette de la fenêtre « Algorithme de tramage » appliquait bien l'algorithme à l'image, mais la liste « Algorithme » du panneau gardait l'ancien. Elle montre maintenant l'algorithme choisi. Le bouton « Jarvis, Judice & Ninke » s'affichait « Jarvis, Judice _Ninke » : il est écrit en entier.
