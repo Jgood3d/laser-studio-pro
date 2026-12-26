@@ -31,19 +31,46 @@ o su enlace para hacer clic desde el ordenador) y la página ko-fi.
 
 ## Contenido
 
-- [Cómo grabar una imagen](graver-une-image.md)
-- [Cómo grabar o cortar con una imagen vectorial](graver-decouper-vectoriel.md)
-- [Las imágenes vectoriales](images-vectorielles.md): ¿qué es un vector?
-- [Entender las capas y los materiales](calques-et-materiaux.md)
-- [Entender los modos de grabado](modes-de-gravure.md): potencia constante o variable, sobrebarrido
-- [Las herramientas](outils.md): biblioteca, generadores, anidado…
+**Para empezar bien**
+
+- [Recorrido por la interfaz](../interface.md): lo que ve en la pantalla
+- [Guía de inicio](../guide/index.md): seguridad, primer inicio, ajuste del grabador, primeros proyectos
+  paso a paso
+- [Glosario](../glossaire.md): las palabras del láser y del programa
+
+**Preparar un trabajo**
+
+- [Cómo grabar una imagen](graver-une-image.md): foto, dibujo
+- [Cómo grabar o cortar con una imagen vectorial](graver-decouper-vectoriel.md): el editor vectorial y
+  todos sus comandos
+- [Imágenes vectoriales](images-vectorielles.md): ¿qué es un vector?
+- [Las herramientas](outils.md): biblioteca, generadores, serie, anidado…
+
+**Ajustar y grabar**
+
+- [Comprender las capas y los materiales](calques-et-materiaux.md)
+- [Comprender los distintos modos de grabado](modes-de-gravure.md): potencia fija o variable, sobrebarrido
+- [La etapa Configurar](../reference/configurer.md), [La etapa Grabar](../reference/graver.md) y
+  [Ajustes](../reference/parametres.md)
+- [La cámara](camera.md), [Macros](macros.md) y [Grabadores en paralelo](graveuses-en-parallele.md)
+
+**Si algo va mal**
+
+- [Registro de diagnóstico](journal-de-diagnostic.md), [Errores y alarmas de GRBL](../materiel/erreurs-grbl.md)
+  y [Preguntas frecuentes](../faq.md)
 
 ## Primeros pasos
 
-1. **Importe una imagen** en la pestaña *Preparar*.
-2. **Ajuste** el tamaño, el contraste y el modo de tramado.
-3. **Genere el G-code** y compruébelo en la pestaña *Grabar*.
-4. **Conecte el grabador** y lance el trabajo.
+1. **Conecte el grabador**: enchufe el cable USB, encienda el grabador y haga clic en **Conectar** en la
+   etapa *Grabar*; después haga el **Origen** (el homing, la vuelta del cabezal a su punto de partida) si
+   su máquina tiene finales de carrera.
+2. **Ponga su trabajo en la mesa**, en la etapa *Preparar*: importe una foto, un dibujo SVG o DXF, parta
+   de un modelo o dibuje directamente.
+3. **Diga al láser qué hacer**: cada elemento está en una capa (grabado, marcado, corte), cuya velocidad y
+   potencia ajusta la etapa *Configurar* según su material.
+4. **Compruebe la vista previa** en la etapa *Grabar*: el G-code (las instrucciones enviadas al grabador)
+   se calcula solo.
+5. **Encuadre** (**F6**) para ver por dónde pasará el láser, luego **lance** el trabajo y quédese cerca.
 
 Si se desenchufa el cable USB, la insignia pasa a «Grabadora desconectada»: vuelva a enchufarlo, reconecte
 y vuelva a hacer el homing. Si el grabador se apaga con el cable enchufado, muestra «No responde» y los
