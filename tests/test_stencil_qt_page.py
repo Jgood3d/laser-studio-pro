@@ -129,6 +129,24 @@ class StencilPageTests(unittest.TestCase):
         self.assertTrue(shown("size_mm"))
         self.assertFalse(column.sections["render"].isHidden())
 
+    def test_modified_setting_shows_reset_and_its_rubric_a_dot(self):
+        page = self.page()
+        column = page.column
+        reset, header = column.resets["size_mm"], column.sections["shape"].header
+        self.assertTrue(reset.isHidden())
+        self.assertFalse(header.text().endswith("\u2022"))
+        column.widgets["size_mm"].setValue(150)
+        self.assertFalse(reset.isHidden())
+        self.assertTrue(header.text().endswith("\u2022"))                 # « • » sur la rubrique
+        reset.click()                                                      # ↺ : valeur de départ
+        self.assertEqual(page.state["size_mm"], DEFAULT_SETTINGS["size_mm"])
+        self.assertEqual(column.value("size_mm"), DEFAULT_SETTINGS["size_mm"])
+        self.assertTrue(reset.isHidden())
+        self.assertEqual(header.text(), page.tr_("Shape and size"))
+        self.assertNotIn("img_mm", column.resets)                         # NO_RESET, comme la page
+        column.widgets["thicken_necks"].setChecked(False)                  # réglage propre à la version Qt
+        self.assertFalse(column.resets["thicken_necks"].isHidden())
+
     def test_saved_settings_come_back_and_bad_values_are_ignored(self):
         page = self.page()
         page.open_path(IMAGE)

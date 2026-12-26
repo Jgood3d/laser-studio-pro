@@ -11,13 +11,16 @@ check : case ; text : champ ; color : bouton couleur). Les rubriques et l'ordre 
     column.show_mode("halftone", state)      # lignes de ce mode, grisées / masquées selon les autres réglages
     column.set_value("rot", 15)              # sans émettre changed
     column.set_filter("pont")                # recherche : lignes trouvées seulement, leurs rubriques dépliées
+
+Un réglage modifié montre ↺ à droite de son champ (le remet à sa valeur de départ) et sa rubrique un « • »,
+comme la page web (markModified).
 """
 import unicodedata
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QColor
-from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox, QLineEdit, QPushButton, QSpinBox,
-                             QVBoxLayout, QWidget)
+from PyQt6.QtWidgets import (QCheckBox, QColorDialog, QComboBox, QDoubleSpinBox, QHBoxLayout, QLineEdit,
+                             QPushButton, QSpinBox, QToolButton, QVBoxLayout, QWidget)
 
 from laser_studio.plugin_ui import Alert, ChoiceButtons, Section, with_slider
 
@@ -76,6 +79,7 @@ class SettingsColumn(QWidget):
         self._rows = {}                   # clé -> (formulaire, widget de la ligne)
         self._group = {}                  # clé -> groupe de la page (None : réglage de la version Qt)
         self._rubric = {}                 # clé -> rubrique
+        self.resets = {}                  # clé -> bouton ↺, visible quand le réglage est modifié
         self._search_text = {}            # clé -> libellé, bulle et rubrique, normalisés pour la recherche
         self.query = ""
         self._mode, self._state = "stencil", {}
@@ -156,6 +160,7 @@ class SettingsColumn(QWidget):
         disabled, hidden = self.spec.row_states(state)
         custom = state.get("aspect") == "custom" and state.get("shape") != "circle"
         visible = {key: False for key in self.sections}
+        modified = {key: False for key in self.sections}
         for key, (form, row) in self._rows.items():
             group = self._group[key]
             show = (group is None or (group in shown_groups and self.spec.row_shown(key, mode))) and key not in hidden
@@ -168,6 +173,10 @@ class SettingsColumn(QWidget):
             self.widgets[key].setEnabled(key not in disabled)
             if show:
                 visible[self._rubric[key]] = True
+            if key in self.resets:
+                changed = self.is_modified(key, state.get(key, self.items[key].get("def")))
+                self.resets[key].setVisible(changed)
+                modified[self._rubric[key]] |= changed and show
         if query and self._expanded_before_search is None:
             self._expanded_before_search = self.expanded()
         elif not query and self._expanded_before_search is not None:
@@ -175,6 +184,7 @@ class SettingsColumn(QWidget):
             self._expanded_before_search = None
         for key, section in self.sections.items():
             section.setVisible(visible[key] or (key in ("image", "render") and not query))
+            section.set_modified(modified[key])
             if query and visible[key]:
                 section.set_expanded(True)
         if "zoom" in self.widgets:                         # au-delà de 1 : seulement en placement libre ou tourné
@@ -209,12 +219,19 @@ class SettingsColumn(QWidget):
         form = self.sections[rubric].form
         widget = self._widget(item)
         tip = item.get("tip") or self.spec.tips.get(key)
+        field = with_slider(widget, self._scale(item)) if item["t"] == "range" else widget
+        row = QWidget()                          # le champ et son ↺ (réglage modifié : le remettre)
+        line = QHBoxLayout(row)
+        line.setContentsMargins(0, 0, 0, 0)
+        line.setSpacing(2)
+        line.addWidget(field, 1)
+        reset = self._reset_button(key)
+        if reset is not None:
+            line.addWidget(reset)
         if item["t"] == "check":
             widget.setText(self.tr(item.get("label", key)))
-            row = widget
-            form.addRow(widget)
+            form.addRow(row)
         else:
-            row = with_slider(widget, self._scale(item)) if item["t"] == "range" else widget
             form.addRow(self.tr(item.get("label", key)), row)
             label = form.labelForField(row)
             if label is not None:
@@ -227,6 +244,34 @@ class SettingsColumn(QWidget):
                                                      self._titles[rubric])))
         self.widgets[key] = widget
         self._rows[key] = (form, row)
+
+    def _reset_button(self, key):
+        """↺ of the setting `key` (none for NO_RESET): shown only when the setting is modified, puts it back to its
+        starting value."""
+        if key in self.spec.no_reset:
+            return None
+        button = QToolButton()
+        button.setText("\u21BA")
+        button.setAutoRaise(True)
+        button.setToolTip(self.tr("Reset this setting"))
+        button.setAccessibleName(button.toolTip())
+        policy = button.sizePolicy()
+        policy.setRetainSizeWhenHidden(True)        # la ligne ne bouge pas quand ↺ apparaît
+        button.setSizePolicy(policy)
+        button.setVisible(False)
+        button.clicked.connect(lambda _c=False, k=key: self._reset(k))
+        self.resets[key] = button
+        return button
+
+    def _reset(self, key):
+        self.set_value(key, self.items[key].get("def"))
+        self.changed.emit(key, self.value(key))
+
+    def is_modified(self, key, value):
+        """True if the setting `key` differs from its starting value (isMod of the web page)."""
+        if self._group[key] is not None:
+            return self.spec.is_modified(key, value)
+        return value != self.items[key].get("def")              # réglage propre à la version Qt
 
     @staticmethod
     def _scale(item):

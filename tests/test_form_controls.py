@@ -33,6 +33,11 @@ class FormControlsTest(unittest.TestCase):
         self.assertFalse(section.body.isHidden())
         section.set_expanded(True)              # même état : pas de signal en double
         self.assertEqual(seen, [True])
+        section.set_modified(True)
+        section.set_modified(True)              # une seule marque
+        self.assertEqual(section.header.text(), "Texte  \u2022")
+        section.set_modified(False)
+        self.assertEqual(section.header.text(), "Texte")
 
     def test_choice_buttons_read_like_combo(self):
         choice = ChoiceButtons()
