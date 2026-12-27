@@ -155,7 +155,7 @@ class PuzzlePreviewTest(unittest.TestCase):
         choice = PLUGIN.choice(dialog)
         self.assertIs(choice.result, shown)
         imported = []
-        ctx = SimpleNamespace(import_objects=lambda objs, keep_position: imported.append(objs) or True,
+        ctx = SimpleNamespace(import_objects=lambda objs, **_kw: imported.append(objs) or True,
                               dialogs=SimpleNamespace(notify=lambda *_: None, warning=self.fail))
         original = pg.build_puzzle
         pg.build_puzzle = lambda *_a, **_k: self.fail("puzzle recalculé")

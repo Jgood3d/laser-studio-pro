@@ -54,8 +54,9 @@ def build(ctx, choice):
             return
         objects.insert(0, raster)
     # Without a photo: position chosen in the puzzle window (by default aligned on the canvas image) kept,
-    # unless the user places it next to the objects present.
-    if not ctx.import_objects(objects, keep_position=not image_path):
+    # unless the user places it next to the objects present. Never spread over plates: the photo and its cut
+    # stay together, as in Stencil Studio.
+    if not ctx.import_objects(objects, keep_position=not image_path, plates=False):
         return
     ctx.dialogs.notify(tr("puzzle.done").format(
         nx=params.nx, ny=params.ny, w=params.width, h=params.height, count=params.nx * params.ny))

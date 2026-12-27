@@ -14,6 +14,7 @@ try:
     from PIL import Image
     from job_fakes import memory_preferences
     from PyQt6.QtWidgets import (
+        QApplication,
         QComboBox,
         QFileDialog,
         QMessageBox,
@@ -25,6 +26,7 @@ try:
     from laser_studio.controllers import project as project_module
     from laser_studio.controllers.png2svg import Png2SvgController
     from laser_studio.controllers.project import ProjectController
+    from laser_studio.i18n import tr
     from laser_studio.models.layers import LayersModel
 except ImportError:  # PyQt6, Pillow... missing
     JobQueueController = None
@@ -363,6 +365,34 @@ class JobQueueControllerTests(_QtTest):
         )
         self.assertEqual(len(queue.jobs), 2)  # queue kept
         self.assertEqual(self.messages, ["warning"])
+
+    def test_a_stop_forgets_only_the_engraved_plates(self):
+        queue, tab, fake = self.make(["G1 X1"], failing=("G1 X3",))
+        queue.add_plates([("Plateau 1/2", "G1 X2"), ("Plateau 2/2", "G1 X3")])
+        with mock.patch.object(queue._dialogs, "ask_material_change", lambda _name, answer: answer(True)):
+            queue.run()
+        self.assertEqual(tab.names, [tab.names[0], "Plateau 2/2"])
+        self.assertEqual([job["gcode"] for job in queue.jobs], ["G1 X1", "G1 X3"])
+
+    def test_the_queue_waits_for_the_material_without_blocking(self):
+        """Sans onglet de gravure : la question « Changez la matière » ne bloque pas la fenêtre ; la file attend la
+        réponse, puis continue (ou s'arrête sur « Plus tard »)."""
+        for ready, starts, kept in ((True, ["G1 X1", "G1 X2"], 0), (False, ["G1 X1"], 1)):
+            with self.subTest(ready=ready):
+                self.messages.clear()
+                queue, tab, fake = self.make()
+                queue.add_plates([("Plateau 1/2", "G1 X1"), ("Plateau 2/2", "G1 X2")])
+                queue.run()
+                boxes = [w for w in QApplication.topLevelWidgets() if isinstance(w, QMessageBox) and w.isVisible()]
+                self.assertEqual(len(boxes), 1)
+                box = boxes[0]
+                self.assertFalse(box.isModal())
+                self.assertEqual([c[1] for c in fake.calls if c[0] == "start"], ["G1 X1"])   # waits
+                self.assertFalse(tab.run_enabled)
+                ready_button = next(b for b in box.buttons() if b.text() == tr("follow.material_ready"))
+                (ready_button if ready else box.escapeButton()).click()
+                self.assertEqual([c[1] for c in fake.calls if c[0] == "start"], starts)
+                self.assertEqual((len(queue.jobs), tab.run_enabled), (kept, True))
 
     def test_the_whole_queue_goes_to_one_engraving_tab(self):
         """Onglets de gravure : la file entière part dans un seul onglet (EngraverController.send_queue) ; la file

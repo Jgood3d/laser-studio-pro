@@ -214,6 +214,14 @@ class PuzzleImportWithImageTest(unittest.TestCase):
         self.document.undo()
         self.assertEqual(self.document.objects, [])                             # a single undo
 
+    def test_a_puzzle_with_its_photo_is_never_spread_over_plates(self):
+        from laser_studio.controllers.plates import PlatesController
+        self.editor.machine.update(bed_w=40.0, bed_h=40.0)                     # smaller than the puzzle
+        self.editor.plates = PlatesController(self.editor, job_offset=lambda: (0.0, 0.0))
+        PLUGIN.build(self.ctx, self.choice(self.photo))
+        self.assertEqual(self.dialogs.kinds(), ["notify"])                      # neither spreading nor warning
+        self.assertEqual((self.document.plate_count, len(self.document.objects)), (1, 3))
+
     def test_without_chosen_image_only_the_cut_is_imported_where_set(self):
         PLUGIN.build(self.ctx, self.choice(None, x=30.0, y=40.0))
         objects = self.document.objects

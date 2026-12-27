@@ -315,13 +315,13 @@ class JobQueueController:
 
     def _forget_done(self, done):
         """Plates already engraved when the queue stops: removed, so as not to be engraved again on the next material.
-        A queue without plates stays whole, as before.
+        The other jobs (added by hand) stay, as before.
 
         Args:
             done: jobs finished cleanly.
         """
-        names = {job["name"] for job in done}
-        if not names or not any(job.get("confirm") for job in self.jobs):
+        names = {job["name"] for job in done if job.get("confirm")}
+        if not names:
             return
         self.jobs = [job for job in self.jobs if job["name"] not in names]
         self._tab.set_jobs([job["name"] for job in self.jobs])
@@ -354,13 +354,21 @@ class JobQueueController:
             return
         self._running_index += 1
         if self._running_index < len(self.jobs) and self.jobs[self._running_index].get("confirm"):
-            name = self.jobs[self._running_index]["name"]
-            if not (self._dialogs.confirm_default_no(tr("follow.material_title"),
-                                                     tr("follow.material_text").format(name=name))
-                    and self._engraver.countdown()):
-                self._stop()
-                return
+            # Non blocking: the emergency stop of another engraver stays reachable while the material is changed.
+            self._dialogs.ask_material_change(self.jobs[self._running_index]["name"], self._on_material_changed)
+            return
         self._run_next()
+
+    def _on_material_changed(self, ready):
+        """Answer to "change the material": the next job, after the countdown; otherwise the queue stops.
+
+        Args:
+            ready: True if the material is in place.
+        """
+        if ready and self._engraver.countdown():
+            self._run_next()
+        else:
+            self._stop()
 
     def _stop(self):
         """The queue stops before its end; the jobs left stay in it."""
