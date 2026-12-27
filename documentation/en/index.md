@@ -37,6 +37,7 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     Image presets, brightness, contrast and sharpness, several dithering methods: the photo is
     adjusted and checked before the first board gets warm.
+    [Engrave a photo](guide/graver-une-photo.md)
 
 -   **Cut and engrave vector shapes**
 
@@ -44,6 +45,7 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     A full vector editor: shapes, text, Bézier nodes, boolean operations, SVG and DXF import,
     image vectorization, automatic nesting of parts.
+    [The vector editor](aide/graver-decouper-vectoriel.md)
 
 -   **Create without drawing**
 
@@ -51,6 +53,7 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     Tools build the piece for you: finger-joint box, puzzle, Christmas ornament, keychain,
     coaster, name garland, and a library of ready-made models.
+    [The tools](aide/outils.md)
 
 -   **Find the right settings**
 
@@ -58,6 +61,7 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     Layers and materials remembered for each machine, test matrix to find speed and power,
     catalog of machines on the market.
+    [Layers and materials](guide/calques-et-materiaux.md)
 
 -   **Engrave with confidence**
 
@@ -65,15 +69,17 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     Preview of the laser path in the colors of the material, framing, pause and resume,
     emergency stop button always visible.
+    [During the engraving](guide/pendant-la-gravure.md)
 
 -   **Go further**
 
     ---
 
     Relief engraving, color / glass separation for light boxes, Stencil Studio for stencils,
-    and the Compagnon to engrave remotely from a Raspberry Pi.
+    and the [Compagnon](compagnon.md) to engrave remotely from a Raspberry Pi.
     See also [Relief engraving](reference/gravure-en-relief.md) and
     [Color / glass separation](reference/separation-couleur-verre.md).
+    [Detailed help](aide/index.md)
 
 </div>
 
