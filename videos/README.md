@@ -74,7 +74,11 @@ français. Seuls les textes changent : en-tête `langue: en` (l'application est 
 textes affichés, lignes `voix:` et libellés des actions, écrits **tels que l'application anglaise les affiche**
 (textes de `src/laser_studio/i18n/texts/`, clé `"en"`). Le vocabulaire des actions (`cliquer`, `onglet`,
 `touche`…) et les titres des cartes (`ouverture`, `chapitre`, `avant/après`, `fin`) restent en français.
-`tests/test_video_scenarios.py` vérifie que chaque traduction garde les étapes et les actions du scénario français.
+Les nombres des champs suivent la langue du système, pas celle de l'application : sous un système français, une
+vidéo anglaise affiche « 300,00 mm », et c'est ce libellé qu'il faut écrire. Quand un libellé traduit devient
+ambigu (deux éléments « None » à l'écran), un geste `python` placé à côté du scénario prend le relais
+(`videos/scenarios/en/gestes_boule.py`). `tests/test_video_scenarios.py` vérifie que chaque traduction garde les
+étapes et les actions du scénario français.
 
 ```bash
 python tools/videos/tourner.py videos/scenarios/en/01-prise-en-main.md
