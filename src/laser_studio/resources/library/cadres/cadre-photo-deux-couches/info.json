@@ -5,13 +5,6 @@
     "de": "Zweilagiger Bilderrahmen - Vorname",
     "es": "Marco de fotos de dos capas - nombre"
   },
-  "author": "Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
-  },
   "description": {
     "fr": "Un fond plein avec une fenêtre au format de la photo, et une couche décorative par-dessus (bordure de fleurs ajourées) portant le prénom et la date gravés. Photo de 10 × 15, 13 × 18 ou 15 × 20 cm, en portrait ou en paysage.",
     "en": "A solid base with a window the size of the photo, and a decorative layer on top (border of openwork flowers) with the name and date engraved. 10 × 15, 13 × 18 or 15 × 20 cm photo, portrait or landscape.",
@@ -34,5 +27,16 @@
     "fleur",
     "flower",
     "multicouche"
-  ]
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "À préciser",
+    "en": "To be specified",
+    "de": "Noch anzugeben",
+    "es": "Por precisar"
+  },
+  "added": "2026-12-13"
 }

@@ -1,14 +1,14 @@
-"""Caméras branchées au Compagnon : liste, photo JPEG, flux MJPEG, réglages (data_dir/cameras.json).
+"""Cameras connected to the Compagnon: list, JPEG photo, MJPEG stream, settings (data_dir/cameras.json).
 
-Une seule capture par caméra, partagée par tous les spectateurs du flux et par les photos ; elle ne tourne que
-si quelqu'un regarde, et s'arrête IDLE_STOP_SECONDS secondes après le dernier. La cadence est limitée (réglage
-fps) : l'envoi du G-Code aux graveuses garde la priorité.
+A single capture per camera, shared by all viewers of the stream and by the photos; it only runs if someone is
+watching, and stops IDLE_STOP_SECONDS seconds after the last one. The frame rate is limited (fps setting):
+sending G-Code to the engravers keeps priority.
 
-shortcut: la capture tourne dans un thread du service, pas dans un processus de priorité plus basse comme le
-prévoit le cahier ; passer à un processus séparé si l'envoi du G-Code en souffre sur un Raspberry Pi.
+shortcut: the capture runs in a thread of the service, not in a lower priority process as the specification
+plans; move to a separate process if the sending of G-Code suffers from it on a Raspberry Pi.
 
-OpenCV est facultatif : sans lui, available() est faux et les routes des caméras répondent camera_unavailable.
-La correction de la déformation reste faite par Laser Studio, avec son profil.
+OpenCV is optional: without it, available() is false and the camera routes answer camera_unavailable. The
+distortion correction is still done by Laser Studio, with its profile.
 """
 import json
 import logging
@@ -21,7 +21,7 @@ from laser_common.files import atomic_write_text
 try:
     import cv2
     from laser_common.camera.capture import CameraCapture, list_cameras
-except ImportError:                                  # OpenCV absent : pas de caméra
+except ImportError:                                  # OpenCV missing: no camera
     cv2 = CameraCapture = list_cameras = None
 
 log = logging.getLogger("laser_compagnon.cameras")
@@ -30,13 +30,13 @@ CAMERAS_FILE = "cameras.json"
 DEFAULT_SETTINGS = {"width": 1280, "height": 720, "fps": 10, "quality": 80}
 LIMITS = {"width": (160, 3840), "height": (120, 2160), "fps": (1, 30), "quality": (30, 95)}
 IDLE_STOP_SECONDS = 5.0
-FRAME_TIMEOUT = 5.0                  # secondes d'attente d'une image fraîche (photo, flux)
-WARMUP_FRAMES = 5                    # premières images jetées : exposition automatique pas encore réglée
-MAX_VIEWERS = 4                      # flux MJPEG simultanés : chacun occupe un fil du serveur (server.THREADS)
+FRAME_TIMEOUT = 5.0                  # seconds to wait for a fresh image (photo, stream)
+WARMUP_FRAMES = 5                    # first images discarded: auto exposure not yet set
+MAX_VIEWERS = 4                      # simultaneous MJPEG streams: each one takes a server thread (server.THREADS)
 
 
 class CameraError(Exception):
-    """`code` (stable, traduit par le client) et `status` HTTP pour l'API."""
+    """`code` (stable, translated by the client) and HTTP `status` for the API."""
 
     def __init__(self, code, message, status=409):
         super().__init__(message)
@@ -45,7 +45,7 @@ class CameraError(Exception):
 
 
 class CameraStream:
-    """Capture partagée d'une caméra : dernière image JPEG, numérotée, et spectateurs du flux."""
+    """Shared capture of a camera: last JPEG image, numbered, and viewers of the stream."""
 
     def __init__(self, camera_id, index, settings, capture_factory):
         self.camera_id = camera_id
@@ -70,6 +70,7 @@ class CameraStream:
         threading.Thread(target=self._run, name=f"camera-{self.camera_id}", daemon=True).start()
 
     def stop(self):
+        """Ask the capture thread to stop."""
         with self._cond:
             self._stop = True
             self._cond.notify_all()
@@ -94,7 +95,7 @@ class CameraStream:
                 ok, frame = capture.read()
                 if not ok:
                     failures += 1
-                    if failures >= 10:                       # caméra débranchée
+                    if failures >= 10:                       # camera unplugged
                         self.error = "camera_unavailable"
                         log.warning("Caméra %s : plus d'image", self.camera_id)
                         return
@@ -114,7 +115,7 @@ class CameraStream:
                 self._cond.notify_all()
 
     def _next_frame(self, after):
-        """Première image numérotée au-delà de `after` : (numéro, JPEG) ; CameraError si rien n'arrive."""
+        """First image numbered beyond `after`: (number, JPEG); CameraError if nothing comes."""
         deadline = time.monotonic() + FRAME_TIMEOUT
         with self._cond:
             while self._seq <= after:
@@ -125,14 +126,22 @@ class CameraStream:
             return self._seq, self._jpeg
 
     def snapshot(self):
-        """Image JPEG prise après la demande (jamais une image ancienne)."""
+        """JPEG image taken after the request (never an old image).
+
+        Returns:
+            The JPEG bytes.
+        """
         with self._cond:
             after = self._seq
         self._ensure_running()
         return self._next_frame(after)[1]
 
     def frames(self):
-        """Images JPEG successives du flux, tant que le spectateur reste ; une caméra muette termine le flux."""
+        """Successive JPEG images of the stream, as long as the viewer stays; a silent camera ends the stream.
+
+        Yields:
+            JPEG bytes of each new image, until the camera goes silent.
+        """
         with self._cond:
             self.viewers += 1
             seq = self._seq
@@ -151,7 +160,7 @@ class CameraStream:
 
 
 class CameraManager:
-    """`list_devices` et `capture_factory` sont remplaçables dans les tests."""
+    """`list_devices` and `capture_factory` can be replaced in the tests."""
 
     def __init__(self, data_dir, list_devices=None, capture_factory=None):
         self.path = os.path.join(data_dir, CAMERAS_FILE)
@@ -164,6 +173,11 @@ class CameraManager:
         self._settings = self._load()
 
     def available(self):
+        """True if OpenCV is there.
+
+        Returns:
+            True if OpenCV is there.
+        """
         return self._list_devices is not None and self._factory is not None
 
     def _check_available(self):
@@ -178,11 +192,26 @@ class CameraManager:
             return {}
 
     def settings(self, camera_id):
+        """Settings of a camera, defaults included.
+
+        Args:
+            camera_id: identifier of the camera.
+
+        Returns:
+            The dictionary of its settings.
+        """
         return {**DEFAULT_SETTINGS, **self._settings.get(camera_id, {})}
 
     def cameras(self, refresh=False):
-        """Caméras détectées : [{id, name, settings}]. La détection ouvre chaque périphérique : elle n'est
-        refaite (refresh) que si aucune capture ne tourne."""
+        """Detected cameras: [{id, name, settings}]. The detection opens each device: it is only redone (refresh) if
+        no capture is running.
+
+        Args:
+            refresh: True detects the devices again, ignored while a capture is running.
+
+        Returns:
+            The list of dictionaries with "id", "name" and "settings".
+        """
         self._check_available()
         with self._lock:
             busy = any(stream._running for stream in self._streams.values())
@@ -192,6 +221,17 @@ class CameraManager:
         return [{"id": cid, "name": d.name, "settings": self.settings(cid)} for cid, d in devices.items()]
 
     def stream(self, camera_id):
+        """Capture of a camera, started if needed.
+
+        Args:
+            camera_id: identifier of the camera.
+
+        Returns:
+            Its `CameraStream`.
+
+        Raises:
+            CameraError: OpenCV is missing or unknown camera.
+        """
         self._check_available()
         if self._devices is None:
             self.cameras()
@@ -204,12 +244,23 @@ class CameraManager:
             return self._streams[camera_id]
 
     def viewer_slot(self):
-        """Refuse un flux de plus au-delà de MAX_VIEWERS (ils occupent les fils du serveur)."""
+        """Refuse one more stream beyond MAX_VIEWERS (they occupy the threads of the server)."""
         if sum(stream.viewers for stream in self._streams.values()) >= MAX_VIEWERS:
             raise CameraError("too_many_viewers", f"déjà {MAX_VIEWERS} flux caméra en cours", 503)
 
     def update_settings(self, camera_id, **values):
-        """Change résolution, cadence ou qualité (bornes LIMITS) ; la capture repart avec les nouveaux réglages."""
+        """Change resolution, frame rate or quality (bounds LIMITS); the capture starts again with the new settings.
+
+        Args:
+            camera_id: identifier of the camera.
+            values: settings to change, keys of `LIMITS` ; None keeps the current value.
+
+        Returns:
+            The complete new settings.
+
+        Raises:
+            CameraError: unknown camera or value out of bounds.
+        """
         stream = self.stream(camera_id)
         settings = self.settings(camera_id)
         for key, value in values.items():
@@ -223,9 +274,10 @@ class CameraManager:
             self._settings[camera_id] = settings
             atomic_write_text(self.path, json.dumps(self._settings, indent=1))
             stream.settings = settings
-            stream.stop()                                  # repart avec les nouveaux réglages à la demande suivante
+            stream.stop()                                  # starts again with the new settings at the next request
         return settings
 
     def shutdown(self):
+        """Stop all captures."""
         for stream in list(self._streams.values()):
             stream.stop()

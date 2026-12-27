@@ -75,15 +75,6 @@ Pour sortir la version X.Y.Z :
    `git diff`, lancer les tests, commiter (`chore(release): version X.Y.Z`),
    puis MR de `release/X.Y.Z` vers `Dev` ;
 3. une fois fusionnée, MR de `Dev` vers `main`.
-   **Une seule fois, à la première version qui publie la documentation
-   Zensical** : avant de fusionner cette MR, le propriétaire du dépôt (Julien,
-   seul à pouvoir changer ce réglage) passe *Settings › Pages › Build and
-   deployment › Source* sur **GitHub Actions** (au lieu de « Deploy from a
-   branch », `main` / `docs/`). Sinon le job `deploy` du workflow
-   Documentation échoue. Après la fusion, vérifier que le workflow
-   Documentation est vert sur `main` et ouvrir
-   https://jgood3d.github.io/laser-studio-pro/ (l'ancienne page de
-   présentation est dans `presentation/`).
    Après la fusion, sur `main`,
    poser et pousser le tag : `git tag -a vX.Y.Z -m "Version X.Y.Z"` puis
    `git push origin vX.Y.Z` (le tag doit être égal à `APP_VERSION`) ;
@@ -97,7 +88,11 @@ CHANGELOG que donneront les fragments en attente.
 
 Sans signature, Windows SmartScreen avertit à l'installation et au premier
 lancement. La [SignPath Foundation](https://signpath.org/) signe
-gratuitement les projets libres. La politique de signature du projet est
+gratuitement les projets libres. **Première candidature refusée en
+décembre 2026** (projet pas encore assez connu) : les fichiers Windows ne
+sont pas signés, et la page Installation du site explique comment passer
+l'avertissement. Les étapes ci-dessous restent valables pour une prochaine
+candidature. La politique de signature du projet est
 dans [`CODE_SIGNING.md`](CODE_SIGNING.md) ; l'exe porte déjà le nom de
 produit « Laser Studio Pro » et la version (`windows_version_info` dans
 `packaging/pyinstaller/LaserStudioPro.spec`, vérifiés par le workflow
@@ -109,8 +104,9 @@ Release).
    l'équipe (SignPath l'exige) ;
 2. publier une première version **non signée** (tag `v3.0.0`, release
    publiée) : SignPath ne signe que ce qui est déjà publié sous cette forme ;
-3. le `README.md` (page d'accueil du projet) renvoie déjà vers
-   `CODE_SIGNING.md`, dans « Pour les développeurs » ;
+3. le `README.md` (page d'accueil du projet, en anglais) et sa version
+   française `README_FR.md` renvoient déjà vers `CODE_SIGNING.md`, dans
+   « For developers » / « Pour les développeurs » ;
 4. candidater sur [signpath.org/apply](https://signpath.org/apply) ; la
    réponse prend de quelques jours à quelques semaines, sans recours en cas
    de refus ;
@@ -254,13 +250,18 @@ Mesures du 2026-11-15, compilation Linux en dossier : **1 065 Mo → 894 Mo**
 décompressés (environ 464 → 395 Mo compressés). Notre code et nos images
 pèsent moins de 10 Mo : tout le reste vient des bibliothèques.
 
+Depuis le retrait de la version web de Stencil Studio (2026-12-27),
+**QtWebEngine** (un navigateur Chromium complet) n'est plus embarqué, ni
+QtQuick, QtQml, QtPositioning et QtWebChannel qu'il retenait : le dossier
+Linux passe de 937 à 680 Mo décompressés (−258 Mo, dont 204 Mo pour la
+seule bibliothèque QtWebEngineCore).
+
 Ce qui est retiré :
 
 - **les fichiers inutilisés** (`bundle_filter.py`) : les modules Qt QML
   (Quick 3D, styles QML, multimédia, synthèse vocale… ; l'application
-  n'utilise que des widgets), le dossier `qml/`, les outils de développement
-  de Chromium, et les traductions de Qt et de QtWebEngine autres que
-  français, anglais, allemand et espagnol ;
+  n'utilise que des widgets), le dossier `qml/`, et les traductions de Qt
+  autres que français, anglais, allemand et espagnol ;
 - **`opencv-contrib-python-headless`** au lieu d'`opencv-contrib-python` : le
   même OpenCV (avec le module `ximgproc` de la vectorisation « ligne
   centrale »), sans ses fenêtres (`cv2.imshow`…), que le code n'utilise pas.
@@ -272,8 +273,6 @@ Ce qui reste, et pourquoi :
   image de 100 × 100 mm passe de 5–8 ms à 0,5–1,1 s, et de 12–20 ms à
   1–2,4 s pour 150 × 150 mm. Il se recalcule à chaque réglage de l'onglet
   « Graver une image » : on le garde ;
-- **QtWebEngine** (~200 Mo décompressés), un navigateur Chromium complet,
-  qui ne sert qu'à l'interface HTML de Stencil Studio ;
 - **OpenCV**, scipy, numpy, et Qt lui-même.
 
 **À éviter : UPX**, souvent proposé pour compresser les exécutables : il

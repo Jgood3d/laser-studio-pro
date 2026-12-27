@@ -1,12 +1,11 @@
 """Avertissement de sécurité du démarrage : quand l'afficher, case
 « Ne plus afficher », rappel tous les 30 démarrages, variable NOWARNING."""
 import os
-import sys
 import unittest
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.core.preferences import MemoryStore, Preferences  # noqa: E402
 from laser_studio.controllers.startup_safety import (  # noqa: E402
@@ -36,7 +35,7 @@ class StartupSafetyPolicyTests(unittest.TestCase):
         self.assertEqual([i + 1 for i, s in enumerate(shown) if s], [30, 60])
 
     def test_unticking_the_box_shows_it_again_at_every_launch(self):
-        settings = FakeSettings({HIDDEN_KEY: "true", COUNT_KEY: 12})   # texte : comme QSettings
+        settings = FakeSettings({HIDDEN_KEY: "true", COUNT_KEY: 12})   # text: like QSettings
         policy = self.policy(settings)
         self.assertTrue(policy.hidden())
         policy.record(hide=False)
@@ -62,10 +61,10 @@ class StartupSafetyPolicyTests(unittest.TestCase):
 
 
 try:
-    from PyQt6.QtWidgets import QApplication, QMessageBox
+    from PyQt6.QtWidgets import QMessageBox
     from laser_studio.ui.dialogs.startup_safety import dialog as dialog_module
     from laser_studio.i18n import tr
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     dialog_module = None
 
 
@@ -73,7 +72,7 @@ except ImportError:  # PyQt6 manquant
 class StartupSafetyDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def run_dialog(self, answer, tick=None, hide_checked=False):
         seen = {}
@@ -96,7 +95,7 @@ class StartupSafetyDialogTests(unittest.TestCase):
         self.assertFalse(seen["checked"])
         (accepted, _hide), seen = self.run_dialog(QMessageBox.StandardButton.Cancel, hide_checked=True)
         self.assertFalse(accepted)
-        self.assertTrue(seen["checked"])          # rappel : la case reste cochée
+        self.assertTrue(seen["checked"])          # reminder: the box stays ticked
 
 
 class MainWiringTests(unittest.TestCase):
@@ -105,7 +104,7 @@ class MainWiringTests(unittest.TestCase):
             src = f.read()
         block = src[src.index("safety = StartupSafetyPolicy("):src.index("from laser_studio.ui.app.main_window import")]
         self.assertLess(block.index("if safety.should_show_at_launch():"), block.index("confirm_startup_safety("))
-        self.assertLess(block.index("sys.exit(0)"), block.index("safety.record(hide)"))   # Annuler : rien d'enregistré
+        self.assertLess(block.index("sys.exit(0)"), block.index("safety.record(hide)"))   # Cancel: nothing recorded
 
 
 class LaunchConfirmationTests(unittest.TestCase):
@@ -117,8 +116,8 @@ class LaunchConfirmationTests(unittest.TestCase):
             self.skipTest("controllers.engraver non importable ici")
         text = launch_confirmation_text()
         self.assertTrue(text.startswith(tr("startup.safety.body") + "\n" + tr("startup.safety.detail")))
-        self.assertTrue(text.endswith(tr("laser.confirm_body")))    # vérifications et question à la fin
-        # Les points à vérifier s'insèrent entre l'avertissement et la question, dans la même fenêtre.
+        self.assertTrue(text.endswith(tr("laser.confirm_body")))    # checks and question at the end
+        # The points to check are inserted between the warning and the question, in the same window.
         text = launch_confirmation_text(["pas de homing"])
         self.assertIn(tr("laser.check_title") + "\n• pas de homing", text)
         self.assertTrue(text.endswith(tr("laser.confirm_body")))

@@ -5,13 +5,6 @@
     "de": "Bilderrahmen mit rundem oder Herzfenster - Vorname",
     "es": "Marco de fotos con ventana redonda o de corazón - nombre"
   },
-  "author": "Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
-  },
   "description": {
     "fr": "Cadre à fenêtre ronde ou en cœur (8, 10 ou 13 cm) avec un filet gravé, prénom et date en bas, et un trou pour l'accrocher. La photo, découpée en rond ou en cœur, se glisse entre la face avant et le support arrière.",
     "en": "Frame with a round or heart-shaped window (8, 10 or 13 cm) with an engraved line, name and date at the bottom, and a hanging hole. The photo, cut round or heart-shaped, slides between the front and the back panel.",
@@ -38,5 +31,16 @@
     "corazón",
     "fenêtre",
     "window"
-  ]
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "À préciser",
+    "en": "To be specified",
+    "de": "Noch anzugeben",
+    "es": "Por precisar"
+  },
+  "added": "2026-12-13"
 }

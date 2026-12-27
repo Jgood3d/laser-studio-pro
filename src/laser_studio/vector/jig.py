@@ -1,20 +1,23 @@
-"""Gabarit de placement (logique pure, sans Qt) : une plaque à découper avec une poche par objet, aux dimensions
-de l'objet (plus un jeu). On y pose les porte-clés, décapsuleurs, stylos... pour les graver toujours au même endroit.
+"""Placement jig (pure logic, without Qt): a plate to cut with one pocket per object, with the dimensions of the
+object (plus a clearance). Keychains, bottle openers, pens... are laid in it to always engrave them at the same
+place.
 
-Repère : mm, Y vers le haut, origine de la plaque en bas à gauche. Les poches sont rangées comme les exemplaires de
-« Dupliquer en série » : avec les mêmes colonnes, les mêmes espacements et le même sens des rangées, chaque exemplaire
-tombe pile sur sa poche (espacement = distance entre deux objets, bord à bord).
+Coordinates: mm, Y upwards, origin of the plate at the bottom left. The pockets are arranged like the copies of
+"Dupliquer en série" (duplicate in series): with the same columns, the same spacings and the same direction of
+the rows, each copy falls exactly on its pocket (spacing = distance between two objects, edge to edge).
 """
 import math
 from dataclasses import dataclass
 
+from laser_studio.vector.plate_shapes import rounded_rect
+
 MAX_POCKETS = 400
-MIN_WALL_MM = 2.0          # en dessous, la paroi entre deux poches est fragile (avertissement)
+MIN_WALL_MM = 2.0          # below this, the wall between two pockets is fragile (warning)
 _EPS = 1e-9
 
 
 class JigError(Exception):
-    """Réglage impossible. `code` : size | count | overlap ; `info` : valeurs pour le message."""
+    """Impossible setting. `code`: size | count | overlap; `info`: values for the message."""
 
     def __init__(self, code, **info):
         super().__init__(code)
@@ -24,22 +27,24 @@ class JigError(Exception):
 
 @dataclass
 class JigParams:
-    obj_w: float                      # dimensions de l'objet à loger
+    """Settings of the jig: size of the object to hold and layout of the pockets."""
+    obj_w: float                      # dimensions of the object to hold
     obj_h: float
     cols: int = 1
     rows: int = 1
-    clearance: float = 0.3            # jeu de chaque côté de l'objet
-    gap_x: float = 6.0                # distance entre deux objets voisins (comme « Dupliquer en série »)
+    clearance: float = 0.3            # clearance on each side of the object
+    gap_x: float = 6.0                # gap between neighboring objects (as "Dupliquer en série" (serial duplicate))
     gap_y: float = 6.0
-    margin: float = 8.0               # bordure entre une poche et le bord de la plaque
+    margin: float = 8.0               # border between a pocket and the plate edge
     pocket_shape: str = "rect"        # "rect" | "ellipse"
-    pocket_radius: float = 0.0        # coins arrondis des poches (rect)
-    plate_radius: float = 0.0         # coins arrondis de la plaque
-    upward: bool = True               # première poche en bas à gauche (rangées vers le haut) ou en haut à gauche
+    pocket_radius: float = 0.0        # rounded corners of the pockets (rect)
+    plate_radius: float = 0.0         # rounded corners of the plate
+    upward: bool = True               # first pocket at bottom left (rows upwards) or at top left
 
 
 @dataclass
 class Jig:
+    """A computed jig: its settings, the size of the pockets and their positions."""
     params: JigParams
     pocket_w: float
     pocket_h: float
@@ -47,39 +52,40 @@ class Jig:
     pitch_y: float
     plate_w: float
     plate_h: float
-    wall_x: float                     # épaisseur de matière entre deux poches voisines
+    wall_x: float                     # material thickness between two neighboring pockets
     wall_y: float
-    plate: list                       # contour de la plaque (polygone fermé)
-    pockets: list                     # un polygone fermé par poche, dans l'ordre des exemplaires (ligne par ligne)
-    object_origins: list              # coin bas-gauche de l'objet dans chaque poche (même ordre)
+    plate: list                       # plate contour (closed polygon)
+    pockets: list                     # one closed polygon per pocket, in the order of the copies (line by line)
+    object_origins: list              # bottom-left corner of the object in each pocket (same order)
 
     @property
     def count(self):
+        """Number of pockets."""
         return len(self.pockets)
 
     def thin_wall(self):
-        """Vrai si une paroi entre deux poches est inférieure à MIN_WALL_MM."""
+        """True if a wall between two pockets is thinner than MIN_WALL_MM.
+
+        Returns:
+            True for a wall too thin.
+        """
         p = self.params
         return (p.cols > 1 and self.wall_x < MIN_WALL_MM) or (p.rows > 1 and self.wall_y < MIN_WALL_MM)
 
 
-def rounded_rect(x, y, w, h, radius=0.0, segments=8):
-    """Rectangle (coin bas-gauche x, y) aux coins arrondis, polygone fermé dans le sens trigonométrique."""
-    r = max(0.0, min(float(radius), w / 2.0, h / 2.0))
-    if r <= _EPS:
-        return [(x, y), (x + w, y), (x + w, y + h), (x, y + h), (x, y)]
-    pts = []
-    corners = ((x + w - r, y + r, -90), (x + w - r, y + h - r, 0), (x + r, y + h - r, 90), (x + r, y + r, 180))
-    for cx, cy, start in corners:
-        for i in range(segments + 1):
-            a = math.radians(start + 90.0 * i / segments)
-            pts.append((cx + r * math.cos(a), cy + r * math.sin(a)))
-    pts.append(pts[0])
-    return pts
-
-
 def ellipse(x, y, w, h, segments=72):
-    """Ellipse inscrite dans le rectangle (x, y, w, h), polygone fermé."""
+    """Ellipse inscribed in the rectangle (x, y, w, h), closed polygon.
+
+    Args:
+        x: left.
+        y: bottom.
+        w: width.
+        h: height.
+        segments: number of sides.
+
+    Returns:
+        The closed list of points.
+    """
     cx, cy, rx, ry = x + w / 2.0, y + h / 2.0, w / 2.0, h / 2.0
     pts = [(cx + rx * math.cos(2 * math.pi * i / segments), cy + ry * math.sin(2 * math.pi * i / segments))
            for i in range(segments)]
@@ -88,7 +94,17 @@ def ellipse(x, y, w, h, segments=72):
 
 
 def build_jig(p):
-    """Géométrie du gabarit pour `p` (JigParams). Lève JigError si les réglages sont impossibles."""
+    """Geometry of the jig for `p` (JigParams). Raise JigError if the settings are impossible.
+
+    Args:
+        p: `JigParams`.
+
+    Returns:
+        The `Jig`.
+
+    Raises:
+        JigError: impossible settings.
+    """
     if p.obj_w <= 0 or p.obj_h <= 0:
         raise JigError("size")
     cols, rows = max(1, int(p.cols)), max(1, int(p.rows))
@@ -120,8 +136,17 @@ def build_jig(p):
 
 
 def plate_origin_around(jig, obj_min_x, obj_min_y):
-    """Coin bas-gauche de la plaque pour que la première poche entoure l'objet dont le coin bas-gauche est
-    (obj_min_x, obj_min_y) : les exemplaires de « Dupliquer en série » (mêmes colonnes et espacements) tombent
-    alors chacun dans sa poche."""
+    """Bottom left corner of the plate so that the first pocket surrounds the object whose bottom left corner is at
+    (obj_min_x, obj_min_y): the copies of "Dupliquer en série" (duplicate in series) (same columns and spacings)
+    then each fall into their pocket.
+
+    Args:
+        jig: the `Jig`.
+        obj_min_x: left of the object in mm.
+        obj_min_y: its bottom.
+
+    Returns:
+        (x, y) of the plate.
+    """
     ox, oy = jig.object_origins[0]
     return obj_min_x - ox, obj_min_y - oy

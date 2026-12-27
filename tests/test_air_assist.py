@@ -1,12 +1,10 @@
 """Air assist par calque : M8 au début d'un calque qui le demande, M9 dès qu'un calque ne le demande plus et en
 fin de calques ; idem pour la gravure de l'image (calque de gravure)."""
-import os
-import sys
 import unittest
 
 import numpy as np
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode import JobParams, build_job_gcode
 from laser_studio.gcode.vector import build_vector_layers_gcode
@@ -30,7 +28,7 @@ class AirAssistTests(unittest.TestCase):
         gcode, _t, _p = build_vector_layers_gcode(
             {"a": _data("A", True), "b": _data("B", True), "c": _data("C", False), "d": _data("D", True)},
             0.0, 0.0, 100.0, "M4", 1000, safe_cut_order=False)
-        self.assertEqual(_air_lines(gcode), ["", "M8", "", "", "M9", "", "M8", "M9"])   # "" : en-tête du calque
+        self.assertEqual(_air_lines(gcode), ["", "M8", "", "", "M9", "", "M8", "M9"])   # "": layer header
 
     def test_no_air_no_m8(self):
         gcode, _t, _p = build_vector_layers_gcode({"a": _data("A", False)}, 0.0, 0.0, 100.0, "M4", 1000)
@@ -44,7 +42,7 @@ class AirAssistTests(unittest.TestCase):
         self.assertLess(start, lines.index("M9"))
 
     def test_layer_keeps_its_air_setting(self):
-        self.assertFalse(LaserLayer().air)                          # ancien projet : sans soufflage
+        self.assertFalse(LaserLayer().air)                          # old project: without air assist
         self.assertTrue(LaserLayer.from_dict(LaserLayer(air=True).to_dict()).air)
 
 

@@ -1,12 +1,12 @@
-"""Caméra fixe (plafond / cadre) : capture, calibration optique et alignement
-workspace pour superposer l'image du plateau dans le repère machine.
+"""Fixed camera (ceiling / frame): capture, optical calibration and workspace alignment to overlay the image of the
+bed in the machine coordinates.
 
-Modules :
-- capture          ouverture d'une webcam, frames BGR (laser_common/camera/capture.py, partagé avec le Compagnon)
-- lens_calibration correction de distorsion (damier ou AprilTag)
-- workspace_alignment  homographie pixel → mm via AprilTags gravés
-- storage          profils caméra (JSON par appareil)
-- overlay          image corrigée + warpée prête pour l'aperçu 2D
+Modules:
+- capture          opening a webcam, BGR frames (laser_common/camera/capture.py, shared with the Compagnon)
+- lens_calibration distortion correction (chessboard or AprilTag)
+- workspace_alignment  pixel → mm homography through engraved AprilTags
+- storage          camera profiles (JSON per device)
+- overlay          corrected + warped image ready for the 2D preview
 """
 from laser_common.camera.capture import list_cameras, open_camera, CameraCapture
 from laser_studio.camera.lens_calibration import (

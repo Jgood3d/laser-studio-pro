@@ -1,4 +1,4 @@
-"""Fenêtre de comparaison des algorithmes de tramage."""
+"""Window comparing the dithering algorithms."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QImage, QPixmap
@@ -12,24 +12,24 @@ from PyQt6.QtWidgets import (
 )
 
 from laser_studio.i18n import tr
+from laser_studio.image.dithering import algorithm_label
 
-# Vignettes par ligne.
+# Thumbnails per row.
 COLUMNS = 5
 
 
 class DitherComparisonDialog(QDialog):
-    """Grille de vignettes, une par algorithme de tramage.
+    """Grid of thumbnails, one per dithering algorithm.
 
-    Elle ne calcule rien : elle reçoit les vignettes déjà tramées (tableaux
-    numpy en niveaux de gris, uint8) et émet `algorithm_chosen` avec le nom
-    de l'algorithme cliqué, puis se ferme :
+    It computes nothing: it receives the already dithered thumbnails (grayscale numpy arrays, uint8) and emits
+    `algorithm_chosen` with the name of the clicked algorithm, then closes:
 
-        dialog = DitherComparisonDialog(self, [("Stucki", tableau), ...])
+        dialog = DitherComparisonDialog(self, [("Stucki", array), ...])
         dialog.algorithm_chosen.connect(images.choose_algorithm)
         dialog.exec()
     """
 
-    # Nom de l'algorithme choisi, tel qu'il apparaît dans la liste.
+    # Identifier of the chosen algorithm (original name from ALGORITHMS, not the displayed name).
     algorithm_chosen = pyqtSignal(str)
 
     def __init__(self, parent, thumbnails):
@@ -44,7 +44,7 @@ class DitherComparisonDialog(QDialog):
             )
 
     def _cell(self, algorithm, array):
-        """Vignette tramée, et le bouton qui choisit cet algorithme."""
+        """Dithered thumbnail, and the button which chooses this algorithm."""
         cell = QWidget()
         layout = QVBoxLayout(cell)
         height, width = array.shape
@@ -58,7 +58,7 @@ class DitherComparisonDialog(QDialog):
         thumbnail = QLabel()
         thumbnail.setPixmap(QPixmap.fromImage(image))
         thumbnail.setStyleSheet("border: 1px solid #555;")
-        button = QPushButton(algorithm)
+        button = QPushButton(algorithm_label(algorithm).replace("&", "&&"))   # lone "&": keyboard shortcut
         button.clicked.connect(lambda _checked: self._choose(algorithm))
         layout.addWidget(thumbnail)
         layout.addWidget(button)

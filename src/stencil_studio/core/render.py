@@ -1,6 +1,7 @@
-"""Aperçus : matériaux et lumières, rendu réaliste, vues de la pile de couches.
+"""Previews: materials and lights, realistic rendering, views of the stack of layers.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
@@ -10,19 +11,27 @@ from .plate import GENERIC_SHAPES, shape_inside
 
 
 def _engrave_preview(res):
-    """Gravure tramée (noir = brûlé) à l'échelle de l'aperçu + contour de découpe en rouge."""
+    """Dithered engraving (black = burnt) at the preview scale, with the cutting outline in red."""
     H, W = res.mat.shape
     up = cv2.resize(res.engrave, (W, H), interpolation=cv2.INTER_NEAREST)
     g = np.where(res.sheet > 0, up, 255).astype(np.uint8)
     out = np.stack([g, g, g], -1)
-    out[(res.mat == 0) & (res.sheet > 0)] = (232, 232, 232)      # parties découpées (œillet, lettres)
+    out[(res.mat == 0) & (res.sheet > 0)] = (232, 232, 232)      # cut parts (eyelet, letters)
     ppm = W / res.w_mm
     cv2.polylines(out, [np.round(q * ppm).astype(np.int32).reshape(-1, 1, 2) for q in res.polys_mm], True, (230, 40, 40), 1)
     return out
 
 
 def render_engrave(res, material="wood_light"):
-    """Aperçu réaliste : pièce découpée dans le matériau, gravure foncée (bois) ou claire (matière sombre)."""
+    """Realistic preview of an engraved piece: dark engraving on wood, light on a dark material.
+
+    Args:
+        res: `Result` with an `engrave` image.
+        material: Key of `MATERIALS`; an unknown one gives "wood_light".
+
+    Returns:
+        The RGB uint8 image.
+    """
     H, W = res.mat.shape
     base_rgb, kind = MATERIALS.get(material, MATERIALS["wood_light"])
     luma = 0.299 * base_rgb[0] + 0.587 * base_rgb[1] + 0.114 * base_rgb[2]
@@ -31,7 +40,7 @@ def render_engrave(res, material="wood_light"):
     noise = _grain(H, W, 0.10 if kind == "wood" else 0.015)
     plate = np.array(base_rgb, np.float32)[None, None, :] * (1.0 + noise[..., None])
     a = cv2.resize(255 - res.engrave, (W, H), interpolation=cv2.INTER_LINEAR).astype(np.float32) / 255.0
-    a = cv2.GaussianBlur(a, (0, 0), max(0.6, 0.12 * W / res.w_mm))   # léger étalement du point brûlé
+    a = cv2.GaussianBlur(a, (0, 0), max(0.6, 0.12 * W / res.w_mm))   # slight spread of the burnt dot
     a = np.clip(a * 0.92, 0, 1)[..., None]
     piece = plate * (1 - a) + mark[None, None, :] * a
     solid = (res.mat > 0)
@@ -42,9 +51,18 @@ def render_engrave(res, material="wood_light"):
 
 
 def render_layer_stack(res, material="wood_light"):
-    """Aperçu des couches empilées (la 1re derrière), éclairées par le haut à gauche : ombre portée sur la plaque
-    de derrière (plus longue pour les plaques de devant), arête biseautée claire côté lumière et sombre côté
-    opposé. Donne une idée fidèle du relief une fois les plaques collées."""
+    """Preview of the stacked layers (the first at the back), lit from the top left.
+
+    Each plate casts a shadow on the one behind (longer for the front plates) and has a bevelled edge, light on
+    the lit side and dark on the other: a faithful idea of the relief once the plates are glued.
+
+    Args:
+        res: Multilayer `Result`.
+        material: Key of `MATERIALS`, used when the layers have no colour.
+
+    Returns:
+        The RGB uint8 image.
+    """
     mats = res.layers
     n = len(mats)
     H, W = mats[0].shape
@@ -53,11 +71,11 @@ def render_layer_stack(res, material="wood_light"):
     out = np.full((H, W, 3), (226, 226, 230), np.float32)
     cols = res.layer_colors
     s0 = max(2, int(0.005 * big))
-    bev = max(1.2, 0.0035 * big)                       # largeur du biseau (px)
-    lx, ly = -0.7071, -0.7071                           # direction de la lumière (vers le haut à gauche)
+    bev = max(1.2, 0.0035 * big)                       # bevel width (px)
+    lx, ly = -0.7071, -0.7071                           # light direction (towards the top left)
     for i, m in enumerate(mats):
         mf = m.astype(np.float32)
-        off = int(round(s0 * (1.0 + 0.5 * min(i, 4))))   # plus la plaque est en avant, plus l'ombre s'allonge
+        off = int(round(s0 * (1.0 + 0.5 * min(i, 4))))   # the farther forward the plate, the longer the shadow
         sh = cv2.GaussianBlur(np.roll(np.roll(mf, off, 0), off, 1), (0, 0), max(1.0, 0.004 * big) * (1.0 + 0.25 * min(i, 4)))
         out *= (1.0 - 0.55 * sh)[..., None]
         if cols:
@@ -66,7 +84,7 @@ def render_layer_stack(res, material="wood_light"):
             col = np.clip(base * (0.6 + 0.4 * (i / max(1, n - 1))), 0, 255)
         solid = m > 0
         out[solid] = col
-        # biseau : dégradé du masque lissé ; arête tournée vers la lumière = plus claire, opposée = plus sombre
+        # bevel: gradient of the smoothed mask; edge facing the light = lighter, opposite = darker
         g = cv2.GaussianBlur(mf, (0, 0), bev)
         gx = cv2.Sobel(g, cv2.CV_32F, 1, 0, ksize=3)
         gy = cv2.Sobel(g, cv2.CV_32F, 0, 1, ksize=3)
@@ -83,19 +101,19 @@ def render_layer_stack(res, material="wood_light"):
 
 
 def _sheet_mask(shape, h, w):
-    """1 = la plaque existe. Cercle, ovale, cœur... : la forme ; sinon toute l'image."""
+    """1 = the plate exists: the shape for a circle, oval, heart...; otherwise the whole image."""
     if shape == "circle" or shape in GENERIC_SHAPES:
         return shape_inside(shape, h, w)
     return np.ones((h, w), np.uint8)
 
 
-# Matériaux (couleur de base, type) et couleurs de lumière pour l'aperçu réaliste
+# Materials (base colour, type) and light colours for the realistic preview
 MATERIALS = {
-    "wood_light": ((222, 184, 135), "wood"),   # bois clair (bouleau, pin)
-    "wood_dark": ((92, 58, 38), "wood"),       # bois foncé (noyer)
+    "wood_light": ((222, 184, 135), "wood"),   # light wood (birch, pine)
+    "wood_dark": ((92, 58, 38), "wood"),       # dark wood (walnut)
     "black": ((24, 24, 27), "flat"),
     "gray": ((118, 121, 126), "flat"),
-    "slate": ((58, 64, 72), "flat"),           # ardoise
+    "slate": ((58, 64, 72), "flat"),           # slate
     "white": ((235, 235, 232), "flat"),
 }
 
@@ -107,7 +125,7 @@ LIGHTS = {
 
 
 def _grain(h, w, strength, seed=7):
-    """Bruit étiré horizontalement : veines du bois (ou grain très fin pour un matériau uni)."""
+    """Horizontally stretched noise: wood grain (or a very fine grain for a plain material)."""
     rng = np.random.default_rng(seed)
     a = cv2.resize(rng.random((max(2, h // 3), max(2, w // 60))).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
     b = cv2.resize(rng.random((max(2, h // 12), max(2, w // 15))).astype(np.float32), (w, h), interpolation=cv2.INTER_CUBIC)
@@ -115,8 +133,20 @@ def _grain(h, w, strength, seed=7):
 
 
 def render_realistic(res, material="wood_light", backlight=False, light="warm"):
-    """Aperçu réaliste : plaque dans le matériau choisi, trous = lumière diffusée (rétroéclairage) ou
-    papier/diffuseur éteint. Les couleurs sont indicatives."""
+    """Realistic preview: plate in the chosen material, holes showing the light or an unlit diffuser.
+
+    The colours are indicative. The plates of a relief split by colour are plain, each in its own colour: the
+    material is then ignored.
+
+    Args:
+        res: `Result` of the computation.
+        material: Key of `MATERIALS`; an unknown one gives "wood_light".
+        backlight: True to light the piece from behind.
+        light: Key of `LIGHTS`; an unknown one gives "warm".
+
+    Returns:
+        The RGB uint8 image.
+    """
     mat = res.mat > 0
     h, w = mat.shape
     sheet = (res.sheet > 0) if res.sheet is not None else np.ones((h, w), bool)
@@ -125,18 +155,21 @@ def render_realistic(res, material="wood_light", backlight=False, light="warm"):
     base_rgb, kind = MATERIALS.get(material, MATERIALS["wood_light"])
     noise = _grain(h, w, 0.10 if kind == "wood" else 0.015)
     base = np.array(base_rgb, np.float32)[None, None, :] * (1.0 + noise[..., None])
+    if res.layers is not None and res.layer_colors:
+        for (x0, y0, tw, th), col in zip(res.layer_boxes, res.layer_colors):
+            base[y0:y0 + th, x0:x0 + tw] = col
     hf = holes.astype(np.float32)
     rim = cv2.GaussianBlur(hf, (0, 0), max(1.0, 0.25 * ppm))
-    plate = base * (1.0 - 0.28 * rim[..., None])                 # léger creux autour des trous
+    plate = base * (1.0 - 0.28 * rim[..., None])                 # slight hollow around the holes
     if backlight:
         lc = np.array(LIGHTS.get(light, LIGHTS["warm"]), np.float32)[None, None, :]
         glow = cv2.GaussianBlur(hf, (0, 0), max(2.0, 0.9 * ppm))
-        plate = plate * 0.55 + lc * glow[..., None] * 0.35        # pièce plus sombre, lumière qui déborde
+        plate = plate * 0.55 + lc * glow[..., None] * 0.35        # darker part, overflowing light
         soft = cv2.GaussianBlur(hf, (0, 0), max(1.0, 0.4 * ppm))
         hole_col = lc * (0.90 + 0.10 * soft[..., None])
         bg = (22, 24, 28)
     else:
-        hole_col = np.array((226, 222, 214), np.float32)[None, None, :] * 0.80   # papier diffuseur éteint
+        hole_col = np.array((226, 222, 214), np.float32)[None, None, :] * 0.80   # diffuser paper off
         bg = (46, 48, 53)
     out = np.where(holes[..., None], hole_col, plate)
     out = np.where(sheet[..., None], out, np.array(bg, np.float32)[None, None, :])
@@ -144,7 +177,16 @@ def render_realistic(res, material="wood_light", backlight=False, light="warm"):
 
 
 def render_view(res, view, style=None):
-    """Image RGB (uint8) à afficher : result | material | original | overlay | render (aperçu réaliste)."""
+    """Build the image to display for a view of the result.
+
+    Args:
+        res: `Result` of the computation.
+        view: "result", "material", "original", "overlay", "render" (realistic), "assembled" or "box".
+        style: Dictionary of preview options (`material`, `backlight`, `light`, `params`, `lang`), or None.
+
+    Returns:
+        The RGB uint8 image.
+    """
     if res.layers is not None and view == "assembled":
         return render_layer_stack(res, (style or {}).get("material", "wood_light"))
     if res.layers is not None and view == "box":
@@ -179,7 +221,7 @@ def render_view(res, view, style=None):
             import lightbox
         st = style or {}
         return lightbox.render_assembled(res, st.get("params") or Params(), st)
-    if res.marks is not None and res.layers is None and view in ("result", "material", "overlay", "render"):   # QR gravé : plaque + modules gravés
+    if res.marks is not None and res.layers is None and view in ("result", "material", "overlay", "render"):   # engraved QR: plate + engraved modules
         st = style or {}
         if view == "render":
             out = render_realistic(res, st.get("material", "wood_light"), bool(st.get("backlight")), st.get("light", "warm"))

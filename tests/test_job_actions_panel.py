@@ -1,21 +1,17 @@
 """Panneau des actions de job (JobActionsPanel) : signaux émis, état reçu."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QPushButton, QToolButton
+    from PyQt6.QtWidgets import QPushButton, QToolButton
     from unittest import mock
     from laser_studio.controllers.engraver import EngraverController
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.machine.job_actions import JobActionsPanel
     from laser_studio.i18n import tr
     from laser_studio.models import machine_state as ms
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     JobActionsPanel = None
 
 
@@ -25,7 +21,7 @@ class JobActionsPanelTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         panel = JobActionsPanel()
@@ -54,7 +50,7 @@ class JobActionsPanelTests(unittest.TestCase):
         self.assertEqual(tooltips, {tr(k) for k in ("ui.frame", "ui.frame_contour", "ui.point_center", "ui.zero_work",
                                                     "ui.go_zero", "ui.repeat_last_job", "ui.resume_job",
                                                     "macros.manage_tip")})
-        self.assertEqual(panel.findChildren(QPushButton), [])     # sans macro : boutons à icône seulement
+        self.assertEqual(panel.findChildren(QPushButton), [])     # without macro: icon-only buttons
 
     def test_macro_buttons(self):
         panel = self.make()
@@ -88,13 +84,13 @@ class JobActionsPanelTests(unittest.TestCase):
         actions = [b for name, b in panel.buttons.items() if name != "macros"]
         self.assertFalse(any(b.isEnabled() for b in actions))
         self.assertFalse(panel.macro_buttons[0].isEnabled())
-        self.assertTrue(panel.buttons["macros"].isEnabled())          # macros modifiables sans graveur
+        self.assertTrue(panel.buttons["macros"].isEnabled())          # macros editable without an engraver
         panel.set_allowed(lambda action: ms.allowed(ms.READY, action))
         self.assertTrue(all(b.isEnabled() for b in actions))
         self.assertTrue(panel.macro_buttons[0].isEnabled())
         panel.set_repeat_enabled(False)
         self.assertFalse(panel.buttons["repeat"].isEnabled())
-        panel.set_resume_enabled(False)                              # plus de job arrêté à reprendre
+        panel.set_resume_enabled(False)                              # no more stopped job to resume
         self.assertFalse(panel.buttons["resume"].isEnabled())
 
 

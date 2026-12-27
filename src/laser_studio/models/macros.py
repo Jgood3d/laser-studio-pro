@@ -1,9 +1,9 @@
-"""Modèle des macros de l'utilisateur : la liste (grbl.macros.Macro), lue et enregistrée dans macros.yaml, et
-un signal quand elle change.
+"""Model of the user macros: the list (grbl.macros.Macro), read and saved in macros.yaml, and a signal when it
+changes.
 
-    macros = MacrosModel()          # lit macros.yaml s'il existe
+    macros = MacrosModel()          # reads macros.yaml if it exists
     macros.changed.connect(panel_refresh)
-    macros.set_macros(nouvelles)    # remplace la liste et l'enregistre
+    macros.set_macros(new_ones)    # replaces the list and saves it
 """
 import os
 
@@ -17,13 +17,19 @@ log = get_logger()
 
 
 def default_path():
+    """Path of macros.yaml.
+
+    Returns:
+        The file path.
+    """
     return os.path.join(get_autosave_dir(), FILE_NAME)
 
 
 class MacrosModel(QObject):
-    """`path` : fichier des macros (par défaut macros.yaml dans le dossier des données). S'il est illisible,
-    la liste reste vide, `load_error` garde l'erreur (MacroError) et le fichier n'est pas écrasé tant que
-    l'utilisateur n'a pas enregistré de nouvelles macros."""
+    """`path`: macros file (macros.yaml in the data folder by default). If it is unreadable, the list stays empty,
+    `load_error` keeps the error (MacroError) and the file is not overwritten as long as the user has not saved
+    new macros.
+    """
 
     changed = pyqtSignal()
 
@@ -35,6 +41,7 @@ class MacrosModel(QObject):
         self.load()
 
     def load(self):
+        """Read the macros file; a missing file gives an empty list."""
         self.load_error = None
         try:
             with open(self.path, encoding="utf-8") as f:
@@ -47,19 +54,30 @@ class MacrosModel(QObject):
         self.changed.emit()
 
     def save(self):
-        """Écrit macros.yaml (OSError si le dossier n'est pas accessible en écriture)."""
+        """Write macros.yaml (OSError if the folder is not writable)."""
         tmp = self.path + ".tmp"
         with open(tmp, "w", encoding="utf-8") as f:
             f.write(dump_macros(self.macros))
-        os.replace(tmp, self.path)          # le fichier n'est jamais à moitié écrit
+        os.replace(tmp, self.path)          # the file is never half written
         self.load_error = None
 
     def set_macros(self, macros):
-        """Remplace la liste, l'enregistre, et prévient les vues."""
+        """Replace the list, save it, and notify the views.
+
+        Args:
+            macros: `Macro` list.
+        """
         self.macros = list(macros)
         self.save()
         self.changed.emit()
 
     def visible_for(self, profile_name):
-        """(rang, macro) des macros qui apparaissent pour le profil machine `profile_name`."""
+        """(rank, macro) of the macros that show up for the machine profile `profile_name`.
+
+        Args:
+            profile_name: machine profile name.
+
+        Returns:
+            [(rank, macro), …].
+        """
         return [(index, macro) for index, macro in enumerate(self.macros) if macro.shown_for(profile_name)]

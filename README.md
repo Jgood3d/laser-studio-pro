@@ -2,309 +2,128 @@
 
 [![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/jb3dlaser)
 
-*[English version](README-EN.md)*
+*Version française : [README_FR.md](README_FR.md)*
 
-## Présentation
+## Overview
 
-<!-- Les marqueurs « --8<-- » reprennent ces passages dans le site de documentation
-(documentation/, voir ARCHITECTURE.md) ; ils n'apparaissent pas sur GitHub. -->
+<!-- The "--8<--" markers let the documentation website reuse these passages
+(documentation/, see ARCHITECTURE.md); they do not show on GitHub. -->
 
-<!-- --8<-- [start:presentation] -->
+Laser Studio Pro is GRBL control software for laser engravers and cutters, with the following features:
 
-Laser Studio Pro est un logiciel de pilotage de GRBL pour graveur et découpeuse laser, avec les fonctionnalités suivantes :
+- image engraving (dithering, grayscale, resolution tied to the spot size),
+- vector cutting, marking and engraving: SVG or DXF import, or image vectorization (PNG/JPEG → SVG),
+- material selector (dark or light background) to engrave in negative or positive,
+- guided calibration: test matrix, bidirectional scan offset and dot gain for glass,
+- G-Code generation and 2D preview, job queue,
+- machine profiles (dimensions, focal spot, GRBL settings, materials),
+- project export/import, autosave,
+- and many tools that make Laser Studio a real creative studio:
+  - finger-joint box, keychain and Christmas ornament generators,
+  - a gallery of examples to import,
+  - color / glass separation (black layer to engrave, color layer to print, backlight simulation, 1:1 scale PDF),
+- multilingual interface (Français, English, Deutsch, Español).
 
-- gravure d’images,
-- découpe, marquage et gravure vectorielle : import SVG, DXF ou vectorisation d'images
-- sélecteur de matière (fond noir / fond clair) pour graver en négatif ou en positif,
-- calibrage guidé : matrice de test, décalage aller/retour
-- génération et aperçu 2D du G-Code, file d’attente de jobs,
-- profils machine (dimensions, focale, réglages GRBL, matériaux),
-- export/import de projets, sauvegarde automatique,
-- et de nombreux outils qui font de LaserStudio un vrai studio de création :
-  - générateur de boîte à encoches, de portes clefs, de boules de noël
-  - galerie d'exemples à importer,
-  - séparation couleur / verre (calque noir à graver, calque couleur à imprimer, simulation du rétro-éclairage),
-- support multilingue (Français, English, Deutsch, Español).
+Engraving is built on layers, with settings remembered per machine and per layer, so you can fine-tune the options and the number of engraving or cutting passes. For example, you can set up a normal cutting layer and a reinforced cutting layer (higher laser power and more passes).
 
-La gravure s'appuie sur la notion de calques, avec réglages mémorisés par machine et par calques, permettant de paramétrer finement les options et le nombre de passes de gravure ou de découpe. Vous pouvez, par exemple, paramétrer un calque de découpe normal et un calque de découpe renforcé (puissance du graveur supérieure et nombre de passes augmentées)
+The full documentation is on the [documentation website](https://jgood3d.github.io/laser-studio-pro/en/), and presentation videos are on the [Laser Studio Pro YouTube channel](https://www.youtube.com/@LaserStudioPro).
 
-<!-- --8<-- [end:presentation] -->
+The detailed version history is in [`CHANGELOG.md`](CHANGELOG.md) (in French).
 
-L’historique détaillé des versions est dans [`CHANGELOG.md`](CHANGELOG.md).
+## Why is Laser Studio Pro free, and will it stay free?
 
-## Pourquoi Laser Studio Pro est-il gratuit, et le restera-t-il ?
+<!-- --8<-- [start:free] -->
 
-<!-- --8<-- [start:gratuit] -->
+Laser Studio Pro was built by laser engraving enthusiasts for laser engraving enthusiasts, and because the reference software, LaserGRBL, has not evolved since early 2025.
 
-Laser Studio Pro a été développé par des passionnés de gravure laser pour des passionnés de gravure laser, et parce que le logiciel de référence, LaserGRBL, n’évolue plus depuis début 2025.
+Its developers chose the [GNU GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html) free software license (see [License](#license)) so that this software stays free and open source. Everyone is free to use it, at no cost, for all their projects, to copy its code, to modify it, to improve it and to share the result with the community. The GPL also guarantees that it will stay that way: any modified version that is redistributed must be published under the same license, with its source code.
 
-Ses développeurs ont choisi la licence libre [GNU GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html) (voir [Licence](#licence)) pour que ce logiciel reste libre et open source. Chacun est libre de l’utiliser, sans payer, pour tous ses projets, de copier son code, de le modifier, de l’améliorer et d’en faire profiter la communauté. La GPL garantit aussi qu’il le restera : toute version modifiée et redistribuée doit être publiée sous la même licence, avec son code source.
+<!-- --8<-- [end:free] -->
 
-<!-- --8<-- [end:gratuit] -->
+## License
 
-## Licence
+Laser Studio Pro is free software: you can redistribute it and/or modify it under the terms of the [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.html) as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version (GPL-3.0-or-later).
 
-Laser Studio Pro est un logiciel libre : il peut être redistribué et modifié selon les termes de la [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.html) publiée par la Free Software Foundation, version 3 de la licence ou (au choix) toute version ultérieure (GPL-3.0-or-later).
-
-Il est distribué dans l’espoir d’être utile, mais SANS AUCUNE GARANTIE, sans même la garantie implicite de QUALITÉ MARCHANDE ou d’ADÉQUATION À UN USAGE PARTICULIER. Le texte complet de la licence se trouve dans le fichier [`LICENSE`](LICENSE).
+It is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. The full text of the license is in the [`LICENSE`](LICENSE) file.
 
 ## Installation
 
-<!-- --8<-- [start:installation] -->
+Step-by-step instructions for each system (Windows warning, unsigned application on macOS, USB port permissions on Linux, running from source) are on the **[Installation page of the documentation website](https://jgood3d.github.io/laser-studio-pro/en/installation/)**.
 
-| Système | Versions | Installation |
+| System | Versions | What you need |
 |---|---|---|
-| Windows | 10 et 11 | Installateur `LaserStudioPro_Setup-<version>-Windows.exe`, à télécharger sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| macOS | Apple Silicon (arm64) et Intel (x86_64) | Image disque `LaserStudioPro_<version>_macos_arm64.dmg` ou `…_macos_x86_64.dmg`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Fedora | 43, 44, 45 | Dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) : `dnf copr enable` puis `dnf install` (voir plus bas) |
-| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 10 | Même dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/), avec EPEL et CRB (voir plus bas) |
-| RHEL, CentOS Stream, Rocky Linux, AlmaLinux | 9 | AppImage `LaserStudioPro-<version>-x86_64.AppImage` (versions publiées après la 3.0.2), sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), ou depuis le dépôt git avec Python 3.12 (voir plus bas) |
-| Ubuntu | 25.04 et plus récentes | Paquet `laser-studio-pro_<version>_all.deb`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Ubuntu | 22.04 et 24.04 | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Debian | 13 (trixie) | Paquet `laser-studio-pro_<version>_all.deb`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Debian | 12 (bookworm) | AppImage `LaserStudioPro-<version>-x86_64.AppImage`, sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) |
-| Autres (Windows, Linux, macOS) | Python 3.10 à 3.14 | Depuis le dépôt git, avec pip (voir plus bas) |
+| [Windows](https://jgood3d.github.io/laser-studio-pro/en/installation/#windows) | 10 and 11 | installer `LaserStudioPro_Setup-<version>-Windows.exe` ([latest release](https://github.com/Jgood3d/laser-studio-pro/releases/latest)) |
+| [macOS](https://jgood3d.github.io/laser-studio-pro/en/installation/#macos) | Apple Silicon (arm64) and Intel (x86_64) | disk image `LaserStudioPro_<version>_macos_arm64.dmg` or `…_macos_x86_64.dmg` ([latest release](https://github.com/Jgood3d/laser-studio-pro/releases/latest)) |
+| [Fedora](https://jgood3d.github.io/laser-studio-pro/en/installation/#fedora) | 43, 44, 45 | [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/) repository: `sudo dnf copr enable alemorvan/laser-studio-pro` then `sudo dnf install laser-studio-pro` |
+| [RHEL, CentOS Stream, Rocky Linux, AlmaLinux](https://jgood3d.github.io/laser-studio-pro/en/installation/#rhel-10) | 10 | same Copr repository, with EPEL and CRB |
+| [Debian, Ubuntu](https://jgood3d.github.io/laser-studio-pro/en/installation/#debian-ubuntu) | Debian 13, Ubuntu 25.04 and newer | package `laser-studio-pro_<version>_all.deb` ([latest release](https://github.com/Jgood3d/laser-studio-pro/releases/latest)) |
+| [Other Linux](https://jgood3d.github.io/laser-studio-pro/en/installation/#appimage) | Ubuntu 22.04 and 24.04, Debian 12, RHEL / Rocky / Alma 9… (x86_64) | `LaserStudioPro-<version>-x86_64.AppImage` ([latest release](https://github.com/Jgood3d/laser-studio-pro/releases/latest)) |
+| [From source](https://jgood3d.github.io/laser-studio-pro/en/installation/#sources) | Python 3.10 to 3.14 | the git repository and pip |
 
-L'AppImage se lance sans installation : `chmod +x LaserStudioPro-<version>-x86_64.AppImage` puis `./LaserStudioPro-<version>-x86_64.AppImage`.
+## Starting the application (dev/pip)
 
-### Windows
-
-Télécharger le paquet fourni sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) et lancer l'exécutable d'installation.
-
-Attention : la sécurité windows risque de bloquer l'installation ou le lancement du logiciel tant que l'installateur n'est pas signé.
-
-### Fedora (Copr)
-
-Sous Fedora 43, 44 et 45 (x86_64 et aarch64), Laser Studio Pro s’installe depuis le dépôt [Copr](https://copr.fedorainfracloud.org/coprs/alemorvan/laser-studio-pro/), avec les bibliothèques de Fedora :
-
-```bash
-sudo dnf copr enable alemorvan/laser-studio-pro
-sudo dnf install laser-studio-pro
-```
-
-L’application apparaît dans le menu des applications (Stencil Studio par un clic droit sur son icône) et se lance aussi avec `laser-studio-pro`. Les mises à jour arrivent avec celles du système. La détection du sujet par IA de Stencil Studio est facultative : `sudo dnf install --setopt=install_weak_deps=False python3-onnxruntime`. L’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
-
-### RHEL, CentOS Stream, Rocky Linux et AlmaLinux 10 (Copr)
-
-Sous les distributions de la famille Red Hat Enterprise Linux 10 (x86_64 et aarch64), le même dépôt Copr fournit Laser Studio Pro. Il s’appuie sur [EPEL](https://docs.fedoraproject.org/fr/epel/), qui demande aussi le dépôt CRB. Activer d’abord EPEL et CRB :
-
-```bash
-# CentOS Stream, Rocky Linux, AlmaLinux
-sudo dnf config-manager --set-enabled crb
-sudo dnf install epel-release
-
-# Red Hat Enterprise Linux
-sudo subscription-manager repos --enable codeready-builder-for-rhel-10-$(arch)-rpms
-sudo dnf install https://dl.fedoraproject.org/pub/epel/epel-release-latest-10.noarch.rpm
-```
-
-Puis, sur toutes ces distributions :
-
-```bash
-sudo dnf copr enable alemorvan/laser-studio-pro epel-10-$(arch)
-sudo dnf install laser-studio-pro
-```
-
-Le Copr fournit aussi deux bibliothèques absentes d’EPEL 10 (`python3-pyqtgraph`, `python3-svg-path`). La détection du sujet par IA de Stencil Studio n’est pas disponible : `onnxruntime` n’existe pas dans EPEL 10. Le reste (menu, `dialout`) est comme sous Fedora.
-
-### RHEL, Rocky Linux et AlmaLinux 9 (AppImage ou pip)
-
-Ces distributions n’ont pas PyQt6 dans leurs dépôts : pas de paquet RPM, mais deux autres façons d’installer Laser Studio Pro (x86_64).
-
-**AppImage** (versions publiées après la 3.0.2) : téléchargez `LaserStudioPro-<version>-x86_64.AppImage` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
-
-```bash
-sudo dnf install fuse-libs                 # FUSE 2, pour monter l’AppImage
-chmod +x LaserStudioPro-<version>-x86_64.AppImage
-./LaserStudioPro-<version>-x86_64.AppImage
-```
-
-Sans `fuse-libs`, l’option `--appimage-extract-and-run` lance l’AppImage sans la monter.
-
-**pip**, avec le Python 3.12 de la distribution (le Python 3.9 par défaut est trop ancien). Les bibliothèques xcb demandées par Qt viennent en partie d’[EPEL](https://docs.fedoraproject.org/fr/epel/) :
-
-```bash
-sudo dnf install epel-release
-sudo dnf install git python3.12 xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
-    xcb-util-renderutil libxkbcommon-x11
-git clone https://github.com/Jgood3d/laser-studio-pro.git
-cd laser-studio-pro
-python3.12 -m venv ~/laser-studio-pro-venv
-~/laser-studio-pro-venv/bin/pip install -r requirements-linux.txt
-```
-
-puis lancez `main.py` depuis le dossier du projet avec `~/laser-studio-pro-venv/bin/python` (voir plus bas). Mise à jour : `git pull` puis la même commande `pip install`. Dans les deux cas, l’accès au port série demande d’appartenir au groupe `dialout` (voir plus bas).
-
-### Debian et Ubuntu (.deb)
-
-Sous Debian 13 (trixie) ou Ubuntu 25.04 et plus récentes, téléchargez `laser-studio-pro_<version>_all.deb` sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases), puis :
-
-```bash
-sudo apt install ./laser-studio-pro_<version>_all.deb
-```
-
-Le paquet utilise les bibliothèques Python du système (PyQt6, OpenCV, NumPy…) et installe l’entrée de menu. Ubuntu 24.04, trop ancienne pour PyQt6 6.7, utilise l’AppImage. Construction et choix du paquet : `packaging/debian/README.md`.
-
-### Avec pip (Windows, Linux, macOS)
-
-Python 3.10 à 3.14 convient : le Python fourni par la distribution suffit (Ubuntu 22.04 et suivantes, Debian 12 et 13, Fedora récentes). Installez les dépendances selon votre système :
-
-```bash
-pip install -r requirements-windows.txt    # Windows
-pip install -r requirements-linux.txt      # Linux
-```
-
-`numba` est optionnel : il accélère le tramage, l’application fonctionne sans (mais le tramage est environ cent fois plus lent).
-Sous Linux, l’utilisateur doit appartenir au groupe `dialout` pour accéder au port série. Ajoutez-le au groupe :
-
-```bash
-sudo usermod -aG dialout $USER
-```
-
-Fermez puis rouvrez la session pour que l’appartenance au groupe soit prise en compte (vérifiez ensuite avec `groups`).
-
-### Installation dans un environnement virtuel (recommandé)
-
-Un environnement virtuel isole les dépendances du projet de celles du système. Depuis le dossier du projet, créez-le, activez-le puis installez les dépendances :
-
-```bash
-python3 -m venv .venv
-source .venv/bin/activate
-pip install -r requirements-linux.txt
-```
-
-Sous Debian et Ubuntu, le module `venv` est un paquet à part : `sudo apt install python3-venv`.
-
-> **Note** : les dépendances (numpy 2) acceptent Python 3.10 à 3.14 ; pip choisit lui-même la version de numpy adaptée au Python installé. Un environnement mélangeant deux versions de Python provoque l’erreur `ModuleNotFoundError: No module named 'PyQt6'` alors que PyQt6 est installé : en cas de doute, supprimez `.venv` et recréez-le.
-
-L’environnement doit être activé (`source .venv/bin/activate`) dans chaque nouveau terminal avant de lancer l’application. Pour en sortir, utilisez `deactivate`.
-
-## Lancer l’application (dev/pip)
-
-Lancez `main.py` depuis le dossier du projet.
+Run `main.py` from the project folder, once the virtual environment is set up ([running from source](https://jgood3d.github.io/laser-studio-pro/en/installation/#sources)).
 
 ```bash
 source .venv/bin/activate
 python main.py
 ```
 
-Au démarrage, un avertissement de sécurité demande une confirmation. Sa case « Ne plus afficher à chaque démarrage » le limite à un rappel tous les 30 démarrages. Pour les tests et le développement, la variable d’environnement `NOWARNING` le désactive complètement :
+At startup, a safety warning asks for confirmation. Its "Don't show at every startup" box limits it to a reminder every 30 startups. For testing and development, the `NOWARNING` environment variable turns it off completely:
 
 ```bash
 NOWARNING=1 python main.py
 ```
 
-<!-- --8<-- [end:installation] -->
+To start from blank settings without losing yours (trial, demo, testing a new version), the `--config-dir` option keeps all settings and data (autosave, presets, logs) in the given folder; an empty folder gives a first start. The `LASER_STUDIO_CONFIG_DIR` environment variable does the same:
 
-## Captures d’écran
+```bash
+python main.py --config-dir ~/laser-studio-trial
+```
 
-Préparer : dessiner, importer une photo, un SVG ou un DXF, ou partir d’un générateur, sur un même canevas :
+The interface language is chosen in File › Settings… › Language and theme.
 
-![Préparer](docs/screenshots/04-onglet-preparer.png)
+## Screenshots
 
-Séparation couleur / verre (calque noir à graver, calque couleur à imprimer, simulation) :
+Prepare: draw, import a photo, an SVG or DXF file, or start from a generator, on a single canvas:
 
-![Séparation couleur / verre](docs/screenshots/03-onglet-separation-couleur-verre.png)
+![Prepare](docs/screenshots/en/04-prepare.png)
 
-Graver : l’aperçu du trajet du laser aux couleurs du matériau, le lancement et la position du job sur le plateau :
+Color / glass separation (black layer to engrave, color layer to print, simulation):
 
-![Graver](docs/screenshots/06-onglet-graver.png)
+![Color / glass separation](docs/screenshots/en/03-color-glass-separation.png)
 
-Interface en anglais et en allemand (aussi en espagnol) :
+Engrave: the laser path preview in the material's colors, the launch block and the job position on the bed:
 
-![Interface en anglais](docs/screenshots/en/04-prepare.png)
+![Engrave](docs/screenshots/en/06-engrave.png)
 
-![Interface en allemand](docs/screenshots/31-interface-en-allemand.png)
+Interface in German (also in French and Spanish):
 
-Toutes les captures, onglet par onglet, sont à la fin de ce document ([Captures de chaque onglet et page](#captures-de-chaque-onglet-et-page)).
+![German interface](docs/screenshots/31-interface-en-allemand.png)
 
-## Nouveautés
+Every tab, settings page and main window is shown at the end of the [French README](README_FR.md#captures-de-chaque-onglet-et-page) (French interface).
 
-Les nouveautés de chaque version sont présentées sur la page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) ; le détail, version par version, est dans le [CHANGELOG](CHANGELOG.md).
+## What's new
 
-## Pour les développeurs
+The new features of each version are presented on the [releases](https://github.com/Jgood3d/laser-studio-pro/releases) page; the details, version by version, are in the [CHANGELOG](CHANGELOG.md) (in French).
 
-- [CONTRIBUTING.md](CONTRIBUTING.md) : structure du projet, compilation, tests, simulation d’un graveur et journal de débogage ;
-- [ARCHITECTURE.md](ARCHITECTURE.md) : rôle de chaque dossier et de chaque fichier, glossaire des objets du code ;
-- [BUILD.md](BUILD.md) : compilation pour Windows, Linux et macOS ;
-- [CODE_SIGNING.md](CODE_SIGNING.md) : politique de signature du binaire Windows (*code signing policy*) ;
-- [CHANGELOG.md](CHANGELOG.md) : historique détaillé des versions.
+## For developers
 
-## Remerciements
+- [CONTRIBUTING.md](CONTRIBUTING.md): project structure, building, tests, simulated engraver and debug log;
+- [ARCHITECTURE.md](ARCHITECTURE.md): role of each folder and file, glossary of the code objects;
+- [BUILD.md](BUILD.md): building for Windows, Linux and macOS;
+- [CODE_SIGNING.md](CODE_SIGNING.md): code signing policy for the Windows binary;
+- [CHANGELOG.md](CHANGELOG.md): detailed version history.
 
-Contributeurs principaux :
+These documents are written in French.
+
+## Acknowledgements
+
+Main contributors:
 
 - Julien ([@Jgood3d](https://github.com/Jgood3d))
 - Antoine ([@alemorvan](https://github.com/alemorvan))
 
-Merci à toutes les personnes qui contribuent au projet, testent les fonctionnalités et signalent les bugs.
+Thanks to everyone who contributes to the project, tests the features and reports bugs.
 
-## Captures de chaque onglet et page
-
-Images produites par `tools/screenshots.py` (thème Sombre, avec une image d’exemple chargée et son G-Code généré).
-
-### Onglets
-
-**Gravure en relief :**
-
-![Gravure en relief](docs/screenshots/01-onglet-gravure-en-relief.png)
-
-**Vectorisation d’image :**
-
-![Vectorisation d'image](docs/screenshots/02-onglet-vectorisation-d-image.png)
-
-**Séparation couleur / verre :**
-
-![Séparation couleur / verre](docs/screenshots/03-onglet-separation-couleur-verre.png)
-
-**Préparer :**
-
-![Préparer](docs/screenshots/04-onglet-preparer.png)
-
-**Configurer :**
-
-![Configurer](docs/screenshots/05-onglet-configurer.png)
-
-**Graver :**
-
-![Graver](docs/screenshots/06-onglet-graver.png)
-
-### Fenêtre Paramètres (Fichier › Paramètres…)
-
-**Paramètres du graveur :**
-
-![Paramètres du graveur](docs/screenshots/10-page-parametres-du-graveur.png)
-
-**Configuration GRBL :**
-
-![Configuration GRBL](docs/screenshots/11-page-configuration-grbl.png)
-
-**Macros :**
-
-![Macros](docs/screenshots/12-page-macros.png)
-
-**Langue et thème :**
-
-![Langue et thème](docs/screenshots/13-page-langue-et-theme.png)
-
-**Matrice de test (Outils) :**
-
-![Matrice de test](docs/screenshots/14-page-matrice-de-test.png)
-
-### Fenêtres
-
-**Premiers pas (au premier démarrage, et Aide › Premiers pas) :**
-
-![Premiers pas](docs/screenshots/23-boite-premiers-pas.png)
-
-**Générateur de boîte à encoches :**
-
-![Générateur de boîte à encoches](docs/screenshots/21-boite-generateur-de-boite-a-encoches.png)
-
-**Imbrication automatique :**
-
-![Imbrication automatique](docs/screenshots/22-boite-imbrication-automatique.png)
-
-**À propos et soutien (Aide › À propos) :**
-
-![À propos et soutien](docs/screenshots/20-boite-a-propos-et-soutien.png)
+Reference software: Laser Studio Pro is inspired by [LaserGRBL](https://github.com/arkypita/LaserGRBL), by Arkypita, free laser engraving software for GRBL.

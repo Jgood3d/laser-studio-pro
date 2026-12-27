@@ -6,7 +6,7 @@ import unittest
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from stencil_studio import subject_ai  # noqa: E402
 
@@ -20,7 +20,7 @@ def _os_release(content):
 class InstallCommandTest(unittest.TestCase):
     def setUp(self):
         self.files = []
-        # Python du système, appli non compilée.
+        # System Python, application not compiled.
         patcher = mock.patch.multiple(sys, prefix="/usr", base_prefix="/usr", create=True)
         patcher.start()
         self.addCleanup(patcher.stop)

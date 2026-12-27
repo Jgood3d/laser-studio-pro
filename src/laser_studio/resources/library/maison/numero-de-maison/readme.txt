@@ -32,13 +32,13 @@ environ.
   1. Dans cette fiche, choisir la forme et saisir le numéro et le texte.
      L'onglet « Aperçu » montre la plaque telle qu'elle sera importée.
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». La plaque arrive sur
+  2. Cliquer sur « Importer ». La plaque arrive sur
      deux calques :
        - Gravure : le numéro et le texte (qui restent modifiables dans
          l'éditeur vectoriel) ;
        - Découpe : le contour et les deux trous.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
      Exemples pour du contreplaqué de 4 à 6 mm (à tester sur une chute) :
        - Gravure : 2000–3000 mm/min, 40–60 %
@@ -48,9 +48,9 @@ environ.
      Configuration GRBL) : la gravure est faite avant la découpe, et les
      trous avant le contour.
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
 
 --------------------------------------------------------------------------------

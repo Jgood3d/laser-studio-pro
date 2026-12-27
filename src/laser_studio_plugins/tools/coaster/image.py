@@ -1,12 +1,12 @@
-"""Dessous de verre à partir d'une image : forme + bordure fixes, image gravée à l'intérieur.
+"""Coaster from an image: fixed shape + border, image engraved inside.
 
-Réutilise la vectorisation de l'onglet PNG → SVG et `image_masks.piece_mask` pour la gravure, mais la découpe
-reste celle de coaster_generator (cercle / carré arrondi + bordure + trou).
+Reuses the vectorization of the PNG → SVG tab and `image_masks.piece_mask` for the engraving, but the cut remains
+that of coaster_generator (circle / rounded square + border + hole).
 
-Deux façons de graver l'image (`ImageCoasterParams.engrave`) :
-  - « vector » : l'image est vectorisée (remplissage) ; les tracés sont rognés par la découpe, comme le raster ;
-  - « raster » : `image_box` + `image_path` servent à poser l'image sur le canevas (build.py) ;
-  - « none »   : forme et texte seulement.
+Two ways to engrave the image (`ImageCoasterParams.engrave`):
+  - "vector": the image is vectorized (fill); the paths are clipped by the cut, like the raster;
+  - "raster": `image_box` + `image_path` are used to place the image on the canvas (build.py);
+  - "none": shape and text only.
 """
 from __future__ import annotations
 
@@ -16,9 +16,11 @@ from collections import OrderedDict
 from dataclasses import dataclass, field
 
 from .generator import (
+    NEAR_CUT_MM,
     CoasterError,
     CoasterParams,
     CoasterResult,
+    _edge_distance,
     _hole_polygon,
     _layout_warnings,
     _outer_polygon,
@@ -33,30 +35,37 @@ Point = tuple[float, float]
 Polygon = list[Point]
 
 ENGRAVE_MODES = ("vector", "raster", "none")
-IMAGE_MARGIN_MM = 1.5            # marge entre l'image « tout garder dedans » et le bord de la découpe
-VECTOR_REF_HEIGHT_MM = 100.0     # hauteur de référence de la vectorisation : le zoom ne la refait pas
+IMAGE_MARGIN_MM = 1.5            # margin between the "keep everything inside" image and the cut edge
+VECTOR_REF_HEIGHT_MM = 100.0     # reference height of the vectorisation: zooming does not redo it
 VECTOR_CACHE_MAX = 8
+IMAGE_HEIGHT_MIN_MM = 5.0        # bounds of the field and of validation
+IMAGE_HEIGHT_MAX_MM = 140.0
+OFFSET_MAX_MM = 80.0
 
 _VECTOR_CACHE: OrderedDict[tuple, tuple] = OrderedDict()
 
 
 @dataclass
 class ImageCoasterParams:
+    """Parameters of the image of a coaster."""
+
     image_path: str = ""
-    # hauteur de l'image dans la pièce (mm) — zoom : plus grand = plus zoomé / plus gros
+    # image height in the part (mm) — zoom: larger = more zoomed / bigger
     height_mm: float = 40.0
     engrave: str = "raster"  # vector | raster | none
     offset_x_mm: float = 0.0
     offset_y_mm: float = 0.0
-    # False (défaut) : taille libre, la découpe rogne le surplus. True : réduit pour tout garder dedans.
+    # False (default): free size, the cut trims the excess. True: shrunk to keep everything inside.
     fit_inside: bool = False
-    brightness: int = 0               # luminosité de la gravure (−100…+100), comme ImageSettings
-    contrast: int = 0                 # contraste de la gravure (−100…+100)
+    brightness: int = 0               # brightness of the engraving (−100…+100), like ImageSettings
+    contrast: int = 0                 # contrast of the engraving (−100…+100)
     vectorize: object | None = None
 
 
 @dataclass
 class ImageCoasterGeometry:
+    """Geometry of the engraved image: vector paths, raster box and crop."""
+
     art_contours: list[Polygon]
     image_box: tuple[float, float, float, float]
     crop_px: tuple[int, int, int, int]
@@ -70,22 +79,33 @@ def _validate_image(p: ImageCoasterParams) -> None:
         raise CoasterError("no_image")
     if p.engrave not in ENGRAVE_MODES:
         raise CoasterError("image_engrave", value=p.engrave)
-    if not (5.0 <= p.height_mm <= 140.0):
-        raise CoasterError("image_height", value=p.height_mm)
-    if not (-80.0 <= p.offset_x_mm <= 80.0 and -80.0 <= p.offset_y_mm <= 80.0):
-        raise CoasterError("offset", value=max(abs(p.offset_x_mm), abs(p.offset_y_mm)))
+    if not (IMAGE_HEIGHT_MIN_MM <= p.height_mm <= IMAGE_HEIGHT_MAX_MM):
+        raise CoasterError("image_height", value=p.height_mm, min=IMAGE_HEIGHT_MIN_MM, max=IMAGE_HEIGHT_MAX_MM)
+    if not (-OFFSET_MAX_MM <= p.offset_x_mm <= OFFSET_MAX_MM and -OFFSET_MAX_MM <= p.offset_y_mm <= OFFSET_MAX_MM):
+        raise CoasterError("offset", value=max(abs(p.offset_x_mm), abs(p.offset_y_mm)), max=OFFSET_MAX_MM)
     if not (-100 <= int(p.brightness) <= 100):
-        raise CoasterError("brightness", value=p.brightness)
+        raise CoasterError("brightness", value=p.brightness, min=-100, max=100)
     if not (-100 <= int(p.contrast) <= 100):
-        raise CoasterError("contrast", value=p.contrast)
+        raise CoasterError("contrast", value=p.contrast, min=-100, max=100)
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# Zone utile (« tout garder dedans »)
+# Usable area ("keep everything inside")
 # ----------------------------------------------------------------------------------------------------------------
 def _inside_shape(shape: str, half: float, radius: float, x: float, y: float) -> bool:
-    """(x, y), mesuré depuis le centre, est dans la forme : cercle de rayon `half`, ou carré de demi-côté `half`
-    dont les coins ont le rayon `radius`."""
+    """(x, y), measured from the centre, is in the shape: circle of radius `half`, or square of half side `half`
+    whose corners have the radius `radius`.
+
+    Args:
+        shape: "circle" or "rounded_square".
+        half: radius or half side in mm.
+        radius: corner radius in mm.
+        x: X from the centre in mm.
+        y: Y from the centre in mm.
+
+    Returns:
+        True if the point is inside, edge included.
+    """
     if shape == "circle":
         return math.hypot(x, y) <= half
     ax, ay = abs(x), abs(y)
@@ -98,8 +118,21 @@ def _inside_shape(shape: str, half: float, radius: float, x: float, y: float) ->
 
 
 def _fit_scale(shape: str, half: float, radius: float, w: float, h: float, off_x: float, off_y: float) -> float:
-    """Plus grand facteur (<= 1) qui garde les quatre coins de la boîte w × h, décalée de (off_x, off_y), dans la
-    forme. Les formes sont convexes : les coins suffisent."""
+    """Largest factor (<= 1) which keeps the four corners of the w × h box, offset by (off_x, off_y), in the shape.
+    The shapes are convex: the corners are enough.
+
+    Args:
+        shape: "circle" or "rounded_square".
+        half: radius or half side in mm.
+        radius: corner radius in mm.
+        w: box width in mm.
+        h: box height in mm.
+        off_x: X of the box centre from the shape centre in mm.
+        off_y: Y of the box centre from the shape centre in mm.
+
+    Returns:
+        The factor, between 0 and 1.
+    """
     def fits(scale: float) -> bool:
         hw, hh = scale * w / 2.0, scale * h / 2.0
         return all(
@@ -120,8 +153,15 @@ def _fit_scale(shape: str, half: float, radius: float, w: float, h: float, off_x
 
 
 def _usable_shape(params: CoasterParams) -> tuple[float, float]:
-    """(demi-côté ou rayon, rayon d'angle) de la zone où l'image peut tenir : la forme, moins la bordure et une
-    marge. Avec une bordure décorative, on prend son creux le plus profond (cas le plus serré)."""
+    """(half side or radius, corner radius) of the zone where the image can fit: the shape, minus the border and a
+    margin. With a decorative border, its deepest hollow is taken (tightest case).
+
+    Args:
+        params: `CoasterParams`.
+
+    Returns:
+        The pair (radius or half side, corner radius) in mm.
+    """
     border = float(params.border_depth_mm) if params.border != "smooth" else 0.0
     half_full = params.size_mm / 2.0
     half = max(half_full - border - IMAGE_MARGIN_MM, params.size_mm * 0.175)
@@ -136,9 +176,20 @@ def _usable_shape(params: CoasterParams) -> tuple[float, float]:
 # Vectorisation
 # ----------------------------------------------------------------------------------------------------------------
 def _vector_polygons(path: str, settings, warnings: list[str], brightness: int = 0, contrast: int = 0):
-    """Tracés fermés de l'image vectorisée, en mm (Y vers le bas), à la hauteur VECTOR_REF_HEIGHT_MM, avec la taille
-    (largeur, hauteur) de l'image dans ce repère. Résultat gardé en cache : bouger ou zoomer l'image ne vectorise pas
-    de nouveau. Renvoie None en cas d'échec (l'avertissement est dans `warnings`)."""
+    """Closed paths of the vectorized image, in mm (Y down), at the height VECTOR_REF_HEIGHT_MM, with the size
+    (width, height) of the image in this reference. Result cached: moving or zooming the image does not vectorize
+    again. Returns None on failure (the warning is in `warnings`).
+
+    Args:
+        path: image file.
+        settings: `ConversionSettings`; anything else takes the defaults.
+        warnings: list the warning codes are appended to.
+        brightness: brightness correction.
+        contrast: contrast correction.
+
+    Returns:
+        The tuple (closed polygons, width in mm, height in mm), or None on failure.
+    """
     try:
         from PIL import Image
         import numpy as np
@@ -153,7 +204,7 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
         return None
 
     base = settings if isinstance(settings, ConversionSettings) else ConversionSettings()
-    if getattr(base, "centerline", False):       # les lignes ouvertes ne se gravent pas en remplissage
+    if getattr(base, "centerline", False):       # open lines are not engraved as fills
         warnings.append("centerline_ignored")
     s = ConversionSettings(**{**base.__dict__, "mode": "bw", "render_mode": "fill", "centerline": False,
                               "output_height_mm": VECTOR_REF_HEIGHT_MM, "output_width_mm": None,
@@ -172,7 +223,7 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
 
     try:
         image = Image.open(path).convert("RGBA")
-        # Comme le raster : le transparent est du blanc (il ne brûle pas), pas du noir
+        # Like raster: transparent is white (it does not burn), not black
         flat = Image.alpha_composite(Image.new("RGBA", image.size, (255, 255, 255, 255)), image)
         flat = apply_tone(flat, brightness, contrast)
         result = convert_image_to_svg(np.array(flat), s)
@@ -188,25 +239,35 @@ def _vector_polygons(path: str, settings, warnings: list[str], brightness: int =
 
 
 def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: float):
-    """Rogne la gravure vectorielle par la découpe (contour extérieur moins le trou) : ce qui dépasse ne doit pas
-    être gravé hors de la pièce. Renvoie (tracés, avertissements)."""
+    """Clip the vector engraving to NEAR_CUT_MM inside the cut (outer contour minus the hole): nothing is engraved
+    outside the part, nor up to the edge. Returns (paths, warnings).
+
+    Args:
+        art: vector engraving contours in mm.
+        outer: outer contour of the part.
+        hole: hole contour, or None.
+        hole_r: hole radius in mm.
+
+    Returns:
+        The pair (contours, warning codes).
+    """
     if not art:
         return art, []
     points = [p for poly in art for p in poly]
-    inside = bool(_points_in_polygon(points, outer).all())
+    inside = bool(_points_in_polygon(points, outer).all()) and \
+        bool((_edge_distance(points[:: max(1, len(points) // 3000)], outer) >= NEAR_CUT_MM).all())
     if inside and hole:
         hx = sum(x for x, _ in hole) / len(hole)
         hy = sum(y for _, y in hole) / len(hole)
         xs, ys = [p[0] for p in points], [p[1] for p in points]
         dx = max(min(xs) - hx, 0.0, hx - max(xs))
         dy = max(min(ys) - hy, 0.0, hy - max(ys))
-        inside = math.hypot(dx, dy) > hole_r      # la gravure n'approche pas du trou
+        inside = math.hypot(dx, dy) > hole_r + NEAR_CUT_MM      # the engraving does not come near the hole
     if inside:
         return art, []
     try:
         from laser_studio.plugin_api import boolean_ops
-        INTERSECTION, combine = boolean_ops.INTERSECTION, boolean_ops.combine
-        from PyQt6.QtGui import QPainterPath
+        from PyQt6.QtGui import QPainterPath, QPainterPathStroker
 
         def region(polys):
             path = QPainterPath()
@@ -214,14 +275,19 @@ def _clip_art(art: list[Polygon], outer: Polygon, hole: Polygon | None, hole_r: 
                 path.addPath(_poly_to_path(poly))
             return path
 
-        clipped = combine([region([outer] + ([hole] if hole else [])), region(art)], INTERSECTION)
+        cuts = [outer] + ([hole] if hole else [])
+        stroker = QPainterPathStroker()
+        stroker.setWidth(2.0 * (NEAR_CUT_MM + 0.05))      # 0.05 mm: the stroke outline is flattened into segments
+        band = stroker.createStroke(region(cuts)).simplified()       # NEAR_CUT_MM on each side of the cuts
+        inner = boolean_ops.combine([region(cuts), band], boolean_ops.DIFFERENCE, curves=False)
+        clipped = boolean_ops.combine([inner, region(art)], boolean_ops.INTERSECTION)
         return _path_to_polygons_qt(clipped), []
-    except Exception:  # découpage Qt impossible : dessin gardé entier, signalé à l'utilisateur
+    except Exception:  # Qt clipping impossible: drawing kept whole, reported to the user
         return art, ["art_outside"]
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# Géométrie de l'image
+# Image geometry
 # ----------------------------------------------------------------------------------------------------------------
 def _image_art(
     params: CoasterParams,
@@ -229,7 +295,7 @@ def _image_art(
     outer: Polygon | None = None,
     hole: Polygon | None = None,
 ) -> ImageCoasterGeometry:
-    """Gravure vectorielle et cadre raster de l'image, centrés dans le dessous de verre (repère non décalé)."""
+    """Vector engraving and raster box of the image, centred in the coaster (reference not offset)."""
     _validate_image(img)
     warnings: list[str] = []
 
@@ -242,11 +308,11 @@ def _image_art(
     if ih < 2 or iw < 2:
         raise CoasterError("image_unreadable", error="image trop petite")
 
-    # Taille libre (zoom). La découpe rogne ce qui dépasse — l'aperçu fait pareil.
+    # Free size (zoom). The cut trims what sticks out — the preview does the same.
     box_h = float(img.height_mm)
     box_w = box_h * (iw / float(ih))
 
-    # Option : garder l'image entière dans la forme (cercle compris), décalage inclus
+    # Option: keep the whole image inside the shape (circle included), offset included
     if img.fit_inside:
         half, radius = _usable_shape(params)
         scale = _fit_scale(params.shape, half, radius, box_w, box_h, img.offset_x_mm, img.offset_y_mm)
@@ -268,7 +334,7 @@ def _image_art(
                               brightness=img.brightness, contrast=img.contrast)
         if vec is not None:
             polygons, out_w, out_h = vec
-            # Échelle uniforme (l'image garde ses proportions), repère de l'image → boîte ; Y vers le haut
+            # Uniform scale (the image keeps its proportions), image frame → box; Y upwards
             sx = box_w / max(out_w, 1e-9)
             sy = box_h / max(out_h, 1e-9)
             for poly in polygons:
@@ -278,7 +344,7 @@ def _image_art(
             if outer is not None:
                 art, clip_warnings = _clip_art(art, outer, hole, params.hole_d / 2.0)
                 warnings.extend(clip_warnings)
-    # raster : image_box + image_path servent à poser l'image sur le canevas ; none : pas de gravure d'image
+    # raster: image_box + image_path are used to place the image on the canvas; none: no image engraving
 
     return ImageCoasterGeometry(
         art_contours=art,
@@ -296,24 +362,24 @@ def build_image_coaster(
     bold: bool = True,
     italic: bool = False,
 ) -> CoasterResult:
-    """Forme + bordure + trou + texte + gravure image."""
+    """Shape + border + hole + text + image engraving.
+
+    Args:
+        params: `CoasterParams` whose `image` is set.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `CoasterResult`, bottom left corner at (0, 0).
+
+    Raises:
+        CoasterError: invalid parameters, or no image.
+    """
     _validate(params)
     img = params.image
     if img is None:
         raise CoasterError("no_image")
-    if not isinstance(img, ImageCoasterParams):
-        # duck-typing from dialog
-        img = ImageCoasterParams(
-            image_path=getattr(img, "image_path", ""),
-            height_mm=float(getattr(img, "height_mm", 40.0) or 40.0),
-            engrave=getattr(img, "engrave", "raster"),
-            offset_x_mm=float(getattr(img, "offset_x_mm", 0.0)),
-            offset_y_mm=float(getattr(img, "offset_y_mm", 0.0)),
-            fit_inside=bool(getattr(img, "fit_inside", False)),
-            brightness=int(getattr(img, "brightness", 0) or 0),
-            contrast=int(getattr(img, "contrast", 0) or 0),
-            vectorize=getattr(img, "vectorize", None),
-        )
 
     outer = _outer_polygon(params)
     hole = _hole_polygon(params)
@@ -333,27 +399,13 @@ def build_image_coaster(
     if hole:
         base.append(shift(hole))
 
-    text_params = CoasterParams(
-        shape=params.shape,
-        size_mm=params.size_mm,
-        corner_mm=params.corner_mm,
-        border="smooth",
-        hole=params.hole,
-        hole_d=params.hole_d,
-        text=params.text,
-        text_height_mm=params.text_height_mm,
-        letter_spacing=params.letter_spacing,
-        text_offset_x_mm=params.text_offset_x_mm,
-        text_offset_y_mm=params.text_offset_y_mm,
-        text_rotation_deg=params.text_rotation_deg,
-    )
-    text_raw = _text_contours(text_params, family, bold, italic)
-    warnings = _layout_warnings(params, outer, hole, text_raw)
+    text_raw, text_height = _text_contours(params, family, bold, italic, outer)
+    warnings = _layout_warnings(params, outer, hole, text_raw, text_height, family, bold, italic)
 
     geo = _image_art(params, img, outer, hole)
     warnings.extend(w for w in geo.warnings if w not in warnings)
 
-    result = CoasterResult(
+    return CoasterResult(
         base_contours=base,
         text_contours=[shift(p) for p in text_raw],
         width=max_x - min_x,
@@ -364,18 +416,24 @@ def build_image_coaster(
         image_path=geo.image_path,
         engrave=geo.engrave,
         warnings=warnings,
+        brightness=int(img.brightness),
+        contrast=int(img.contrast),
     )
-    result.brightness = int(img.brightness)
-    result.contrast = int(img.contrast)
-    return result
 
 
 # ----------------------------------------------------------------------------------------------------------------
-# Raster d'une pièce
+# Raster of a part
 # ----------------------------------------------------------------------------------------------------------------
 def piece_origin(result) -> tuple[float, float]:
-    """Coin bas-gauche de la découpe d'une pièce : (0, 0) pour un dessous seul, la position dans la grille pour
-    une pièce d'un lot."""
+    """Bottom left corner of the cut of a part: (0, 0) for a single coaster, the position in the grid for a part of
+    a batch.
+
+    Args:
+        result: `CoasterResult` of a part.
+
+    Returns:
+        The pair (x, y) in mm, (0, 0) without contour.
+    """
     base = getattr(result, "base_contours", None) or []
     xs = [x for poly in base for x, _ in poly]
     ys = [y for poly in base for _, y in poly]
@@ -383,12 +441,21 @@ def piece_origin(result) -> tuple[float, float]:
 
 
 def compose_piece_raster(result, ppm: float = 0.0):
-    """Image en niveaux de gris, taille pièce : logo dans image_box, hors découpe blanc.
-    Même logique que le placement raster → aperçu = gravure. Marche aussi pour une pièce d'un lot (hors de
-    l'origine) : tout est ramené au coin de la pièce, voir `piece_origin`.
+    """Grayscale image, part size: logo in image_box, white outside the cut. Same logic as the raster placement →
+    preview = engraving. Also works for a part of a batch (away from the origin): everything is brought to the
+    corner of the part, see `piece_origin`.
 
-    Résolution : celle de l'image dans sa boîte, bornée comme la planche (MIN_PPM..MAX_PPM, MAX_PIXELS).
-    Renvoie (PIL.Image mode L, width_mm, height_mm) ou None."""
+    Resolution: that of the image in its box, bounded like the board (MIN_PPM..MAX_PPM, MAX_PIXELS). Returns
+    (PIL.Image mode L, width_mm, height_mm) or None.
+
+    Args:
+        result: `CoasterResult` with `image_path` and `image_box`.
+        ppm: pixels per mm, 0 for that of the image.
+
+    Returns:
+        The tuple (`PIL.Image`, width in mm, height in mm), or None without image or if it cannot be
+        composed.
+    """
     import numpy as np
     from PIL import Image
 
@@ -401,7 +468,7 @@ def compose_piece_raster(result, ppm: float = 0.0):
     try:
         from laser_studio.plugin_api import image_masks
         piece_mask = image_masks.piece_mask
-    except Exception:  # module de silhouette indisponible : pas de masque, image en rectangle
+    except Exception:  # silhouette module unavailable: no mask, rectangular image
         return None
 
     w_mm = float(getattr(result, "width", 0) or 0)
@@ -409,8 +476,8 @@ def compose_piece_raster(result, ppm: float = 0.0):
     if w_mm < 1e-3 or h_mm < 1e-3:
         return None
     try:
-        src = sheet.flatten_gray(path)           # transparent = blanc, comme la planche
-    except Exception:  # image illisible : pas de composition raster
+        src = sheet.flatten_gray(path)           # transparent = white, like the sheet
+    except Exception:  # unreadable image: no raster composition
         return None
     bright = int(getattr(result, "brightness", 0) or 0)
     contrast = int(getattr(result, "contrast", 0) or 0)
@@ -424,13 +491,13 @@ def compose_piece_raster(result, ppm: float = 0.0):
     box_x, box_y = box_x - mx, box_y - my
     contours = [[(x - mx, y - my) for x, y in poly] for poly in (getattr(result, "base_contours", None) or [])]
 
-    # ppm : viser la densité de l'image dans sa boîte, dans les limites de la planche
+    # ppm: aim for the density of the image in its box, within the limits of the sheet
     density = 0.0
     try:
         left, _top, right, _bottom = getattr(result, "crop_px", (0, 0, 0, 0))
         if right - left > 1 and box_w > 1e-6:
             density = (right - left) / box_w
-    except Exception:  # recadrage absent ou invalide : densité par défaut
+    except Exception:  # missing or invalid crop: default density
         pass
     target = ppm if ppm > 0 else (density or sheet.MAX_PPM)
     ppm = max(sheet.MIN_PPM, min(sheet.MAX_PPM, target))
@@ -443,7 +510,7 @@ def compose_piece_raster(result, ppm: float = 0.0):
     dest_w = max(1, int(round(box_w * ppm)))
     dest_h = max(1, int(round(box_h * ppm)))
     logo_arr = np.array(src.resize((dest_w, dest_h), Image.Resampling.LANCZOS))
-    # Y-up monde → Y-down pixels (bas-gauche box)
+    # Y-up world → Y-down pixels (bottom-left box)
     px = int(round(box_x * ppm))
     py = int(round((h_mm - box_y - box_h) * ppm))
     x0, y0 = max(px, 0), max(py, 0)
@@ -458,10 +525,18 @@ def compose_piece_raster(result, ppm: float = 0.0):
 
 
 def coaster_texture(piece):
-    """Dessous de verre gravé en raster : la pièce entière, comme la gravure (`compose_piece_raster`)."""
+    """Coaster engraved as raster: the whole part, like the engraving (`compose_piece_raster`).
+
+    Args:
+        piece: `CoasterResult` of a part.
+
+    Returns:
+        The tuple (image, x, y, width, height), position and size in mm, or None if it is not engraved
+        as raster.
+    """
     if getattr(piece, "engrave", "") != "raster":
         return None
-    from laser_studio.plugin_api import plate_texture   # PIL : au premier aperçu 3D
+    from laser_studio.plugin_api import plate_texture   # PIL: at the first 3D preview
     try:
         composed = compose_piece_raster(piece)
     except Exception:  # noqa: BLE001

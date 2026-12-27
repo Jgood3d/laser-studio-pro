@@ -1,84 +1,128 @@
-"""Boules de Noël : arguments de la fenêtre et fabrication des pièces."""
+"""Christmas baubles: arguments of the window and making of the parts."""
 from laser_studio.plugin_api import (
-    GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, merge_path_objects, path_object, tr,
+    GENERATOR_OFFSET_MM, compound_path_object, format_numbers, generator_error_text, merge_path_objects, path_object,
+    tr,
 )
 
 
 def request(ctx, saved):
-    # Taille de la feuille de matière : à choisir dans la fenêtre (dernière saisie, sinon le plateau).
+    """Arguments of the window: layers, saved settings and sheet size.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        saved: settings remembered from the last window, or None.
+
+    Returns:
+        The arguments of the window: (layers, saved, default sheet size).
+    """
+    # Size of the material sheet: to choose in the window (last entry, otherwise the bed).
     return ctx.layers, saved, ctx.sheet_default()
 
 
+def warning_text(code, values):
+    """Translated text of a bauble warning (`region.warnings_for`): key `ornament.warn.<code>`.
+
+    Args:
+        code: warning code, without prefix.
+        values: values of the message.
+
+    Returns:
+        The translated text.
+    """
+    return format_numbers(tr(f"ornament.warn.{code}"), **values)
+
+
 def build(ctx, choice):
-    """Contours soudés (découpe) et prénom gravé ; un prénom par ligne donne une boule par prénom, rangées en
-    grille, avec proposition d'imbrication."""
+    """One bauble per name: welded contour and inner ones (cut), engraved name and rule, gathered in ONE group per
+    bauble. A series is arranged as a grid on sheets of the size of the material; if it takes more than one, the
+    baubles are selected and the notification offers nesting.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window: `balls` (list of (name, params)), `font`, `sheet` (width, height)
+            in mm and layers.
+    """
     sheet_w, sheet_h = choice.sheet
-    ctx.remember_sheet(sheet_w, sheet_h)        # l'imbrication reprendra cette taille de feuille
-    # Importés ici : chargés à la première boule (polices, géométrie).
+    ctx.remember_sheet(sheet_w, sheet_h)        # nesting will reuse this sheet size
+    # Imported here: loaded at the first ornament (fonts, geometry). Ornaments already computed by the page (preview,
+    # series list) are taken from the cache: placing does not redo the computation.
+    from laser_studio.plugin_api import vector_objects
+
     from . import batch as ornament_batch
-    from . import geometry as ornament_generator
-    from .region import build_ornament_parts
+    from . import geometry as ornament_geometry
+    from .region import cached_parts
     family, bold, italic = choice.font
-    built, failed, single_error = [], [], None
-    with ctx.busy():                     # une série de boules peut prendre un moment
+    built, failed = [], []
+    with ctx.busy():                     # a series of ornaments may take a while
         for name, params in choice.balls:
             try:
-                built.append((name, build_ornament_parts(params, family, bold, italic)))
-            except ornament_generator.OrnamentError as e:
+                built.append((name, cached_parts(params, family, bold, italic)))
+            except ornament_geometry.OrnamentError as e:
                 if len(choice.balls) == 1:
-                    single_error = e
-                    break
+                    ctx.dialogs.warning(tr("ornament.title"), generator_error_text("ornament", e))
+                    return
                 failed.append(name)
-    if single_error is not None:
-        ctx.dialogs.warning(tr("ornament.title"), generator_error_text("ornament", single_error))
+    built = [(name, parts) for name, parts in built if parts.cut]
+    if not built:
+        ctx.dialogs.warning(tr("ornament.title"), tr("ornament.empty"))
         return
-    # Rangement en grille d'après la boîte réelle de chaque boule (découpe + gravure du prénom et du filet).
-    boxes = []
-    for _name, parts in built:
-        box = ornament_batch.contours_bounds(list(parts.cut) + list(parts.name) + list(parts.frame))
-        boxes.append(box or (0.0, 0.0, 0.0, 0.0))
-    # Colonnes : autant que la largeur du matériau le permet (10 mm de marge de chaque côté).
-    widest = max((b[2] - b[0] for b in boxes), default=0.0)
-    cols = ornament_batch.columns_for_width(len(boxes), widest, sheet_w - 2 * ornament_batch.SHEET_MARGIN_MM)
-    offsets, extent = ornament_batch.grid_offsets(boxes, max_cols=cols)
-    objects, ball_count = [], 0
-    for (_name, parts), (dx, dy) in zip(built, offsets):
+    # Arrangement according to the actual box of each ornament (cut + engraving of the name and the fillet).
+    boxes = [ornament_batch.contours_bounds(list(p.cut) + list(p.name) + list(p.frame)) for _n, p in built]
+    offsets, sheets = ornament_batch.layout(boxes, sheet_w, sheet_h)
+    groups = []
+    for (name, parts), (dx, dy) in zip(built, offsets):
         ox, oy = GENERATOR_OFFSET_MM + dx, GENERATOR_OFFSET_MM + dy
         ball = ornament_to_objects(parts.cut, choice.cut_layer, offset_x_mm=ox, offset_y_mm=oy)
-        # Prénom gravé sur la bande : le prénom et le filet vont sur le calque de gravure, au même repère.
+        # Name engraved on the band: the name and the fillet go on the engraving layer, at the same reference point.
         ball += ornament_engrave_to_objects(parts.name, parts.frame, choice.engrave_layer,
                                             offset_x_mm=ox, offset_y_mm=oy)
         if ball:
-            objects += ball
-            ball_count += 1
-    if not objects:
-        ctx.dialogs.warning(tr("ornament.title"), tr("ornament.empty"))
-        return
-    new_items = ctx.import_objects(objects)
+            # One ornament = one group: it moves with one click; the cut first (layer and outline of the group).
+            groups.append(vector_objects.GroupObject(ball, name=name))
+    new_items = ctx.import_objects(groups)
     if not new_items:
         return
-    if ball_count == 1:
-        geometry, contours = built[0][1].geometry, built[0][1].cut
-        ctx.dialogs.notify(tr("ornament.done").format(w=geometry.width, h=geometry.height, count=len(contours)))
-        return
-    message = tr("ornament.done_batch").format(n=ball_count, w=extent[0], h=extent[1])
+    cell_w = max(b[2] - b[0] for b in boxes)
+    cell_h = max(b[3] - b[1] for b in boxes)
+    overflow = sheets > 1 or not ornament_batch.fits(cell_w, cell_h, sheet_w, sheet_h)
+    engraved = any(p.name or p.frame for _n, p in built)
+    if len(groups) == 1:
+        geometry = built[0][1].geometry
+        message = format_numbers(tr("ornament.done_engraved" if engraved else "ornament.done"),
+                                 w=float(geometry.width), h=float(geometry.height))
+        notes = [warning_text(code, values) for code, values in built[0][1].warnings]
+    else:
+        message = format_numbers(tr("ornament.done_batch_engraved" if engraved else "ornament.done_batch"),
+                                 n=len(groups), sheets=sheets, w=float(sheet_w), h=float(sheet_h))
+        notes = []
+        warned = [name for name, parts in built if parts.warnings]
+        if warned:
+            notes.append(tr("ornament.batch_warned").format(names=", ".join(warned)))
     if failed:
-        message += "\n\n" + tr("ornament.batch_failed").format(names=", ".join(failed))
-    if (extent[0] + 2 * ornament_batch.SHEET_MARGIN_MM > sheet_w
-            or extent[1] + 2 * ornament_batch.SHEET_MARGIN_MM > sheet_h):
-        message += "\n\n" + tr("ornament.batch_overflow").format(w=sheet_w, h=sheet_h)
-    message += "\n\n" + tr("ornament.batch_nest_ask")
-    if ctx.dialogs.confirm_yes_no(tr("ornament.title"), message):
-        # Les boules créées sont sélectionnées : l'imbrication s'ouvre avec « sélection » comme périmètre.
-        ctx.nest(new_items)
+        notes.append(tr("ornament.batch_failed").format(names=", ".join(failed)))
+    if overflow and not getattr(ctx, "spread", False):
+        # Larger than the sheet: import still happens; the ornaments are selected, ready for nesting.
+        ctx.select(new_items)
+        notes.append(format_numbers(tr("ornament.batch_nest"), w=float(sheet_w), h=float(sheet_h)))
+    ctx.dialogs.notify(" ".join([message] + notes))
 
 
 def ornament_to_objects(contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Boule de Noël -> objets de découpe : le contour extérieur, et UN objet qui regroupe tous les contours
-    intérieurs (trou de la ficelle, contreformes des lettres, vides entre les flocons).
+    """Christmas bauble -> cutting objects: the outer contour, and ONE object which gathers all the inner contours
+    (string hole, letter counters, voids between the flakes).
 
-    `contours` vient de `region.assemble` : le premier est l'extérieur. Chaque contour y est déjà
-    unique (la matière est soudée), donc rien n'est découpé deux fois."""
+    `contours` comes from `region.assemble`: the first is the outer one. Each contour is already unique there
+    (the material is welded), so nothing is cut twice.
+
+    Args:
+        contours: cut contours from `region.assemble`, the outer one first.
+        layer_id: cutting layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of editor objects, empty without contour.
+    """
     if not contours:
         return []
     objects = []
@@ -94,9 +138,20 @@ def ornament_to_objects(contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
 
 
 def ornament_engrave_to_objects(name_contours, frame_contours, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Boule de Noël, prénom gravé -> objets de gravure : UN objet pour le prénom (ses contreformes y restent des
-    trous) et UN pour le filet de la bande. Les contours viennent de `region.assemble_engraving`, dans le
-    même repère que ceux de la découpe : la gravure tombe donc exactement sur la bande."""
+    """Christmas bauble, engraved name -> engraving objects: ONE object for the name (its counters stay holes) and
+    ONE for the rule of the band. The contours come from `region.assemble_engraving`, in the same reference as
+    those of the cut: the engraving therefore falls exactly on the band.
+
+    Args:
+        name_contours: engraved contours of the name.
+        frame_contours: contours of the rule.
+        layer_id: engraving layer.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of editor objects, possibly empty.
+    """
     objects = []
     for contours, tag in ((name_contours, "ornament:name"), (frame_contours, "ornament:frame")):
         if contours:

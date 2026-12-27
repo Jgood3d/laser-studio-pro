@@ -7,6 +7,291 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 Les changements pas encore publiés sont dans [`changelog.d/`](https://github.com/Jgood3d/laser-studio-pro/tree/Dev/changelog.d), un fichier par
 changement ; `python tools/release.py --apercu` les montre comme ils apparaîtront ici.
 
+## [3.0.8] — 2026-12-27
+
+### Ajouté
+**Bibliothèque : jeu des fentes réglable pour les assemblages.** Le chevalet photo, le cadre éclairé, la lampe télé et le banc coffre ont un réglage « Jeu des fentes » (0,1 mm par défaut), ajouté à l'épaisseur dans chaque fente et retenu d'un modèle à l'autre ; tous les assemblages acceptent la même épaisseur de bois, de 2,5 à 6 mm. Une dimension tapée est arrondie au pas du réglage.
+
+**Bibliothèque : recherche par mots, tri et catégories qui comptent.** Chaque mot tapé est cherché séparément, sans tenir compte des accents ; les catégories affichent le nombre de résultats et se grisent quand elles n'en ont pas ; un tri « Récents d'abord » ou par nom s'ajoute, et une recherche sans résultat propose d'effacer la recherche. Les assemblages (lampe, banc, cadre éclairé, boîte lumineuse) ont leur photo en vignette, et « Supports » rejoint la catégorie « Bureau ».
+
+**Bibliothèque : options et notices traduites.** Les noms des options, des textes et des réglages des modèles (« Prénom », « Forme », « Motif »…) s'affichent en anglais, en allemand et en espagnol, comme les notices de montage des assemblages (chevalet, support bloc-note, lampe télé, banc coffre, boîte lumineuse).
+
+**Fond caméra : préréglages de correction par épaisseur de pièce.** La fenêtre « Réglages du fond caméra… » (menu Affichage de l'éditeur vectoriel) mémorise une correction X / Y pour chaque épaisseur entière de 1 à 20 mm. Choisir une épaisseur, dans le champ ou dans la liste « Préréglage » (qui montre la correction de chaque épaisseur déjà réglée), charge sa correction ; corriger X ou Y met le préréglage à jour. « Estimer les autres épaisseurs » prolonge la correction affichée aux épaisseurs encore à zéro, proportionnellement à l'épaisseur (point de départ à affiner) ; « Remettre cette épaisseur à zéro » efface un préréglage. Les champs acceptent maintenant deux décimales (pas de 0,05 mm). Une fois le fond posé, le menu Affichage et les infobulles des boutons caméra montrent les réglages appliqués (« 5 mm · X +2.25 · Y +1.7 »), et la barre d'état le message de la pose, pour voir que la correction est bien prise en compte.
+
+**Code QR dans l'éditeur vectoriel.** Outils › Code QR… transforme un lien, un texte ou les accès d'un réseau Wi-Fi en un objet vectoriel à graver : modules voisins fusionnés en contours propres, prêt pour le remplissage de gravure. Réglages : taille (zone de silence comprise), correction d'erreur L / M / Q / H, zone de silence, inversion (fond gravé, pour une matière que la gravure éclaircit : ardoise, métal anodisé, bois foncé) et calque de gravure. L'aperçu montre le code sur sa plaque ; un avertissement signale des modules de moins de 0,8 mm ou une zone de silence de moins de 4 modules, et le code est relu comme par un téléphone. Le mot de passe Wi-Fi n'est pas gardé dans les réglages.
+Code : `laser_studio_plugins/tools/qrcode/`, encodeur partagé avec Stencil Studio (`plugin_api.qr_code`). Tests : `test_qrcode_geometry.py`, `test_qrcode_tool.py`.
+
+Compagnon : l'alimentation du Raspberry est surveillée. Une ligne d'état permanente en haut de la page web indique « Alimentation : OK » avec la tension quand le Raspberry la mesure (Pi 5) ; en cas de sous-tension ou de bridage (chargeur ou câble insuffisant, cause fréquente de coupures USB et Wi-Fi en pleine gravure), elle devient un bandeau rouge. `/system` expose un indicateur `power`, l'événement `system.warning` (`power_low`) est relayé dans la console de Laser Studio Pro.
+
+**Convertir en tracé pour toutes les formes, les croquis et les groupes, avec Ctrl+Maj+C.** Le bouton de la barre d'édition, jusqu'ici réservé au texte, apparaît pour tout objet convertible : texte, rectangle, ellipse, polygone, étoile, spirale, croquis, et groupe (ses objets sont convertis, sous-groupes compris, le groupe et son opération restent). Position, taille, rotation, miroirs, calque et trous des lettres sont conservés, toute la sélection se convertit en une seule étape d'annulation, et les tracés et images sélectionnés sont laissés tels quels. La commande est aussi dans **Plus › Tracé** et dans la recherche d'actions (F3).
+Code : `vector/path_ops.py`, `controllers/path_actions.py`. Tests : `test_canvas_outils.py`.
+
+Un objet se déplace maintenant en cliquant n'importe où dans son contour fermé (marquage, découpe, objet importé de la bibliothèque), pas seulement sur son trait : plus besoin de zoomer pour viser la ligne d'un petit objet. Le curseur devient une croix fléchée au survol. Un trait ou un objet plus petit sous la souris reste prioritaire, et un contour qui couvre plus de la moitié du plateau ne se saisit pas par l'intérieur, pour que le cadre de sélection puisse en partir.
+
+**Dessous de verre : l'aide complète.** La page d'aide décrit la forme, la bordure et ses limites, le trou, le texte et sa réduction, l'image, la série et les messages.
+Code : `documentation/aide/outil-dessous-de-verre.md`.
+
+**Documentation : caméra, macros, graveuses en parallèle, journal de diagnostic, série CSV, gabarit, texte sur un contour.** Sept pages d'aide, en français, anglais, allemand et espagnol, décrivent la calibration et l'alignement de la caméra (fond caméra, épaisseur de la matière, correction du décalage, vue en direct), les macros et leur fichier `macros.yaml`, le suivi de plusieurs graveuses en parallèle, le journal de diagnostic (son contenu, comment l'envoyer, le journal détaillé), la duplication en série avec une liste CSV, le gabarit de placement et le texte qui suit un contour (cercle, médaille). La page « Les outils » y renvoie ; elle disait à tort que le fond caméra redemande l'épaisseur à chaque actualisation et, dans les traductions, que la vue caméra en direct est dans le menu Outils (elle est dans le menu Job).
+
+**Site de documentation : nouvelles pages, et un début en anglais, allemand et espagnol.** Le site s'enrichit d'une visite de l'interface (captures refaites), de questions fréquentes, des erreurs et alarmes GRBL expliquées code par code, des graveurs compatibles (Elegoo Phecda 10 W et 20 W, Longer Ray5), de pages « Comprendre » (vitesse, puissance et passes ; focale ; kerf ; origine et cadrage), des étapes Configurer et Graver, des paramètres, et d'une page pour obtenir de l'aide. Un sélecteur de langue mène à l'accueil et à l'installation traduits en anglais, en allemand et en espagnol ; les autres pages restent en français pour l'instant. La page Installation explique comment passer l'avertissement de Windows : les fichiers Windows ne sont pas signés.
+
+**Documentation : gravure en relief, vectorisation, séparation couleur / verre, glossaire, mise à jour.** Trois pages de référence expliquent chaque réglage de la gravure en relief, de la vectorisation d'image et de la séparation couleur / verre, avec un exemple pas à pas et les pièges à éviter. Un glossaire explique en une ou deux phrases les mots de la gravure laser (GRBL, G-Code, homing, kerf, tramage, overscan…). Une page « Mettre à jour, désinstaller » décrit, pour chaque système, comment passer à une nouvelle version ou désinstaller, où sont gardées les préférences et les données, et comment repartir de zéro.
+
+**Référence du code sur le site de documentation.** Pour les développeurs, une page par module (classes, fonctions et signatures), tirée des docstrings et mise à jour à chaque version. En anglais.
+Code : `tools/build_docs.py`, `zensical.toml`.
+
+**Toute la documentation en anglais, en allemand et en espagnol.** Le guide de démarrage, les pages « Comprendre », l'aide détaillée, les pages des outils (que le bouton « ? » ouvre), le matériel, la FAQ et « Obtenir de l'aide » sont traduits, avec un menu dans la langue choisie et les mêmes noms de menus et de boutons que l'application. Le sélecteur de langue tombe sur la même page. Seuls le journal des modifications et la section Contribuer restent en français : une courte page renvoie vers eux.
+Code : `tools/build_docs.py`, `documentation/en|de|es/`. Tests : `test_build_docs.py`.
+
+**Filet anti-plantage : une erreur inattendue ne ferme plus Laser Studio Pro.** L'erreur est notée dans le journal
+avec sa trace complète et une fenêtre, qui ne bloque pas le travail et ne s'affiche qu'une fois quand plusieurs
+erreurs se suivent, propose « Copier le rapport » (version, système, trace, sans données personnelles) et l'accès au
+journal de diagnostic. Après une fermeture brutale, le lancement suivant le signale de la même façon. Deux fichiers
+restent dans le dossier des données pour le support : `errors.log` (avertissements et erreurs, 1 Mo, trois anciens
+gardés) et `crash_trace.previous.log` (trace du dernier plantage). Code : `ui/app/error_guard.py`,
+`core/debug_log.py`. Tests : `test_error_guard.py`.
+
+Gravure d'image : nouveau filtre **Fusain** dans la liste « Appliquer un filtre », à côté d'« Effet BD ». Il transforme l'image en dessin au fusain, avec trois curseurs réglés en direct : rayon du trait, noirceur et estompage (la part des tons de la photo qui remplit les ombres). Un seul filtre à la fois ; les réglages sont enregistrés avec le projet, et les projets plus anciens s'ouvrent sans filtre.
+
+**Bibliothèque : toutes les notices de montage traduites.** Les 24 modèles qui n'avaient qu'une notice en français (porte-clefs, totems et médailles sportifs, support de téléphone, cadres photo, arbre de vie, horloge, numéro de maison, plaque de porte, boules de Noël, étiquette cadeau, faire-part de naissance) ont maintenant leur notice en anglais, en allemand et en espagnol, affichée dans la langue de l'application. Les notices françaises ont aussi été remises à jour avec les libellés actuels de l'interface (onglets « Configurer » et « Graver », boutons « Importer », « Calculer le G-Code », « Cadrer » et « Lancer »).
+
+**La colonne de droite de Préparer et de Graver se replie comme un tiroir.** Un clic sur la petite flèche « » » en haut à droite de la colonne, ou Ctrl+B, la replie en une fine bande : le dessin ou l'aperçu prend toute la largeur (à 1280 × 672, le canevas de Préparer passe de 821 à 1161 pixels de large). La flèche « « » de la bande, ou Ctrl+B, la rouvre à sa largeur d'avant, et le logiciel s'en souvient au prochain démarrage.
+Code : `ui/widgets/side_drawer.py`, `ui/vector_editor/tab.py`, `ui/tabs/preview_2d/tab.py`. Tests : `test_petits_ecrans.py`.
+
+Recadrage d'image : une liste « Format » (Libre, proportions de l'image, carré 1:1, 5:4, 4:3, 3:2, 16:9, personnalisé) remplace la case « Garder les proportions », avec un bouton « Pivoter le format » (paysage / portrait). Choisir un format place aussitôt le plus grand cadre possible, centré ; il reste verrouillé quand on trace, déplace ou redimensionne le cadre, qui ne sort jamais de l'image. Corrige aussi deux défauts : un cadre aux proportions gardées perdait son format au bord de l'image, et tirer un coin déplaçait le coin opposé.
+
+**Réglages dans un dossier à part : `--config-dir`.** Lancée avec `--config-dir DOSSIER` (ou la variable
+d'environnement `LASER_STUDIO_CONFIG_DIR`), l'application range tous ses réglages et ses données (sauvegarde
+automatique, préréglages, journaux, file d'attente) dans ce dossier, sur tous les systèmes, sans lire ni modifier
+les réglages habituels. Un dossier vide donne un premier démarrage : pratique pour essayer une nouvelle version,
+faire une démonstration ou repartir de zéro sans rien perdre. Les vidéos de présentation s'en servent.
+Code : `core/preferences.py`, `core/paths.py`, `main.py`. Tests : `test_preferences.py`.
+
+**Stencil Studio rejoint les outils.** La nouvelle version de Stencil Studio est un outil comme la boîte, le puzzle ou le porte-clés : elle apparaît dans la liste de la fenêtre des générateurs, avec le même en-tête, le même pied (« Réinitialiser / Annuler / Importer ») et le bouton « ? » qui ouvre sa page d'aide. On l'ouvre aussi par Outils › « Stencil Studio (nouvelle version)… » ou depuis la barre d'outils. Ses contours arrivent dans l'éditeur rangés sur leurs calques (découpe, cadre, gravure, une plaque par calque pour un multicouche), et **Ctrl+Z** annule l'ajout d'un coup. L'image et les réglages sont gardés comme pour les autres outils, ceux de l'essai précédent compris. L'entrée « Stencil Studio (nouvelle version, essai) » disparaît ; la version web reste dans Outils › « Stencil Studio », inchangée.
+Code : `laser_studio_plugins/tools/stencil/`, `plugin_api.stencil_export_objects`, `controllers/vector_import.py` (`stencil_objects`). Tests : `test_stencil_qt_page.py`, `test_tool_plugins.py`, `test_main_window.py`, `test_settings_windows.py`.
+
+**Stencil Studio (nouvelle version) : les finitions de la version actuelle.** Ponts manuels tracés sur le pochoir (on peut maintenant les déplacer en les glissant), guides du low poly, accroche et texte dans l'anneau ; **Ctrl+Z** annule aussi les ponts et les guides. Une rubrique repliée « Caisson lumineux » ajoute à l'import les pièces du caisson et le test de souplesse, posés à droite de la plaque, et enregistre le gabarit du diffuseur en PDF. « Mes réglages » garde vos réglages sous un nom, et « Image du canevas » reprend l'image posée dans l'éditeur, comme le puzzle.
+Code : `stencil_studio/ui/qt/page.py`, `stencil_studio/ui/qt/previews.py`, `stencil_studio/core/export.py`, `laser_studio_plugins/tools/stencil/`. Tests : `test_stencil_qt_page.py`, `test_stencil_import.py`.
+
+**Stencil Studio (nouvelle version) : ce qui manquait encore de l'ancienne version.** Recherche dans les réglages ; ↺ remet un réglage changé à sa valeur de départ et « • » signale sa rubrique ; chaque rendu (trame, lignes, low poly, code QR, relief en couches) a son style prêt à l'emploi ; vues **Matière**, **Original** et **Superposition** dans l'onglet Rendu ; statistiques complètes sous les onglets (seuil, pièces supprimées, part du sujet, résumé du caisson…). Le caisson et le test de flexibilité s'enregistrent aussi seuls, en SVG ou en DXF. « Mes réglages » s'exportent et s'importent, et un fichier de réglages (avec le cadre et le sujet) s'enregistre et se recharge au format de la version précédente.
+Code : `stencil_studio/ui/qt/page.py`, `stencil_studio/ui/qt/settings_column.py`, `laser_studio/ui/widgets/form_controls.py` (`Section.set_modified`). Tests : `test_stencil_qt_page.py`, `test_form_controls.py`.
+
+**Stencil Studio : une nouvelle version, à côté de l'actuelle.** Le Studio prend la présentation des outils (Boîte, Puzzle…) : une colonne de réglages courte (Image, Rendu, Forme et taille, Détails, Solidité ; le reste replié, « Réglages avancés » à part), trois onglets d'aperçu (Photo pour le cadre et le sujet, Pochoir, Rendu en bois rétroéclairé) et le pied commun « Réinitialiser / Annuler / Importer ». Le style se choisit en boutons et d'office d'après l'image (photo : Portrait, dessin : Trait, logo : Silhouette). L'aperçu montre ce qui part : détails trop petits retirés en orange, attaches trop fines en bleu, avec le bouton qui corrige (« Les garder avec des ponts », « Les élargir ») ; les attaches plus fines que le plus petit détail sont élargies d'office. Les réglages et l'image sont gardés d'une ouverture à l'autre. La version actuelle reste dans le menu, inchangée.
+Code : `stencil_studio/ui/qt/`, `stencil_studio/core/quality.py`, `laser_studio_plugins/tools/stencil/`. Tests : `test_stencil_qt_page.py`, `test_stencil_fabrication.py`, `test_main_window.py`.
+
+**Stencil Studio (nouvelle version) : relief en couches complet.** La pipette choisit les couleurs des plaques en cliquant sur la photo, une plaque se change d'un clic sur sa couleur et les flèches changent leur ordre. À l'import, chaque plaque arrive sur son propre calque, de sa couleur. L'onglet Rendu montre aussi les plaques empilées, et la couleur de la lumière se choisit à côté du rétroéclairage.
+Code : `stencil_studio/ui/qt/layer_colors.py`, `stencil_studio/ui/qt/page.py`. Tests : `test_stencil_qt_page.py`, `test_stencil_import.py`.
+
+**Vidéos de présentation sur YouTube.** Aide › Vidéos (YouTube) ouvre la chaîne Laser Studio Pro dans le navigateur. Sur le site de documentation, la vidéo de prise en main se regarde depuis l'accueil et le guide de démarrage, et la chaîne est citée dans « Obtenir de l'aide » et en pied de page.
+Code : `core/constants.py`, `ui/help/__init__.py`, `ui/app/menu/`. Tests : `test_about_dialog.py`.
+
+**Un dessin plus grand que le plateau se grave sur plusieurs plateaux.** Quand un modèle de la bibliothèque, une boîte ou un autre générateur (ou un SVG / DXF importé) dépasse du plateau, l'éditeur propose de répartir ses pièces sur 2 plateaux ou plus, ou de les ranger sur un seul si cela suffit. Une barre au-dessus du canevas passe de l'un à l'autre ; « Tout mettre en file d'attente » calcule tous les plateaux. À la fin de chacun, la file attend que vous ayez changé la matière et confirmé. Pour un dessin déjà présent : Disposer › « Répartir sur plusieurs plateaux… ». Les plateaux sont enregistrés dans le projet, et Ctrl+Z annule la répartition.
+Code : `vector/plates.py`, `controllers/plates.py`, `ui/vector_editor/plates_bar.py`, `models/vector_document.py`, `controllers/job_queue.py`, `controllers/job_follow.py`. Tests : `test_plates.py`, `test_job_follow.py`.
+
+**Bibliothèque : bac de rangement à façade basse** (catégorie Bureau). Un bac ouvert en cinq pièces assemblées par des tenons courts, dont les côtés descendent en pente vers l'avant. Longueur, largeur, hauteurs avant et arrière, pente, tenons, jeu et épaisseur du bois (2,5 à 6 mm) se règlent dans la fiche ; les tenons se répartissent tout seuls. La fiche montre un rendu 3D monté et éclaté.
+Code : `laser_studio_plugins/tools/library/bac_rangement.py`, `tools/library_photo.py`, `resources/library/bureau/bac-rangement/`. Tests : `test_library_builders.py`.
+
+**Bibliothèque : marque-page personnalisable** (catégorie Bureau). Un marque-page de 140 x 50 mm en dix formes : rectangle arrondi, pointe, onglet, arche, ruban, étiquette, crayon, chat, cœur et fusée. La fiche reçoit une photo ou un dessin, un prénom et un message, avec trois dispositions, un liseré gravé simple ou double et un trou de 3 à 6 mm pour un ruban.
+Code : `laser_studio_plugins/tools/library/marque_page.py`, `tools/library_photo.py`, `resources/library/bureau/marque-page-personnalisable/`. Tests : `test_library_builders.py`.
+
+### Modifié
+**Aide en ligne dans la langue du logiciel.** F1, Aide › Documentation et le bouton « ? » des outils ouvrent la documentation en anglais, en allemand ou en espagnol quand l'interface est dans cette langue.
+
+**L'aide s'ouvre dans le navigateur, sur le site de la documentation.** La touche F1 et le menu Aide › Documentation ouvrent l'aide en ligne (https://jgood3d.github.io/laser-studio-pro/aide/), et le bouton « ? » (ou F1) de la fenêtre des générateurs ouvre la page de l'outil affiché. L'aide n'est plus embarquée dans l'application : elle est toujours à jour et se lit avec la recherche et les images du site.
+Code : `ui/help/`, `core/constants.py` (`DOC_URL`). Tests : `test_tool_plugins.py`, `test_generators_window.py`, `test_main_window.py`.
+
+**Bibliothèque : la fiche s'ouvre dans la page.** Plus de seconde fenêtre : la fiche d'un modèle remplace la grille, et « ‹ Tous les modèles » (ou Alt+Gauche) y revient. Les réglages sont rangés en sections repliables (modèle, matière, dimensions, décor, prénoms, textes, images, à propos), l'aperçu se calcule sans figer la fenêtre et indique la taille et le nombre de pièces, et un avertissement signale un modèle plus grand que le plateau, sans empêcher l'import. La fenêtre retient la catégorie, la recherche, le tri et le dernier modèle.
+
+**Bibliothèque : auteurs, licence et origine de chaque modèle.** La fiche affiche, dans son onglet « Licence » à côté de l'aperçu, les auteurs, la licence avec une phrase qui dit ce qu'elle vous permet, l'origine du dessin et les crédits (pictogrammes, police). Un modèle sans auteur connu est attribué à Laser Studio Pro, sous CC BY-SA 4.0 comme le reste de la bibliothèque. LaserGRBL est cité dans le README comme logiciel de référence dont Laser Studio Pro s'inspire.
+
+**Boîte : aide complétée et textes repris.** La page d'aide montre les six couvercles en image et explique les cotes intérieures, la mesure du kerf sur un peigne d'essai, les préréglages, les décors et l'imbrication. Les chiffres de la page suivent la langue (« 100,0 × 70,0 mm » en français), les libellés ont tous leurs deux-points, et « Envergure du papillon » devient « Taille du motif », quel que soit le motif.
+Code : `documentation/aide/outil-boite.md`, `tools/box/texts.py`. Tests : `test_box_dialog.py`.
+
+**Boîte : la fenêtre ne fige plus, même pour une grande boîte.** La boîte se calcule en arrière-plan, après une courte pause de frappe, et la vue 3D seulement quand son onglet est affiché. Le calcul lui-même est bien plus rapide : 0,13 s au lieu de 4 s pour 20 × 20 cloisons, 25 ms au lieu de 1,1 s pour une boîte de 600 mm. Une boîte mesure au plus 1 000 mm de côté (2 000 mm figeaient la fenêtre 47 s). « Importer » reprend la boîte déjà calculée.
+Code : `tools/box/dialog.py` (`BackgroundPreview`), `tools/box/geometry.py` (`rectilinear_loops`, `_label_spot`, `MAX_SIZE`). Tests : `test_box_dialog.py`, `test_box_generator.py`.
+
+**Boîte : les décors se modifient sur place et se placent à la souris.** Plus d'étape « Ajouter ce décor » : « + Texte » crée une ligne où l'on tape le texte, qui n'est donc plus perdu ; « + Image SVG… » ajoute un dessin. La face se choisit dans la liste ou d'un clic dans le plan de découpe, et le décor se glisse dans l'aperçu (les champs X / Y restent pour la précision). Un décor posé sur une face absente est signalé sous l'aperçu.
+Code : `tools/box/dialog.py`, `tools/box/preview.py`. Tests : `test_box_dialog.py`.
+
+**Boîte : page refaite, comme celles du puzzle et du porte-clés.** Les réglages sont rangés en sections repliables (boîte, matière, couvercle, compartiments, gravure et décor, pieds, calques), avec un résumé à côté du titre replié. Le couvercle se choisit parmi six boutons, et seuls ses réglages s'affichent. « Partir de » applique un modèle dès qu'on le choisit (boîte simple, bijoux, thé ou les vôtres) ; « ⋯ » enregistre ou supprime les vôtres, en demandant avant de remplacer. Le plan de découpe se zoome ; une ligne d'état donne les cotes, les pièces, la planche et le plateau, et « À prévoir » la tige et les aimants. Une erreur s'écrit sous le champ en cause, avec la correction en un clic (« Mettre 18,0 mm »).
+Code : `tools/box/dialog.py`, `tools/box/preview.py`, `tools/box/labels.py`, `ui/widgets/form_controls.py` (`ChoiceButtons(columns=…)`). Tests : `test_box_dialog.py`.
+
+**Boîte : une planche plus grande que le plateau propose l'imbrication.** La ligne d'état prévient avant l'import ; l'import reste permis, les pièces arrivent sélectionnées et le message propose « Imbrication auto » pour les ranger sur le plateau.
+Code : `tools/box/build.py` (`fits_bed`), `plugin_api.py` (`ToolContext.select`). Tests : `test_box_dialog.py`.
+
+**Boîte : la vue 3D est celle des autres générateurs.** Elle reprend la vue des plaques (rotation, molette, matière, export PNG) ; le veinage suit maintenant chaque planche dans l'espace, et l'échelle ne bouge plus quand on ouvre le couvercle ou qu'on éclate la boîte.
+Code : `ui/widgets/plate_3d_view.py` (`Plate3DView(order=…, grain=…)`, `set_faces(…, extent)`), `tools/box/model_3d.py` (`extent`, `grain_lines`) ; `tools/box/preview_3d.py` et le code mort de `geometry.py` retirés. Tests : `test_box_dialog.py`, `test_box_generator.py`.
+
+**Boule de Noël : page refaite.** Les modèles sont dans un bandeau en haut de la page, dessinés avec votre prénom (plus de fenêtre « Modèles… » à part). Les réglages sont rangés en rubriques (Prénom, Boule, Motif, Remplissage, Calques et feuille) et ceux qui n'ont pas d'effet sont cachés ; le choix gravé ou découpé, les barres et l'accroche se font par boutons, les libellés sont plus clairs (« Hauteur des lettres », « Position verticale »). L'aperçu se zoome, a sa légende et dit la taille de la boule et les ponts ajoutés. Il se calcule en arrière-plan, comme les vignettes des modèles : la fenêtre ne fige plus.
+Code : `tools/ornament/dialog.py`. Tests : `test_ornament_dialog.py`.
+
+**Boule de Noël : série de prénoms vérifiée avant l'import.** Avec plusieurs prénoms, une liste dit l'état de chacun (✓, ponts ajoutés, lettres trop petites, prénom trop long…) et un clic montre sa boule. Les boules se calculent pendant la saisie : poser 100 boules prend un instant au lieu de près de 2 secondes figées. Elles sont rangées sur des feuilles de la taille choisie au lieu d'une planche sans fin ; si la série en prend plus d'une, les boules sont sélectionnées et le message propose « Imbrication auto », sans question à fermer. Chaque boule arrive sur le canevas en un groupe.
+Code : `tools/ornament/batch.py`, `build.py`, `dialog.py`. Tests : `test_ornament_solidity.py`, `test_ornament_dialog.py`.
+
+**L'aperçu de « Graver » se calcule toujours tout seul, même pour un dessin long à calculer.** Plus besoin de cliquer sur « Calculer le G-Code » pour une grande photo : le calcul part à l'ouverture de « Graver » et après chaque changement, avec sa barre de progression ; « Annuler » l'arrête toujours.
+Code : `controllers/job.py`, `controllers/auto_compute.py`. Tests : `test_auto_compute.py`.
+
+Éditeur vectoriel : le bouton « Conserver le ratio » (chaîne à droite de Largeur et Hauteur) est fermé dès la première utilisation et garde le dernier choix d'une session à l'autre, au lieu de repartir ouvert à chaque démarrage.
+
+**Dessous de verre : page refaite, choix en boutons et alertes qui proposent la correction.** Forme, bordure, trou (aucun, au bord, au centre), contenu et gravure de l'image se choisissent d'un clic sur des boutons ; la taille, la profondeur et le nombre de motifs, la hauteur du texte et la taille de l'image ont un curseur. Le champ du texte montre 3 lignes, la police, le gras et l'italique tiennent sur une ligne, et l'espacement, les décalages, la rotation et les tons de l'image passent dans « Plus de réglages ». L'aperçu se zoome et dit sous lui la taille et le nombre de dessous ; le texte qui sort de la pièce ou tombe sur le trou y est en rouge, la bordure trop fine en orange. Une alerte sous la rubrique en cause propose la correction en un clic : « Réduire le texte », « Mettre le trou au bord », « Passer à 33 motifs ». Les réglages enregistrés se rechargent tels quels.
+Code : `tools/coaster/dialog.py`, `tools/coaster/generator.py`. Tests : `test_coaster_rules.py`.
+
+**Dessous de verre : réglages rangés en rubriques, options sans effet cachées.** Forme et bordure, trou, gravure, texte, image, série, calques : chaque groupe a son cadre, comme dans la guirlande. Les parties texte ou image n'apparaissent que si on les grave. Dans l'aperçu, les lettres comme le O restent creuses.
+Code : `tools/coaster/dialog.py`. Tests : `test_coaster_rules.py`.
+
+**Dessous de verre : une seule section « Série », avec l'aperçu de la planche.** Les lignes du texte, les modèles, les exemplaires, la feuille et l'écart sont réglés au même endroit, et un onglet « Série » montre la planche telle qu'elle sera posée. Le rangement garde le meilleur placement entre une grille et l'imbrication : 6 ronds de 90 mm au lieu de 5 sur une feuille de 300 × 200 mm. Les exemplaires qui ne tiennent pas sont annoncés avant la pose et posés sur une 2ᵉ feuille.
+Code : `tools/coaster/sheet.py`, `dialog.py`. Tests : `test_coaster_sheet.py`.
+
+**Site de documentation : l'accueil devient la page de téléchargement.** Il présente le logiciel en quelques captures et photos, donne le bon fichier pour chaque système, dit quels graveurs sont compatibles et propose un parcours « Premiers pas ». La page Installation est refaite système par système, avec les pièges du premier lancement (avertissement de Windows, application non signée sous macOS, FUSE pour l'AppImage, groupe `dialout` sous Linux). L'ancienne page de présentation (`presentation/`) est retirée, et les notes de la 3.0.7 apparaissent dans « Nouveautés ».
+Code : `documentation/index.md`, `documentation/installation.md`, `tools/build_docs.py`.
+
+**Une gravure terminée le dit, et libère la graveuse d'un clic.** Quand une gravure se termine sans erreur, son onglet affiche « La gravure s'est terminée avec succès » ; « OK » ferme l'onglet, et la graveuse est aussitôt disponible pour une autre gravure.
+
+**Guirlande / Prénom : page refaite.** Le type se choisit par deux boutons en haut (« Guirlande à suspendre », « Prénom à poser ») ; les réglages sont rangés en rubriques repliables qui résument leurs réglages, les trous, le socle et les pièces se choisissent par boutons, une phrase explique chaque socle, et le champ du texte montre trois lignes. Sous l'aperçu, la taille de l'ensemble, le nombre de pièces et s'il tient sur le plateau ; plus grand, le plateau apparaît en pointillé et une alerte propose de couper la ligne la plus longue. Les lettres sans place pour un trou proposent « Mettre des oreilles ». L'aperçu se zoome, montre les ponts ajoutés en vert et se calcule en arrière-plan : la page ne fige plus, même avec les trous dans la lettre (environ 7 fois plus rapides). À l'import, les avertissements suivent la notification au lieu d'une fenêtre, et un ensemble plus grand que la feuille est sélectionné, prêt pour l'imbrication auto. Les réglages enregistrés se rechargent tels quels.
+Code : `tools/garland/dialog.py`, `generator.py`, `layout.py`, `build.py` ; `Alert` dans `ui/widgets/form_controls.py`. Tests : `test_garland_dialog.py`, `test_garland_layout.py`.
+
+**La hauteur du texte est celle des majuscules, dans tous les outils à texte.** Le dessous de verre, la boule de Noël et le porte-clés suivent maintenant la règle de la guirlande : 12 mm demandés donnent un « H » de 12 mm gravé, quelle que soit la police. Les réglages déjà enregistrés sont convertis une seule fois : les pièces gardent la même taille de texte.
+Code : `vector/text_outline.py` (`plugin_api.text_path`), `tools/coaster`, `tools/ornament`, `tools/keychain`. Tests : `test_text_height_rule.py`.
+
+- **Menu Outils** : les générateurs (bibliothèque, boîte, puzzle, boule de Noël, porte-clés, dessous de verre, guirlande) sont rangés dans un sous-menu **Générateurs**, une entrée par outil.
+- **Vue caméra en direct** : elle passe du menu Outils au menu **Job**, à côté de la pause et de la reprise, et a son bouton par défaut dans la barre d'outils.
+
+**Les pages des outils se ressemblent davantage.** La police, « Gras » et « Italique » sont sur une même ligne, avec les mêmes interrupteurs, dans le porte-clés, la boule de Noël, le dessous de verre et la guirlande ; « Italique » est grisé quand la police n'a pas d'italique, au lieu de pencher les lettres à la main. Les onglets de l'aperçu s'appellent partout « Plan » et « 3D » (la boîte aussi), et la vue 3D ne se calcule que quand on l'ouvre. La boule de Noël et le dessous de verre ont des rubriques repliables comme les autres outils (l'état replié est gardé) ; les libellés du dessous de verre finissent par « : », la légende de la boule prend une majuscule. Le dessous de verre utilise l'alerte commune des autres outils, et les avertissements de la boîte et de la bibliothèque prennent l'ambre du thème.
+Code : `ui/widgets/form_controls.py` (`FontRow`, `PlanAnd3DTabs`), `vector/plate_shapes.py`. Tests : `test_form_controls.py`.
+
+**Plus de place pour le dessin sur un petit écran.** Quand l'écran offre moins de 900 pixels de haut (portable 15" réglé à 125 ou 150 %, écran 1366 × 768), l'interface prend d'elle-même une densité compacte : champs, cadres, onglets et barres d'outils plus serrés, sans rien à régler. La barre d'édition de Préparer passe en icônes seules quand ses noms ne tiennent plus (le nom reste au survol) : plus aucun bouton ne disparaît sous « » ». L'aide de l'outil actif quitte le dessous du canevas pour la barre d'état, sur une ligne (entière au survol). À 1280 × 672, le canevas passe de 759 × 410 à 769 × 460 pixels et tous les outils du rail restent visibles. Rien ne change sur un grand écran.
+Code : `ui/app/theme.py`, `ui/vector_editor/tab.py`, `ui/statusbar/status_bar.py`. Tests : `test_petits_ecrans.py`.
+
+**Encore un peu de place pour le dessin sur un petit écran.** Sous 900 pixels de haut, les menus Fichier, Job, Outils et Aide passent derrière un bouton ☰, à gauche du badge LSP : la barre de menus ne prend plus de hauteur, et les raccourcis clavier des menus (Ctrl+S, F5…) marchent comme avant. Sous 1600 pixels de large, la colonne de droite de Préparer passe de 420 à 340 pixels, et les colonnes de l'œil, du cadenas et du laser de la liste des objets se resserrent à la largeur de leur icône, pour laisser la place aux noms. À 1280 × 672, le canevas passe à 849 × 485 pixels (759 × 410 avant ces changements). Rien ne change sur un grand écran.
+Code : `ui/app/header.py`, `ui/app/menu/menu_bar.py`, `ui/vector_editor/tab.py`, `ui/vector_editor/objects_panel.py`. Tests : `test_petits_ecrans.py`.
+
+**Porte-clés et dessous de verre : une seule façon de composer la planche d'images.** Les deux outils posent leurs images raster sur la feuille avec le même code, et les fichiers temporaires sont effacés à la fermeture.
+Code : `vector/sheet_raster.py`, `tools/keychain/sheet.py`, `tools/coaster/sheet.py`. Tests : `test_coaster_sheet.py`, `test_keychain_sheet.py`.
+
+**L'onglet « Séparation couleur / verre » prend l'allure des outils.** Les réglages sont rangés en rubriques qui se replient (Plaque de verre, Recadrage, Calque noir, Calque couleur, Simulation du rétroéclairage) ; chaque curseur a son champ, où l'on tape la valeur, avec la virgule et l'unité (« Saturation (%) : 140 », « Diffusion de la lumière (mm) : 0,15 ») ; le cadrage et le support se choisissent sur des boutons. Les quatre aperçus (Original, Gravure, Impression, Simulation) se choisissent par des boutons en haut de la zone, qui se zoome comme celle des générateurs, avec la taille de la plaque et des fichiers dessous. En bas, toujours visibles : **Réinitialiser**, l'état (« Calcul… ») et **Exporter les fichiers d'impression…**. La colonne n'a plus de barre de défilement horizontale. Les réglages sont gardés d'une fois sur l'autre. Le curseur, le bouton, le message et l'en-tête du G-Code de la grille de test disent tous « Engraissement du point ». L'image du canevas porte un nom traduit (« Separation » en anglais…) ; celle d'un ancien projet est toujours reconnue. F1 sur l'onglet ouvre sa page d'aide.
+Code : `ui/tabs/separation/`, `controllers/separation.py`, `controllers/separation_image.py`, `models/separation.py`. Tests : `test_separation_tab.py`, `test_separation_controller.py`, `test_separation_engine.py`, `test_separation_image.py`.
+
+**Stencil Studio : calques des plaques temporaires.** En relief en couches, chaque plaque arrive sur un calque de la couleur choisie à la pipette. Ces calques ne sont pas mémorisés pour la machine : ils disparaissent au démarrage suivant (un projet enregistré les garde).
+
+**Porte-clés et Stencil Studio partagent le détourage par IA par le contrat des outils.** Le porte-clés passe par `plugin_api.subject_mask` au lieu d'importer Stencil Studio : rien ne change à l'écran.
+Code : `plugin_api.py`, `laser_studio_plugins/tools/keychain/image.py`. Tests : `test_keychain_image.py`.
+
+**L'anglais devient la langue de référence du projet.** Le `README.md` affiché sur GitHub est désormais en anglais, et sa version française s'appelle `README_FR.md` ; chacun renvoie vers l'autre et donne les mêmes informations (installation par système, documentation, chaîne YouTube, licence, soutien). La documentation anglaise du site a été relue page par page pour dire la même chose que la documentation française. Le paquet RPM installe les deux README.
+Fichiers : `README.md`, `README_FR.md`, `documentation/en/`, `packaging/fedora/laser-studio-pro.spec`.
+
+**Stencil Studio : une seule version, en fenêtre Qt, et une installation plus légère.** L'ancienne version web de Stencil Studio (une page affichée par un navigateur Chromium embarqué, QtWebEngine) est retirée. Outils › **Stencil Studio…** ouvre la version Qt de la fenêtre des générateurs, qui la remplace avec les mêmes réglages et les mêmes calculs ; un bouton « Stencil Studio » déjà placé dans la barre d'outils ouvre désormais cette version. Laser Studio Pro n'a plus besoin de QtWebEngine : les paquets (pip, Debian, Fedora) ne le demandent plus et l'exécutable perd environ 250 Mo une fois installé. L'action « Stencil Studio » du clic droit sur l'icône du menu des applications (Linux) et le lancement seul dans le navigateur (`python -m stencil_studio`) disparaissent avec la version web.
+Code : `ui/app/menu/`, `controllers/window.py`, `main.py`, `stencil_studio/`, `packaging/`. Tests : `test_toolbar_defaults.py`, `test_bundle_filter.py`, `test_stencil_api.py`, `test_stencil_spec.py`.
+
+### Corrigé
+**« Gravure en relief » peut de nouveau être ajoutée à la barre d'outils.** L'action existait dans le menu Outils mais manquait au catalogue de Paramètres > Barre d'outils : elle n'y était pas proposée, et une barre qui la contenait la perdait au chargement. Elle est maintenant dans le groupe « Outils », après la vectorisation d'image.
+
+**Bibliothèque : les boules vectorisées s'importent plus vite.** Les quatre boules de Noël tirées d'une image (banderole, cerf et sapins, prénom découpé) sont simplifiées à 0,05 mm, sans différence visible : leurs fichiers pèsent quinze fois moins, et l'onglet « Fichier SVG » de la boule « prénom découpé », que Qt tronquait, s'affiche en entier. Les deux boules « cerf et sapins » s'appellent maintenant « variante 1 » et « variante 2 ».
+
+**Bibliothèque : ménage des modèles.** Les fichiers jamais lus (sauvegarde de la lampe télé, photos et aperçus inutilisés du banc coffre) sont retirés, les deux porte-clefs sportifs ne gardent plus de chemin personnel laissé par Inkscape, et la licence des pictogrammes Material Symbols n'est plus copiée dans trois dossiers mais rangée une fois à la racine de la bibliothèque. Les paquets Debian et Fedora déclarent la bibliothèque sous CC BY-SA 4.0, avec ses exceptions.
+
+**Bibliothèque : ouverture et fiche plus rapides.** Les vignettes se calculent une à une hors de l'interface, sans bloquer la grille ni la recherche ; un modèle paramétrique n'est plus recalculé à chaque frappe pour les mêmes dimensions, et l'image choisie pour une zone n'est plus relue à chaque affichage.
+
+Générateur de boîte, couvercle à charnière vivante : le coin arrière haut des parois gauche et droite est maintenant arrondi comme l'extérieur de la zone qui plie, au lieu de dépasser en angle droit. Le plan de découpe et l'aperçu 3D le montrent.
+
+**Boîte : en cotes intérieures, la hauteur saisie est enfin la place utile sous le couvercle.** Pour une boîte ouverte, la boîte faisait 3 mm de trop ; avec un couvercle posé (rebord) ou coulissant, il manquait 3 mm sous le couvercle : une boîte à cartes était trop basse. La hauteur va maintenant du fond jusque sous la plaque, son rebord ou la plaque coulissante, et jusqu'au bord pour une boîte ouverte. La charnière vivante n'est pas modifiée.
+Code : `tools/box/geometry.py` (`inner_height_extra`). Tests : `test_box_generator.py` (hauteur mesurée sur la boîte montée, pour chaque couvercle).
+
+**Boîte : les réglages sont de nouveau retenus dès qu'un décor est posé, et une pièce n'est plus qu'un objet.** Avec un texte ou un SVG sur une face, aucun réglage de la boîte n'était gardé pour la fenêtre suivante ; ils le sont, décors compris. Chaque pièce arrive sur le canevas en un seul objet, trous et fentes de charnière compris (46 objets au lieu de 966 pour une boîte à 20 × 20 cloisons) : elle se déplace d'un clic. Le message de fin s'affiche dans la barre d'état au lieu d'une fenêtre à fermer, et signale un décor posé sur une face que la boîte n'a pas.
+Code : `tools/box/build.py`, `tools/box/geometry.py` (`BoxDecor.to_dict` / `from_dict`), `plugin_api.py` (`format_numbers`). Tests : `test_box_dialog.py`, `test_box_generator.py`, `test_generators_controller.py`.
+
+**Boule de Noël : plus rien ne tombe à la découpe.** Le point d'un i, un accent, un tréma, un trait d'union ou une lettre qui ne touche rien sont reliés au reste de la boule par des ponts de 1,5 mm (case « Relier les points et les accents », cochée par défaut) : sur 40 prénoms courants, 19 perdaient un morceau, plus aucun. Les ponts sont dessinés en vert dans l'aperçu ; case décochée, ce qui tomberait est dessiné en ambre et un avertissement propose de relier, de prendre deux barres ou de graver le prénom.
+Code : `tools/ornament/region.py`. Tests : `test_ornament_solidity.py`.
+
+**Boule de Noël : attaches plus solides.** La paroi autour du trou de la ficelle grandit avec la boule (au moins 1,8 mm, 3 % du diamètre au-delà : 12 mm pour une boule de 400 mm au lieu de 1,7). Les étoiles et le flocon « Étoile » suspendus sont tenus par leur corps et non plus par leur pointe, et la flamme des bougies garde au moins 1,2 mm de bois autour de son évidement. Un prénom trop petit est signalé sans bloquer l'import (lettres découpées sous 4 mm, gravées sous 3 mm), comme un caractère que la police ne sait pas dessiner (émoji).
+Code : `tools/ornament/geometry.py`, `motifs.py`, `region.py`. Tests : `test_ornament_solidity.py`.
+
+**Le bouton de calcul de l'onglet Graver s'appelle « Calculer le G-Code ».** Il s'appelait « Calculer l'aperçu » (et « Recalculer l'aperçu ») alors qu'il calcule le G-Code, dont l'aperçu n'est que l'affichage ; on ne comprenait pas qu'il fallait le cliquer pour que la gravure soit prête quand le dessin est long à calculer. Les messages du bloc Lancement (« Calcul du G-Code en cours… », « le G-Code du dessin sera calculé à la fin ») suivent, dans les quatre langues.
+
+**Boutons des boîtes de dialogue traduits.** Les boutons standard (Oui, Non, Annuler…) des confirmations s'affichaient en anglais ; ils suivent maintenant la langue de l'interface.
+
+**La description de la sélection suit la taille saisie.** Après avoir changé la largeur ou la hauteur dans le panneau des propriétés, la ligne qui décrit l'objet (par exemple « Image gravée (300.0 × 199.2 mm) ») gardait l'ancienne taille jusqu'à la sélection suivante. Elle se met à jour aussitôt.
+
+**Dessous de verre : des messages qui donnent la limite.** Chaque réglage refusé dit la plage à respecter, et les champs s'arrêtent aux mêmes bornes. De nouveaux avertissements signalent un texte qui passe à moins de 1 mm du trou et les caractères que la police ne dessine pas (un émoji, par exemple). Une notification donne, après la pose, le nombre de dessous et la taille de l'ensemble. L'avertissement prend la couleur du thème, lisible sur chacun.
+Code : `tools/coaster/texts.py`, `build.py`, `ui/app/theme.py`. Tests : `test_coaster_rules.py`.
+
+**Dessous de verre : aperçu plus rapide.** L'aperçu se calcule dans un fil à part, avec « Calcul… » s'il tarde ; l'image raster d'un modèle est préparée une seule fois pour toutes ses pièces de la série.
+Code : `tools/coaster/dialog.py`.
+
+**Dessous de verre : plus rien de gravé hors de la pièce, plus rien de fragile.** Un texte trop long rétrécit pour garder 1,5 mm de bois autour de lui (case « Réduire si le texte dépasse », cochée par défaut) et un avertissement le dit s'il descend sous 4 mm. Le trou au bord garde toujours 2 mm de bois au-dessus de lui, quelle que soit la bordure. Le nombre de motifs s'arrête à ce qui tient pour la profondeur choisie, et l'aperçu montre en orange les zones où il reste moins de 1,5 mm de matière. Une image vectorielle est rognée à 1 mm du bord.
+Code : `tools/coaster/generator.py`, `image.py`. Tests : `test_coaster_rules.py`.
+
+**Comparaison des tramages : le choix se voit dans le panneau.** Un clic sur une vignette de la fenêtre « Algorithme de tramage » appliquait bien l'algorithme à l'image, mais la liste « Algorithme » du panneau gardait l'ancien. Elle montre maintenant l'algorithme choisi. Le bouton « Jarvis, Judice & Ninke » s'affichait « Jarvis, Judice _Ninke » : il est écrit en entier.
+
+**Guirlande et prénom à poser : rien ne tombe, rien ne se touche.** Les morceaux détachés sont maintenant reliés sur la pièce entière, et plus seulement à l'intérieur d'une lettre : en prénom à poser, le trait d'union de « Jean-Baptiste », l'apostrophe de « l'Été », « = » et « ÷ » tiennent à l'embase par un pont (la case « Relier » les retire). Les oreilles de deux lettres étroites voisines (« lil » de « Maximilien », gros trous sur de petites lettres) ne se chevauchent plus : l'écart se compte depuis l'oreille quand elle déborde de la lettre ; le contour épaissi ne fait plus toucher deux lignes. Un trou percé dans la lettre garde toujours au moins 1,6 mm de matière autour ; sans place, la lettre n'a pas de trou et l'alerte propose « Oreille au-dessus de la lettre ». En semis ajouré, deux dessins restent à 1,6 mm l'un de l'autre au moins.
+Code : `vector/path_ops.py` et `plugin_api.py` (`bridge_islands`, aide commune des ponts), `laser_studio_plugins/tools/garland/`. Tests : `test_bridge_islands.py`, `test_garland_fabrication.py`, `test_garland_layout.py`.
+
+**Guirlande : des messages justes.** Une police qui ne donne aucun contour (le Rubik italique de Fedora) affiche « police illisible » au lieu de « Saisissez au moins une lettre. » ; les caractères absents de la police (émoji) sont signalés au lieu de disparaître sans un mot ; une écriture fine (Dancing Script à 20 mm) déclenche l'alerte « lettres fines » ; « Italique » est grisé quand la police n'a pas d'italique ; l'écart entre les lettres d'une guirlande ne descend plus sous 1 mm dans le champ ; les erreurs de luminosité et de contraste ont leur texte.
+Code : `laser_studio_plugins/tools/garland/` (`generator.py`, `dialog.py`, `texts.py`). Tests : `test_garland_fabrication.py`, `test_garland_dialog.py`.
+
+Gravure d'image : « Afficher l'originale » montre de nouveau l'effet des réglages de la photo (luminosité, contraste, gamma, netteté) et, désormais, du filtre Effet BD ou Fusain ; seuls le négatif et le tramage sont laissés de côté.
+
+**F1 ouvre la bonne page d'aide, et le journal de diagnostic suit la langue.** F1 mène à sa page depuis les pages
+Caméra et Macros des Paramètres et depuis les fenêtres Dupliquer en série, Gabarit de placement et Journal de
+diagnostic. L'en-tête de `macros.yaml` donne l'adresse de l'aide des macros. La description de l'installation, en tête
+du journal, est dans la langue de l'interface. Tests : `test_help_links.py`.
+
+**Alt + lettre ouvre les menus.** Les titres de la barre de menus n'avaient pas de lettre soulignée : Alt+F (Fichier), Alt+J (Job), Alt+O (Outils) et Alt+A (Aide) ouvrent maintenant leur menu, dans les quatre langues (en anglais Alt+F, J, T, H ; en allemand Alt+D, J, W, H ; en espagnol Alt+A, T, H, Y). Sur un petit écran, où les menus sont rangés derrière le bouton ☰, ces touches marchent aussi.
+Code : `i18n/texts/app.py`. Tests : `test_settings_windows.py`, `test_petits_ecrans.py`.
+
+**Sur un petit écran ou un portable réglé à 125 ou 150 %, tout reste dans l'écran.** Avec le graveur connecté et plusieurs outils ouverts (gravure en relief, vectorisation, séparation), la fenêtre devenait plus large que l'écran et le bouton ARRÊT D'URGENCE sortait à moitié à droite : dès deux outils ouverts, ils sont maintenant réunis sous un seul bouton « Outils (N) » dans l'en-tête, dont le menu ouvre chacun. Les fenêtres Paramètres, Recadrer une image et À propos ne dépassent plus de l'écran, et les boutons de la fenêtre Texte ne passent plus sous son bord. Quand une barre d'outils manque de place, la double flèche « » » qui donne accès aux boutons rangés est enfin visible, dans tous les thèmes. Dans Graver, le panneau du bas n'est plus déplié d'office dans une fenêtre de moins de 850 pixels de haut : l'aperçu garde la place (il s'ouvre toujours à la connexion, pendant une gravure, en cas d'alarme ou d'un clic sur la pastille).
+Code : `ui/app/header.py`, `ui/widgets/screen_fit.py`, `ui/app/theme.py`, `ui/app/tabs.py`. Tests : `test_petits_ecrans.py`.
+
+**Boutons coupés sur un petit écran.** Dans la fenêtre de la Boîte, les boutons « Charger », « Enregistrer » et « Supprimer » des préréglages, coupés à 1366 pixels et moins, sont maintenant sur deux rangées. Le bouton 🔗 de la taille du spot (étape Configurer) n'est plus plus étroit que son icône, et la liste des ports du panneau Graveur garde assez de place pour lire le nom du port.
+Code : `laser_studio_plugins/tools/box/dialog.py`, `ui/tabs/layers/layer_table.py`, `ui/machine/connection/panel.py`.
+
+Fermer la fenêtre du porte-clés ou du puzzle pendant le calcul de son aperçu pouvait faire planter l'application.
+
+**L'application ne plante plus en se fermant.** Environ une fermeture sur quatre se terminait par une erreur de segmentation, dans le nettoyage de fin de PyQt, une fois la fenêtre déjà fermée (aucun travail perdu, mais un rapport de plantage du système). L'application se termine maintenant juste avant ce nettoyage, après avoir écrit ses préférences, ses sauvegardes et effacé ses fichiers temporaires.
+
+Les réglages du fond caméra (épaisseur, correction X/Y, préréglages par épaisseur) et la caméra choisie sont maintenant bien mémorisés : ils étaient écrits dans un magasin QSettings sans nom d'application, qui ne conserve rien (surtout sous Windows).
+
+**La séparation couleur / verre ne fige plus la fenêtre.** Le chargement de la photo, la tonalité envoyée au canevas, les aperçus et l'export se calculent en arrière-plan : changer l'engraissement ou la taille de la plaque bloquait la fenêtre près d'une seconde, charger une photo plus d'une seconde, exporter deux secondes. Le support repasse à « Personnalisé » dès qu'on bouge la saturation, la clarté ou la diffusion. Une alerte prévient avant l'export quand la plaque ne tient pas sur une feuille A4 (pas de PDF), avec le bouton **Ramener au format A4**. L'outil demande avant d'écraser les fichiers d'un export précédent, et avant de remplacer le G-Code affiché dans « Graver » par la grille de test. Plus de lignes de diagnostic dans la console à chaque calcul.
+Code : `controllers/separation.py`, `controllers/separation_image.py`. Tests : `test_separation_controller.py`.
+
+**Stencil Studio : le relief en couches ne s'ouvre plus sur une erreur.** La bordure s'élargit d'elle-même pour porter les trous de repérage au lieu d'afficher « La bordure est trop étroite pour les trous de repérage ». Vaut pour les deux versions du Studio.
+Code : `stencil_studio/core/pipeline.py`. Tests : `test_stencil_qt_page.py`.
+
+**Stencil Studio : le relief en couches garde vraiment les couleurs dominantes.** Avec une photo nuancée, « Couleurs dominantes » passait sans le dire en séparation par tons : aspect bois, ni couleurs ni flèches pour changer l'ordre. Le choix est maintenant toujours respecté, les couleurs sont cherchées dans toute la photo (sauf sujet isolé ou fond à part), et l'onglet Rendu montre chaque plaque dans sa couleur (vues Plaque et Assemblé). L'ordre automatique revient avec une nouvelle image ou quand on inverse les zones claires et sombres.
+Code : `stencil_studio/core/pipeline.py`, `stencil_studio/core/render.py`, `stencil_studio/ui/qt/page.py`. Tests : `test_stencil_qt_page.py`, `stencil_studio/selftest.py`.
+
+**Stencil Studio : la gravure d'un pochoir en plusieurs couches reste en place quand l'œillet agrandit la plaque.** Quand la languette de l'œillet ajoutait une marge à droite ou en bas, la gravure de la plaque de devant était décalée de toute cette marge, et ne tombait plus sur le motif.
+Code : `stencil_studio/core/pipeline.py`. Tests : `test_stencil_layer_engraving.py`.
+
+**Stencil Studio : plaques claires gardées à l'import.** Une plaque de couleur claire (beige, blanc, jaune) était prise pour du blanc qui creuse la gravure et disparaissait du canevas.
+
+**Stencil Studio calcule plus vite.** Les ponts se placent deux à trois fois plus vite (même nombre de ponts, mêmes détails retirés, aucun morceau qui tombe) et une grande photo n'est plus recadrée depuis l'original à chaque réglage : un aperçu passe de 0,6 à 0,3 s environ, et de 0,9 à 0,3 s pour une photo de 6 000 px. Profite aussi à la version actuelle du Studio.
+Code : `stencil_studio/core/plate.py`, `stencil_studio/models/session.py`. Tests : `test_stencil_fabrication.py`.
+
+**Stencil Studio (nouvelle version) : les réglages en pourcentage gardent leur valeur.** Changer la marge du sujet, la taille du voisinage ou le zoom dans la colonne les mettait à 0. Un fichier de réglages venu d'ailleurs est aussi ramené dans les bornes de chaque réglage.
+Code : `stencil_studio/ui/qt/settings_column.py`, `stencil_studio/spec.py`. Tests : `test_stencil_qt_page.py`.
+
+**Stencil Studio (nouvelle version) : le code QR montre ses réglages dès qu'on le choisit sans image.** Les réglages du pochoir restaient affichés jusqu'au réglage suivant.
+Code : `stencil_studio/ui/qt/page.py`. Tests : `test_stencil_qt_page.py`.
+
+**Une file d'attente envoyée au Compagnon ne reste plus bloquée sur un job très court.** Un job fini en moins d'un quart de seconde passait inaperçu : l'onglet de suivi le croyait toujours en cours et ne lançait jamais le job suivant. Le Compagnon annonce maintenant la fin de chaque gravure, même très brève, et Laser Studio vérifie qu'un job n'est pas déjà fini au moment où son lancement est confirmé.
+
+**Survoler un calque ne le choisit plus.** Dans le tableau des calques, passer la souris sur la liste du mode ou sur un champ d'un autre calque pouvait le choisir, sans clic : le calque réglé changeait sous la souris. Seul un clic (ou Tab au clavier) choisit maintenant un calque.
+
+**Noms des tramages traduits, et un seul nom pour le graveur en allemand.** Les tramages descriptifs (« Seuil simple (binaire) », « Niveaux de gris », Bayer « ordonné », Sierra Lite « rapide ») s'affichent maintenant dans la langue de l'interface : réglages de l'image, comparaison des algorithmes, dessous de verre, porte-clés et guirlande. Les noms propres (Floyd-Steinberg, Stucki, Atkinson…) ne changent pas. Les projets, préférences et matières déjà enregistrés se rouvrent avec le même tramage. En allemand, le graveur s'appelle partout « Lasergravierer » (au lieu de « Gravierer », « Graviergerät » ou « Graveur » selon les textes), et un graveur muet est « Reagiert nicht » partout.
+Code : `image/dithering.py` (`algorithm_label`), `i18n/texts/image.py`, `i18n/texts/machine.py`. Tests : `test_image_tab.py`.
+
+**Éditeur vectoriel : textes traduits qui restaient en français.** Dans une interface en anglais, en allemand ou en espagnol, la description de la sélection (« 2 objects selected — Area… », texte, forme, élément SVG importé), le nom des formes dans la liste des objets (« Regular polygon », « Star »…) et les guillemets autour d'un texte suivent maintenant la langue ; le bouton « Import SVG / DXF / image (or drag & drop) » affiche bien son « & ». L'étiquette « 0,0 (origine) » du plateau, qui n'apportait rien, est retirée.
+Code : `ui/vector_editor/properties_panel.py`, `ui/vector_editor/objects_panel.py`, `ui/vector_editor/scene_layers.py`. Tests : `test_english_labels.py`.
+
+**Bibliothèque : l'auteur des modèles tirés de fichiers DXF est indiqué.** Les fiches du bac de rangement, du chevalet photo, du support bloc-note et stylo, de la lampe télé rétro, du banc coffre et du marque-page citent maintenant Julien (Jgood3d) comme auteur et source des dessins, au lieu de « source à préciser ». Le message proposé par le marque-page (« Bonne lecture ») suit la langue de l'interface.
+Code : `laser_studio_plugins/tools/library/catalog.py`, `laser_studio_plugins/tools/library/dialog.py`, `resources/library/*/*/info.json`. Tests : `test_library_metadata.py`, `test_library_parametric.py`.
+
+**Plusieurs plateaux : finitions.** À l'import, « Remplacer » ne vide plus que le plateau affiché, comme l'annonce la question ; les autres plateaux restent. Un puzzle avec sa photo n'est jamais réparti sur plusieurs plateaux : la photo et la découpe restent ensemble. Quand la file d'attente s'arrête, seuls les plateaux déjà gravés en sont retirés : les jobs ajoutés à la main restent, comme avant. Sans onglet de gravure, la question « Changez la matière » entre deux plateaux ne bloque plus la fenêtre : l'arrêt d'urgence d'un autre graveur reste accessible.
+Code : `controllers/vector_editor.py`, `laser_studio_plugins/tools/puzzle/build.py`, `controllers/job_queue.py`, `ui/user_dialogs.py`, `ui/tabs/job_follow.py`. Tests : `test_plates.py`, `test_puzzle_image.py`, `test_controllers.py`.
+
+**Un caractère que la police ne connaît pas n'est plus gravé en rectangle vide.** Sur un ordinateur sans police d'émojis, un « 🎄 » dans le texte d'un dessous de verre, d'une boule de Noël, d'une guirlande ou d'un porte-clés devenait un petit rectangle, sans avertissement. Il est maintenant laissé de côté, et les outils qui signalent les caractères absents le signalent aussi dans ce cas.
+Code : `vector/text_outline.py`, `laser_studio_plugins/tools/garland/generator.py`. Tests : `test_text_height_rule.py`.
+
 ## [3.0.7] — 2026-12-23
 
 ### Ajouté

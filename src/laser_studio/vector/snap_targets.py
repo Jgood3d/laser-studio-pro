@@ -1,10 +1,10 @@
-"""Cibles de l'accroche du canevas, calculées sur les tracés des objets (repère monde, mm) : extrémités et coins,
-milieux des côtés et des arcs, centres, quadrants des ellipses, intersections des contours. Le calcul est fait sur
-des listes de points ; seul `object_targets` lit les tracés Qt d'un objet.
+"""Snap targets of the canvas, computed on the paths of the objects (world coordinates, mm): ends and corners,
+midpoints of sides and arcs, centres, quadrants of ellipses, intersections of contours. The computation is done
+on lists of points; only `object_targets` reads the Qt paths of an object.
 
     targets = SnapTargets.build(objects)
-    targets.nearest((x, y), radius_mm, kinds={"end", "mid"})      # ((x, y), "end") ou None
-    targets.align((x, y), radius_mm)                              # ((x, y), [repères]) ou None
+    targets.nearest((x, y), radius_mm, kinds={"end", "mid"})      # ((x, y), "end") or None
+    targets.align((x, y), radius_mm)                              # ((x, y), [marks]) or None
 """
 import math
 
@@ -13,14 +13,14 @@ from PyQt6.QtGui import QTransform
 
 END, MID, CENTER, QUADRANT, INTERSECTION, ALIGN = "end", "mid", "center", "quadrant", "intersection", "align"
 KINDS = (END, MID, CENTER, QUADRANT, INTERSECTION, ALIGN)
-# Virage (degrés) au-delà duquel un sommet est un coin ; en dessous, un point d'une courbe aplatie.
+# Turn (degrees) beyond which a vertex is a corner; below, a point of a flattened curve.
 CORNER_DEG = 25.0
-# Au-delà de ce nombre de segments près du curseur, les intersections ne sont pas cherchées (fluidité).
+# Beyond this number of segments near the cursor, intersections are not searched (smoothness).
 MAX_NEAR_SEGMENTS = 300
 
 
 def _turn_deg(a, b, c):
-    """Angle (degrés) dont tourne le chemin a -> b -> c en b."""
+    """Angle (degrees) by which the path a -> b -> c turns at b."""
     v1, v2 = (b[0] - a[0], b[1] - a[1]), (c[0] - b[0], c[1] - b[1])
     n1, n2 = math.hypot(*v1), math.hypot(*v2)
     if n1 < 1e-9 or n2 < 1e-9:
@@ -30,8 +30,16 @@ def _turn_deg(a, b, c):
 
 
 def corner_indices(points, closed):
-    """Indices des coins d'une polyligne : ses extrémités (ouverte) et les sommets où elle tourne de plus de
-    CORNER_DEG. Les points d'une courbe aplatie n'en sont pas."""
+    """Indices of the corners of a polyline: its ends (open) and the vertices where it turns by more than
+    CORNER_DEG. The points of a flattened curve are not corners.
+
+    Args:
+        points: (x, y) points.
+        closed: closed contour.
+
+    Returns:
+        The indices.
+    """
     n = len(points)
     if n < 2:
         return list(range(n))
@@ -61,8 +69,17 @@ def _point_at_length(points, target):
 
 
 def run_midpoints(points, corners, closed):
-    """Milieu (à mi-longueur) de chaque côté ou arc entre deux coins consécutifs ; un contour fermé sans coin
-    (cercle) n'en a pas."""
+    """Midpoint (at half length) of each side or arc between two consecutive corners; a closed contour without
+    corner (circle) has none.
+
+    Args:
+        points: (x, y) points.
+        corners: corner indices.
+        closed: closed contour.
+
+    Returns:
+        The midpoints.
+    """
     if len(corners) < (1 if closed else 2):
         return []
     runs = []
@@ -79,7 +96,17 @@ def run_midpoints(points, corners, closed):
 
 
 def segment_intersection(p1, p2, p3, p4):
-    """Point d'intersection des segments [p1 p2] et [p3 p4], ou None (parallèles ou disjoints)."""
+    """Intersection point of segments [p1 p2] and [p3 p4], or None (parallel or disjoint).
+
+    Args:
+        p1: start of the first segment.
+        p2: its end.
+        p3: start of the second segment.
+        p4: its end.
+
+    Returns:
+        (x, y), or None.
+    """
     d1 = (p2[0] - p1[0], p2[1] - p1[1])
     d2 = (p4[0] - p3[0], p4[1] - p3[1])
     den = d1[0] * d2[1] - d1[1] * d2[0]
@@ -93,7 +120,14 @@ def segment_intersection(p1, p2, p3, p4):
 
 
 def object_targets(obj):
-    """(points [(x, y, genre)], polylignes [[(x, y)…]]) d'un objet, repère monde (mm)."""
+    """(points [(x, y, kind)], polylines `[[(x, y)…]]`) of an object, world coordinates (mm).
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        (points, polylines).
+    """
     path = obj.world_path()
     points, polylines = [], []
     for poly in path.toSubpathPolygons(QTransform()):
@@ -110,7 +144,7 @@ def object_targets(obj):
     if box.width() > 0 or box.height() > 0:
         points.append((box.center().x(), box.center().y(), CENTER))
     if getattr(obj, "shape_type", None) == "Ellipse":
-        # Quadrants : milieux des côtés du cadre local, portés par la transformation (rotation comprise).
+        # Quadrants: middles of the sides of the local frame, carried by the transform (rotation included).
         local = obj.local_path().boundingRect()
         transform = obj.world_transform()
         for x, y in ((local.left(), local.center().y()), (local.right(), local.center().y()),
@@ -121,29 +155,46 @@ def object_targets(obj):
 
 
 class SnapTargets:
-    """Cibles de tous les objets, calculées une fois (le canevas les oublie quand le document change)."""
+    """Targets of all the objects, computed once (the canvas forgets them when the document changes)."""
 
     def __init__(self, points=(), polylines=()):
-        self.points = list(points)                          # [(x, y, genre)]
-        self.segments = []                                  # [(a, b, n° de polyligne, n° du segment)]
+        self.points = list(points)                          # [(x, y, kind)]
+        self.segments = []                                  # [(a, b, polyline no., segment no.)]
         for k, poly in enumerate(polylines):
             for i, (a, b) in enumerate(zip(poly, poly[1:])):
                 self.segments.append((a, b, k, i))
 
     @classmethod
     def build(cls, objects):
+        """Snap targets of all the given objects.
+
+        Args:
+            objects: drawing objects.
+
+        Returns:
+            A `SnapTargets`.
+        """
         points, polylines = [], []
         for obj in objects:
             try:
                 p, lines = object_targets(obj)
-            except Exception:   # objet sans tracé calculable (image sans cadre…) : rien à accrocher
+            except Exception:   # object without computable path (image without frame…): nothing to snap to
                 continue
             points += p
             polylines += lines
         return cls(points, polylines)
 
     def nearest(self, pos, radius, kinds):
-        """((x, y), genre) de la cible la plus proche de `pos` à moins de `radius`, parmi `kinds`, ou None."""
+        """((x, y), kind) of the target closest to `pos` within `radius`, among `kinds`, or None.
+
+        Args:
+            pos: (x, y) in mm.
+            radius: snap distance in mm.
+            kinds: accepted kinds.
+
+        Returns:
+            ((x, y), kind), or None.
+        """
         best, best_d = None, radius
         for x, y, kind in self.points:
             if kind in kinds:
@@ -153,7 +204,7 @@ class SnapTargets:
         if INTERSECTION in kinds:
             for point in self._intersections(pos, radius):
                 d = math.hypot(point[0] - pos[0], point[1] - pos[1])
-                if d < best_d:                              # un coin au même endroit garde la priorité
+                if d < best_d:                              # a corner at the same place keeps priority
                     best, best_d = (point, INTERSECTION), d
         return best
 
@@ -168,15 +219,24 @@ class SnapTargets:
         for i, (a, b, poly_a, seg_a) in enumerate(near):
             for c, d, poly_b, seg_b in near[i + 1:]:
                 if poly_a == poly_b and abs(seg_a - seg_b) <= 1:
-                    continue                                # segments voisins : leur sommet commun
+                    continue                                # neighboring segments: their common vertex
                 point = segment_intersection(a, b, c, d)
                 if point is not None:
                     found.append(point)
         return found
 
     def align(self, pos, radius, kinds=(END, MID, CENTER, QUADRANT)):
-        """Alignement sur les cibles : ((x, y) recalé, [(x, y) des cibles alignées]) si `pos` tombe à moins de
-        `radius` de la verticale ou de l'horizontale d'une cible, sinon None."""
+        """Alignment on the targets: ((x, y) adjusted, [(x, y) of the aligned targets]) if `pos` falls within
+        `radius` of the vertical or horizontal of a target, otherwise None.
+
+        Args:
+            pos: (x, y) in mm.
+            radius: snap distance in mm.
+            kinds: accepted kinds.
+
+        Returns:
+            ((x, y), aligned targets), or None.
+        """
         best_x = best_y = None
         dx_best = dy_best = radius
         for x, y, kind in self.points:
@@ -193,14 +253,30 @@ class SnapTargets:
 
 
 def box_lines(box):
-    """(x gauche, centre, droite), (y bas, centre, haut) d'un encombrement (x, y, largeur, hauteur)."""
+    """(left x, centre, right), (bottom y, centre, top) of a bounding box (x, y, width, height).
+
+    Args:
+        box: (x, y, width, height).
+
+    Returns:
+        (x positions, y positions).
+    """
     x, y, w, h = box
     return (x, x + w / 2, x + w), (y, y + h / 2, y + h)
 
 
 def align_box(moving, others, tolerance):
-    """Recalage d'un encombrement déplacé `moving` (x, y, largeur, hauteur) sur les bords et centres des
-    encombrements `others` : (dx, dy, x aligné ou None, y aligné ou None), chaque axe à moins de `tolerance`."""
+    """Adjustment of a moved bounding box `moving` (x, y, width, height) on the edges and centres of the `others`
+    boxes: (dx, dy, aligned x or None, aligned y or None), each axis within `tolerance`.
+
+    Args:
+        moving: moved box (x, y, width, height).
+        others: other boxes.
+        tolerance: snap distance.
+
+    Returns:
+        (dx, dy, aligned x, aligned y).
+    """
     xs, ys = box_lines(moving)
     result = []
     for axis, mine in ((0, xs), (1, ys)):
@@ -215,21 +291,31 @@ def align_box(moving, others, tolerance):
     return (x[0] if x else 0.0), (y[0] if y else 0.0), (x[1] if x else None), (y[1] if y else None)
 
 
-# Grille magnétique : carrée, isométrique (triangles équilatéraux, pour le dessin en perspective) ou polaire
-# (cercles tous les `step` mm et rayons tous les POLAR_STEP_DEG autour du centre du plateau).
+# Snap grid: square, isometric (equilateral triangles, for perspective drawing) or polar
+# (circles every `step` mm and rays every POLAR_STEP_DEG around the bed center).
 GRID_KINDS = ("square", "iso", "polar")
 POLAR_STEP_DEG = 15.0
 _ISO_ROW = math.sqrt(3) / 2
 
 
 def grid_point(pos, step, kind="square", center=(0.0, 0.0)):
-    """Nœud de la grille magnétique le plus proche de `pos` (x, y) mm."""
+    """Node of the snap grid closest to `pos` (x, y) mm.
+
+    Args:
+        pos: (x, y) in mm.
+        step: grid step in mm.
+        kind: "square", "iso" or polar.
+        center: centre of a polar grid.
+
+    Returns:
+        (x, y).
+    """
     x, y = pos
     if kind == "iso":
         row_h = step * _ISO_ROW
         best = None
         for j in (math.floor(y / row_h), math.ceil(y / row_h)):
-            shift = (j % 2) * step / 2                  # une rangée sur deux décalée d'un demi-pas
+            shift = (j % 2) * step / 2                  # every other row shifted by half a step
             node = (round((x - shift) / step) * step + shift, j * row_h)
             d = math.hypot(node[0] - x, node[1] - y)
             if best is None or d < best[0]:
@@ -244,9 +330,18 @@ def grid_point(pos, step, kind="square", center=(0.0, 0.0)):
 
 
 def equal_gap(moving, others, tolerance):
-    """Espacements égaux (comme Figma) : un encombrement déplacé `moving` (x, y, largeur, hauteur) se cale pour
-    laisser, avec un voisin de sa rangée (ou de sa colonne), le même écart qu'entre deux autres objets. Renvoie
-    [(décalage, [(début, fin) des deux écarts égaux en mm]) ou None] pour x puis y."""
+    """Equal spacings (like Figma): a moved bounding box `moving` (x, y, width, height) snaps so as to leave, with a
+    neighbour of its row (or column), the same gap as between two other objects. Return [(offset, [(start, end)
+    of the two equal gaps in mm]) or None] for x then y.
+
+    Args:
+        moving: moved box (x, y, width, height).
+        others: other boxes.
+        tolerance: snap distance.
+
+    Returns:
+        One entry for x and one for y, each None without a match.
+    """
     result = []
     for axis in (0, 1):
         cross = 1 - axis

@@ -1,10 +1,9 @@
-"""Ports série proposés pour se connecter au graveur (le dernier port utilisé est
-mémorisé par controllers/engraver.py, dans les préférences de Laser Studio).
+"""Serial ports offered to connect to the engraver (the last port used is remembered by controllers/engraver.py, in
+the Laser Studio preferences).
 
-Sous Linux, pyserial liste aussi les ports série « virtuels » de la carte mère
-(/dev/ttyS0 à ttyS31), sans matériel derrière : leur description vaut « n/a ».
-Ils sont masqués, sinon l'un d'eux arrive en tête de liste et on s'y connecte
-sans le savoir : le port s'ouvre, mais personne ne répond.
+On Linux, pyserial also lists the "virtual" serial ports of the motherboard (/dev/ttyS0 to ttyS31), with no
+hardware behind them: their description is "n/a". They are hidden, otherwise one of them comes first in the list
+and you connect to it without knowing: the port opens, but nobody replies.
 
     labels = port_labels(serial.tools.list_ports.comports())
     # ["/dev/ttyUSB0 - USB Serial", "/dev/ttyACM0 - ...", "COM3 - ..."]
@@ -12,42 +11,70 @@ sans le savoir : le port s'ouvre, mais personne ne répond.
 
 import re
 
-# Vitesses de liaison les plus courantes des graveurs GRBL : 115200 pour la plupart, 250000 pour certaines
-# cartes, 9600 à 57600 pour d'anciennes ; une autre valeur peut être tapée dans la liste.
+# Most common baud rates of GRBL engravers: 115200 for most, 250000 for some
+# boards, 9600 to 57600 for old ones; another value can be typed in the list.
 COMMON_BAUDRATES = (9600, 19200, 38400, 57600, 115200, 230400, 250000, 460800, 921600)
 DEFAULT_BAUDRATE = 115200
 
 
 def is_usable(port):
-    """Faux pour un port sans matériel derrière (description « n/a »)."""
+    """False for a port with no hardware behind it (description "n/a").
+
+    Args:
+        port: port description object of `serial.tools.list_ports`.
+
+    Returns:
+        True if there is hardware behind it.
+    """
     return (port.description or "").strip().lower() != "n/a"
 
 
 def is_usb(port):
-    """Vrai pour un port USB (identifiant fabricant connu, ou nom ttyUSB /
-    ttyACM / cu.usb*) : c'est là que se branche un graveur."""
+    """True for a USB port (known vendor id, or ttyUSB / ttyACM / cu.usb* name): that is where an engraver is plugged
+    in.
+
+    Args:
+        port: port description object of `serial.tools.list_ports`.
+
+    Returns:
+        True for a USB port.
+    """
     if getattr(port, "vid", None) is not None:
         return True
     return bool(re.search(r"ttyUSB|ttyACM|usb", port.device, re.IGNORECASE))
 
 
 def _natural_key(device):
-    """« ttyUSB10 » après « ttyUSB2 »."""
+    """"ttyUSB10" after "ttyUSB2"."""
     return [int(part) if part.isdigit() else part.lower()
             for part in re.split(r"(\d+)", device)]
 
 
 def port_labels(ports):
-    """Libellés « port - description » des ports utilisables, les ports USB
-    en tête, puis les autres ; chaque groupe dans l'ordre naturel des noms."""
+    """"port - description" labels of the usable ports, USB ports first, then the others; each group in natural order
+    of the names.
+
+    Args:
+        ports: port description objects of `serial.tools.list_ports`.
+
+    Returns:
+        The labels, in display order.
+    """
     usable = [p for p in ports if is_usable(p)]
     usable.sort(key=lambda p: (not is_usb(p), _natural_key(p.device)))
     return [f"{p.device} - {p.description}" for p in usable]
 
 
 def preferred_index(labels, wanted):
-    """Indice du libellé dont le port est `wanted`, sinon 0 (premier port,
-    un port USB s'il y en a un)."""
+    """Index of the label whose port is `wanted`, otherwise 0 (first port, a USB one if there is one).
+
+    Args:
+        labels: labels made by `port_labels`.
+        wanted: device name to find, None or empty for no preference.
+
+    Returns:
+        An index into `labels`.
+    """
     if wanted:
         for index, label in enumerate(labels):
             if port_of(label) == wanted:
@@ -56,6 +83,13 @@ def preferred_index(labels, wanted):
 
 
 def port_of(label):
-    """« /dev/ttyUSB0 - USB Serial » -> « /dev/ttyUSB0 »."""
+    """"/dev/ttyUSB0 - USB Serial" -> "/dev/ttyUSB0".
+
+    Args:
+        label: label made by `port_labels`.
+
+    Returns:
+        The device name.
+    """
     return label.split(" - ")[0]
 

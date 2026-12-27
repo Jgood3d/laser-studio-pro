@@ -91,6 +91,14 @@ Ensuite, tout se passe dans trois étapes, en haut de la fenêtre :
 - **Configurer** : vous choisissez le matériau et réglez les calques ;
 - **Graver** : vous vérifiez l'aperçu, cadrez et lancez la gravure.
 
+Les outils ouverts depuis le menu **Outils** (gravure en relief, vectorisation, séparation) ajoutent leur bouton à droite des étapes. Dès que deux sont ouverts, ils sont réunis sous un seul bouton **Outils (N)**, dont le menu ouvre chacun : l'en-tête et le bouton **ARRÊT D'URGENCE** restent entiers, même sur un petit écran.
+
+Quand une barre d'outils manque de place, les boutons qui ne tiennent plus sont rangés sous la double flèche **»** au bout de la barre : cliquez-la pour les retrouver.
+
+Sur un petit écran (moins de 900 pixels de haut, par exemple un portable 15" réglé à 125 ou 150 %), l'interface se resserre d'elle-même pour laisser plus de place au dessin : champs et cadres plus compacts, boutons de la barre d'édition en icônes seules quand leurs noms ne tiennent plus (le nom s'affiche au survol), et l'aide de l'outil actif sur une ligne dans la barre d'état, en bas de la fenêtre (entière au survol). Les menus **Fichier**, **Job**, **Outils** et **Aide** passent derrière le bouton **☰**, à gauche du badge **LSP** ; leurs raccourcis clavier (Ctrl+S, F5…) marchent comme avant. Sur un écran de moins de 1600 pixels de large, la colonne de droite de **Préparer** est un peu plus étroite.
+
+Dans **Préparer** et **Graver**, la colonne de droite se replie comme un tiroir : cliquez la petite flèche **»** en haut à droite de la colonne, ou appuyez sur **Ctrl+B**. Le dessin ou l'aperçu prend alors toute la largeur, il ne reste qu'une fine bande à droite ; sa flèche **«** (ou Ctrl+B) rouvre la colonne à sa largeur d'avant. Le logiciel s'en souvient au prochain démarrage.
+
 Vous ne trouvez pas une commande ? Appuyez sur **F3** et tapez quelques lettres de son nom.
 
 <!-- --8<-- [end:demarrage] -->
@@ -122,7 +130,7 @@ Votre graveur n'est pas dans la liste ? Pas de problème : dans **Paramètres du
 ### 3.2 Se connecter au graveur
 
 1. **Allumez le graveur** et branchez-le à l'ordinateur en **USB**.
-2. Dans **Premiers pas**, cliquez sur **Connecter**. L'étape **Graver** s'ouvre, avec le panneau **Graveur** en bas de la fenêtre ; vous pouvez aussi y choisir le port et cliquer sur **Connecter**. Ce panneau n'apparaît que sous **Graver** : **Ctrl+J** le déplie ou le replie.
+2. Dans **Premiers pas**, cliquez sur **Connecter**. L'étape **Graver** s'ouvre, avec le panneau **Graveur** en bas de la fenêtre ; vous pouvez aussi y choisir le port et cliquer sur **Connecter**. Ce panneau n'apparaît que sous **Graver** : **Ctrl+J** le déplie ou le replie. Sur un petit écran (fenêtre de moins de 850 pixels de haut, par exemple un portable réglé à 125 ou 150 %), il reste replié quand vous ouvrez **Graver** pour laisser la place à l'aperçu ; il se déplie de lui-même à la connexion, pendant une gravure, en cas d'alarme ou d'un clic sur la pastille d'état.
 3. Quand la connexion réussit, l'état du graveur s'affiche dans le panneau : **Prêt**. En haut de la fenêtre, une pastille indique **Connecté**, et le bouton rouge **ARRÊT D'URGENCE** apparaît à côté.
 
 ![Graveur connecté : l'étape Graver, avec le panneau du bas (connexion, déplacements manuels, état « Prêt »)](images/05-graveur-connecte.png)
@@ -296,7 +304,7 @@ La photo est gravée avec les réglages de son calque (en mode *Gravure remplie*
 
 ### Étape 8 — Vérifier dans Graver
 
-Ouvrez l'étape **Graver** : le G-Code se calcule tout seul, sans bouton à cliquer, et se recalcule après chaque changement. Vous voyez ce que le laser va faire, aux couleurs du matériau choisi, la position sur le plateau, le nombre de lignes et le **temps estimé**. Une grande photo, longue à calculer, attend un clic sur **Calculer l'aperçu**, avec la durée du calcul.
+Ouvrez l'étape **Graver** : le G-Code se calcule tout seul, sans bouton à cliquer, et se recalcule après chaque changement. Vous voyez ce que le laser va faire, aux couleurs du matériau choisi, la position sur le plateau, le nombre de lignes et le **temps estimé**. Une grande photo est plus longue à calculer : le calcul part quand même tout seul, et **Annuler** l'arrête si besoin.
 
 ![L'étape Graver : le travail sur le plateau, sa position et ses statistiques](images/15-photo-apercu-2d.png)
 
@@ -417,6 +425,8 @@ Ouvrez l'étape **Graver** : le travail se calcule tout seul et s'affiche aux co
 
 Chaque gravure lancée a son propre onglet, à côté de **Graver** : l'aperçu, l'avancement, et les boutons **Pause**, **Arrêter** et **Arrêt d'urgence**. Pendant une gravure, un bouton **Pause** apparaît aussi en haut de la fenêtre, à gauche de l'arrêt d'urgence, quelle que soit la page affichée.
 
+Quand une gravure se termine sans erreur, son onglet affiche **La gravure s'est terminée avec succès**. Cliquez sur **OK** : l'onglet se ferme et la graveuse est libre pour la gravure suivante.
+
 | Je veux… | Je fais… |
 |---|---|
 | Mettre en pause (remettre la matière en place, vérifier) | Le bouton **Pause** en haut de la fenêtre : il met en pause toutes les gravures en cours et devient **Reprendre** ; un second clic les reprend. Ou **Pause** dans l'onglet de la gravure. |
@@ -443,7 +453,7 @@ Plusieurs gravures en même temps (plusieurs graveurs) ? Leurs onglets sont regr
 Voir le § 3.2 : pilote USB sous Windows, groupe `dialout` sous Linux, câble USB de données.
 
 **La gravure s'arrête juste après le début, avec un message d'erreur.**
-Regardez l'onglet **Console / G-Code** du panneau du bas (étape **Graver**) : la réponse du graveur y est écrite (`error:…` ou `ALARM:…`). Une alarme après un déplacement signale souvent un travail qui sort de la zone de travail : vérifiez la taille du plateau dans les Paramètres du graveur et la position du travail dans l'étape **Graver**.
+Regardez l'onglet **Console / G-Code** du panneau du bas (étape **Graver**) : la réponse du graveur y est écrite (`error:…` ou `ALARM:…`). Une alarme après un déplacement signale souvent un travail qui sort de la zone de travail : vérifiez la taille du plateau dans les Paramètres du graveur et la position du travail dans l'étape **Graver**. Le sens de chaque code est expliqué sur le site de documentation, page [Erreurs et alarmes GRBL](https://jgood3d.github.io/laser-studio-pro/materiel/erreurs-grbl/).
 
 **Le graveur est en « Alarme ».**
 Faites un homing, ou cliquez sur **Déverrouiller** (dans le bloc **Lancement** de **Graver**, ou dans le panneau Graveur). Une alarme signale parfois un vrai problème (fin de course touchée, choc) : regardez la machine avant de déverrouiller.
@@ -463,14 +473,14 @@ Montez la vitesse ou baissez la puissance. Une gravure large et floue vient souv
 **La découpe ne traverse pas.**
 Ajoutez une passe au calque **Découpe**, ou baissez sa vitesse. Vérifiez la mise au point : en découpe, elle compte encore plus.
 
-**Un message parle de « G-Code à régénérer », ou le bouton dit « Recalculer l'aperçu ».**
-Vous avez changé le dessin ou un réglage depuis le dernier calcul. Ouvrez **Graver** : le G-Code s'y recalcule tout seul (une grande photo attend un clic sur **Calculer l'aperçu**). Pas d'inquiétude : un G-Code qui ne correspond plus au dessin n'est jamais envoyé au graveur.
+**Un message parle de « G-Code à régénérer », ou le bouton dit « Recalculer le G-Code ».**
+Vous avez changé le dessin ou un réglage depuis le dernier calcul. Ouvrez **Graver** : le G-Code s'y recalcule tout seul. Pas d'inquiétude : un G-Code qui ne correspond plus au dessin n'est jamais envoyé au graveur.
 
 **Je ne trouve pas une commande.**
 Appuyez sur **F3** et tapez quelques lettres de son nom : la liste dit où elle se trouve et donne son raccourci.
 
 **Il me faut plus de détails.**
-L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y sont décrits.
+L'aide complète s'ouvre dans votre navigateur avec la touche **F1** : chaque onglet et chaque outil y sont décrits.
 
 <!-- --8<-- [end:depannage] -->
 
@@ -482,12 +492,13 @@ L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y
 
 | Touche | Action |
 |---|---|
-| **F1** | Aide |
+| **F1** | Aide (dans le navigateur) |
 | **F3** (ou **Ctrl+Maj+P**) | Rechercher une action par son nom |
 | **F5** | Calculer le G-Code tout de suite (menu *Job › Générer le G-Code*) et ouvrir **Graver** |
 | **F6** | Cadrer (rectangle autour du travail) |
 | **Maj+F6** | Cadrer au plus près des pièces |
 | **Ctrl+Entrée** | Envoyer au laser (comme **Lancer**) |
+| **F7** | Mettre la gravure en pause (comme **Pause**) |
 | **F8** | Reprendre le job interrompu (comme **Reprendre le job**) |
 | **F9** | Arrêt d'urgence, pour toutes les gravures |
 | **Ctrl+Z / Ctrl+Maj+Z** | Annuler / refaire |
@@ -495,7 +506,10 @@ L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y
 | **Ctrl+S / Ctrl+O** | Enregistrer / ouvrir un projet |
 | **Ctrl+Maj+S** | Enregistrer le projet sous… |
 | **Ctrl+J** | Afficher ou replier le panneau du bas (étape **Graver**) |
+| **Ctrl+B** | Replier ou déplier la colonne de droite (étapes **Préparer** et **Graver**) |
+| **Alt+F**, **Alt+J**, **Alt+O**, **Alt+A** | Ouvrir le menu Fichier, Job, Outils ou Aide (aussi derrière ☰ sur un petit écran) |
 | **F11** | Plein écran |
+| **Ctrl+Q** | Quitter |
 
 **Sur le canevas de Préparer**
 
@@ -506,8 +520,30 @@ L'aide complète s'ouvre avec la touche **F1** : chaque onglet et chaque outil y
 | **Ctrl+G / Ctrl+Maj+G** | Grouper / dégrouper |
 | **Ctrl+)** / **Ctrl+(** | Agrandir / rétrécir de 1 mm le contour de l'objet choisi (le premier appui crée le contour) |
 | **Suppr** | Supprimer la sélection |
+| **Ctrl+C / Ctrl+X / Ctrl+V** | Copier / couper / coller (à côté de l'original) |
+| **Ctrl+Maj+V** | Coller à la même place que l'original |
+| **Ctrl+0** | Voir tout le plateau |
+| **Ctrl+L** | Simplifier le tracé (moins de nœuds) |
+| **Ctrl+Maj+C** | Convertir en tracé (texte ou forme) |
+| **Ctrl+Maj+M** | Transformer… (déplacement, échelle, rotation chiffrés) |
+| **Alt++ / Alt+- / Alt+\* / Alt+^** | Union / différence / intersection / exclusion des objets choisis |
+| **Maj+H / Maj+V / Maj+R** | Miroir gauche-droite / miroir haut-bas / quart de tour |
+| **[** / **]** | Pivoter de 15° vers la gauche / la droite |
+| **X** | Ligne de construction (jamais gravée), ou la rendre normale |
+| **Origine / Fin** | Mettre tout dessus / tout dessous |
+| **Ctrl+Alt+flèche** | Aligner sur le bord correspondant |
+| **F4** | Recapturer la caméra (image du plateau sous le dessin) |
+| **V**, **N**, **R**, **P**, **C**, **E**, **L**, **B**, **M**, **K**, **S**, **T** | Outils : sélection, nœuds, rectangle, polygone, cercle, ellipse, trait, courbe, mesure, modifier, ciseaux, texte |
 
-Survolez un bouton : son infobulle donne aussi son raccourci. Tous les raccourcis du canevas sont dans l'aide (**F1**), page « Comment graver ou découper avec une image vectorielle ».
+**Dans la fenêtre des générateurs**
+
+| Touche | Action |
+|---|---|
+| **F1** | Aide de l'outil affiché |
+| **F11** | Plein écran |
+| **Ctrl+Page suiv.** / **Ctrl+Page préc.** | Outil suivant / précédent |
+
+Survolez un bouton : son infobulle donne aussi son raccourci. Tous les raccourcis du canevas, nœuds et croquis compris, sont dans l'aide (**F1**), page « Comment graver ou découper avec une image vectorielle », section « Référence des commandes ».
 
 <!-- --8<-- [end:raccourcis] -->
 

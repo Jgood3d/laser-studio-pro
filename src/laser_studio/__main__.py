@@ -1,4 +1,4 @@
-"""Lancement par `python -m laser_studio`."""
+"""Launch with `python -m laser_studio`."""
 
 from laser_studio.main import main
 

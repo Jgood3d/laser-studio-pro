@@ -1,19 +1,16 @@
 """État du graveur (models/machine_state.py) : ce qui est permis dans chaque état, et MachineConnection qui le
 tient à jour (activité notée au départ d'un thread, effacée à sa fin avant les fonctions de l'appelant)."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.models import machine_state as ms
 
 try:
     from PyQt6.QtCore import QObject, pyqtSignal
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers import machine_connection as mc
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     mc = None
 
 
@@ -23,7 +20,7 @@ class TableTests(unittest.TestCase):
         self.assertEqual(ms.machine_state(False, reconnecting=True), ms.RECONNECTING)
         self.assertEqual(ms.machine_state(True, None, "Idle"), ms.READY)
         self.assertEqual(ms.machine_state(True, None, "Alarm"), ms.ALARM)
-        self.assertEqual(ms.machine_state(True, ms.ACTIVITY_COMMANDS, "Alarm"), ms.COMMANDS)    # $X tapé en alarme
+        self.assertEqual(ms.machine_state(True, ms.ACTIVITY_COMMANDS, "Alarm"), ms.COMMANDS)    # $X typed in alarm
         self.assertEqual(ms.machine_state(True, ms.ACTIVITY_HOMING, "Home"), ms.HOMING)
         self.assertEqual(ms.machine_state(True, ms.ACTIVITY_STREAMING, "Run"), ms.STREAMING)
 
@@ -80,7 +77,7 @@ if mc is not None:
 class ConnectionStateTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_the_next_queue_job_can_start_as_soon_as_the_previous_one_ends(self):
         """La file lance le job suivant depuis la fin du précédent : le graveur doit déjà être libre à ce
@@ -91,7 +88,7 @@ class ConnectionStateTests(unittest.TestCase):
         with mock.patch.object(mc, "GCodeStreamerThread", _Streamer):
             first = c.start_stream("G1 X1\n", lambda clean: seen.append((clean, c.is_busy(), c.can(ms.SEND_JOB))))
             self.assertEqual(c.state, ms.STREAMING)
-            self.assertIsNone(c.start_stream("G1 X2\n", lambda clean: None))       # pas deux envois
+            self.assertIsNone(c.start_stream("G1 X2\n", lambda clean: None))       # no double send
             self.assertFalse(c.can(ms.JOG))
             first.finished_signal.emit(True)
         self.assertEqual(seen, [(True, False, True)])

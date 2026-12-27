@@ -1,6 +1,6 @@
-"""« Buy me a coffee » : bouton de la barre d'outils, qui ouvre la page ko-fi.
+""""Buy me a coffee": toolbar button, which opens the ko-fi page.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.buy_me_a_coffee import BuyMeACoffeeButton
 

@@ -39,6 +39,7 @@ version précédente dans chaque fichier, pour garder le ton et la longueur :
 | Fichier | Quoi |
 |---|---|
 | `RELEASE_NOTES_X.Y.Z.md` | une phrase qui présente la version ; les titres des rubriques (Nouveautés, Modifications, Corrections), resserrés et suivis d'une courte explication. C'est le texte de la release GitHub. |
+| `documentation/nouveautes/index.md` | ajouter `RELEASE_NOTES_X.Y.Z.md` en tête de la liste des notes incluses (page « Nouveautés » du site ; oubliée pour la 3.0.7) |
 | `packaging/linux/*.metainfo.xml`, première `<release>` | un seul paragraphe `<p>` en anglais, comme les versions précédentes |
 
 Écris pour l'utilisateur : ce qu'il voit et ce qu'il peut faire, sans noms de
@@ -63,14 +64,6 @@ git diff --stat
 1. Commit `chore(release): version X.Y.Z`, push, MR de `release/X.Y.Z`
    vers `Dev`.
 2. Une fois fusionnée : MR de `Dev` vers `main`.
-   **Première version avec la documentation Zensical, une seule fois** :
-   avant de fusionner cette MR, demande au propriétaire du dépôt (Julien,
-   seul à pouvoir le faire) de passer *Settings › Pages › Build and
-   deployment › Source* sur **GitHub Actions** ; sinon le job `deploy` du
-   workflow Documentation échoue au push sur `main`. Après la fusion,
-   vérifie que ce workflow est vert sur `main` et que
-   https://jgood3d.github.io/laser-studio-pro/ montre le nouveau site.
-   Une fois fait, retire ce paragraphe (ici et dans BUILD.md).
 3. Une fois fusionnée, et le workflow **RPM** vert sur `main` (sinon le
    build Copr échouera, et un tag ne se déplace jamais) : tag sur `main`, à
    poser seulement sur demande :

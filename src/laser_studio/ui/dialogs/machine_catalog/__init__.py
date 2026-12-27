@@ -1,10 +1,10 @@
-"""Fenêtre « Catalogue des machines ».
+""""Machine catalogue" window.
 
-    from laser_studio.ui.dialogs.machine_catalog import MachineCatalogDialog
+from laser_studio.ui.dialogs.machine_catalog import MachineCatalogDialog
 
-    dialog = MachineCatalogDialog(models, window)
-    dialog.accepted.connect(lambda: create_profile(dialog.chosen()))
-    dialog.show()
+dialog = MachineCatalogDialog(models, window)
+dialog.accepted.connect(lambda: create_profile(dialog.chosen()))
+dialog.show()
 """
 
 from laser_studio.ui.dialogs.machine_catalog.dialog import MachineCatalogDialog

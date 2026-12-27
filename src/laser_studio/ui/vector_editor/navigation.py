@@ -1,30 +1,30 @@
-"""Navigation dans le canevas : zoom (molette, loupes, Ctrl++ / Ctrl+-) et cadrage sur des objets, différé tant
-que la fenêtre change de taille (plein écran, changement d'onglet). Le calcul du zoom est dans
-vector.work_area.fit_scale.
+"""Navigation in the canvas: zoom (wheel, magnifiers, Ctrl++ / Ctrl+-) and framing on objects, deferred as long as
+the window changes size (full screen, tab change). The zoom computation is in vector.work_area.fit_scale.
 
     nav = ViewNavigator(view, plate=lambda: grid.bounds(), items=lambda: selection or everything)
     nav.zoom_in()
-    nav.show_all(items)              # Cadrer : toutes les pièces, ou le plateau
-    nav.request_recenter([item])     # cadré une fois la vue à sa taille définitive
-    nav.view_resized()               # depuis resizeEvent de la vue
+    nav.show_all(items)              # Frame: all the parts, or the bed
+    nav.request_recenter([item])     # framed once the view has its final size
+    nav.view_resized()               # from resizeEvent of the view
 """
 from PyQt6.QtCore import QRectF, QTimer
 from PyQt6.QtWidgets import QGraphicsView
 
 from laser_studio.vector.work_area import fit_scale
 
-# Facteur de zoom d'un cran de molette, et d'un clic sur les loupes (ou Ctrl++ / Ctrl+-).
+# Zoom factor of one wheel step, and of a click on the magnifiers (or Ctrl++ / Ctrl+-).
 WHEEL_ZOOM_STEP = 1.15
 BUTTON_ZOOM_STEP = 1.25
-# Attente après le dernier redimensionnement avant de cadrer (ms) : la taille du viewport est enfin juste.
+# Wait after the last resize before framing (ms): the viewport size is finally right.
 RECENTER_DELAY_MS = 120
-# Marge (px de scène) gardée autour du plateau et du contenu dans la zone de défilement.
+# Margin (scene px) kept around the bed and the content in the scroll area.
 SCENE_MARGIN = 50
 
 
 class ViewNavigator:
-    """Zoom et cadrage de `view` (QGraphicsView). `plate()` : rectangle du plateau dans la scène ; `items()` :
-    éléments à cadrer par défaut (la sélection, sinon tous les objets)."""
+    """Zoom and framing of `view` (QGraphicsView). `plate()`: rectangle of the bed in the scene; `items()`: items to
+    frame by default (the selection, otherwise all objects).
+    """
 
     def __init__(self, view, plate, items):
         self.view = view
@@ -39,8 +39,13 @@ class ViewNavigator:
     # -- zoom
 
     def wheel(self, delta_y, pos):
-        """Cran de molette (angleDelta().y()) : zoom autour du curseur, en `pos` (coordonnées du viewport) ; le
-        point de la scène sous la souris y reste, ce qui recadre en zoomant."""
+        """Wheel notch (angleDelta().y()): zoom around the cursor, at `pos` (viewport coordinates); the point of the
+        scene under the mouse stays there, which reframes while zooming.
+
+        Args:
+            delta_y: vertical angle delta of the wheel, positive zooms in.
+            pos: QPointF of the cursor in viewport coordinates.
+        """
         factor = WHEEL_ZOOM_STEP if delta_y > 0 else 1 / WHEEL_ZOOM_STEP
         view = self.view
         point = pos.toPoint()
@@ -48,17 +53,17 @@ class ViewNavigator:
         anchor = view.transformationAnchor()
         view.setTransformationAnchor(QGraphicsView.ViewportAnchor.NoAnchor)
         view.scale(factor, factor)
-        # Ramène sous la souris le point qui y était (sans ancre, translate fait défiler la vue).
+        # Brings back under the mouse the point that was there (without anchor, translate scrolls the view).
         shift = view.mapToScene(point) - before
         view.translate(shift.x(), shift.y())
         view.setTransformationAnchor(anchor)
 
     def zoom_in(self):
-        """Zoom avant, centré sur le milieu de la vue."""
+        """Zoom in, centred on the middle of the view."""
         self._zoom_centered(BUTTON_ZOOM_STEP)
 
     def zoom_out(self):
-        """Zoom arrière, centré sur le milieu de la vue."""
+        """Zoom out, centred on the middle of the view."""
         self._zoom_centered(1 / BUTTON_ZOOM_STEP)
 
     def _zoom_centered(self, factor):
@@ -70,16 +75,21 @@ class ViewNavigator:
         view.centerOn(center)
         view.setTransformationAnchor(anchor)
 
-    # -- cadrage
+    # -- framing
 
     def request_recenter(self, items=None):
-        """Cadre `items` (sinon la sélection, sinon tous les objets) une fois les redimensionnements terminés :
-        chaque redimensionnement repousse le cadrage (view_resized)."""
+        """Frame `items` (otherwise the selection, otherwise all objects) once resizing is over: each resize
+        postpones the framing (view_resized).
+
+        Args:
+            items: items to frame, None for the selection or all objects.
+        """
         self._pending_items = list(items) if items else None
         self._pending = True
         self._timer.start(RECENTER_DELAY_MS)
 
     def view_resized(self):
+        """Postpone a pending framing."""
         if self._pending:
             self._timer.start(RECENTER_DELAY_MS)
 
@@ -88,8 +98,14 @@ class ViewNavigator:
         self.center_on(items)
 
     def center_on(self, items=None, margin_px=60, max_scale=6.0):
-        """Cadre la vue sur la boîte englobante de `items` (sinon les éléments par défaut, sinon le plateau) :
-        zoom qui la fait tenir dans la fenêtre avec une marge (plafonné à `max_scale`), centrée."""
+        """Frame the view on the bounding box of `items` (otherwise the default items, otherwise the bed): zoom
+        which makes it fit in the window with a margin (capped at `max_scale`), centred.
+
+        Args:
+            items: items to frame, None for the default ones.
+            margin_px: margin around them in screen pixels.
+            max_scale: maximum zoom factor.
+        """
         view = self.view
         scene = view.scene()
         rect = QRectF()
@@ -97,20 +113,24 @@ class ViewNavigator:
             try:
                 if item.scene() is scene:
                     rect = rect.united(item.sceneBoundingRect())
-            except RuntimeError:                        # objet supprimé entre-temps
+            except RuntimeError:                        # object deleted in the meantime
                 pass
         plate = self._plate()
         self._frame(plate if rect.isNull() else rect, margin_px, max_scale)
 
     def show_all(self, items):
-        """Cadrer : toutes les pièces `items` dans la vue, même avec une sélection ; le plateau entier sans pièce."""
+        """Frame: all the parts `items` in the view, even with a selection; the whole bed without parts.
+
+        Args:
+            items: items of all the parts ; empty shows the whole bed.
+        """
         if items:
             self.center_on(items)
         else:
             self.show_plate()
 
     def show_plate(self):
-        """Ctrl+0 : tout le plateau dans la vue, même avec une sélection ; un cadrage en attente est oublié."""
+        """Ctrl+0: the whole bed in the view, even with a selection; a pending framing is forgotten."""
         self._timer.stop()
         self._pending_items, self._pending = None, False
         self._frame(self._plate())
@@ -123,10 +143,10 @@ class ViewNavigator:
         viewport = view.viewport().size()
         target = fit_scale(rect.width(), rect.height(), viewport.width(), viewport.height(), margin_px, max_scale)
         if target is None:
-            return                                     # vue pas encore affichée à sa taille définitive
-        # Une QGraphicsView ne défile pas au-delà de sa sceneRect : elle est agrandie pour que la cible soit
-        # vraiment centrée (un objet près de l'origine resterait sinon décentré), recalculée depuis le plateau
-        # pour ne pas grossir indéfiniment.
+            return                                     # view not yet shown at its final size
+        # A QGraphicsView does not scroll beyond its sceneRect: it is enlarged so that the target is
+        # really centred (an object near the origin would otherwise stay off centre), recomputed from the bed
+        # so as not to grow indefinitely.
         half_w, half_h = viewport.width() / 2.0 / target, viewport.height() / 2.0 / target
         center = rect.center()
         needed = QRectF(center.x() - half_w, center.y() - half_h, 2 * half_w, 2 * half_h)

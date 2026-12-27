@@ -1,15 +1,10 @@
 """Alignement sur le premier objet choisi ou sur le plateau, répartition avec un écart tapé
 (controllers/vector_editor.py, vector/arrange.py), ordre de la sélection (canvas.first_selected)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
@@ -17,7 +12,7 @@ try:
     from laser_studio.models.vector_objects import ShapeObject
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from job_fakes import FakeDialogs
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorEditorController = None
 
 
@@ -25,7 +20,7 @@ except ImportError:  # PyQt6 manquant
 class AlignPickTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()
@@ -58,7 +53,7 @@ class AlignPickTests(unittest.TestCase):
         self.editor.set_align_reference("first")
         self.editor.align("left")
         self.assertEqual(self.box(b)[0], self.box(a)[0])
-        self.assertEqual(self.box(a)[0], 50.0)                     # la référence ne bouge pas
+        self.assertEqual(self.box(a)[0], 50.0)                     # the reference does not move
 
     def test_bed_alignment_works_with_a_single_object(self):
         a = self.square(10, 10)

@@ -1,9 +1,7 @@
 """Réseau circulaire (vector/circular_array.py), sans Qt."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.vector import circular_array as ca
 
@@ -38,7 +36,7 @@ class GeometryTests(unittest.TestCase):
         self.assertAlmostEqual(y, -35.0)
 
     def test_anchor_without_rotating_the_copy_is_a_translation(self):
-        # Le centre de l'objet va de (20, 15) à (20, -35) : l'ancre suit du même déplacement.
+        # The object's centre goes from (20, 15) to (20, -35): the anchor follows by the same move.
         x, y = ca.moved_anchor((18, 14), (20, 15), (20, -10), 180, rotate_copy=False)
         self.assertAlmostEqual(x, 18.0)
         self.assertAlmostEqual(y, -36.0)

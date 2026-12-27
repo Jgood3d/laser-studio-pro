@@ -1,17 +1,19 @@
-"""Modèle 3D des pièces plates (porte-clés, boules de Noël), sans Qt : de quoi dessiner l'aperçu en perspective.
+"""3D model of flat parts (keychains, Christmas ornaments), without Qt: what is needed to draw the perspective
+preview.
 
-Les générateurs donnent des contours fermés à plat (mm, Y vers le haut). Ici on en fait une plaque de `thickness` mm :
+The generators give flat closed contours (mm, Y upwards). Here they are made into a plate `thickness` mm thick:
 
-  - `nest_contours` range les contours par imbrication (comme le remplissage « pair-impair » du laser : un contour
-    dans un contour est un trou, un contour dans un trou est une île) ;
-  - `extrude` en tire des faces planes (dessus, dessous, un quadrilatère par arête), au format de `view_3d.Face` ;
-  - la gravure est une surcouche posée sur le dessus (`kind = "engrave"`), de la couleur de la matière brûlée ;
-  - le porte-clés à 2 couches empile les lettres sur le fond (`tier` 0 puis 1).
+  - `nest_contours` sorts the contours by nesting (like the "even-odd" fill of the laser: a contour in a contour
+    is a hole, a contour in a hole is an island);
+  - `extrude` derives flat faces from them (top, bottom, one quadrilateral per edge), in the format of
+    `view_3d.Face`;
+  - the engraving is an overlay placed on the top (`kind = "engrave"`), of the color of burnt material;
+  - the 2 layer keychain stacks the letters on the background (`tier` 0 then 1).
 
-Le tri (`visible_faces`) n'est pas celui de `view_3d` : une plaque est une pièce basse et large, que l'algorithme du
-peintre pur mélangerait (les lettres collées au fond, les parois d'un trou sous le dessus). On dessine donc couche par
-couche (la plus basse d'abord, vue de dessus), et dans une couche les parois de l'arrière vers l'avant, puis le dessus
-qui recouvre ce qu'il doit cacher, puis la gravure.
+The sorting (`visible_faces`) is not that of `view_3d`: a plate is a low and wide part, which the pure painter's
+algorithm would scramble (letters glued to the background, walls of a hole below the top). So it is drawn layer
+by layer (the lowest first, seen from above), and within a layer the walls from back to front, then the top which
+covers what it must hide, then the engraving.
 """
 import math
 
@@ -21,14 +23,14 @@ from laser_studio.vector.view_3d import DEFAULT_MATERIAL, Face
 DEFAULT_THICKNESS = 3.0
 MIN_THICKNESS = 0.5
 MAX_THICKNESS = 25.0
-SIMPLIFY_MM = 0.03                       # tolérance d'allègement des contours : invisible à l'écran
-_ENGRAVE_LIFT = 0.01                     # la gravure flotte à peine au-dessus du dessus (pas de scintillement)
+SIMPLIFY_MM = 0.03                       # contour simplification tolerance: invisible on screen
+_ENGRAVE_LIFT = 0.01                     # the engraving floats barely above the top (no flickering)
 _ENGRAVE_TIER = 100
-_LIGHT = tuple(c / math.sqrt(0.45 ** 2 + 0.6 ** 2 + 0.75 ** 2) for c in (-0.45, -0.6, 0.75))   # comme `view_3d`
-_MIN_GRAIN_AREA = 60.0                   # mm² : sous cette taille, le veinage ne se verrait pas
+_LIGHT = tuple(c / math.sqrt(0.45 ** 2 + 0.6 ** 2 + 0.75 ** 2) for c in (-0.45, -0.6, 0.75))   # like `view_3d`
+_MIN_GRAIN_AREA = 60.0                   # mm²: under this size, the grain would not be seen
 _GRAIN_STEP = 2.2
 
-# Gravure : couleur de la matière marquée par le laser (bois brûlé ; acrylique dépoli)
+# Engraving: color of the material marked by the laser (burnt wood; frosted acrylic)
 ENGRAVE_COLORS = {
     "plywood": (112, 78, 44),
     "birch": (150, 108, 64),
@@ -41,7 +43,7 @@ ENGRAVE_COLORS = {
 
 
 class PlateFace(Face):
-    """Face d'une plaque : `tier` = couche (0 = la plus basse), `kind` = « body » (matière) ou « engrave »."""
+    """Face of a plate: `tier` = layer (0 = the lowest), `kind` = "body" (material) or "engrave"."""
     __slots__ = ("tier", "kind")
 
     def __init__(self, points, holes, normal, name, tier=0, kind="body"):
@@ -50,24 +52,46 @@ class PlateFace(Face):
 
 
 def engrave_color(material):
-    """Couleur de la gravure sur la matière `material` (clé de `view_3d.MATERIALS`)."""
+    """Color of the engraving on the `material` material (key of `view_3d.MATERIALS`).
+
+    Args:
+        material: material key.
+
+    Returns:
+        The color.
+    """
     return ENGRAVE_COLORS.get(material, ENGRAVE_COLORS[DEFAULT_MATERIAL])
 
 
 def clamp_thickness(value):
+    """Thickness brought back within the limits of the 3D preview.
+
+    Args:
+        value: thickness in mm.
+
+    Returns:
+        The bounded thickness.
+    """
     return min(max(float(value), MIN_THICKNESS), MAX_THICKNESS)
 
 
 # ----------------------------------------------------------------------
-# Contours : allègement, imbrication
+# Contours: simplification, nesting
 # ----------------------------------------------------------------------
 def signed_area(loop):
-    """Aire algébrique (positive : sens trigonométrique)."""
+    """Algebraic area (positive: counterclockwise).
+
+    Args:
+        loop: (x, y) points.
+
+    Returns:
+        The area.
+    """
     return 0.5 * sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(loop, loop[1:] + loop[:1]))
 
 
 def _rdp(pts, tol):
-    """Ramer-Douglas-Peucker d'une chaîne ouverte (sans récursion : un contour de lettre a des milliers de points)."""
+    """Ramer-Douglas-Peucker of an open chain (without recursion: a letter contour has thousands of points)."""
     n = len(pts)
     keep = [False] * n
     keep[0] = keep[-1] = True
@@ -91,7 +115,15 @@ def _rdp(pts, tol):
 
 
 def simplify_loop(loop, tol=SIMPLIFY_MM):
-    """Contour fermé allégé de ses points quasi alignés (à `tol` mm près) ; jamais moins de 3 points."""
+    """Closed contour relieved of its nearly aligned points (within `tol` mm); never fewer than 3 points.
+
+    Args:
+        loop: (x, y) points.
+        tol: allowed deviation in mm.
+
+    Returns:
+        The list of points.
+    """
     pts = [tuple(p) for p in loop]
     if len(pts) > 1 and pts[0] == pts[-1]:
         pts.pop()
@@ -104,7 +136,7 @@ def simplify_loop(loop, tol=SIMPLIFY_MM):
 
 
 def _inside(point, loop):
-    """Le point est-il dans le contour ? (tir de rayon)"""
+    """Is the point inside the contour? (ray casting)"""
     x, y = point
     inside = False
     for a, b in zip(loop, loop[1:] + loop[:1]):
@@ -114,9 +146,16 @@ def _inside(point, loop):
 
 
 def nest_contours(contours):
-    """[(contour extérieur, [trous])] : un contour a pour profondeur le nombre de contours qui le contiennent ;
-    profondeur paire = matière, impaire = trou de son plus petit contenant. Les îles dans un trou (l'intérieur d'un
-    « o » découpé dans un disque) sont de nouveau de la matière."""
+    """[(outer contour, [holes])]: the depth of a contour is the number of contours containing it; even depth =
+    material, odd = hole of its smallest container. Islands in a hole (the inside of an "o" cut out of a disc)
+    are material again.
+
+    Args:
+        contours: lists of points.
+
+    Returns:
+        [(outer, [holes]), …].
+    """
     loops = [list(c) for c in contours if len(c) >= 3]
     areas = [abs(signed_area(c)) for c in loops]
     boxes = [(min(p[0] for p in c), min(p[1] for p in c), max(p[0] for p in c), max(p[1] for p in c)) for c in loops]
@@ -143,7 +182,15 @@ def nest_contours(contours):
 
 
 def regions_of(contours, tol=SIMPLIFY_MM):
-    """Contours allégés puis imbriqués : [(extérieur, [trous])]."""
+    """Simplified then nested contours: [(outer, [holes])].
+
+    Args:
+        contours: lists of points.
+        tol: simplification in mm.
+
+    Returns:
+        [(outer, [holes]), …].
+    """
     return nest_contours([simplify_loop(c, tol) for c in contours])
 
 
@@ -151,7 +198,18 @@ def regions_of(contours, tol=SIMPLIFY_MM):
 # Faces
 # ----------------------------------------------------------------------
 def extrude(regions, z0, z1, name, tier=0):
-    """Faces de la plaque z0..z1 : dessous, dessus (avec leurs trous) et une paroi par arête de chaque contour."""
+    """Faces of the z0..z1 plate: bottom, top (with their holes) and one wall per edge of each contour.
+
+    Args:
+        regions: [(outer, [holes])].
+        z0: bottom height.
+        z1: top height.
+        name: part name.
+        tier: layer rank.
+
+    Returns:
+        The `PlateFace` list.
+    """
     faces = []
     for outer, holes in regions:
         for z, sign in ((z0, -1.0), (z1, 1.0)):
@@ -160,7 +218,7 @@ def extrude(regions, z0, z1, name, tier=0):
         for loop, is_hole in [(outer, False)] + [(h, True) for h in holes]:
             side = 1.0 if signed_area(loop) > 0 else -1.0
             if is_hole:
-                side = -side                       # la matière est autour d'un trou : la normale rentre dans le trou
+                side = -side                       # the material is around a hole: the normal goes into the hole
             for a, b in zip(loop, loop[1:] + loop[:1]):
                 du, dv = b[0] - a[0], b[1] - a[1]
                 length = math.hypot(du, dv)
@@ -172,7 +230,16 @@ def extrude(regions, z0, z1, name, tier=0):
 
 
 def engraving(regions, z, name="engrave"):
-    """Surcouche gravée posée à la hauteur `z` (le dessus de la pièce)."""
+    """Engraved overlay placed at height `z` (the top of the part).
+
+    Args:
+        regions: [(outer, [holes])].
+        z: height of the top.
+        name: part name.
+
+    Returns:
+        The `PlateFace` list.
+    """
     return [PlateFace([(x, y, z + _ENGRAVE_LIFT) for x, y in outer],
                       [[(x, y, z + _ENGRAVE_LIFT) for x, y in h] for h in holes],
                       (0.0, 0.0, 1.0), name, _ENGRAVE_TIER, "engrave")
@@ -180,7 +247,16 @@ def engraving(regions, z, name="engrave"):
 
 
 def plate_faces(cut, engrave=(), thickness=DEFAULT_THICKNESS):
-    """Plaque découpée selon `cut` (extérieur, trous, îles), gravée selon `engrave`."""
+    """Plate cut according to `cut` (outer, holes, islands), engraved according to `engrave`.
+
+    Args:
+        cut: cut contours.
+        engrave: engraved contours.
+        thickness: thickness in mm.
+
+    Returns:
+        The `PlateFace` list.
+    """
     t = clamp_thickness(thickness)
     faces = extrude(regions_of(cut), 0.0, t, "plate")
     if engrave:
@@ -189,11 +265,19 @@ def plate_faces(cut, engrave=(), thickness=DEFAULT_THICKNESS):
 
 
 def keychain_faces(result, thickness=DEFAULT_THICKNESS):
-    """Porte-clés (`keychain_generator.KeychainResult` d'UN prénom). Classique : plaque gravée du prénom. 2 couches :
-    le fond plein, et par-dessus la plaque du dessus (même contour, même épaisseur) dont le prénom est découpé de
-    part en part : on voit le fond à travers les lettres. Les lettres sont des contours dans le contour de la
-    plaque : l'imbrication pair-impair en fait des trous. Lettres à coller : la plaque, et les lettres découpées à
-    part, collées par-dessus (la gravure de placement est cachée dessous)."""
+    """Keychain (`keychain_generator.KeychainResult` of ONE first name). Classic: plate engraved with the first
+    name. 2 layers: the solid background, and on top the upper plate (same contour, same thickness) whose first
+    name is cut right through: the background is seen through the letters. The letters are contours within the
+    contour of the plate: the even-odd nesting makes holes of them. Letters to glue: the plate, and the letters
+    cut out separately, glued on top (the placement engraving is hidden underneath).
+
+    Args:
+        result: `KeychainResult` of one name.
+        thickness: thickness in mm.
+
+    Returns:
+        The `PlateFace` list.
+    """
     t = clamp_thickness(thickness)
     if getattr(result, "glue_letters", False):
         faces = extrude(regions_of(result.base_contours), 0.0, t, "base", 0)
@@ -206,8 +290,16 @@ def keychain_faces(result, thickness=DEFAULT_THICKNESS):
 
 
 def garland_faces(result, thickness=DEFAULT_THICKNESS):
-    """Guirlande ou prénom à poser (`GarlandResult`) : toutes les pièces à plat, comme sur la feuille (lettres, pieds,
-    socles plats), chacune extrudée de `thickness` ; le dessin gravé en vectoriel est posé dessus."""
+    """Garland or standing first name (`GarlandResult`): all parts flat, as on the sheet (letters, feet, flat
+    bases), each extruded by `thickness`; the vector engraved drawing is placed on top.
+
+    Args:
+        result: `GarlandResult`.
+        thickness: thickness in mm.
+
+    Returns:
+        The `PlateFace` list.
+    """
     t = clamp_thickness(thickness)
     faces = []
     for piece in result.pieces:
@@ -217,12 +309,27 @@ def garland_faces(result, thickness=DEFAULT_THICKNESS):
 
 
 def ornament_faces(parts, thickness=DEFAULT_THICKNESS):
-    """Boule de Noël (`ornament_region.OrnamentParts`) : plaque découpée, prénom et filet gravés s'il y en a."""
+    """Christmas ornament (`ornament_region.OrnamentParts`): cut plate, first name and fillet engraved if any.
+
+    Args:
+        parts: `OrnamentParts`.
+        thickness: thickness in mm.
+
+    Returns:
+        The `PlateFace` list.
+    """
     return plate_faces(parts.cut, list(parts.name) + list(parts.frame), thickness)
 
 
 def extent(faces):
-    """(centre, rayon) d'une sphère qui contient toutes les faces : l'échelle ne bouge pas quand on tourne."""
+    """(centre, radius) of a sphere containing all the faces: the scale does not move when rotating.
+
+    Args:
+        faces: `PlateFace` list.
+
+    Returns:
+        (centre, radius).
+    """
     pts = [q for face in faces for q in face.points]
     if not pts:
         return (0.0, 0.0, 0.0), 1.0
@@ -233,14 +340,23 @@ def extent(faces):
 
 
 # ----------------------------------------------------------------------
-# Ordre de dessin
+# Drawing order
 # ----------------------------------------------------------------------
 def visible_faces(faces, yaw, pitch):
-    """[(face, points écran, trous écran, luminosité 0..1)] dans l'ordre de dessin, faces de dos écartées.
+    """[(face, screen points, screen holes, brightness 0..1)] in drawing order, back faces discarded.
 
-    Vue de dessus (pitch >= 0) : couche par couche en montant ; dans une couche les parois de l'arrière vers
-    l'avant (un dessus recouvre le bas des parois d'un trou, jamais l'inverse), puis le dessus ; la gravure en
-    dernier. Vue de dessous : l'inverse (la couche haute est la plus loin)."""
+    Top view (pitch >= 0): layer by layer going up; within a layer the walls from back to front (a top covers the
+    bottom of the walls of a hole, never the reverse), then the top; the engraving last. Bottom view: the reverse
+    (the upper layer is the farthest).
+
+    Args:
+        faces: `PlateFace` list.
+        yaw: yaw of the view.
+        pitch: pitch of the view.
+
+    Returns:
+        [(face, points, holes, brightness), …].
+    """
     grad = view_3d.view_gradient(yaw, pitch)
     above = pitch >= 0.0
     out = []
@@ -258,11 +374,19 @@ def visible_faces(faces, yaw, pitch):
 
 
 # ----------------------------------------------------------------------
-# Veinage du bois
+# Wood grain
 # ----------------------------------------------------------------------
 def grain_lines(face, grain):
-    """Veinage d'un dessus ou d'un dessous : [(point 3D, point 3D, opacité 0..255)], lignes parallèles à X (le fil du
-    bois suit la longueur de la feuille), un peu irrégulières. Rien pour une petite face ou un matériau uni."""
+    """Grain of a top or bottom face: [(3D point, 3D point, opacity 0..255)], lines parallel to X (the wood grain
+    follows the length of the sheet), a bit irregular. Nothing for a small face or a plain material.
+
+    Args:
+        face: `PlateFace`.
+        grain: grain strength, 0 for none.
+
+    Returns:
+        [(point, point, opacity), …].
+    """
     if grain <= 0.0 or face.kind != "body" or abs(face.normal[2]) < 0.5:
         return []
     xs = [q[0] for q in face.points]

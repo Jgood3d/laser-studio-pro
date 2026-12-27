@@ -1,6 +1,6 @@
-"""Panneau des actions de job : cadrage, zéro, aller au zéro, répétition.
+"""Panel of the job actions: framing, zero, go to zero, repeat.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.machine.job_actions import JobActionsPanel
 

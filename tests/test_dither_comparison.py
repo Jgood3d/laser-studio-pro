@@ -1,18 +1,14 @@
 """Fenêtre de comparaison des algorithmes de tramage (DitherComparisonDialog)."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
     import numpy as np
-    from PyQt6.QtWidgets import QApplication, QLabel, QPushButton
+    from PyQt6.QtWidgets import QLabel, QPushButton
     from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog
-except ImportError:  # PyQt6, numpy manquants
+except ImportError:  # PyQt6, numpy missing
     DitherComparisonDialog = None
 
 
@@ -20,7 +16,7 @@ except ImportError:  # PyQt6, numpy manquants
 class DitherComparisonDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, names):
         thumb = np.zeros((20, 30), dtype=np.uint8)
@@ -36,6 +32,11 @@ class DitherComparisonDialogTests(unittest.TestCase):
         self.assertEqual(
             [(p.width(), p.height()) for p in pixmaps], [(30, 20)] * 3
         )
+
+    def test_an_ampersand_shows_as_is(self):
+        # A "&" alone would be taken for a keyboard shortcut, hence "Jarvis, Judice _Ninke".
+        dialog = self.make(["Jarvis, Judice & Ninke"])
+        self.assertEqual(dialog.findChildren(QPushButton)[0].text(), "Jarvis, Judice && Ninke")
 
     def test_choosing_emits_the_algorithm_and_closes(self):
         dialog = self.make(["Stucki", "Atkinson"])

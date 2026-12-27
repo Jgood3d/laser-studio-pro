@@ -1,47 +1,64 @@
-"""Commandes GRBL et lecture des réglages du graveur, sans Qt.
+"""GRBL commands and reading of the engraver settings, without Qt.
 
-Toutes les commandes envoyées par les boutons de pilotage sont construites
-ici, à partir de valeurs métier (mm, mm/min) : le panneau de pilotage émet
-des intentions, le contrôleur du graveur les traduit avec ce module. Les
-futurs boutons « macros » s'appuieront dessus.
+All the commands sent by the control buttons are built here, from domain values (mm, mm/min): the control panel
+emits intents, the engraver controller translates them with this module. The future "macro" buttons will build on
+it.
 
     jog_command(10.0, 0.0, 3000)        # "$J=G91 G21 X10.000 Y0.000 F3000"
-    frame_commands([[(10, 10), (50, 10), (50, 40), (10, 40), (10, 10)]], 5)   # tour du cadre, laser à S5
-    parse_grbl_settings(reponse_a_dollar_dollar)   # {"$22": "1", "$32": "1", ...}
+    frame_commands([[(10, 10), (50, 10), (50, 40), (10, 40), (10, 10)]], 5)   # frame outline, laser at S5
+    parse_grbl_settings(reply_to_dollar_dollar)   # {"$22": "1", "$32": "1", ...}
 """
 
 import re
 
-HOME = "$H"                         # cycle de homing
-UNLOCK = "$X"                       # déverrouillage après une alarme
-READ_SETTINGS = "$$"                # réglages du graveur
-SET_WORK_ZERO = "G92 X0 Y0"         # origine de travail à la position actuelle
-GO_TO_WORK_ZERO = "G0 X0 Y0"        # retour à l'origine de travail
+HOME = "$H"                         # homing cycle
+UNLOCK = "$X"                       # unlock after an alarm
+READ_SETTINGS = "$$"                # engraver settings
+SET_WORK_ZERO = "G92 X0 Y0"         # work origin at the current position
+GO_TO_WORK_ZERO = "G0 X0 Y0"        # return to the work origin
 
-# Octets temps réel GRBL : traités dès réception, hors du tampon des lignes.
-FEED_HOLD = b"!"                    # pause (décélération sans perte de pas ; laser coupé en mode laser)
-CYCLE_START = b"~"                  # reprise après une pause
-SOFT_RESET = b"\x18"                # réinitialisation : vide le tampon, coupe le laser
-JOG_CANCEL = b"\x85"                # arrête un déplacement JOG en cours
+# GRBL real-time bytes: handled on reception, outside the line buffer.
+FEED_HOLD = b"!"                    # pause (deceleration without losing steps; laser off in laser mode)
+CYCLE_START = b"~"                  # resume after a pause
+SOFT_RESET = b"\x18"                # reset: empties the buffer, turns off the laser
+JOG_CANCEL = b"\x85"                # stops a JOG move in progress
 
-# Réglages GRBL lus après la connexion.
-HOMING_SETTING = "$22"              # 0 : homing désactivé
-LASER_MODE_SETTING = "$32"          # 1 : mode laser (M4 dynamique, coupure pendant les G0)
+# GRBL settings read after connecting.
+HOMING_SETTING = "$22"              # 0: homing disabled
+LASER_MODE_SETTING = "$32"          # 1: laser mode (dynamic M4, off during G0 moves)
 
 
 def jog_command(dx_mm, dy_mm, speed):
-    """Déplacement relatif de `dx_mm`, `dy_mm`, à `speed` mm/min."""
+    """Relative move by `dx_mm`, `dy_mm`, at `speed` mm/min.
+
+    Args:
+        dx_mm: X move in mm.
+        dy_mm: Y move in mm.
+        speed: feed in mm/min.
+
+    Returns:
+        The `$J` command line.
+    """
     return f"$J=G91 G21 X{dx_mm:.3f} Y{dy_mm:.3f} F{speed}"
 
 
-# Cadrage : vitesse (la puissance est un réglage de la machine, GrblConfig.frame_power_pct).
+# Framing: speed (the power is a machine setting, GrblConfig.frame_power_pct).
 FRAME_SPEED = 3000                  # mm/min
 
 
 def frame_commands(paths, s_value, speed=FRAME_SPEED):
-    """Tour des tracés fermés `paths` ([(x, y)…] en mm, voir gcode.framing) avec le laser allumé à
-    `s_value` (M3, puissance constante) pour voir le parcours, en G1 à `speed` mm/min. Rejoint chaque départ
-    laser éteint (G0) et éteint le laser (M5) à la fin de chaque tracé."""
+    """Outline of the closed paths `paths` ([(x, y)…] in mm, see gcode.framing) with the laser on at `s_value` (M3,
+    constant power) to see the path, in G1 at `speed` mm/min. Reaches each start with the laser off (G0) and turns
+    the laser off (M5) at the end of each path.
+
+    Args:
+        paths: closed paths [(x, y), …] in mm.
+        s_value: laser power (S word).
+        speed: feed in mm/min.
+
+    Returns:
+        The list of G-Code lines.
+    """
     lines = ["G90"]
     for path in paths:
         (x, y), rest = path[0], path[1:]
@@ -51,30 +68,48 @@ def frame_commands(paths, s_value, speed=FRAME_SPEED):
     return lines
 
 
-# Pointage d'un point (centre de la gravure) : durée maximale laser allumé, et longueur du trait qui l'allume.
+# Pointing at a point (engraving center): maximum laser-on duration, and length of the stroke that turns it on.
 POINT_SECONDS = 30
 POINT_LEAD_MM = 0.1
 
 
 def point_commands(x, y, s_value):
-    """Laser allumé à `s_value` (M3, puissance constante) et immobile en (`x`, `y`), pour repérer ce point sur la
-    pièce. En mode laser ($32=1), GRBL n'allume le laser que pendant un déplacement G1 : la tête arrive au point
-    par un trait de POINT_LEAD_MM, et le laser reste allumé à l'arrêt jusqu'au M5, que l'appelant envoie au plus
-    tard après POINT_SECONDS."""
+    """Laser on at `s_value` (M3, constant power) and still at (`x`, `y`), to locate this point on the workpiece. In
+    laser mode ($32=1), GRBL only turns the laser on during a G1 move: the head reaches the point through a stroke
+    of POINT_LEAD_MM, and the laser stays on while still until the M5, which the caller sends at the latest after
+    POINT_SECONDS.
+
+    Args:
+        x: X of the point in mm.
+        y: Y of the point in mm.
+        s_value: laser power (S word).
+
+    Returns:
+        The list of G-Code lines; the final M5 is not included.
+    """
     return ["G90", f"G0 X{x - POINT_LEAD_MM:.3f} Y{y:.3f}", f"M3 S{s_value:g}", f"G1 X{x:.3f} Y{y:.3f} F{FRAME_SPEED}"]
 
 
-# Lignes qui modifient la carte GRBL au lieu de graver : réglage « $N=… », effacement « $RST=… », ligne de
-# démarrage « $N0=… », veille « $SLP ».
+# Lines that modify the GRBL board instead of engraving: "$N=…" setting, "$RST=…" erase,
+# "$N0=…" startup line, "$SLP" sleep.
 _BOARD_CHANGE_RE = re.compile(r"\$(?:\d+\s*=|RST|N|SLP)", re.IGNORECASE)
 _POWER_RE = re.compile(r"S\s*(\d+(?:\.\d*)?)", re.IGNORECASE)
 
 
 def risky_lines(gcode_text, s_max, limit=10):
-    """Lignes d'un G-Code (fichier venu d'un autre outil, console retouchée) qui modifient la configuration de
-    GRBL ou demandent une puissance au-delà de `s_max` : à faire confirmer avant l'envoi. Au plus `limit`
-    lignes, dans l'ordre du fichier ; commentaires « ; » et « (…) » ignorés."""
-    # Cas courant (G-Code généré ici) en un seul passage sur le texte : ni « $ » ni puissance au-delà du S-Max.
+    """Lines of a G-Code (file from another tool, edited console) that change the GRBL configuration or ask for a
+    power above `s_max`: to be confirmed before sending. At most `limit` lines, in file order; ";" and "(…)"
+    comments ignored.
+
+    Args:
+        gcode_text: the G-Code to check.
+        s_max: highest power (S word) accepted without confirmation.
+        limit: maximum number of lines returned.
+
+    Returns:
+        The risky lines, stripped; empty if there are none.
+    """
+    # Common case (G-Code generated here) in a single pass over the text: neither "$" nor power above S-Max.
     if "$" not in gcode_text and all(float(v) <= s_max for v in _POWER_RE.findall(gcode_text)):
         return []
     found = []
@@ -94,20 +129,40 @@ def risky_lines(gcode_text, s_max, limit=10):
 
 
 def ends_with_ok(response):
-    """Vrai si la réponse de GRBL est complète et acceptée : sa dernière ligne est « ok »."""
+    """True if GRBL's reply is complete and accepted: its last line is "ok".
+
+    Args:
+        response: reply text of GRBL, None accepted.
+
+    Returns:
+        True if the last non blank line is "ok".
+    """
     lines = [line.strip() for line in (response or "").splitlines() if line.strip()]
     return bool(lines) and lines[-1] == "ok"
 
 
 def homing_succeeded(response):
-    """Vrai si la réponse de GRBL à « $H » se termine par « ok ». « ALARM:9 » (fin de course non atteinte),
-    « error:5 » (homing désactivé), « Pas de réponse » ou une réponse coupée : position toujours inconnue."""
+    """True if GRBL's reply to "$H" ends with "ok". "ALARM:9" (limit switch not reached), "error:5" (homing disabled),
+    "Pas de réponse" (no reply) or a truncated reply: position still unknown.
+
+    Args:
+        response: reply to "$H".
+
+    Returns:
+        True if the homing succeeded.
+    """
     return ends_with_ok(response)
 
 
 def parse_grbl_settings(response):
-    """Réponse de « $$ » -> {"$32": "1", "$22": "0", ...} (commentaires
-    « (...) » ignorés)."""
+    """Reply to "$$" -> `{"$32": "1", "$22": "0", ...}` ("(...)" comments ignored).
+
+    Args:
+        response: reply to "$$", None accepted.
+
+    Returns:
+        Setting name to value, both as text.
+    """
     grbl_settings = {}
     for line in (response or "").splitlines():
         line = line.strip()
@@ -118,20 +173,35 @@ def parse_grbl_settings(response):
 
 
 def read_grbl_settings(response):
-    """Réglages d'une réponse du graveur à « $$ », ou {} si elle est incomplète (pas de « ok » final : délai dépassé,
-    refus, coupure). Un réglage manquant n'y prouverait rien : sans $22, on croirait la machine sans prise d'origine."""
+    """Settings from an engraver reply to "$$", or {} if it is incomplete (no final "ok": timeout, refusal,
+    disconnection). A missing setting would prove nothing there: without $22, the machine would be believed to have
+    no homing.
+
+    Args:
+        response: reply to "$$".
+
+    Returns:
+        The settings, {} if the reply is incomplete.
+    """
     return parse_grbl_settings(response) if ends_with_ok(response) else {}
 
 
-# Réglage numérique « $110=6000 », commentaire « (…) » éventuel écarté. Les autres commandes qui ont
-# la même forme ne sont jamais écrites : $RST=* efface la carte, $N0=… s'exécute à chaque démarrage
-# (un M3 y allumerait le laser), $J=… déplace la tête, $SLP=… met la carte en veille.
+# Numeric setting "$110=6000", optional "(…)" comment discarded. The other commands with
+# the same form are never written: $RST=* erases the board, $N0=… runs at every startup
+# (an M3 there would turn on the laser), $J=… moves the head, $SLP=… puts the board to sleep.
 _SETTING_RE = re.compile(r"\s*\$(\d+)\s*=\s*([^\s(]+)")
 
 
 def setting_lines(text):
-    """Réglages numériques « $N=valeur » d'un texte (réglages affichés, fichier importé), sans espaces
-    ni commentaire ; toute autre ligne est ignorée."""
+    """Numeric "$N=value" settings of a text (displayed settings, imported file), without spaces or comment; any other
+    line is ignored.
+
+    Args:
+        text: any text, None accepted.
+
+    Returns:
+        The "$N=value" lines, normalised.
+    """
     lines = []
     for line in (text or "").splitlines():
         match = _SETTING_RE.match(line)
@@ -141,15 +211,28 @@ def setting_lines(text):
 
 
 def response_setting_lines(response):
-    """Lignes de réglage d'une réponse à « $$ » (toute ligne qui commence
-    par « $ »)."""
+    """Setting lines of a reply to "$$" (every line starting with "$").
+
+    Args:
+        response: reply to "$$", None accepted.
+
+    Returns:
+        The stripped lines starting with "$".
+    """
     return [line.strip() for line in (response or "").splitlines() if line.strip().startswith("$")]
 
 
 def without_homing(gcode_text):
-    """G-Code pour un graveur sans homing : chaque ligne « $H » devient « G4 P0 » (pause nulle, acceptée par
-    GRBL), que GRBL aurait refusée (error:5) en arrêtant le job. Le nombre de lignes ne change pas : suivi de
-    la gravure et reprise restent alignés sur le G-Code affiché. Renvoie (texte, nombre de lignes remplacées)."""
+    """G-Code for an engraver without homing: each "$H" line becomes "G4 P0" (null pause, accepted by GRBL), which
+    GRBL would have refused (error:5), stopping the job. The number of lines does not change: engraving tracking
+    and resume stay aligned with the displayed G-Code. Return (text, number of replaced lines).
+
+    Args:
+        gcode_text: the whole program.
+
+    Returns:
+        (text, number of replaced lines).
+    """
     lines = gcode_text.split("\n")
     replaced = 0
     for index, line in enumerate(lines):
@@ -160,11 +243,18 @@ def without_homing(gcode_text):
 
 
 def homing_support(grbl_settings):
-    """Homing d'après les réglages lus ($22) :
-    - None : inconnu (réglages pas lus, valeur illisible), rien ne change ;
-    - (True, None) : homing disponible ;
-    - (False, "disabled") : $22=0, homing désactivé ;
-    - (False, "unsupported") : $22 absent, homing non supporté."""
+    """Homing according to the settings read ($22):
+    - None: unknown (settings not read, unreadable value), nothing changes;
+    - (True, None): homing available;
+    - (False, "disabled"): $22=0, homing disabled;
+    - (False, "unsupported"): $22 absent, homing not supported.
+
+    Args:
+        grbl_settings: settings read from the engraver, `"$n"` to text value.
+
+    Returns:
+        None or (available, reason), as described above.
+    """
     value = grbl_settings.get(HOMING_SETTING)
     if not grbl_settings or value is not None and not value.isdigit():
         return None

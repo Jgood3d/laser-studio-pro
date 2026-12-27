@@ -1,12 +1,12 @@
-"""Empêcher la mise en veille pendant une gravure, sans Qt (Laser Studio et le Compagnon).
+"""Prevent sleep during an engraving, without Qt (Laser Studio and the Compagnon).
 
-    handle = inhibit_sleep("Gravure en cours", who="Laser Studio Compagnon")
+    handle = inhibit_sleep("Engraving in progress", who="Laser Studio Compagnon")
     ...
     handle.release()
 
-Windows : SetThreadExecutionState ; macOS : caffeinate ; Linux : systemd-inhibit (logind). Laser Studio essaie
-d'abord D-Bus par Qt (laser_studio/core/power.py). Toujours sûr : en cas d'échec, un NullInhibitor (la gravure
-continue, sans blocage). Le blocage est levé à la fin du processus dans tous les cas.
+Windows: SetThreadExecutionState; macOS: caffeinate; Linux: systemd-inhibit (logind). Laser Studio first tries
+D-Bus through Qt (laser_studio/core/power.py). Always safe: on failure, a NullInhibitor (the engraving goes on,
+without blocking). The blocking is lifted at the end of the process in all cases.
 """
 import logging
 import os
@@ -16,17 +16,18 @@ import threading
 
 log = logging.getLogger("laser_common.power")
 
-LINUX_START_CHECK = 2.0      # secondes : systemd-inhibit refusé (polkit) s'arrête aussitôt
+LINUX_START_CHECK = 2.0      # seconds: a systemd-inhibit refusal (polkit) stops right away
 
 
 class NullInhibitor:
-    """Aucun moyen disponible : ne fait rien."""
+    """No means available: does nothing."""
 
     def release(self):
-        pass
+        """Nothing to release."""
 
 
 class WindowsInhibitor:
+    """Sleep blocking through SetThreadExecutionState (`keep_display`: screen kept on too)."""
     ES_CONTINUOUS = 0x80000000
     ES_SYSTEM_REQUIRED = 0x00000001
     ES_DISPLAY_REQUIRED = 0x00000002
@@ -40,22 +41,24 @@ class WindowsInhibitor:
         self._set(flags)
 
     def release(self):
+        """Give Windows back its normal sleep management."""
         self._set(self.ES_CONTINUOUS)
 
 
 class _ProcessInhibitor:
-    """Blocage tenu par un processus fils, arrêté par release()."""
+    """Blocking held by a child process, stopped by release()."""
 
     def release(self):
         if self._proc.poll() is None:
             self._proc.terminate()
             try:
                 self._proc.wait(timeout=2)
-            except Exception:  # timeout ou processus déjà mort : forcer kill
+            except Exception:  # timeout or process already dead: force kill
                 self._proc.kill()
 
 
 class MacInhibitor(_ProcessInhibitor):
+    """Sleep blocking through caffeinate (`keep_display`: screen kept on too)."""
     def __init__(self, keep_display):
         args = ["caffeinate", "-i", "-w", str(os.getpid())]
         if keep_display:
@@ -64,9 +67,10 @@ class MacInhibitor(_ProcessInhibitor):
 
 
 class LinuxSystemdInhibitor(_ProcessInhibitor):
-    """systemd-inhibit --what=sleep:idle[:handle-lid-switch] … tail --pid=<pid> -f /dev/null. Un refus de logind
-    (polkit : un service sans session a besoin d'une règle, voir packaging/compagnon) est journalisé, sans faire
-    attendre l'appelant."""
+    """systemd-inhibit --what=sleep:idle[:handle-lid-switch] … tail --pid=<pid> -f /dev/null. A refusal from logind
+    (polkit: a service without a session needs a rule, see packaging/compagnon) is logged, without making the
+    caller wait.
+    """
 
     def __init__(self, reason, who, lid=False):
         what = "sleep:idle:handle-lid-switch" if lid else "sleep:idle"
@@ -77,22 +81,31 @@ class LinuxSystemdInhibitor(_ProcessInhibitor):
         threading.Thread(target=self._check_start, name="veille", daemon=True).start()
 
     def _check_start(self):
-        # Ce fil seul lit et ferme stderr : « tail » le garde ouvert jusqu'à la fin du processus, une lecture
-        # ne finit donc que si systemd-inhibit a refusé (code positif, tail jamais lancé).
+        # This thread alone reads and closes stderr: "tail" keeps it open until the end of the process, so a read
+        # only ends if systemd-inhibit refused (positive code, tail never started).
         with self._proc.stderr:
             try:
                 self._proc.wait(timeout=LINUX_START_CHECK)
             except subprocess.TimeoutExpired:
-                return                                 # toujours là : le blocage tient
-            if self._proc.returncode > 0:              # négatif : arrêté par release() (signal)
+                return                                 # still there: the block holds
+            if self._proc.returncode > 0:              # negative: stopped by release() (signal)
                 self.refused = self._proc.stderr.read().decode("utf-8", "replace").strip()
                 log.warning("Mise en veille non bloquée (systemd-inhibit, code %s) : %s", self._proc.returncode,
                             self.refused)
 
 
 def inhibit_sleep(reason="Gravure en cours", keep_display=False, who="Laser Studio Pro"):
-    """Bloque la mise en veille (et, avec `keep_display`, l'extinction de l'écran ; sous Linux, la fermeture du
-    capot). Renvoie un objet avec release() ; NullInhibitor si rien n'a marché (raison journalisée)."""
+    """Block sleep (and, with `keep_display`, turning off the screen; on Linux, closing the lid). Return an object
+    with release(); NullInhibitor if nothing worked (reason logged).
+
+    Args:
+        reason: shown by the system to explain the block.
+        keep_display: also keep the screen on (and, on Linux, ignore the lid).
+        who: name of the application, used on Linux.
+
+    Returns:
+        An inhibitor with a `release()` method; `NullInhibitor` on failure.
+    """
     try:
         if sys.platform == "win32":
             return WindowsInhibitor(keep_display)
@@ -100,6 +113,6 @@ def inhibit_sleep(reason="Gravure en cours", keep_display=False, who="Laser Stud
             return MacInhibitor(keep_display)
         if sys.platform.startswith("linux"):
             return LinuxSystemdInhibitor(reason, who, keep_display)
-    except Exception as e:  # API système indisponible ou refus : la gravure continue sans blocage
+    except Exception as e:  # system API unavailable or refusal: the engraving continues without blocking sleep
         log.warning("Mise en veille non bloquée : %s", e)
     return NullInhibitor()

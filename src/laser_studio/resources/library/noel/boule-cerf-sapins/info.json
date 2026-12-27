@@ -1,9 +1,9 @@
 {
   "title": {
-    "fr": "Boule de Noël - cerf et sapins",
-    "en": "Christmas ornament - deer and firs",
-    "de": "Weihnachtskugel - Hirsch und Tannen",
-    "es": "Bola de Navidad - ciervo y abetos"
+    "fr": "Boule de Noël - cerf et sapins (variante 1)",
+    "en": "Christmas ornament - deer and firs (variant 1)",
+    "de": "Weihnachtskugel - Hirsch und Tannen (Variante 1)",
+    "es": "Bola de Navidad - ciervo y abetos (variante 1)"
   },
   "description": {
     "fr": "Boule de Noël ajourée (cerf, sapins, houx et étoiles), avec une attache pour la suspendre, et un prénom gravé sur le bandeau central, à saisir avant l'import.",
@@ -23,6 +23,15 @@
     "houx",
     "holly"
   ],
-  "author": "",
-  "license": ""
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Vectorisé depuis une image : source à préciser",
+    "en": "Traced from an image: source to be specified",
+    "de": "Aus einem Bild vektorisiert: Quelle noch anzugeben",
+    "es": "Vectorizado a partir de una imagen: fuente por precisar"
+  },
+  "added": "2026-12-11"
 }

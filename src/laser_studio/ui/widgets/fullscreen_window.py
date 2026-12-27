@@ -1,30 +1,28 @@
-"""Fenêtre « Plein écran » qui accueille le contenu d'un onglet."""
+""""Full screen" window which hosts the content of a tab."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtWidgets import QDialog, QPushButton, QVBoxLayout
 
 
 class FullscreenWindow(QDialog):
-    """Fenêtre à part, maximisée, qui accueille le contenu d'un onglet.
+    """Separate window, maximized, which hosts the content of a tab.
 
-    Un bouton rouge en haut la ferme, comme la croix ou Échap. À la
-    fermeture, elle rend le contenu (sans parent) et émet
-    `content_released` : c'est à la fenêtre principale de le remettre
-    dans ses onglets.
+    A red button at the top closes it, like the cross or Esc. On closing, it gives back the content (without
+    parent) and emits `content_released`: it is up to the main window to put it back in its tabs.
 
         window = FullscreenWindow(self, tab, title, close_text)
         window.content_released.connect(put_tab_back)
         window.show_maximized()
     """
 
-    # Le contenu est sorti de la fenêtre, prêt à retourner dans les onglets.
+    # The content is out of the window, ready to go back into the tabs.
     content_released = pyqtSignal()
 
     def __init__(self, parent, content, title, close_text):
         super().__init__(parent)
-        # Fenêtre indépendante à part entière (pas une simple boîte de
-        # dialogue) : boutons minimiser / agrandir / fermer du système et
-        # vrai comportement plein écran.
+        # A fully independent window (not a mere dialog
+        # box): system minimise / maximise / close buttons and
+        # true full screen behaviour.
         self.setWindowFlags(Qt.WindowType.Window)
         self.setWindowTitle(title)
         self._content = content
@@ -37,11 +35,12 @@ class FullscreenWindow(QDialog):
 
     def _close_button(self, text):
         button = QPushButton(text)
-        button.setProperty("role", "primary")       # couleurs du thème (theme.py)
+        button.setProperty("role", "primary")       # theme colours (theme.py)
         button.clicked.connect(self.close)
         return button
 
     def show_maximized(self):
+        """Show the window maximized."""
         self.show()
         self.setWindowState(Qt.WindowState.WindowMaximized)
 

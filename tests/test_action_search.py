@@ -3,15 +3,11 @@ la vraie fenêtre (ui/app/search_entries.py), clavier et fermeture (ui/dialogs/a
 
 Les actions, outils et boutons existants doivent tous y être : un test échoue quand il en manque un. Rien de ce qui
 déplace le graveur ou allume le laser ne doit partir d'ici."""
-import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_studio.models.action_search import Entry, search, words
 
@@ -19,7 +15,7 @@ try:
     from PyQt6.QtCore import QEvent, Qt
     from PyQt6.QtGui import QAction, QKeyEvent
     from PyQt6.QtTest import QTest
-    from PyQt6.QtWidgets import QAbstractButton, QApplication
+    from PyQt6.QtWidgets import QAbstractButton
     from laser_studio.controllers.action_search import ActionSearchController
     from laser_studio.core import preferences
     from laser_studio.i18n import language, tr
@@ -29,7 +25,7 @@ try:
     from laser_studio.ui.app.search_entries import SearchEntries
     from laser_studio.ui.vector_editor import command_catalog as catalog
     from job_fakes import destroy_window
-except ImportError:  # PyQt6, Pillow manquants
+except ImportError:  # PyQt6, Pillow missing
     main_window = None
 
 
@@ -71,7 +67,7 @@ class SearchTests(unittest.TestCase):
 class WindowSearchTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls._memory = preferences.in_memory()
         cls.stores = cls._memory.__enter__()
         cls._language = language._current_lang
@@ -119,11 +115,11 @@ class WindowSearchTests(unittest.TestCase):
         self.app.processEvents()
         return self.win.action_search.panel
 
-    # -- rien ne manque
+    # -- nothing is missing
 
     def test_every_editor_command_is_listed(self):
         commands = {*self.win.vector_editor.commands(), *self.win.vector_generators.commands(),
-                    *self.win.vector_layout.commands()}
+                    *self.win.vector_layout.commands(), *self.win.vector_editor.plates.commands()}
         self.assertEqual(commands - set(catalog.COMMANDS) - catalog.INTERNAL, set(),
                          "commande de l'éditeur absente de command_catalog.py")
         self.assertEqual((set(catalog.COMMANDS) | catalog.INTERNAL) - commands, set(), "commande qui n'existe plus")
@@ -133,7 +129,7 @@ class WindowSearchTests(unittest.TestCase):
         missing = [a.text() for a in actions.findChildren(QAction)
                    if a not in listed and a not in (actions.version, actions.search)]
         self.assertEqual(missing, [])
-        for action in (actions.estimate, actions.job_queue, actions.fullscreen):      # dans aucun menu
+        for action in (actions.estimate, actions.job_queue, actions.fullscreen):      # in no menu
             self.assertIn(action, listed)
 
     def test_every_tool_is_listed(self):
@@ -151,7 +147,7 @@ class WindowSearchTests(unittest.TestCase):
         panel, listed = self.win.machine_panel, self.sources()
         jog = panel.jog_panel
         pause, resume, _reset, stop = jog.realtime_commands.realtime_buttons
-        # Déjà au menu Job, ou montrés ensemble (flèches de déplacement, console).
+        # Already in the Job menu, or shown together (move arrows, console).
         elsewhere = {pause, resume, stop, jog.send_button, panel.job_actions_panel.buttons["frame"],
                      panel.job_actions_panel.buttons["frame_contour"], *jog.jog_buttons,
                      *panel.connection_panel.console.findChildren(QAbstractButton)}
@@ -166,7 +162,7 @@ class WindowSearchTests(unittest.TestCase):
             self.assertTrue(words(e.label), e)
             self.assertNotRegex(e.label + e.place, r"\w+\.\w+_\w+|search\.|vector\.", "texte sans traduction")
 
-    # -- sécurité
+    # -- safety
 
     def test_nothing_moves_the_engraver_or_fires_the_laser(self):
         """Toutes les entrées de la machine, même possibles, ne font que montrer leur bouton."""
@@ -185,7 +181,7 @@ class WindowSearchTests(unittest.TestCase):
             for e in dangerous:
                 self.assertTrue(e.shows, e.label)
                 e.run()
-                # Le clavier n'est pas sur le bouton montré : Espace ou Entrée ne l'actionnerait pas.
+                # The keyboard is not on the button shown: Space or Enter would not trigger it.
                 self.assertNotIsInstance(self.app.focusWidget(), QAbstractButton, e.label)
         self.assertEqual((clicked, grbl.method_calls), ([], []))
 
@@ -213,7 +209,7 @@ class WindowSearchTests(unittest.TestCase):
         self.assertEqual(self.named("Homing ($H)").reason, "graveur non connecté")
         self.assertEqual(self.win.connection.state, ms.DISCONNECTED)
 
-    # -- clavier
+    # -- keyboard
 
     def _square(self):
         self.canvas.shape_requested.emit("Carré", 50, 50)
@@ -252,8 +248,8 @@ class WindowSearchTests(unittest.TestCase):
                     QTest.keyClick(panel.edit, Qt.Key.Key_Escape)
                     self.app.processEvents()
                     self.assertIsNone(self.win.action_search.panel)
-                    self.assertIs(self.app.focusWidget(), before)            # rendu tel quel
-                    self.assertEqual(self.canvas.draw_tool, tool)         # le dessin en cours n'a pas bougé
+                    self.assertIs(self.app.focusWidget(), before)            # rendered as is
+                    self.assertEqual(self.canvas.draw_tool, tool)         # the drawing in progress did not move
                     self._reset()
 
     def test_enter_runs_on_release_only(self):

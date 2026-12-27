@@ -28,12 +28,12 @@ l'anneau. Le motif se choisit dans cette fiche (liste « Motif ») :
   1. Dans cette fiche, choisir le motif. L'onglet « Aperçu » montre le
      porte-clefs tel qu'il sera importé.
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». Le porte-clefs
+  2. Cliquer sur « Importer ». Le porte-clefs
      (50 × 50 mm) arrive sur deux calques :
        - Gravure : le cadre et le motif (gravure remplie) ;
        - Découpe : le contour du porte-clefs et le trou de l'anneau.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
      Exemples pour du contreplaqué de 3 mm (à tester sur une chute) :
        - Gravure : 2000–3000 mm/min, 30–50 %
@@ -44,9 +44,9 @@ l'anneau. Le motif se choisit dans cette fiche (liste « Motif ») :
      trou de l'anneau avant le contour. Ainsi, la pièce ne bouge pas avant
      la fin.
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
   Pour une série (club, compétition) : importer le porte-clefs une fois,
   puis le dupliquer (« Dupliquer en série… » ou « Imbrication auto » dans
@@ -82,7 +82,7 @@ l'anneau. Le motif se choisit dans cette fiche (liste « Motif ») :
   Les pictogrammes sportifs (kayak, surf, natation, course, vélo, ballon de
   basket, handball, volley-ball, gymnastique, arts martiaux) viennent de
   Material Symbols, de Google, sous licence Apache 2.0 (texte complet dans
-  LICENCE-material-symbols.txt). Ils ont été mis à l'échelle du porte-clefs.
+  LICENCE-material-symbols.txt, à la racine de la bibliothèque). Ils ont été mis à l'échelle du porte-clefs.
   https://github.com/google/material-design-icons
 
 

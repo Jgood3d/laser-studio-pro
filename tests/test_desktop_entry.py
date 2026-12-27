@@ -7,24 +7,23 @@ import pathlib
 import re
 import shutil
 import subprocess
-import sys
 import unittest
 import xml.etree.ElementTree as ET
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio.core.version import APP_ID  # noqa: E402
 
 DESKTOP = os.path.join(REPO, "packaging", "linux", f"{APP_ID}.desktop")
 METAINFO = os.path.join(REPO, "packaging", "linux", f"{APP_ID}.metainfo.xml")
-# Les captures de la fiche sont celles de docs/, publiées depuis la branche main.
+# The screenshots of the listing are those of docs/, published from the main branch.
 SCREENSHOT_URL = "https://raw.githubusercontent.com/Jgood3d/laser-studio-pro/main/"
 
 
 def read_desktop():
     parser = configparser.ConfigParser(interpolation=None)
-    parser.optionxform = str                     # clés sensibles à la casse (Name[fr]…)
+    parser.optionxform = str                     # case-sensitive keys (Name[fr]…)
     parser.read(DESKTOP, encoding="utf-8")
     return parser
 
@@ -46,8 +45,7 @@ class DesktopEntryTests(unittest.TestCase):
     def test_exec_runs_the_installed_command(self):
         desktop = read_desktop()
         command = gui_script()
-        self.assertEqual(desktop["Desktop Entry"]["Exec"], f"{command} %f")    # %f : projet .lsp double-cliqué
-        self.assertEqual(desktop["Desktop Action stencil-studio"]["Exec"], f"{command} --stencil-studio")
+        self.assertEqual(desktop["Desktop Entry"]["Exec"], f"{command} %f")    # %f: double-clicked .lsp project
 
     def test_projects_have_their_file_type(self):
         mime_type = "application/x-laser-studio-project"

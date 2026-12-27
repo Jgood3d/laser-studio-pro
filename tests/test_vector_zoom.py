@@ -5,18 +5,17 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 sys.path.insert(0, REPO)
 
 try:
     from PyQt6.QtCore import QEvent, Qt
     from PyQt6.QtGui import QKeyEvent
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.i18n import TRANSLATIONS
     from laser_studio.models.layers import LayersModel
     from laser_studio.ui.vector_editor import navigation as canvas_mod
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorCanvasView = None
 
 CTRL = None if VectorCanvasView is None else Qt.KeyboardModifier.ControlModifier
@@ -26,7 +25,7 @@ CTRL = None if VectorCanvasView is None else Qt.KeyboardModifier.ControlModifier
 class ZoomTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.canvas = VectorCanvasView(LayersModel())
@@ -61,7 +60,7 @@ class ZoomTests(unittest.TestCase):
         self.assertAlmostEqual(self.scale(), 1.0)
 
     def test_ctrl_equal_and_keypad_also_zoom(self):
-        self.press(Qt.Key.Key_Equal, text="=")                       # « + » d'un clavier QWERTY
+        self.press(Qt.Key.Key_Equal, text="=")                       # "+" of a QWERTY keyboard
         self.press(Qt.Key.Key_Plus, CTRL | Qt.KeyboardModifier.KeypadModifier, "+")
         self.assertAlmostEqual(self.scale(), canvas_mod.BUTTON_ZOOM_STEP ** 2)
         self.press(Qt.Key.Key_Minus, CTRL | Qt.KeyboardModifier.KeypadModifier, "-")

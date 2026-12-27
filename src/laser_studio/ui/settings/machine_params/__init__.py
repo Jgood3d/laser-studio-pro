@@ -1,6 +1,6 @@
-"""Page « Paramètres du graveur » : profils machine, lit, laser, limites.
+""""Engraver settings" page: machine profiles, bed, laser, limits.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.settings.machine_params import MachineParamsPage
 

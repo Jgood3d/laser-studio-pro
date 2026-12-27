@@ -1,24 +1,36 @@
-"""Avertissements de Qt sans conséquence, écartés de la console."""
+"""Harmless Qt warnings, kept out of the console."""
 import sys
 
 from PyQt6.QtCore import QLoggingCategory, qInstallMessageHandler
 
-# Messages écartés par qt_message_handler.
+# Messages discarded by qt_message_handler.
 IGNORED_QT_MESSAGES = (
-    # Sous Wayland, seule une fenêtre popup (menu, liste déroulante) peut
-    # capturer la souris. Quand un widget de Qt le demande pour une fenêtre
-    # normale, Qt ignore la demande et écrit ce message.
+    # On Wayland, only a popup window (menu, drop-down list) can
+    # grab the mouse. When a Qt widget asks for it for a normal
+    # window, Qt ignores the request and writes this message.
     "This plugin supports grabbing the mouse only for popup windows",
-    # Sous Windows, dès que le programme liste les polices (liste des polices du texte, police à chasse fixe), Qt
-    # essaie aussi les vieilles polices bitmap du système (Fixedsys, Terminal, MS Sans Serif, 8514oem…) que
-    # DirectWrite ne sait pas lire : une ligne par police, à chaque lancement. Aucune n'est utilisée par le programme.
+    # On Windows, as soon as the program lists the fonts (text font list, fixed width font), Qt
+    # also tries the old bitmap fonts of the system (Fixedsys, Terminal, MS Sans Serif, 8514oem…) that
+    # DirectWrite cannot read: one line per font, at each launch. None is used by the program.
     "DirectWrite: CreateFontFaceFromHDC() failed",
+    # "offscreen" platform (tests, screenshots): it cannot pass on the minimum and maximum
+    # sizes of a window and writes so for each window shown.
+    "This plugin does not support propagateSizeHints()",
+    # Emoji of a font made of fixed size images (Ubuntu's Noto Color Emoji): FreeType gives no outline
+    # at the requested size. The character is then reported to the user as missing from the engraving
+    # (vector/text_outline.missing_glyphs).
+    "load glyph failed err=",
 )
 
 
 def qt_message_handler(mode, context, message):
-    """Affiche les messages de Qt comme d'habitude, sauf ceux de
-    IGNORED_QT_MESSAGES."""
+    """Print the Qt messages as usual, except those of IGNORED_QT_MESSAGES.
+
+    Args:
+        mode: severity given by Qt, unused.
+        context: Qt message context, whose category prefixes the text.
+        message: text, dropped if it contains a fragment of IGNORED_QT_MESSAGES.
+    """
     if any(ignored in message for ignored in IGNORED_QT_MESSAGES):
         return
     category = context.category
@@ -27,11 +39,11 @@ def qt_message_handler(mode, context, message):
 
 
 def install_qt_message_filters():
-    """Installe les filtres, à appeler au lancement avant QApplication."""
+    """Install the filters, to call at launch before QApplication."""
     qInstallMessageHandler(qt_message_handler)
-    # Sous Wayland, Qt affiche « qt.qpa.wayland.textinput: … Trying to
-    # disable … but 0x0 is focused » quand le focus clavier change à la
-    # fermeture d'une fenêtre : avertissement interne à Qt, sans conséquence.
-    # On masque cette seule catégorie (QT_LOGGING_RULES permet de la
-    # réactiver).
+    # On Wayland, Qt displays "qt.qpa.wayland.textinput: … Trying to
+    # disable … but 0x0 is focused" when the keyboard focus changes on
+    # closing a window: warning internal to Qt, without consequence.
+    # Only this category is hidden (QT_LOGGING_RULES allows turning
+    # it back on).
     QLoggingCategory.setFilterRules("qt.qpa.wayland.textinput=false")

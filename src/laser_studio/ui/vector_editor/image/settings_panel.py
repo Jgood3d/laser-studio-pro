@@ -1,4 +1,4 @@
-"""Réglages d'une image du canevas, dans le panneau des propriétés de l'éditeur."""
+"""Settings of a canvas image, in the properties panel of the editor."""
 
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QKeySequence, QShortcut
@@ -12,43 +12,45 @@ from PyQt6.QtWidgets import (
 )
 
 from laser_studio.i18n import tr
-from laser_studio.image.dithering import ALGORITHMS
+from laser_studio.image.dithering import ALGORITHMS, algorithm_label
 from laser_studio.models.image_materials import USER_PREFIX
 from laser_studio.ui.binding import bind
 from laser_studio.ui.vector_editor.image.material_combo import MaterialComboBox
 from laser_studio.ui.vector_editor.image.resolution_box import ResolutionBox
 from laser_studio.ui.widgets import SliderWithButtons
 
-# Filtres de la liste « Appliquer un filtre ».
+# Filters of the "Appliquer un filtre" list.
 FILTER_NONE = ""
 FILTER_CARTOON = "cartoon"
+FILTER_CHARCOAL = "charcoal"
 
 
 class ImageSettingsPanel(QWidget):
-    """Réglages photo, matière, tramage et résolution d'une image.
+    """Photo, material, dithering and resolution settings of an image.
 
-    Il ne traite pas l'image : ses réglages sont liés au modèle ImageSettings (bind_settings), que le panneau des
-    propriétés de l'éditeur renvoie à l'image sélectionnée :
+    It does not process the image: its settings are bound to the ImageSettings model (bind_settings), which the
+    properties panel of the editor sends back to the selected image:
 
         panel = ImageSettingsPanel()
         panel.bind_settings(image_settings)
 
-    Les champs restent lisibles directement (brightness_slider, algorithm_combo, lines_per_mm_spin...).
-    Ctrl+Z / Ctrl+Y, dans le panneau, émettent undo_requested / redo_requested.
+    The fields remain directly readable (brightness_slider, algorithm_combo, lines_per_mm_spin...). Ctrl+Z /
+    Ctrl+Y, inside the panel, emit undo_requested / redo_requested.
     """
 
-    # Un réglage du tramage a changé (luminosité, contraste, gamma,
-    # netteté, négatif, algorithme, lignes/mm) : l'image est à retraiter.
+    # A dithering setting changed (brightness, contrast, gamma,
+    # sharpness, negative, algorithm, lines/mm): the image is to be processed again.
     processing_changed = pyqtSignal()
-    # Matière choisie : sa clé ("dark", "light", une matière fournie ou "user:<nom>").
+    # Chosen material: its key ("dark", "light", a supplied material or "user:<name>").
     material_changed = pyqtSignal(str)
-    # Boutons « + » (enregistrer les réglages comme matière) et « − » (supprimer la matière de l'utilisateur).
+    # "+" (save the settings as a material) and "−" (delete the user material) buttons.
     material_save_requested = pyqtSignal()
     material_delete_requested = pyqtSignal()
-    # Résolution réellement utilisée, en lignes/mm (voir ResolutionBox).
+    # Resolution really used, in lines/mm (see ResolutionBox).
     resolution_changed = pyqtSignal(float)
     configure_focal_requested = pyqtSignal()
-    # Filtre choisi dans la liste « Appliquer un filtre » par l'utilisateur : FILTER_NONE ou FILTER_CARTOON.
+    # Filter chosen in the "Appliquer un filtre" list by the user: FILTER_NONE, FILTER_CARTOON or
+    # FILTER_CHARCOAL.
     filter_requested = pyqtSignal(str)
     undo_requested = pyqtSignal()
     redo_requested = pyqtSignal()
@@ -65,15 +67,18 @@ class ImageSettingsPanel(QWidget):
         layout.addRow(tr("img.material_bg"), self._material_combo())
         layout.addRow("", self.invert_check)
         layout.addRow(tr("img.algorithm"), self._algorithm_combo())
-        layout.addRow(self.as_is_check)  # toute la largeur du panneau
+        layout.addRow(self.as_is_check)  # full width of the panel
         layout.addRow(tr("img.resolution"), self._resolution_box())
         self._shortcut(QKeySequence.StandardKey.Undo, self.undo_requested)
         self._shortcut(QKeySequence.StandardKey.Redo, self.redo_requested)
 
     def bind_settings(self, settings):
-        """Lie les champs du tramage (curseurs, négatif, matière, algorithme)
-        au modèle `settings` (ImageSettings). Les miroirs sont dans la barre
-        de l'image, en haut du canevas."""
+        """Bind the dithering fields (sliders, negative, material, algorithm) to the model `settings`
+        (ImageSettings). The mirrors are in the bar of the image, at the top of the canvas.
+
+        Args:
+            settings: ImageSettings model.
+        """
         self.model = settings
         for widget, field in (
             (self.brightness_slider, "brightness"),
@@ -84,22 +89,23 @@ class ImageSettingsPanel(QWidget):
             (self.as_is_check, "as_is"),
         ):
             bind(widget, settings, field)
-        # Liste des filtres : affiche « Effet BD » tant que l'effet est actif (projet ouvert, annuler…).
-        settings.changed.connect(lambda changes: self.show_filter(settings.cartoon_radius > 0)
-                                 if "cartoon_radius" in changes else None)
-        self.show_filter(settings.cartoon_radius > 0)
+        # Filter list: shows "Effet BD" (comic effect) as long as the effect is active (project opened, undo…).
+        settings.changed.connect(lambda changes: self.show_filter(settings.cartoon_radius > 0,
+                                                                  settings.charcoal_radius > 0)
+                                 if "cartoon_radius" in changes or "charcoal_radius" in changes else None)
+        self.show_filter(settings.cartoon_radius > 0, settings.charcoal_radius > 0)
         combo = self.material_combo
         bind(combo, settings, "material",
              to_widget=self._material_index,
              from_widget=lambda index: combo.itemData(index) or "")
-        # « − » : seulement pour une matière de l'utilisateur (les matières fournies ne se suppriment pas).
+        # "−": only for a user material (supplied materials cannot be deleted).
         settings.changed.connect(lambda changes: self._refresh_material_buttons()
                                  if "material" in changes else None)
         self._refresh_material_buttons()
         algo = self.algorithm_combo
         bind(algo, settings, "algorithm",
-             to_widget=lambda name: algo.findText(name),
-             from_widget=lambda index: algo.itemText(index))
+             to_widget=lambda name: algo.findData(name),
+             from_widget=lambda index: algo.itemData(index))
 
     def _refresh_material_buttons(self):
         self.material_delete_button.setEnabled(str(self.model.material).startswith(USER_PREFIX))
@@ -118,14 +124,14 @@ class ImageSettingsPanel(QWidget):
         self.sharpness_slider.setToolTip(tr("img.sharpness_tip"))
         self.invert_check = QCheckBox(tr("img.invert"))
         self.invert_check.stateChanged.connect(self.processing_changed)
-        # Image déjà tramée : gravée telle quelle (les réglages de tons et le tramage sont alors grisés).
+        # Already dithered image: engraved as is (tone settings and dithering are then greyed out).
         self.as_is_check = QCheckBox(tr("img.as_is"))
         self.as_is_check.setToolTip(tr("img.as_is_tip"))
         self.as_is_check.stateChanged.connect(self.processing_changed)
         self.as_is_check.toggled.connect(self._as_is_toggled)
 
     def _as_is_toggled(self, checked):
-        """Réglages sans effet sur une image gravée telle quelle : grisés."""
+        """Settings without effect on an image engraved as is: greyed out."""
         for row in (self._brightness_row, self._contrast_row, self._gamma_row, self._sharpness_row):
             row.setEnabled(not checked)
         self.filter_combo.setEnabled(not checked)
@@ -135,15 +141,22 @@ class ImageSettingsPanel(QWidget):
         self.filter_combo = QComboBox()
         self.filter_combo.addItem(tr("img.filter_none"), FILTER_NONE)
         self.filter_combo.addItem(tr("img.filter_cartoon"), FILTER_CARTOON)
+        self.filter_combo.addItem(tr("img.filter_charcoal"), FILTER_CHARCOAL)
         self.filter_combo.setToolTip(tr("img.filter_tip"))
-        # activated : choix de l'utilisateur, même s'il reprend le filtre déjà actif (pour le régler).
+        # activated: user choice, even if it takes the already active filter again (to adjust it).
         self.filter_combo.activated.connect(lambda index: self.filter_requested.emit(self.filter_combo.itemData(index)))
         return self.filter_combo
 
-    def show_filter(self, cartoon_active):
-        """Filtre affiché dans la liste, sans émettre de demande."""
+    def show_filter(self, cartoon_active, charcoal_active=False):
+        """Filter shown in the list, without emitting a request.
+
+        Args:
+            cartoon_active: True if the cartoon effect is on.
+            charcoal_active: True if the charcoal effect is on ; the cartoon one wins if both.
+        """
         blocked = self.filter_combo.blockSignals(True)
-        self.filter_combo.setCurrentIndex(self.filter_combo.findData(FILTER_CARTOON if cartoon_active else FILTER_NONE))
+        name = FILTER_CARTOON if cartoon_active else FILTER_CHARCOAL if charcoal_active else FILTER_NONE
+        self.filter_combo.setCurrentIndex(self.filter_combo.findData(name))
         self.filter_combo.blockSignals(blocked)
 
     def _material_combo(self):
@@ -156,7 +169,7 @@ class ImageSettingsPanel(QWidget):
         self.material_delete_button = QToolButton()
         self.material_delete_button.setText("\u2212")
         self.material_delete_button.setToolTip(tr("img.mat_delete_tip"))
-        self.material_delete_button.setEnabled(False)       # seulement pour une matière de l'utilisateur
+        self.material_delete_button.setEnabled(False)       # only for a user material
         self.material_delete_button.clicked.connect(self.material_delete_requested)
         row = QWidget()
         layout = QHBoxLayout(row)
@@ -167,8 +180,12 @@ class ImageSettingsPanel(QWidget):
         return row
 
     def set_user_materials(self, names):
-        """Matières de l'utilisateur affichées après les matières fournies ; la matière du modèle reste
-        affichée (le texte d'invite si elle n'existe plus)."""
+        """Materials of the user shown after the supplied ones; the material of the model stays displayed (the
+        prompt text if it no longer exists).
+
+        Args:
+            names: names of the materials of the user.
+        """
         combo = self.material_combo
         combo.set_materials(names)
         model = getattr(self, "model", None)
@@ -178,20 +195,26 @@ class ImageSettingsPanel(QWidget):
             combo.blockSignals(blocked)
 
     def _material_index(self, key):
-        """Index de la matière `key` dans la liste, -1 (texte d'invite) si aucune ou si elle n'existe plus."""
+        """Index of the material `key` in the list, -1 (prompt text) if none or if it no longer exists."""
         return self.material_combo.findData(key)
 
     def _algorithm_combo(self):
         self.algorithm_combo = QComboBox()
-        self.algorithm_combo.addItems(ALGORITHMS)
+        # Translated displayed name; the stored identifier (original name) is the item's data.
+        for name in ALGORITHMS:
+            self.algorithm_combo.addItem(algorithm_label(name), name)
         self.algorithm_combo.currentIndexChanged.connect(
             self.processing_changed
         )
         return self.algorithm_combo
 
     def _resolution_box(self):
-        """Résolution : ses signaux sont relayés par le panneau, et ses
-        champs gardent leur nom ici (lines_per_mm_spin, dpi_spin...)."""
+        """Resolution: its signals are relayed by the panel, and its fields keep their names here
+        (lines_per_mm_spin, dpi_spin...).
+
+        Returns:
+            The new ResolutionBox, its signals relayed by the panel.
+        """
         box = ResolutionBox()
         box.resolution_changed.connect(self.resolution_changed)
         box.configure_focal_requested.connect(self.configure_focal_requested)
@@ -205,14 +228,13 @@ class ImageSettingsPanel(QWidget):
         return box
 
     def _slider_row(self, minimum, maximum, value, **options):
-        """Curseur du tramage : tout changement est à retraiter."""
+        """Dithering slider: any change is to be processed again."""
         row = SliderWithButtons(minimum, maximum, value, **options)
         row.value_changed.connect(self.processing_changed)
         return row
 
     def _shortcut(self, key, signal):
-        """Raccourci actif quand le panneau ou l'un de ses champs a le
-        focus."""
+        """Shortcut active when the panel or one of its fields has the focus."""
         shortcut = QShortcut(key, self)
         shortcut.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
         shortcut.activated.connect(signal)

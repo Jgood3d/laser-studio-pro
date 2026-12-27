@@ -1,11 +1,9 @@
 """Aide › À propos et soutien : une seule entrée du menu, une fenêtre qui regroupe présentation, support, communauté
 WhatsApp et ko-fi."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
@@ -15,7 +13,7 @@ try:
     from laser_studio.ui.about import AboutDialog
     from laser_studio.ui.app.menu import AppActions
     from laser_studio.ui.app.menu.help_menu import HelpMenu
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     QApplication = None
 
 
@@ -23,19 +21,30 @@ except ImportError:  # PyQt6 manquant
 class AboutDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_help_menu_has_one_entry_for_about_and_support(self):
         actions = AppActions()
         menu = HelpMenu(actions)
         entries = [a.text() for a in menu.actions() if not a.isSeparator()]
         self.assertEqual(entries[-1], tr("menu.help.about"))
-        # version, recherche, documentation, premiers pas, journal de diagnostic, à propos
-        self.assertEqual(len(entries), 6)
+        # version, search, documentation, videos, first steps, diagnostic log, about
+        self.assertEqual(len(entries), 7)
         received = []
         actions.about_requested.connect(lambda: received.append(True))
         actions.about.trigger()
         self.assertEqual(received, [True])
+
+    def test_videos_entry_opens_the_youtube_channel(self):
+        """Help › Videos (YouTube) opens the channel of the project in the browser."""
+        from laser_studio.core.constants import YOUTUBE_URL
+        from laser_studio.ui.help import open_videos
+        actions = AppActions()
+        menu = HelpMenu(actions)
+        self.assertIn(tr("menu.help.videos"), [a.text() for a in menu.actions()])
+        with mock.patch("laser_studio.ui.help.QDesktopServices.openUrl", return_value=True) as opened:
+            self.assertTrue(open_videos())
+        self.assertEqual(opened.call_args.args[0].toString(), YOUTUBE_URL)
 
     def test_window_shows_version_and_qr_code(self):
         dialog = AboutDialog()
@@ -63,7 +72,7 @@ class AboutDialogTests(unittest.TestCase):
         dialog = AboutDialog(on_documentation=lambda: opened.append(True))
         dialog.doc_label.linkActivated.emit("doc")
         self.assertEqual(opened, [True])
-        self.assertNotIn("<a ", AboutDialog().doc_label.text())     # sans aide à ouvrir : pas de lien
+        self.assertNotIn("<a ", AboutDialog().doc_label.text())     # without help to open: no link
 
 
 if __name__ == "__main__":

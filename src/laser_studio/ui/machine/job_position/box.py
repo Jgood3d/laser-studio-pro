@@ -1,4 +1,4 @@
-"""Cadre « Position du job sur le plateau », dans l'onglet Visualisation 2D : origine du repère et décalage."""
+""""Job position on the bed" frame, in the 2D preview tab: origin of the reference and offset."""
 
 from PyQt6.QtWidgets import QComboBox, QDoubleSpinBox, QFormLayout, QGroupBox
 
@@ -6,7 +6,7 @@ from laser_studio.core.constants import ORIGIN_BOTTOM_LEFT, ORIGIN_CENTER
 from laser_studio.i18n import tr
 from laser_studio.ui.binding import bind
 
-# Code de chaque choix, dans l'ordre de la liste, et sa clé de traduction.
+# Code of each choice, in list order, and its translation key.
 ORIGIN_CHOICES = (
     (ORIGIN_BOTTOM_LEFT, "ui.origin_bottom_left"),
     (ORIGIN_CENTER, "ui.origin_center"),
@@ -14,8 +14,8 @@ ORIGIN_CHOICES = (
 
 
 class JobPositionBox(QGroupBox):
-    """Origine du repère du job (bas-gauche ou centre) et décalage X / Y, réunis là où l'on voit le job sur
-    le plateau. Les champs sont liés au modèle JobPlacement, où le code les lit :
+    """Origin of the job reference (bottom left or centre) and X / Y offset, gathered where the job is seen on the
+    bed. The fields are bound to the JobPlacement model, where the code reads them:
 
         box = JobPositionBox()
         box.bind_placement(placement)
@@ -40,7 +40,11 @@ class JobPositionBox(QGroupBox):
         return spin
 
     def bind_placement(self, placement):
-        """Lie l'origine (par code, quelle que soit la langue affichée) et le décalage à `placement`."""
+        """Bind the origin (by code, whatever the displayed language) and the offset to `placement`.
+
+        Args:
+            placement: JobPlacement model holding origin and offsets.
+        """
         combo = self.origin_combo
         bind(combo, placement, "origin", to_widget=combo.findData, from_widget=combo.itemData)
         bind(self.offset_x_spin, placement, "offset_x")

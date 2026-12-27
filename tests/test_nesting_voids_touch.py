@@ -1,14 +1,11 @@
 """Imbrication : pièces rangées dans les vides des lettres, pièces jointives."""
 import math
-import os
-import sys
 import unittest
 
 import numpy as np
 from PIL import Image, ImageDraw
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 from laser_studio.vector import nesting as ng  # noqa: E402
 from laser_studio.vector.merge_edges import merge_shared_edges  # noqa: E402
 

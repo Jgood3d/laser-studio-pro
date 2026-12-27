@@ -1,5 +1,8 @@
-"""Fenêtre de réglage de la duplication en série : nombre d'exemplaires, un texte (prénom) par exemplaire,
-disposition en grille ou par imbrication automatique."""
+"""Settings window of serial duplication: number of copies, one text (first name) per copy, grid layout or automatic
+nesting.
+"""
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QGroupBox, QLabel,
     QPlainTextEdit, QScrollArea, QSpinBox, QVBoxLayout, QWidget,
@@ -10,6 +13,7 @@ from laser_studio.vector import nesting
 from laser_studio.vector import serial_duplicate as sd
 from laser_studio.ui.widgets.csv_import import add_csv_button
 from laser_studio.ui.widgets.spin_boxes import int_spin, mm_spin
+from laser_studio.ui.help import open_documentation
 
 
 
@@ -19,11 +23,24 @@ def _preview(text, limit=24):
 
 
 class SerialDuplicateDialog(QDialog):
-    """Lit : `params()` (paramètres pour serial_apply.plan_serial_duplicate) et `settings()` (à mémoriser)."""
+    """Read: `params()` (parameters for serial_apply.plan_serial_duplicate) and `settings()` (to remember)."""
+
+    HELP_PAGE = "aide/serie-et-csv/"
 
     def __init__(self, parent, texts, n_objects, set_w, set_h, bed_w_mm, bed_h_mm, initial=None):
-        """texts : [(texte, indice de l'objet dans la sélection)] pour chaque texte de la sélection ;
-        set_w / set_h : taille d'un exemplaire (mm)."""
+        """texts: [(text, index of the object in the selection)] for each text of the selection; set_w / set_h: size
+        of one copy (mm).
+
+        Args:
+            parent: parent widget.
+            texts: list of (text, index in the selection) of the texts of the selection.
+            n_objects: number of selected objects.
+            set_w: width of one copy in mm.
+            set_h: height of one copy in mm.
+            bed_w_mm: bed width in mm.
+            bed_h_mm: bed height in mm.
+            initial: settings remembered from the last time, or None.
+        """
         super().__init__(parent)
         init = initial or {}
         self._set_w, self._set_h = float(set_w), float(set_h)
@@ -31,6 +48,7 @@ class SerialDuplicateDialog(QDialog):
         self._cols_user = bool(init.get("cols_user", False))
         self._has_text = bool(texts)
         self.setWindowTitle(tr("serial.title"))
+        QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=lambda: open_documentation(self.HELP_PAGE, self))
         self.setMinimumWidth(480)
         outer = QVBoxLayout(self)
         scroll = QScrollArea()
@@ -48,7 +66,7 @@ class SerialDuplicateDialog(QDialog):
         self.spin_count.setToolTip(tr("serial.count_tip"))
         form.addRow(tr("serial.count"), self.spin_count)
 
-        # -- personnalisation (un texte par exemplaire) --------------------------------------------------------
+        # -- customisation (one text per copy) -----------------------------------------------------------------
         self.combo_text = QComboBox()
         self.edit_names = QPlainTextEdit()
         self.check_center = QCheckBox(tr("serial.keep_center"))
@@ -67,7 +85,7 @@ class SerialDuplicateDialog(QDialog):
             no_text.setWordWrap(True)
             form.addRow(no_text)
 
-        # -- disposition ----------------------------------------------------------------------------------------
+        # -- layout ---------------------------------------------------------------------------------------------
         self.combo_layout = QComboBox()
         self.combo_layout.addItem(tr("serial.layout_grid"), "grid")
         self.combo_layout.addItem(tr("serial.layout_nest"), "nest")
@@ -143,7 +161,7 @@ class SerialDuplicateDialog(QDialog):
         nest_form.addRow(nest_hint)
         form.addRow(self.nest_box)
 
-        # Réglage du projet (GrblConfig.piece_by_piece), proposé ici : c'est en série qu'il compte.
+        # Project setting (GrblConfig.piece_by_piece), offered here: it is in series that it matters.
         self.check_piece_by_piece = QCheckBox(tr("ui.piece_by_piece"))
         self.check_piece_by_piece.setChecked(bool(init.get("piece_by_piece", False)))
         self.check_piece_by_piece.setToolTip(tr("ui.piece_by_piece_tip"))
@@ -175,15 +193,25 @@ class SerialDuplicateDialog(QDialog):
         self.spin_min_void.setEnabled(self.check_voids.isChecked())
         self.spin_touch_gap.setEnabled(self.check_touch.isChecked())
 
-    # -- état ---------------------------------------------------------------------------------------------------
+    # -- state --------------------------------------------------------------------------------------------------
     def names(self):
+        """Names typed, one per copy.
+
+        Returns:
+            The typed names, empty when the selection has no text.
+        """
         return sd.parse_names(self.edit_names.toPlainText()) if self._has_text else []
 
     def count(self):
+        """Number of copies.
+
+        Returns:
+            The number of copies, given by the names if any.
+        """
         return sd.copy_count(self.names(), self.spin_count.value())
 
     def _on_count_changed(self, *_):
-        if not self._cols_user:                      # tant que l'utilisateur n'a pas choisi, grille à peu près carrée
+        if not self._cols_user:                      # until the user has chosen, a roughly square grid
             self.spin_cols.blockSignals(True)
             self.spin_cols.setValue(sd.default_columns(self.count()))
             self.spin_cols.blockSignals(False)
@@ -212,9 +240,13 @@ class SerialDuplicateDialog(QDialog):
         self.label_extent.setText(text)
         self.label_extent.setStyleSheet("color: #c0392b;" if too_big else "")
 
-    # -- résultats ----------------------------------------------------------------------------------------------
+    # -- results ----------------------------------------------------------------------------------------------
     def params(self):
-        """Paramètres pour serial_apply.plan_serial_duplicate."""
+        """Parameters for serial_apply.plan_serial_duplicate.
+
+        Returns:
+            The parameters of serial_apply.plan_serial_duplicate, lengths in mm.
+        """
         return {
             "count": self.spin_count.value(), "names": self.names(), "text_index": self.text_index(),
             "keep_center": self.check_center.isChecked(), "layout": self.combo_layout.currentData(),
@@ -234,13 +266,21 @@ class SerialDuplicateDialog(QDialog):
         }
 
     def text_index(self):
-        """Indice (dans la sélection) du texte à personnaliser, ou None s'il n'y a pas de noms."""
+        """Index (in the selection) of the text to personalize, or None if there are no names.
+
+        Returns:
+            The index in the selection of the text to personalize, or None without names.
+        """
         if not self._has_text or not self.names():
             return None
         return self.combo_text.currentData()
 
     def settings(self):
-        """Réglages à mémoriser pour la prochaine ouverture (les noms saisis ne sont pas conservés)."""
+        """Settings to remember for the next opening (the typed names are not kept).
+
+        Returns:
+            Dictionary of the values to give back as `initial`.
+        """
         return {
             "count": self.spin_count.value(), "keep_center": self.check_center.isChecked(),
             "layout": self.combo_layout.currentData(), "cols": self.spin_cols.value(), "cols_user": self._cols_user,

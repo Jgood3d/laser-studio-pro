@@ -1,18 +1,13 @@
 """Formes toutes prêtes (vector/shape_helpers.py, controllers/shape_actions.py), arc tangent du Trait
 (vector/bezier_nodes.py) et spirale (ui/vector_editor/tools/drawing.py)."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 from laser_studio.vector import bezier_nodes, shape_helpers  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
@@ -21,7 +16,7 @@ try:
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
     from laser_studio.ui.vector_editor.tools import drawing
     from job_fakes import FakeDialogs
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorEditorController = None
 
 
@@ -38,10 +33,10 @@ class PureShapeTests(unittest.TestCase):
 
     def test_tangent_arc_ends_on_the_target_with_a_reversed_tangent_for_a_half_turn(self):
         pieces, direction = bezier_nodes.tangent_arc((0, 0), (1, 0), (0, 10))
-        self.assertEqual(len(pieces), 2)                                    # demi-tour : deux quarts
+        self.assertEqual(len(pieces), 2)                                    # half turn: two quarters
         self.assertAlmostEqual(pieces[-1][2][0], 0.0)
         self.assertAlmostEqual(pieces[-1][2][1], 10.0)
-        self.assertLess(direction[0], 0)                                    # revient vers la gauche
+        self.assertLess(direction[0], 0)                                    # comes back to the left
 
     def test_aligned_target_gives_a_straight_line(self):
         self.assertEqual(bezier_nodes.tangent_arc((0, 0), (1, 0), (10, 0))[0], [])
@@ -56,7 +51,7 @@ class PureShapeTests(unittest.TestCase):
 class ShapeActionsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()

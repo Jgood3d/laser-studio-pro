@@ -1,23 +1,19 @@
 """Liste des ports : ports « n/a » masqués, USB en tête, dernier port resélectionné."""
-import os
-import sys
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QStandardItemModel
-    from PyQt6.QtWidgets import QApplication
     from laser_common.grbl import ports
     from job_fakes import memory_preferences
     from laser_studio.controllers.engraver import EngraverController
     from laser_studio.controllers import engraver as engraver_module
     from laser_studio.models.grbl import GrblConfig
     from laser_studio.ui.machine.connection import ConnectionPanel
-except ImportError:  # PyQt6, pyserial... manquants
+except ImportError:  # PyQt6, pyserial... missing
     ports = None
 
 
@@ -39,10 +35,10 @@ SYSTEM_PORTS = [
 class SerialPortsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
-        # Préférences en mémoire : rien n'est écrit dans la vraie configuration.
+        # Preferences in memory: nothing is written to the real configuration.
         self.settings = memory_preferences(self)["UIConfig"]
 
     def test_na_ports_hidden_and_usb_first(self):
@@ -77,7 +73,7 @@ class SerialPortsTests(unittest.TestCase):
         self.assertEqual(f.combo_ports.currentText(), "/dev/ttyUSB10 - USB Serial")
 
     def test_unknown_last_port_falls_back_to_first_usb(self):
-        engraver_module.save_last_port("/dev/ttyUSB7")              # graveur débranché
+        engraver_module.save_last_port("/dev/ttyUSB7")              # engraver unplugged
         f = self.window()
         self.refresh(f, SYSTEM_PORTS)
         self.assertEqual(f.combo_ports.currentText(), "/dev/ttyACM0 - GRBL")

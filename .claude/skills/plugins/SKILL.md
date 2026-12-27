@@ -57,7 +57,7 @@ données (un dossier par modèle dans `resources/library/`, `.svg` +
 l'utilisateur, y charger du code reviendrait à exécuter n'importe quel fichier
 déposé.
 
-Ce qui **n'est pas** un plugin : les onglets Séparation, PNG→SVG, Matrice de test, Stencil Studio, la caméra,
+Ce qui **n'est pas** un plugin : les onglets Séparation, PNG→SVG, Matrice de test, la version web de Stencil Studio, la caméra,
   le Compagnon et le gabarit de placement (qui part de la sélection) : liés à
   la fenêtre principale ou à la machine.
 
@@ -67,7 +67,9 @@ Vérifiées par `tests/test_tool_plugins.py` (les tests échouent sinon) :
 
 1. **Un plugin n'importe de l'application que `laser_studio.plugin_api` et
    `laser_studio.plugin_ui`.** PyQt6, numpy, PIL, la bibliothèque standard et
-   `laser_common` sont permis.
+   `laser_common` sont permis, ainsi que `stencil_studio` (outil `stencil`) :
+   paquet indépendant qui se lance seul et dont la page Qt ne prend de
+   `laser_studio` que `plugin_api` / `plugin_ui` (`test_stencil_import`).
 2. **Les plugins ne s'importent pas entre eux.** Du code utile à deux outils va
    dans l'application et passe par `plugin_api` / `plugin_ui`.
 3. **`laser_studio` n'importe aucun plugin.** `plugin_loader` les trouve par
@@ -93,14 +95,14 @@ Et aussi :
   fenêtre des générateurs : « Boîte à encoches sur mesure », courte, sans
   point final), `short_title` (clé du nom court quand `title` est long :
   « Boîte » pour « Générateur de boîte » ; sinon `title`) et `help_page`
-  (sa page d'aide, ouverte par le bouton « ? » et F1 de la fenêtre).
+  (lien relatif de sa page sur le site de la documentation, `"aide/outil-<nom>/"`,
+  ouverte dans le navigateur par le bouton « ? » et F1 de la fenêtre).
   **Une page d'aide par outil**, même courte (« Page à compléter ») :
-  `src/laser_studio/resources/doc/fr/outil-<nom>.md`, qui commence par
-  `# Nom` puis `[‹ Retour aux outils](outils.md)` ; l'ajouter à la liste de
-  `outils.md`, créer `documentation/aide/outil-<nom>.md` (une ligne
-  `--8<-- "src/laser_studio/resources/doc/fr/outil-<nom>.md"`), l'ajouter à la
-  navigation « Outils et générateurs » de `zensical.toml`, et vérifier
-  `python tools/build_docs.py build`. `tests/test_tool_plugins.py` vérifie
+  `documentation/aide/outil-<nom>.md`, qui commence par `# Nom` puis
+  `[‹ Retour aux outils](outils.md)` ; l'ajouter à la liste de
+  `documentation/aide/outils.md` et à la navigation « Outils et générateurs »
+  de `zensical.toml`, et vérifier `python tools/build_docs.py build`. La page
+  est en ligne à la publication suivante. `tests/test_tool_plugins.py` vérifie
   la description et la page d'aide de chaque outil. Le groupe de la liste
   (« Modèles » / « Créer ») vient de `start` : rien à déclarer.
 - `choice(fenêtre)` renvoie au moins `settings`, gardés pour la prochaine
@@ -140,17 +142,32 @@ quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), 
 (objet image d'un fichier, fait comme l'import d'image de l'éditeur, en (0, 0), pas encore posé : le passer à
 `import_objects` avec les pièces, une seule étape d'annulation ; None si illisible), `sheet_default()`,
 `remember_sheet(l, h)`, `job_offset()`, `set_job_offset(x, y)`,
-`nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
+`select(éléments)` (sélectionne les éléments posés), `nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
 `sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
-`compound_path_object`, `group_piece_image`, `polygon_path`, `get_logger`, `MODE_CUT`, `MODE_FILL`,
-`generator_error_text`, `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
+`compound_path_object`, `group_piece_image`, `polygon_path`, `stencil_export_objects(ctx, chemin)` (export de Stencil Studio en objets rangés dans les calques, à passer à `import_objects`), `bridge_islands(chemin, largeur)` (ponts
+communs : relie au reste de la pièce chaque morceau détaché par le trait le plus court ; sur la pièce entière,
+avant oreilles, trous et encoches), `text_path(texte, police, hauteur_mm)` (contour d'un texte dont le « H »
+mesure la hauteur donnée : la règle commune de « Hauteur du texte »), `cap_height_ratio` (convertir une
+ancienne hauteur), `missing_glyphs` (caractères que la police ne dessine pas), `parse_names` (une ligne = un
+exemplaire), `get_logger`, `MODE_CUT`, `MODE_FILL`,
+`generator_error_text`, `format_numbers(texte, **valeurs)` (nombres à virgule sauf en anglais), `tr`, `GENERATOR_OFFSET_MM`, `ui_preferences`,
 `get_current_language`, `image_file_preview(chemin, bed_w, bed_h, max_px)` (QImage réduite d'un fichier
 image et sa taille en mm à l'import ; à appeler dans un fil à part, par exemple un `BackgroundPreview`),
-`image_file_filter()` (filtre des images que l'import de l'éditeur ouvre).
+`image_file_filter()` (filtre des images que l'import de l'éditeur ouvre),
+`text_path(texte, police, hauteur_des_majuscules, …)` (texte en QPainterPath : la hauteur
+demandée est celle du « H », règle commune aux outils à texte ; en cache),
+`cap_height_ratio(police, gras, italique)` (pour convertir une fois des réglages enregistrés
+avec l'ancienne taille de police, avec un `settings_version` dans les réglages),
+`missing_glyphs(texte, police)` (caractères que la police ne dessine pas, à signaler).
+
+Un avertissement non bloquant dans une page : `QLabel` avec
+`setProperty("warning", True)` (couleur du thème, contraste vérifié), jamais une
+couleur écrite en dur.
 
 Modules prêtés (`LENT_MODULES` de `plugin_api`, chargés à la première demande) :
 `from laser_studio.plugin_api import nesting`, à écrire dans la fonction qui s'en sert.
+Planche raster d'images (porte-clés, dessous de verre) : `sheet_raster`.
 Un module Qt-free et léger de l'application dont un outil a besoin en entier s'ajoute
 à cette liste plutôt que d'être enveloppé fonction par fonction.
 
@@ -164,7 +181,7 @@ Un module Qt-free et léger de l'application dont un outil a besoin en entier s'
 4. Traductions dans `texts.py`, quatre langues, style du skill `contribuer`,
    dont `<clé>.description` (et `short_title` si le titre est long).
 5. Choisir une icône Breeze qui existe dans `resources/icons/breeze/`.
-6. Sa page d'aide `resources/doc/fr/outil-<nom>.md` et sa place dans le site
+6. Sa page d'aide `documentation/aide/outil-<nom>.md` et sa place dans le site
    de la documentation (voir « Nom, description, aide » plus haut) ; sa
    fenêtre suit le contrat de page (`PageState`, pas de boutons à elle).
 7. Lancer l'application : l'outil doit apparaître dans le menu Outils, la
@@ -190,7 +207,8 @@ outil et à l'application, **reste dans `laser_studio/`** et passe par
 `plugin_api` / `plugin_ui` :
 
 - calcul : `vector/image_masks.py` (masques d'image), `vector/plate_shapes.py`
-  (cercle, étoile), `vector/path_ops.polygon_path`, `vector/view_3d.py`
+  (cercle, étoile, `rounded_rect`, `point_in_polygon` : jamais recopiés dans un outil ;
+  `from laser_studio.plugin_api import plate_shapes`), `vector/path_ops.polygon_path`, `vector/view_3d.py`
   (projection et matières des aperçus 3D), `vector/plate_3d.py` et
   `vector/plate_texture.py` (aperçu 3D des plaques), `vector/nesting.py` ;
 - fenêtres : `ui/widgets/plate_3d_view.py`, `csv_import`, `scroll_fit`,
@@ -204,8 +222,11 @@ outil et à l'application, **reste dans `laser_studio/`** et passe par
   et `PreviewPane` (zone d'aperçu commune, voir plus bas), `zoom_shortcuts`
   (Ctrl++ / Ctrl+- d'un aperçu, comme dans « Graver ») et `ui/widgets/form_controls.py` :
   `Section` (section repliable ; l'outil garde l'état replié dans ses réglages),
-  `ChoiceButtons` (boutons côte à côte, lus comme une QComboBox) et `with_slider`
-  (curseur à côté d'un champ numérique).
+  `ChoiceButtons` (boutons côte à côte, lus comme une QComboBox ; `columns=3` : en grille), `with_slider`
+  (curseur à côté d'un champ numérique), `Alert` (alerte sous une rubrique, voir plus bas), `FontRow`
+  (police + Gras + Italique, voir plus bas) et `PlanAnd3DTabs` (onglets Plan / 3D) ;
+  `warning_color(fond)` (ambre des avertissements, lisible sur ce fond) et `theme_color(rôle, défaut)` pour les
+  couleurs d'un aperçu.
 
 ### Contrat de page : pas de boutons dans la page
 
@@ -237,7 +258,7 @@ def reset_settings(self):        # « Réinitialiser » ; absente : bouton gris�
   `changed` que si une valeur change ;
 - valeurs par défaut de « Réinitialiser » : un dictionnaire `DEFAULTS` ou
   `DEFAULT_SETTINGS` du module, avec un test qui vérifie qu'il est égal aux
-  réglages d'une page neuve (`test_box_dialog_smoke`, `test_ornament_dialog`).
+  réglages d'une page neuve (`test_box_dialog`, `test_ornament_dialog`).
 
 Tous les outils suivent ce contrat (`tests/test_tool_plugins.py` vérifie
 `page_state` et l'absence de OK / Annuler). L'ancien chemin (OK caché par la
@@ -271,18 +292,76 @@ self.pane.busy_shown.connect(self._refresh_status)   # « Calcul… » seulement
 self.pane.size_label.setText("80,0 × 40,0 mm")       # ligne discrète sous l'aperçu
 ```
 
-Le puzzle et le porte-clés s'en servent ; la boule, le dessous de verre et la
-guirlande y passeront à leur refonte (avec `BackgroundPreview`). Fond d'un
-aperçu : `theme_color("canvas", "#1a1d24")`, jamais une couleur écrite en dur.
+Tous les outils à aperçu s'en servent, avec `BackgroundPreview`. Fond d'un
+aperçu : `theme_color("canvas", "#1a1d24")`, jamais une couleur écrite en dur ;
+ce qui sort de la pièce : `theme_color("canvas_error", "#d32f2f")` ; matière
+trop fine : `warning_color(fond)`.
 
-Aides proposées par l'étude de la fenêtre des générateurs, à créer au moment
-de la refonte de l'outil qui en a besoin en premier (ne pas recopier le code
-d'un autre outil en attendant) : `SettingsBinder` (un champ ↔ une clé :
-`settings()`, lecture de `saved`, remise à zéro), `SettingsColumn` (colonne de
-réglages qui défile), `PlanAnd3DTabs` (onglets Plan / 3D, 3D construite à la
-demande), `FontRow` (police + Gras + Italique), messages par rôle du thème
-(plus de `#e06c75` / `#d19a66` en dur), `select_data` / `choose_file`, et
-retrait des `resize` / plein écran de page seule.
+### Alertes avec correction : `Alert`
+
+Une alerte se place sous la rubrique en cause, pas dans une fenêtre ni dans
+le pied. Quand la correction est simple, son bouton la fait :
+
+```python
+from laser_studio.plugin_ui import Alert
+
+self.alert_text = Alert(form)              # ligne pleine largeur du formulaire, cachée sans alerte
+self.alert_text.show_alert([tr("mon_outil.too_wide")],
+                           fix=(tr("mon_outil.fix_shrink"), self._shrink_text))
+self.alert_text.show_alert([])             # plus d'alerte : la ligne se cache
+```
+
+Une seule correction par alerte, la première qui s'applique. La guirlande
+(« Couper après « mot » », « Mettre des oreilles ») et le dessous de verre
+servent de modèle.
+
+### Police et onglets de l'aperçu : `FontRow` et `PlanAnd3DTabs`
+
+```python
+from laser_studio.plugin_ui import FontRow, PlanAnd3DTabs
+
+self.font_row = FontRow(saved)                 # lit « font », « bold », « italic » (défauts : police du projet, gras)
+form.addRow(tr("mon_outil.font"), self.font_row)
+self.font_row.changed.connect(self._schedule)  # un seul signal pour les trois champs
+family, bold, italic = self.font_row.value()   # italique seulement si la police en a un
+settings.update(self.font_row.settings())      # mêmes clés : les anciens réglages se rechargent tels quels
+self.font_row.set_settings(DEFAULTS)           # « Réinitialiser », si l'outil remet aussi la police
+
+self.tabs_preview = PlanAnd3DTabs(self.pane, self.panel_3d, self._rebuild_3d)
+self.tabs_preview.invalidate()                 # le plan a changé : 3D refaite si on la regarde, sinon à l'ouverture
+```
+
+`_rebuild_3d` ne vérifie pas l'onglet : `PlanAnd3DTabs` ne l'appelle que si la
+3D est affichée (l'épaisseur changée dans `Plate3DPanel` peut l'appeler
+directement). Un onglet de plus (« Série » du dessous de verre) : `addTab`.
+
+Aide proposée par l'étude de la fenêtre des générateurs et pas encore créée :
+`SettingsBinder` (un champ ↔ une clé : `settings()`, lecture de `saved`,
+remise à zéro ; la guirlande a sa table `_fields`). Pour la créer : partir de
+la copie la plus complète, la mettre dans `plugin_ui`, et y passer **tous**
+les outils qui l'ont recopiée dans le même changement.
+
+### Norme graphique d'une page d'outil
+
+- **Rubriques** : `Section` repliables (pas de `QGroupBox`), état replié gardé
+  dans les réglages (clé `sections`) ; ordre forme → contenu → fabrication →
+  calques quand ça s'applique (les outils à prénom commencent par le texte),
+  calques toujours en dernier.
+- **Choix** : `ChoiceButtons` pour 2 à 6 choix courts, `QComboBox` au-delà ;
+  curseur `with_slider` pour un réglage qu'on ajuste à l'œil.
+- **Libellés** : majuscule au premier mot, « : » final, unité entre
+  parenthèses (ou en suffixe du champ, déjà le cas de la boîte, du porte-clés,
+  de la boule et du dessous de verre : ne pas mettre les deux).
+- **Alertes** : `Alert` sous la rubrique en cause ; avertissement simple :
+  `QLabel` avec `setProperty("warning", True)` ; erreur : dans `page_state`.
+- **Aperçu** : `PreviewPane` (légende avec majuscule, zoom, ligne de taille
+  sous l'aperçu), onglets `PlanAnd3DTabs` « Plan » / « 3D » ; fond
+  `theme_color("canvas", …)`.
+- **Couleurs** : par rôle du thème (`theme_color`, `warning_color`, palette),
+  jamais en dur pour l'interface ; seules les couleurs de matière ou de calque
+  d'un aperçu (bois, découpe rouge, gravure bleue) sont des constantes.
+- **Taille** : pas de `resize`, pas de plein écran, pas de bouton OK / Annuler
+  dans une page : la fenêtre des générateurs les donne.
 
 Repérer ce qui est partagé avant de déplacer du code :
 `grep -rln "<module>" src tests`. Un texte d'un outil repris par une autre

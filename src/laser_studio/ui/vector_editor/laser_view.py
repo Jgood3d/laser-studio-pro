@@ -1,10 +1,10 @@
-"""Vue laser du canevas : ce que la machine fera, par-dessus le dessin. Rien n'est calculé ici ; le contrôleur
-(controllers/laser_view.py) donne les tronçons et les problèmes, cette couche les dessine.
+"""Laser view of the canvas: what the machine will do, over the drawing. Nothing is computed here; the controller
+(controllers/laser_view.py) gives the sections and the problems, this layer draws them.
 
-- chaque tronçon de contour suivi par le laser, en fin pointillé (kerf compensé, ponts de maintien retirés : on voit
-  les ponts comme des trous dans le trait) ;
-- son numéro dans l'ordre de découpe et une flèche de sens à son départ ;
-- les objets à problème cernés de rouge, avec la raison à côté.
+- each outline section followed by the laser, as a thin dotted line (compensated kerf, holding tabs removed: the
+  tabs show as holes in the line);
+- its number in cutting order and a direction arrow at its start;
+- the objects with a problem circled in red, with the reason beside.
 """
 import math
 
@@ -16,19 +16,20 @@ from laser_studio.i18n import tr
 
 PATH_COLOR = "#ffb347"
 ISSUE_COLOR = "#ff4d4d"
-MAX_LABELS = 400            # au-delà, plus de numéros (illisibles et lents)
+MAX_LABELS = 400            # beyond that, no more numbers (unreadable and slow)
 ARROW_PX = 7
 Z_VALUE = 1400
 
 
 class LaserView:
-    """`canvas` : VectorCanvasView."""
+    """`canvas`: VectorCanvasView."""
 
     def __init__(self, canvas):
         self.canvas = canvas
         self.items = []
 
     def clear(self):
+        """Remove the items of the laser view from the scene."""
         scene = self.canvas.scene_obj
         for item in self.items:
             try:
@@ -43,14 +44,18 @@ class LaserView:
 
     def _add(self, item):
         item.setZValue(Z_VALUE)
-        item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)    # la souris traverse : on clique les objets
+        item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)    # the mouse goes through: we click the objects
         self.canvas.scene_obj.addItem(item)
         self.items.append(item)
         return item
 
     def show(self, paths, issues):
-        """`paths` : tronçons [(x, y)…] en mm, dans l'ordre d'exécution ; `issues` : [(tracé monde QPainterPath,
-        code)]."""
+        """`paths`: sections [(x, y)…] in mm, in execution order; `issues`: [(world QPainterPath, code)].
+
+        Args:
+            paths: sections, each a list of (x, y) points in mm, in execution order.
+            issues: list of (QPainterPath in mm, problem code).
+        """
         self.clear()
         to_scene = self._to_scene()
         pen = QPen(QColor(PATH_COLOR), 1.2, Qt.PenStyle.DashLine)
@@ -75,7 +80,7 @@ class LaserView:
             self._label(QPointF(box.left(), box.top()), tr(f"check.{code}"), ISSUE_COLOR, above=True)
 
     def _start_marks(self, to_scene, points, number):
-        """Numéro au départ du tronçon et flèche dans le sens du premier segment."""
+        """Number at the start of the section and arrow in the direction of the first segment."""
         start = to_scene.map(QPointF(*points[0]))
         nxt = next((to_scene.map(QPointF(*p)) for p in points[1:]
                     if math.hypot(p[0] - points[0][0], p[1] - points[0][1]) > 1e-6), None)
@@ -87,7 +92,7 @@ class LaserView:
                                                 QPointF(-ARROW_PX * 0.6, -ARROW_PX * 0.6)]))
         arrow.setBrush(QBrush(QColor(PATH_COLOR)))
         arrow.setPen(QPen(Qt.PenStyle.NoPen))
-        arrow.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)   # même taille à tout zoom
+        arrow.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations)   # same size at any zoom
         arrow.setRotation(angle)
         arrow.setPos(start)
         self._add(arrow)

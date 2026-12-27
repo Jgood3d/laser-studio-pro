@@ -1,16 +1,13 @@
 """Projet ouvert depuis le système (double-clic sur un .lsp) : en argument sous Windows et Linux, par
 QFileOpenEvent sous macOS ; gardé jusqu'à ce que la fenêtre soit prête."""
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from PyQt6.QtCore import QEvent  # noqa: E402
-from PyQt6.QtWidgets import QApplication  # noqa: E402
 
 from laser_studio.ui.app.file_open import ProjectFileOpener, is_project_file  # noqa: E402
 
@@ -23,7 +20,7 @@ def file_open_event(path):
 class ProjectFileOpenerTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.dir = tempfile.TemporaryDirectory()

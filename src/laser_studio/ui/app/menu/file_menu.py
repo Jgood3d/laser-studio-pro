@@ -1,6 +1,6 @@
-"""Menu Fichier : projets (nouveau, ouvrir, récents, enregistrer), import et
-enregistrement du G-Code, export du dessin vectoriel (SVG, DXF), historique
-des gravures, paramètres et quitter."""
+"""File menu: projects (new, open, recent, save), import and saving of the G-Code, export of the vector drawing
+(SVG, DXF), engraving history, settings and quit.
+"""
 
 import os
 
@@ -10,7 +10,7 @@ from laser_studio.i18n import tr
 
 
 class FileMenu(QMenu):
-    """Menu Fichier, construit à partir des actions de AppActions."""
+    """File menu, built from the actions of AppActions."""
 
     def __init__(self, actions, parent=None):
         super().__init__(tr("menu.file"), parent)
@@ -25,8 +25,8 @@ class FileMenu(QMenu):
         self.addAction(actions.save_project_as)
         self.addSeparator()
         self.addAction(actions.gcode_import)
-        # Une entrée par extension ; le sous-menu reste grisé tant qu'aucun
-        # G-Code n'a été généré (AppActions.set_gcode_export_enabled).
+        # One entry per extension; the submenu stays greyed out as long as no
+        # G-Code has been generated (AppActions.set_gcode_export_enabled).
         self.gcode_export_menu = self.addMenu(
             actions.gcode_export_icon, tr("menu.file.save_gcode")
         )
@@ -36,21 +36,25 @@ class FileMenu(QMenu):
         actions.gcode_export_enabled_changed.connect(
             self.gcode_export_menu.setEnabled
         )
-        # Le dessin de l'éditeur vectoriel en SVG ou DXF, pour un autre logiciel ou pour le partager.
+        # The vector editor drawing as SVG or DXF, for another software or to share it.
         self.vector_export_menu = self.addMenu(
             actions.vector_export_icon, tr("menu.file.export_vector")
         )
         for action in actions.vector_export_actions.values():
             self.vector_export_menu.addAction(action)
         self.addSeparator()
-        self.addAction(actions.history)                      # historique des gravures
-        self.addAction(actions.machine_params_window)       # « Paramètres… » : la fenêtre de tous les réglages
+        self.addAction(actions.history)                      # engraving history
+        self.addAction(actions.machine_params_window)       # "Paramètres…": the window of all settings
         self.addAction(actions.quit)
 
     def set_recent_projects(self, paths):
-        """Remplit le sous-menu des projets récents.
+        """Fill the submenu of recent projects.
 
-        Un clic émet AppActions.recent_project_requested(chemin).
+        A click emits AppActions.recent_project_requested(path).
+
+        Args:
+            paths: recent project files, most recent first; empty shows a disabled "no recent project"
+                entry.
         """
         menu = self.recent_projects_menu
         menu.clear()

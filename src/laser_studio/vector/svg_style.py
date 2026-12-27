@@ -1,14 +1,13 @@
-"""Styles SVG selon la spécification (SVG 1.1 / SVG 2 du W3C, couleurs CSS Color 3), sans widget :
-couleurs, cascade des propriétés et héritage.
+"""SVG styles according to the specification (SVG 1.1 / SVG 2 of the W3C, CSS Color 3 colors), without widget:
+colors, property cascade and inheritance.
 
-- Couleurs : les 147 noms CSS, #rgb, #rgba, #rrggbb, #rrggbbaa, rgb()/rgba() (entiers ou pourcentages),
-  hsl()/hsla(), « currentColor » (propriété `color`), « transparent ».
-- Cascade d'un élément : attributs de présentation (fill="…"), puis règles de la feuille <style> (sélecteurs
-  simples : élément, .classe, #id, et leurs listes séparées par des virgules), puis attribut style="…" ;
-  « !important » de la feuille passe avant l'attribut style.
-- Héritage : seules les propriétés héritées par la spécification passent du parent à l'enfant (fill,
-  stroke, visibility, polices…) ; display, opacity, transform ne s'héritent pas. « inherit » reprend la
-  valeur du parent.
+- Colors: the 147 CSS names, #rgb, #rgba, #rrggbb, #rrggbbaa, rgb()/rgba() (integers or percentages),
+  hsl()/hsla(), "currentColor" (`color` property), "transparent".
+- Cascade of an element: presentation attributes (fill="…"), then rules of the <style> sheet (simple selectors:
+  element, .class, #id, and their comma separated lists), then style="…" attribute; "!important" of the sheet
+  goes before the style attribute.
+- Inheritance: only the properties inherited by the specification pass from parent to child (fill, stroke,
+  visibility, fonts…); display, opacity, transform are not inherited. "inherit" takes the parent value.
 
     sheet = StyleSheet.from_root(root)
     style = computed_style(elem, parent_style, sheet)
@@ -17,7 +16,7 @@ couleurs, cascade des propriétés et héritage.
 import colorsys
 import re
 
-# Propriétés héritées (SVG 1.1, index des propriétés ; SVG 2 pour paint-order).
+# Inherited properties (SVG 1.1, property index; SVG 2 for paint-order).
 INHERITED = {
     "clip-rule", "color", "color-interpolation", "color-rendering", "cursor", "direction", "fill",
     "fill-opacity", "fill-rule", "font", "font-family", "font-size", "font-size-adjust", "font-stretch",
@@ -27,14 +26,14 @@ INHERITED = {
     "stroke-dashoffset", "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "stroke-opacity",
     "stroke-width", "text-anchor", "text-rendering", "visibility", "word-spacing", "writing-mode",
 }
-# Propriétés lues dans les attributs de présentation (fill="…").
+# Properties read in presentation attributes (fill="…").
 PRESENTATION = INHERITED | {"display", "opacity", "stop-color", "stop-opacity", "clip-path", "mask",
                             "filter", "overflow"}
-# Valeurs initiales utiles (sans parent).
+# Useful initial values (without parent).
 INITIAL = {"fill": "black", "stroke": "none", "visibility": "visible", "fill-rule": "nonzero",
            "stroke-width": "1", "fill-opacity": "1", "stroke-opacity": "1", "color": "black"}
 
-# Mots-clés de couleur CSS Color 3 (147 noms, dont grey / gray).
+# CSS Color 3 color keywords (147 names, including grey / gray).
 _NAMED = """aliceblue f0f8ff antiquewhite faebd7 aqua 00ffff aquamarine 7fffd4 azure f0ffff beige f5f5dc
 bisque ffe4c4 black 000000 blanchedalmond ffebcd blue 0000ff blueviolet 8a2be2 brown a52a2a burlywood deb887
 cadetblue 5f9ea0 chartreuse 7fff00 chocolate d2691e coral ff7f50 cornflowerblue 6495ed cornsilk fff8dc
@@ -81,9 +80,17 @@ def _alpha(text):
 
 
 def parse_color(value, current_color=None):
-    """(r, g, b, alpha) d'une couleur CSS / SVG (r, g, b de 0 à 255, alpha de 0 à 1), ou None pour « none »,
-    une référence (url(#dégradé)) ou une valeur illisible. `current_color` : valeur de la propriété
-    `color`, pour « currentColor »."""
+    """(r, g, b, alpha) of a CSS / SVG color (r, g, b from 0 to 255, alpha from 0 to 1), or None for "none", a
+    reference (url(#gradient)) or an unreadable value. `current_color`: value of the `color` property, for
+    "currentColor".
+
+    Args:
+        value: CSS color.
+        current_color: value of the `color` property.
+
+    Returns:
+        (r, g, b, alpha), or None.
+    """
     color = (value or "").strip().lower()
     if not color or color == "none" or color.startswith("url("):
         return None
@@ -122,7 +129,7 @@ def parse_color(value, current_color=None):
 
 
 def _declarations(text):
-    """{propriété: (valeur, important)} d'un bloc « a: b; c: d !important »."""
+    """{property: (value, important)} of an "a: b; c: d !important" block."""
     result = {}
     for part in (text or "").split(";"):
         if ":" not in part:
@@ -137,14 +144,23 @@ def _declarations(text):
 
 
 class StyleSheet:
-    """Règles des éléments <style> du document, limitées aux sélecteurs simples (élément, .classe, #id,
-    élément.classe), dans l'ordre de la feuille."""
+    """Rules of the <style> elements of the document, limited to simple selectors (element, .class, #id,
+    element.class), in sheet order.
+    """
 
     def __init__(self, rules=()):
-        self.rules = list(rules)          # [(spécificité, ordre, élément, classes, id, déclarations)]
+        self.rules = list(rules)          # [(specificity, order, element, classes, id, declarations)]
 
     @classmethod
     def from_root(cls, root):
+        """Style sheet taken from the `<style>` elements of the SVG document.
+
+        Args:
+            root: root element.
+
+        Returns:
+            The `StyleSheet`.
+        """
         rules = []
         for elem in root.iter():
             if elem.tag.split("}")[-1] != "style" or not elem.text:
@@ -162,7 +178,7 @@ class StyleSheet:
 
     @staticmethod
     def _simple(selector):
-        """(élément, {classes}, id) d'un sélecteur simple, ou None (combinateurs, attributs, pseudo-classes)."""
+        """(element, {classes}, id) of a simple selector, or None (combinators, attributes, pseudo-classes)."""
         match = re.fullmatch(r"([a-zA-Z][\w-]*|\*)?((?:[.#][\w-]+)*)", selector)
         if not match or not selector:
             return None
@@ -174,8 +190,15 @@ class StyleSheet:
         return tag, {name for kind, name in parts if kind == "."}, ids[0] if ids else None
 
     def declarations_for(self, elem):
-        """[(propriété, valeur, important)] des règles qui s'appliquent à `elem`, de la moins à la plus
-        prioritaire (spécificité, puis ordre)."""
+        """[(property, value, important)] of the rules that apply to `elem`, from the lowest to the highest priority
+        (specificity, then order).
+
+        Args:
+            elem: XML element.
+
+        Returns:
+            [(property, value, important), …].
+        """
         tag = elem.tag.split("}")[-1]
         classes = set((elem.attrib.get("class") or "").split())
         ident = elem.attrib.get("id")
@@ -187,9 +210,17 @@ class StyleSheet:
 
 
 def computed_style(elem, parent_style=None, sheet=None):
-    """Style calculé de `elem` : propriétés héritées du parent (`parent_style`, déjà calculé), puis
-    attributs de présentation, feuille de style et attribut style ; « inherit » reprend la valeur du
-    parent."""
+    """Computed style of `elem`: properties inherited from the parent (`parent_style`, already computed), then
+    presentation attributes, style sheet and style attribute; "inherit" takes the parent value.
+
+    Args:
+        elem: XML element.
+        parent_style: computed style of the parent, or None.
+        sheet: `StyleSheet`, or None.
+
+    Returns:
+        The computed style.
+    """
     parent_style = parent_style or {}
     style = {k: v for k, v in parent_style.items() if k in INHERITED}
     own = {}
@@ -215,8 +246,16 @@ def computed_style(elem, parent_style=None, sheet=None):
 
 
 def paint_alpha(style, which):
-    """Opacité d'un remplissage (`which` = « fill ») ou d'un trait (« stroke ») : alpha de la couleur ×
-    fill-opacity / stroke-opacity. 0 si la peinture est « none »."""
+    """Opacity of a fill (`which` = "fill") or of a stroke ("stroke"): alpha of the color × fill-opacity /
+    stroke-opacity. 0 if the paint is "none".
+
+    Args:
+        style: computed style.
+        which: "fill" or "stroke".
+
+    Returns:
+        Opacity from 0 to 1.
+    """
     color = parse_color(style.get(which, INITIAL[which]), style.get("color"))
     if color is None:
         return 0.0

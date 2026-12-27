@@ -1,5 +1,6 @@
-"""Onglet « Gravure en relief » : le gros bouton « Charger une image » en haut, l'image source et la carte du
-relief côte à côte, puis à droite les réglages (taille, couches, laser, courbe de profondeur)."""
+""""Relief engraving" tab: the big "Load an image" button at the top, the source image and the relief map side by
+side, then on the right the settings (size, layers, laser, depth curve).
+"""
 from PyQt6.QtCore import Qt, pyqtSignal
 from PyQt6.QtGui import QImage
 from PyQt6.QtWidgets import (
@@ -32,19 +33,19 @@ from laser_studio.gcode.relief import (
 
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 SETTINGS_WIDTH = 340
-# Formes de la découpe autour du relief, dans l'ordre de la liste, et leur clé de traduction.
+# Shapes of the cut around the relief, in list order, and their translation key.
 CUT_SHAPE_CHOICES = ((CUT_RECT, "relief.cut_shape_rect"), (CUT_ELLIPSE, "relief.cut_shape_ellipse"),
                      (CUT_SILHOUETTE, "relief.cut_shape_silhouette"))
-# Sens des lignes de chaque passe (gcode.relief.HATCH_MODES) et clé de traduction.
+# Direction of the lines of each pass (gcode.relief.HATCH_MODES) and translation key.
 HATCH_CHOICES = ((HATCH_REVERSE, "relief.hatch_reverse"), (HATCH_SAME, "relief.hatch_same"),
                  (HATCH_CROSS, "relief.hatch_cross"), (HATCH_ROTATE, "relief.hatch_rotate"))
 
 
 class ReliefTab(QWidget):
-    """Gros bouton « Charger une image » (émet load_requested) ; à gauche l'image source et la carte du relief,
-    à droite les réglages, masqués tant qu'aucune image n'est chargée. Une image déposée sur l'onglet
-    émet image_dropped(chemin). Le bouton « Générer » émet generate_requested ; une largeur ou une hauteur
-    saisie émet size_changed("w" ou "h", valeur).
+    """Big "Load an image" button (emits load_requested); on the left the source image and the relief map, on the
+    right the settings, hidden while no image is loaded. An image dropped on the tab emits image_dropped(path).
+    The "Generate" button emits generate_requested; a typed width or height emits size_changed("w" or "h",
+    value).
 
         tab = ReliefTab()
         tab.bind_settings(settings)          # ReliefSettings
@@ -72,7 +73,7 @@ class ReliefTab(QWidget):
         layout.addLayout(top)
         row = QHBoxLayout()
         row.addWidget(self._previews(), 1)
-        # Aucune image : carte d'accueil au centre de la carte du relief, comme dans l'éditeur vectoriel.
+        # No image: welcome card in the middle of the relief map, as in the vector editor.
         self.start_hint = StartHint(self.relief_view, tr("img.empty_title"),
                                     [(None, [("open", tr("img.empty_open"), "document-open")], 40)],
                                     is_empty=lambda: not self._has_image)
@@ -80,12 +81,12 @@ class ReliefTab(QWidget):
         self._build_settings()
         row.addWidget(self._settings_scroll)
         layout.addLayout(row, 1)
-        self._settings_scroll.setVisible(False)          # affichés une fois l'image chargée (show_source)
+        self._settings_scroll.setVisible(False)          # shown once the image is loaded (show_source)
 
     # -- construction
 
     def _previews(self):
-        """Image source et carte du relief, côte à côte dans un séparateur."""
+        """Source image and relief map, side by side in a splitter."""
         source_box, self.source_view = self._preview_box(tr("relief.source_box"))
         relief_box, self.relief_view = self._preview_box(tr("relief.preview_box"))
         splitter = QSplitter(Qt.Orientation.Horizontal)
@@ -108,7 +109,7 @@ class ReliefTab(QWidget):
         return box, view
 
     def _build_settings(self):
-        """Panneau de réglages à droite : taille, profondeur, laser, image, puis « Générer »."""
+        """Settings panel on the right: size, depth, laser, image, then "Generate"."""
         self.width_spin = double_spin(0.1, 2000.0, 100.0)
         self.width_spin.valueChanged.connect(lambda v: self.size_changed.emit("w", v))
         self.height_spin = double_spin(0.1, 2000.0, 100.0)
@@ -116,8 +117,8 @@ class ReliefTab(QWidget):
         self.keep_ratio_check = QCheckBox(tr("dim.keep_ratio"))
         self.keep_ratio_check.setChecked(True)
         self.lines_spin = double_spin(0.5, 50.0, 10.0, decimals=1, step=0.5)
-        # Comme la matrice de test : repris du placement du job (d'après la focale du profil machine),
-        # pour que toute la gravure et le relief aient le même écart entre lignes ; pas modifiable ici.
+        # Like the test matrix: taken from the job placement (from the focal of the machine profile),
+        # so that the whole engraving and the relief have the same line spacing; not editable here.
         self.lines_spin.setEnabled(False)
         self.lines_spin.setToolTip(tr("ui.mat_lmm_auto_tooltip"))
         self.levels_spin = int_spin(LEVELS_RANGE[0], LEVELS_RANGE[1], 8)
@@ -172,7 +173,7 @@ class ReliefTab(QWidget):
         self.generate_button.clicked.connect(lambda: self.generate_requested.emit())
 
         content = QWidget()
-        content.setProperty("role", "sidebar")            # panneau latéral (thèmes modernes : plus sombre, à plat)
+        content.setProperty("role", "sidebar")            # side panel (modern themes: darker, flat)
         column = QVBoxLayout(content)
         size_form = QFormLayout()
         size_form.addRow(tr("dim.width"), self.width_spin)
@@ -180,7 +181,7 @@ class ReliefTab(QWidget):
         size_form.addRow(self.keep_ratio_check)
         size_form.addRow(tr("ui.mat_lmm"), self.lines_spin)
         column.addWidget(self._group(tr("relief.size_box"), size_form))
-        # Position du relief sur le plateau : la même que celle du job (origine et décalage X / Y du placement).
+        # Position of the relief on the bed: the same as the job's (X / Y origin and offset of the placement).
         self.position_box = JobPositionBox()
         column.addWidget(self.position_box)
         image_form = QFormLayout()
@@ -239,7 +240,11 @@ class ReliefTab(QWidget):
         return label
 
     def bind_settings(self, settings):
-        """Lie les champs au modèle `settings` (ReliefSettings) et tient à jour la profondeur estimée."""
+        """Bind the fields to the `settings` model (ReliefSettings) and keep the estimated depth up to date.
+
+        Args:
+            settings: ReliefSettings model to bind the fields to.
+        """
         self.model = settings
         for widget, field in ((self.width_spin, "width_mm"), (self.height_spin, "height_mm"),
                               (self.lines_spin, "lines_mm"), (self.levels_spin, "levels"),
@@ -266,14 +271,14 @@ class ReliefTab(QWidget):
         self._refresh_image_enabled()
 
     def _refresh_image_enabled(self, *_args):
-        """Points noir et blanc : à la main seulement sans contraste automatique ; marge : si le fond est ignoré."""
+        """Black and white points: by hand only without automatic contrast; margin: if the background is ignored."""
         manual = not self.auto_levels_check.isChecked()
         self.black_point_spin.setEnabled(manual)
         self.white_point_spin.setEnabled(manual)
         self.bg_margin_spin.setEnabled(self.ignore_bg_check.isChecked())
 
     def _refresh_cut_enabled(self, *_args):
-        """Forme et marge de la découpe ne se règlent que si la découpe est cochée."""
+        """Shape and margin of the cut are only set if the cut is ticked."""
         on = self.cut_check.isChecked()
         self.cut_shape_combo.setEnabled(on)
         self.cut_margin_spin.setEnabled(on)
@@ -283,7 +288,7 @@ class ReliefTab(QWidget):
         measured = s.depth_values
         typed = bool(s.measured_depths.strip())
         for spin in (self.levels_spin, self.passes_spin, self.gamma_spin, self.pass_depth_spin):
-            spin.setEnabled(not measured)          # la courbe mesurée donne les couches, les passes et la profondeur
+            spin.setEnabled(not measured)          # the measured curve gives the layers, passes and depth
         if measured:
             self.measured_label.setText(tr("relief.measured_ok").format(count=len(measured), depth=measured[-1]))
         elif typed:
@@ -295,16 +300,20 @@ class ReliefTab(QWidget):
         else:
             self.depth_label.setText(tr("relief.depth_unknown").format(passes=s.total_passes))
 
-    # -- affichage
+    # -- display
 
     @staticmethod
     def _grayscale_qimage(image):
-        """QImage d'une image PIL en niveaux de gris (copie : indépendante des octets de PIL)."""
+        """QImage of a grayscale PIL image (copy: independent from the bytes of PIL)."""
         data = image.convert("L").tobytes()
         return QImage(data, image.width, image.height, image.width, QImage.Format.Format_Grayscale8).copy()
 
     def show_source(self, image):
-        """Image chargée (PIL, niveaux de gris), ou None : les deux aperçus sont vidés."""
+        """Loaded image (PIL, grayscale), or None: both previews are emptied.
+
+        Args:
+            image: grayscale PIL image, or None to empty the previews.
+        """
         self._has_image = image is not None
         self._settings_scroll.setVisible(self._has_image)
         self.start_hint.refresh()
@@ -314,7 +323,14 @@ class ReliefTab(QWidget):
             self.source_view.set_image(self._grayscale_qimage(image))
 
     def show_relief(self, image, used, passes, seconds=-1.0):
-        """Carte du relief (ReliefController.preview_ready), ce qu'il faudra graver et le temps estimé."""
+        """Relief map (ReliefController.preview_ready), what will have to be engraved and the estimated time.
+
+        Args:
+            image: grayscale PIL relief map.
+            used: number of levels actually used.
+            passes: number of passes.
+            seconds: estimated duration in seconds, negative if unknown.
+        """
         self.relief_view.set_image(self._grayscale_qimage(image))
         text = tr("relief.summary").format(used=used, levels=self.model.levels, passes=passes)
         if seconds >= 0:
@@ -323,13 +339,23 @@ class ReliefTab(QWidget):
                                                         if minutes >= 60 else f"{max(minutes, 1)} min")
         self.summary_label.setText(text)
 
-    # -- glisser-déposer
+    # -- drag and drop
 
     def dragEnterEvent(self, event):
+        """Accept dragged files.
+
+        Args:
+            event: Qt drag event.
+        """
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event):
+        """Load the first dropped image.
+
+        Args:
+            event: Qt drop event.
+        """
         for url in event.mimeData().urls():
             path = url.toLocalFile()
             if path.lower().endswith(IMAGE_EXTENSIONS):

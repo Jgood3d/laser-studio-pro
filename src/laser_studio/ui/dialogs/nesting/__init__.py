@@ -1,6 +1,6 @@
-"""Fenêtre de réglage de l'imbrication automatique.
+"""Settings window of automatic nesting.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.dialogs.nesting import NestingDialog
 

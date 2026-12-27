@@ -1,5 +1,6 @@
-"""Profils machine : liste, choix, création, mise à jour, suppression, et
-mémoire continue des calques et réglages mécaniques de la machine active."""
+"""Machine profiles: list, choice, creation, update, deletion, and continuous memory of the layers and mechanical
+settings of the active machine.
+"""
 
 import copy
 import json
@@ -10,34 +11,34 @@ from PyQt6.QtCore import QTimer
 
 from laser_studio.i18n import tr
 
-# Délai avant l'écriture sur disque après un changement de calque (ms) :
-# regroupe les rafales de changements (saisie d'un nombre...).
+# Delay before writing to disk after a layer change (ms):
+# groups bursts of changes (typing a number...).
 PERSIST_DELAY_MS = 600
 
 
 @dataclass
 class ProfileFields:
-    """Ce que les profils machine lisent et réappliquent dans la fenêtre."""
+    """What the machine profiles read and apply again in the window."""
 
-    # Tous les champs d'un profil, tels qu'affichés (pages, matériaux,
-    # calques).
+    # All the fields of a profile, as displayed (pages, materials,
+    # layers).
     capture: Callable[[], dict]
-    # Réapplique les champs d'un profil (sauf les calques).
+    # Reapplies the fields of a profile (except layers).
     apply: Callable[[dict], None]
-    # Réapplique les calques mémorisés : (calques, en_entier).
+    # Reapplies the memorized layers: (layers, in_full).
     apply_layers: Callable[[list, bool], None]
-    # Ce qui est mémorisé en continu dans le profil actif : calques et
-    # réglages mécaniques (décalage, surbalayage).
+    # What is memorized continuously in the active profile: layers and
+    # mechanical settings (offset, overscan).
     memory: Callable[[], dict]
-    # Après un changement de profil : résolution et qualité suivent la
-    # focale.
+    # After a profile change: resolution and quality follow the
+    # focal.
     profile_selected: Callable[[], None]
-    # Les calques liés suivent la focale validée.
+    # Linked layers follow the validated focal.
     link_layers_to_focal: Callable[[], None]
 
 
 class MachineProfilesController:
-    """Liste des profils machine (`profiles`) et ses actions.
+    """List of the machine profiles (`profiles`) and its actions.
 
         machines = MachineProfilesController(
             self, page.profile_combo, fields,
@@ -45,18 +46,16 @@ class MachineProfilesController:
         )
         page.profile_selected.connect(machines.on_selected)
 
-    `combo` : la liste des profils (page Paramètres du graveur). `fields` :
-    voir ProfileFields. `save_settings()` : écrit les réglages machine sur
-    disque (après un changement de calque).
+    `combo`: the list of profiles (Engraver settings page). `fields`: see ProfileFields. `save_settings()`:
+    writes the machine settings to disk (after a layer change).
 
-    Les calques et réglages mécaniques de la machine active sont rangés dans
-    son profil à chaque changement (schedule_persist), une fois le
-    démarrage terminé (persist_ready).
+    The layers and mechanical settings of the active machine are stored in its profile at each change
+    (schedule_persist), once startup is finished (persist_ready).
     """
 
     def __init__(self, parent, combo, fields, save_settings, dialogs=None):
-        # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
-        # qui répond à la place de l'utilisateur dans les tests.
+        # Dialogs (UserDialogs): those of the window, or an object
+        # that answers in place of the user in tests.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(parent)
@@ -65,23 +64,27 @@ class MachineProfilesController:
         self._fields = fields
         self._save_settings = save_settings
         self.profiles = []
-        # Faux tant que le démarrage n'est pas terminé : avant, on
-        # écraserait les calques enregistrés par ceux, par défaut, du
-        # démarrage.
+        # False as long as startup is not finished: before, we would
+        # overwrite the saved layers with the default ones of
+        # startup.
         self.persist_ready = False
         self._applying = False
         self._persist_timer = None
-        # Fonctions appelées quand le profil affiché ou la liste change (add_listener) : macros filtrées
-        # par profil, par exemple.
+        # Functions called when the displayed profile or the list changes (add_listener): macros filtered
+        # by profile, for instance.
         self._listeners = []
 
-    # -- liste
+    # -- list
 
     def load(self, raw_json, last_name, default_profile):
-        """Liste enregistrée (JSON), profil sélectionné la dernière fois, et
-        profil créé si la liste est vide. Applique en entier le profil
-        sélectionné (calques compris : aucun objet n'est encore sur le
-        canevas au démarrage)."""
+        """Saved list (JSON), profile selected last time, and profile created if the list is empty. Applies the
+        whole selected profile (layers included: no object is on the canvas yet at startup).
+
+        Args:
+            raw_json: saved list as JSON text, may be empty or invalid.
+            last_name: name of the profile selected last time.
+            default_profile: profile created when the list is empty.
+        """
         try:
             self.profiles = json.loads(raw_json) if raw_json else []
         except (TypeError, ValueError):
@@ -89,21 +92,34 @@ class MachineProfilesController:
         if not self.profiles:
             self.profiles = [default_profile]
         self.refresh_combo(select_name=last_name)
-        # refresh_combo sélectionne avec les signaux bloqués : on applique
-        # donc nous-mêmes le profil sélectionné.
+        # refresh_combo selects with signals blocked: we therefore
+        # apply the selected profile ourselves.
         index = self._combo.currentIndex()
         if 0 <= index < len(self.profiles):
             self.apply(self.profiles[index], full=True)
 
     def to_json(self):
+        """The list of profiles as JSON text.
+
+        Returns:
+            The JSON text.
+        """
         return json.dumps(self.profiles)
 
     def names(self):
-        """Noms des profils, dans l'ordre de la liste."""
+        """Names of the profiles, in the order of the list.
+
+        Returns:
+            The list of names.
+        """
         return [profile.get("name", "") for profile in self.profiles]
 
     def add_listener(self, callback):
-        """`callback()` sera appelée à chaque changement du profil affiché ou de la liste."""
+        """`callback()` will be called at each change of the displayed profile or of the list.
+
+        Args:
+            callback: function without argument.
+        """
         self._listeners.append(callback)
 
     def _notify(self):
@@ -111,14 +127,21 @@ class MachineProfilesController:
             callback()
 
     def current_name(self):
-        """Nom du profil sélectionné, ou None."""
+        """Name of the selected profile, or None.
+
+        Returns:
+            The name, or None.
+        """
         if self._combo.currentIndex() < 0:
             return None
         return self._combo.currentText()
 
     def refresh_combo(self, select_name=None):
-        """Remplit la liste (signaux bloqués), et sélectionne `select_name`
-        s'il existe."""
+        """Fill the list (signals blocked), and select `select_name` if it exists.
+
+        Args:
+            select_name: name of the profile to select, or None.
+        """
         self._combo.blockSignals(True)
         self._combo.clear()
         for profile in self.profiles:
@@ -131,7 +154,11 @@ class MachineProfilesController:
         self._notify()
 
     def current_profile(self):
-        """Profil sélectionné (dict), ou None."""
+        """Selected profile (dict), or None.
+
+        Returns:
+            The profile, or None.
+        """
         index = self._current_index()
         return None if index is None else self.profiles[index]
 
@@ -142,12 +169,15 @@ class MachineProfilesController:
     # -- application
 
     def apply(self, profile, full=False):
-        """Applique un profil : champs, puis calques.
+        """Apply a profile: fields, then layers.
 
-        Les calques mémorisés sont lus AVANT de toucher au moindre champ, et
-        la mémoire continue est suspendue pendant l'opération : changer la
-        focale ou le décalage émet des signaux qui auraient sinon écrit les
-        calques de l'ANCIENNE machine dans le profil de la NOUVELLE.
+        The remembered layers are read BEFORE touching any field, and the continuous memory is suspended during
+        the operation: changing the focal or the offset emits signals which would otherwise have written the
+        layers of the OLD machine into the profile of the NEW one.
+
+        Args:
+            profile: profile dictionary.
+            full: True to replace the whole list of layers.
         """
         saved_layers = copy.deepcopy(profile.get("layers"))
         self._applying = True
@@ -159,7 +189,11 @@ class MachineProfilesController:
         self._notify()
 
     def on_selected(self, index):
-        """Profil choisi dans la liste."""
+        """Profile chosen in the list.
+
+        Args:
+            index: index in the list, -1 or out of range is ignored.
+        """
         if index < 0 or index >= len(self.profiles):
             return
         self.apply(self.profiles[index])
@@ -168,7 +202,7 @@ class MachineProfilesController:
     # -- actions
 
     def new_profile(self):
-        """Nouveau profil, avec les réglages affichés."""
+        """New profile, with the displayed settings."""
         name = self._dialogs.ask_text(tr("machine.new_title"), tr("machine.new_prompt"))
         if name is None or not name.strip():
             return
@@ -178,9 +212,16 @@ class MachineProfilesController:
         self.refresh_combo(select_name=profile["name"])
 
     def new_profile_from_catalog(self, model):
-        """Nouveau profil d'après un modèle du catalogue (models.machine_catalog.MachineModel) : les
-        réglages affichés, remplacés par ce que le constructeur publie (surface, point, vitesse maximale).
-        Nommé d'après le modèle (« (2) », « (3) »… s'il existe déjà), sélectionné et appliqué."""
+        """New profile from a model of the catalogue (models.machine_catalog.MachineModel): the displayed settings,
+        replaced by what the manufacturer publishes (area, dot, maximum speed). Named after the model ("(2)",
+        "(3)"… if it already exists), selected and applied.
+
+        Args:
+            model: model of the catalogue.
+
+        Returns:
+            The new profile.
+        """
         names = set(self.names())
         name, number = model.title, 2
         while name in names:
@@ -195,7 +236,7 @@ class MachineProfilesController:
         return profile
 
     def update_profile(self):
-        """Enregistre les réglages affichés dans le profil sélectionné."""
+        """Save the displayed settings into the selected profile."""
         index = self._current_index()
         if index is None:
             return
@@ -203,13 +244,13 @@ class MachineProfilesController:
         updated = self._fields.capture()
         updated["name"] = name
         self.profiles[index] = updated
-        # Le pas de remplissage des calques suit la focale validée : plus
-        # besoin de lier chaque calque à la main.
+        # The fill interval of layers follows the validated focal: no more
+        # need to link each layer by hand.
         self._fields.link_layers_to_focal()
         self._dialogs.info(tr("machine.updated_title"), tr("machine.updated_body").format(name=name))
 
     def delete_profile(self):
-        """Supprime le profil sélectionné (jamais le dernier)."""
+        """Delete the selected profile (never the last one)."""
         index = self._current_index()
         if index is None:
             return
@@ -221,11 +262,12 @@ class MachineProfilesController:
             self.profiles.pop(index)
             self.refresh_combo()
 
-    # -- mémoire continue
+    # -- continuous memory
 
     def store_memory(self):
-        """Range les calques et réglages mécaniques affichés dans le profil
-        actif (en mémoire ; écrits sur disque par save_settings)."""
+        """Store the displayed layers and mechanical settings into the active profile (in memory; written to disk by
+        save_settings).
+        """
         if self._applying:
             return
         index = self._current_index()
@@ -233,9 +275,12 @@ class MachineProfilesController:
             self.profiles[index].update(self._fields.memory())
 
     def schedule_persist(self, *_args):
-        """Un calque ou un réglage mécanique a changé : rangé tout de suite
-        dans le profil actif (si on change de machine juste après, il est
-        déjà dans SON profil), écrit sur disque peu après."""
+        """A layer or a mechanical setting changed: stored at once into the active profile (if the machine is
+        changed right after, it is already in ITS profile), written to disk shortly after.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         if not self.persist_ready or self._applying:
             return
         self.store_memory()

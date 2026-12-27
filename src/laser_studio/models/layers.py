@@ -1,13 +1,11 @@
-"""Modèle des calques : la liste ordonnée des LaserLayer et leurs réglages.
+"""Model of the layers: the ordered list of LaserLayers and their settings.
 
-Toute modification passe par LayersModel (update, add_layer, remove_layer,
-move_layer, load_list), qui émet le signal correspondant puis `changed`.
-Les vues (tableau des calques, canevas) et la génération lisent le modèle :
-il n'existe plus de copie des réglages ailleurs (ex. l'ancienne puissance de
-gravure image, recopiée dans la fenêtre et qui pouvait diverger du calque).
+Every change goes through LayersModel (update, add_layer, remove_layer, move_layer, load_list), which emits the
+matching signal then `changed`. The views (layer table, canvas) and the generation read the model: no copy of the
+settings exists elsewhere any more (e.g. the old image engraving power, copied into the window and able to
+diverge from the layer).
 
-Chaque changement est écrit dans le journal de débogage
-(LASER_STUDIO_DEBUG=1, voir core/debug_log.py) : ancienne et nouvelle valeur.
+Each change is written to the debug log (LASER_STUDIO_DEBUG=1, see core/debug_log.py): old and new value.
 """
 import uuid
 
@@ -20,8 +18,8 @@ from laser_studio.models.change_log import ChangeLog
 
 log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
-# Modes des calques : codes indépendants de la langue (voir layer_modes.py).
-# ENGRAVE_MODE / CUT_MODE / MARK_MODE : noms historiques des codes.
+# Layer modes: language-independent codes (see layer_modes.py).
+# ENGRAVE_MODE / CUT_MODE / MARK_MODE: historical names of the codes.
 from laser_studio.models.layer_modes import (  # noqa: E402
     LAYER_LASER_CMDS, LAYER_MODE_TR_KEYS, LAYER_MODES, MODE_CUT,
     MODE_FILL, MODE_MARK, MODE_PERF, normalize_mode, normalize_scan_angle,
@@ -34,10 +32,10 @@ DEFAULT_LAYER_COLORS = [
     "#bf5af2", "#64d2ff", "#ffd60a", "#ff375f",
 ]
 
-# Calques de base, toujours présents (voir LayersModel.ensure_base_layers) :
-# rôle -> (clé du nom, couleur, mode, puissance, vitesse, passes, pas de
-# remplissage). Leur nom est fixe (traduit) et ils ne peuvent pas être
-# supprimés ; chaque profil matériau a une entrée pour chacun.
+# Base layers, always present (see LayersModel.ensure_base_layers):
+# role -> (name key, color, mode, power, speed, passes, fill
+# interval). Their name is fixed (translated) and they cannot be
+# deleted; each material profile has an entry for each.
 BASE_LAYER_ROLES = ("engrave", "cut", "mark")
 BASE_LAYER_DEFAULTS = {
     "engrave": ("layers.default_name_engrave", DEFAULT_LAYER_COLORS[2], MODE_FILL, 35.0, 2000, 1, 0.10),
@@ -46,8 +44,8 @@ BASE_LAYER_DEFAULTS = {
 }
 
 
-# Réglages modifiables d'un calque, avec leur type. L'identifiant et le rôle
-# ne se modifient pas (les objets du canevas sont rattachés par identifiant).
+# Editable settings of a layer, with their type. The identifier and the role
+# cannot be edited (canvas objects are attached by identifier).
 LAYER_FIELD_CASTS = {
     "name": str,
     "color": str,
@@ -76,23 +74,23 @@ LAYER_FIELD_CASTS = {
     "by_object": bool,
 }
 
-# Ponts de maintien d'un calque de découpe (voir vector/tabs.py) : bornes des réglages.
+# Holding tabs of a cutting layer (see vector/tabs.py): bounds of the settings.
 TAB_COUNT_MAX = 20
 TAB_WIDTH_MIN_MM, TAB_WIDTH_MAX_MM = 0.1, 10.0
-# Compensation du kerf d'un calque de découpe (voir vector/kerf.py) : largeur de la saignée, en mm.
+# Kerf compensation of a cutting layer (see vector/kerf.py): width of the kerf, in mm.
 KERF_WIDTH_MIN_MM, KERF_WIDTH_MAX_MM = 0.01, 2.0
 DEFAULT_KERF_WIDTH_MM = 0.15
 
-# Arcs d'entrée et de sortie d'un calque de découpe (voir vector/lead.py) : rayon, en mm.
+# Lead-in and lead-out arcs of a cutting layer (see vector/lead.py): radius, in mm.
 LEAD_RADIUS_MIN_MM, LEAD_RADIUS_MAX_MM = 0.2, 10.0
 DEFAULT_LEAD_RADIUS_MM = 1.0
 
-# Perforation (mode Perforation, voir vector/perforate.py) : longueur d'un trait et d'un vide, en mm.
+# Perforation (Perforation mode, see vector/perforate.py): length of a dash and of a gap, in mm.
 PERF_LENGTH_MIN_MM, PERF_LENGTH_MAX_MM = 0.1, 50.0
 DEFAULT_PERF_DASH_MM = 2.0
 DEFAULT_PERF_GAP_MM = 1.0
 
-# Rampe de puissance d'un calque de contour (voir gcode/vector._pass_power) : puissance finale, en %.
+# Power ramp of an outline layer (see gcode/vector._pass_power): final power, in %.
 RAMP_POWER_MIN_PCT, RAMP_POWER_MAX_PCT = 1.0, 100.0
 DEFAULT_RAMP_POWER_PCT = 100.0
 
@@ -101,27 +99,55 @@ DEFAULT_TAB_WIDTH_MM = 0.5
 
 
 def base_layer_name(role):
-    """Nom fixe (traduit) du calque de base `role`."""
+    """Fixed (translated) name of the base layer `role`.
+
+    Args:
+        role: base layer role.
+
+    Returns:
+        The translated name.
+    """
     return tr(BASE_LAYER_DEFAULTS[role][0])
 
 
 def mode_label(mode):
-    """Libellé traduit du mode `mode` (code), à afficher."""
+    """Translated label of mode `mode` (code), to display.
+
+    Args:
+        mode: mode code.
+
+    Returns:
+        The label.
+    """
     key = LAYER_MODE_TR_KEYS.get(normalize_mode(mode))
     return tr(key) if key else str(mode)
 
 
 def layer_label(layer):
-    """« Nom  [mode traduit] » d'un calque, pour les listes et les messages."""
+    """"Name  [translated mode]" of a layer, for lists and messages.
+
+    Args:
+        layer: the `LaserLayer`.
+
+    Returns:
+        The label.
+    """
     return f"{layer.name}  [{mode_label(layer.mode)}]"
 
 
 def validated_settings(source, defaults=None):
-    """Réglages de `source` (dictionnaire) convertis dans leur type.
+    """Settings of `source` (dictionary) converted into their type.
 
-    Les clés qui ne sont pas des réglages (id, role...) sont ignorées. Une
-    valeur inutilisable (type, mode inconnu) est ignorée, ou remplacée par
-    celle de `defaults` (un LaserLayer) s'il est donné."""
+    Keys that are not settings (id, role...) are ignored. An unusable value (type, unknown mode) is ignored, or
+    replaced by that of `defaults` (a LaserLayer) if given.
+
+    Args:
+        source: dictionary of settings.
+        defaults: `LaserLayer` replacing unusable values, or None.
+
+    Returns:
+        {setting: value}.
+    """
     values = {}
     for key, cast in LAYER_FIELD_CASTS.items():
         if key not in source:
@@ -129,7 +155,7 @@ def validated_settings(source, defaults=None):
         try:
             value = cast(source[key])
             if key == "mode":
-                value = normalize_mode(value)       # ancien libellé français -> code
+                value = normalize_mode(value)       # old French label -> code
                 if value not in LAYER_MODES:
                     raise ValueError(value)
             elif key == "laser_cmd":
@@ -164,11 +190,11 @@ def validated_settings(source, defaults=None):
                     raise ValueError(value)
                 value = min(max(value, RAMP_POWER_MIN_PCT), RAMP_POWER_MAX_PCT)
             elif key == "scan_angle":
-                value = normalize_scan_angle(value)     # [0, 180[ ; NaN / infini : refusé
+                value = normalize_scan_angle(value)     # [0, 180[; NaN / infinity: refused
             elif key == "passes":
-                # 0 passe = aucune découpe/marquage généré. On refuse 0 et les
-                # négatifs (souvent issus d'un ancien matériau pass_c=0 ou d'un
-                # profil mal migré). Le spin UI est déjà borné à [1, 50].
+                # 0 passes = no cut/marking generated. We refuse 0 and
+                # negatives (often from an old material pass_c=0 or a
+                # badly migrated profile). The UI spin box is already bounded to [1, 50].
                 value = max(1, int(value))
         except (TypeError, ValueError):
             if defaults is not None:
@@ -179,13 +205,13 @@ def validated_settings(source, defaults=None):
 
 
 class LaserLayer:
-    """Un calque = une couleur + un jeu de réglages laser, comme dans LightBurn.
+    """A layer = a color + a set of laser settings, as in LightBurn.
 
-    `role` : "engrave", "cut" ou "mark" pour les trois calques de base (nom
-    fixe, non supprimables), None pour un calque ajouté.
+    `role`: "engrave", "cut" or "mark" for the three base layers (fixed name, not deletable), None for an added
+    layer.
 
-    Un LaserLayer se lit librement ; il ne se modifie qu'à travers
-    LayersModel.update, pour que chaque changement soit signalé."""
+    A LaserLayer is read freely; it is only modified through LayersModel.update, so that each change is reported.
+    """
 
     def __init__(self, name="Calque", color="#ff3b30", mode=MODE_CUT,
                  power=80.0, speed=300, passes=1, line_interval=0.10,
@@ -194,7 +220,8 @@ class LaserLayer:
                  tab_width=DEFAULT_TAB_WIDTH_MM, kerf=False, kerf_width=DEFAULT_KERF_WIDTH_MM,
                  lead=False, lead_radius=DEFAULT_LEAD_RADIUS_MM,
                  perf_dash=DEFAULT_PERF_DASH_MM, perf_gap=DEFAULT_PERF_GAP_MM,
-                 ramp=False, ramp_power=DEFAULT_RAMP_POWER_PCT, air=False, scan_angle=0.0, by_object=False):
+                 ramp=False, ramp_power=DEFAULT_RAMP_POWER_PCT, air=False, scan_angle=0.0, by_object=False,
+                 ephemeral=False):
         self.id = layer_id or uuid.uuid4().hex[:8]
         self.role = role
         self.name = name
@@ -202,62 +229,78 @@ class LaserLayer:
         self.mode = normalize_mode(mode)    # cf. LAYER_MODES (codes)
         self.power = float(power)           # %
         self.speed = int(speed)             # mm/min
-        self.passes = max(1, int(passes))   # 0 passe = aucune découpe générée
-        self.line_interval = float(line_interval)  # mm (pas du remplissage)
-        # Si True, line_interval suit automatiquement la taille du spot
-        # (MachineConfig.focal) à chaque changement — voir LayersTab.link_all_to_focal.
+        self.passes = max(1, int(passes))   # 0 passes = no cut generated
+        self.line_interval = float(line_interval)  # mm (fill interval)
+        # If True, line_interval automatically follows the spot size
+        # (MachineConfig.focal) at each change (see LayersTab.link_all_to_focal).
         self.line_interval_linked = bool(line_interval_linked)
         self.enabled = bool(enabled)
-        # Surbalayage : appliqué à ce calque seulement si l'option est aussi activée dans Configuration
-        # GRBL (réglage global : elle en donne le mode et la distance). Sans effet hors gravure remplie.
+        # Overscan: applied to this layer only if the option is also enabled in GRBL
+        # Configuration (global setting: it gives its mode and distance). No effect outside filled engraving.
         self.overscan = bool(overscan)
-        # Commande laser propre au calque ("" : celle de Configuration GRBL, voir LAYER_LASER_CMDS).
+        # Laser command specific to the layer ("": that of GRBL Configuration, see LAYER_LASER_CMDS).
         self.laser_cmd = laser_cmd if laser_cmd in LAYER_LASER_CMDS else ""
-        # Ponts de maintien (calque de découpe) : `tabs` les active (le nombre et la largeur sont conservés
-        # quand on le désactive) ; nombre par contour extérieur fermé et largeur en mm le long du tracé.
-        # Sans effet hors découpe.
+        # Holding tabs (cutting layer): `tabs` enables them (number and width are kept
+        # when it is disabled); number per closed outer contour and width in mm along the path.
+        # No effect outside cutting.
         self.tabs = bool(tabs)
         self.tab_count = min(max(0, int(tab_count)), TAB_COUNT_MAX)
         self.tab_width = min(max(float(tab_width), TAB_WIDTH_MIN_MM), TAB_WIDTH_MAX_MM)
-        # Compensation du kerf (calque de découpe) : `kerf` l'active, `kerf_width` (mm) est la largeur de la
-        # saignée du laser ; les contours sont décalés de la moitié. Sans effet hors découpe.
+        # Kerf compensation (cutting layer): `kerf` enables it, `kerf_width` (mm) is the width of the
+        # laser's kerf; contours are offset by half of it. No effect outside cutting.
         self.kerf = bool(kerf)
         self.kerf_width = min(max(float(kerf_width), KERF_WIDTH_MIN_MM), KERF_WIDTH_MAX_MM)
-        # Arcs d'entrée et de sortie (calque de découpe) : `lead` les active, `lead_radius` (mm) est le rayon
-        # du quart de cercle tangent au contour, posé sur la chute. Sans effet hors découpe.
+        # Lead-in and lead-out arcs (cutting layer): `lead` enables them, `lead_radius` (mm) is the radius
+        # of the quarter circle tangent to the contour, placed on the offcut. No effect outside cutting.
         self.lead = bool(lead)
         self.lead_radius = min(max(float(lead_radius), LEAD_RADIUS_MIN_MM), LEAD_RADIUS_MAX_MM)
-        # Perforation (mode Perforation) : longueur d'un trait coupé et d'un vide, en mm. Sans effet
-        # dans les autres modes.
+        # Perforation (Perforation mode): length of a cut dash and of a gap, in mm. No effect
+        # in the other modes.
         self.perf_dash = min(max(float(perf_dash), PERF_LENGTH_MIN_MM), PERF_LENGTH_MAX_MM)
         self.perf_gap = min(max(float(perf_gap), PERF_LENGTH_MIN_MM), PERF_LENGTH_MAX_MM)
-        # Rampe de puissance (découpe, perforation, marquage) : `ramp` l'active, `ramp_power` (%) est la
-        # puissance de la dernière passe ; celle du calque est la première. Sans effet à une seule passe.
+        # Power ramp (cut, perforation, marking): `ramp` enables it, `ramp_power` (%) is the
+        # power of the last pass; that of the layer is the first. No effect with a single pass.
         self.ramp = bool(ramp)
         self.ramp_power = min(max(float(ramp_power), RAMP_POWER_MIN_PCT), RAMP_POWER_MAX_PCT)
-        # Air assist : soufflage allumé (M8) pendant ce calque, éteint (M9) après. Tous les modes.
+        # Air assist: blower on (M8) during this layer, off (M9) after. All modes.
         self.air = bool(air)
-        # Gravure remplie objet par objet : chaque objet (ou paquet d'objets qui se chevauchent) est balayé seul au
-        # lieu d'un balayage de tout le calque ; évite de parcourir le plateau entre des objets éloignés.
+        # Filled engraving object by object: each object (or pack of overlapping objects) is scanned alone instead
+        # of a scan of the whole layer; avoids travelling the bed between distant objects.
         self.by_object = bool(by_object)
-        # Sens de balayage de la gravure remplie : angle (degrés, sens trigonométrique depuis l'axe X, ramené dans
-        # [0, 180[) des lignes. 0 = horizontales (historique), 90 = verticales, 45 = diagonale montante, ou tout
-        # angle libre. Sans effet hors gravure remplie (voir models.layer_modes.SCAN_ANGLE_PRESETS).
+        # Ephemeral layer (plates of a layered relief imported from Stencil Studio): kept in the project and
+        # the history, never memorized in the machine profile nor in a material: it disappears at the next startup.
+        self.ephemeral = bool(ephemeral)
+        # Scan direction of the filled engraving: angle (degrees, counterclockwise from the X axis, brought back into
+        # [0, 180[) of the lines. 0 = horizontal (historical), 90 = vertical, 45 = rising diagonal, or any
+        # free angle. No effect outside filled engraving (see models.layer_modes.SCAN_ANGLE_PRESETS).
         try:
             self.scan_angle = normalize_scan_angle(scan_angle)
         except (TypeError, ValueError):
             self.scan_angle = 0.0
 
     def to_dict(self):
+        """Settings of the layer as a dictionary.
+
+        Returns:
+            A copy of the settings.
+        """
         return dict(self.__dict__)
 
     @staticmethod
     def from_dict(d):
+        """Layer rebuilt from a to_dict() dictionary (old values are repaired).
+
+        Args:
+            d: dictionary of settings.
+
+        Returns:
+            The `LaserLayer`.
+        """
         layer = LaserLayer()
         layer.__dict__.update(d)
-        # Anciens projets / profils pouvaient avoir passes=0 (matériau sans
-        # découpe). On force au minimum 1 pour que la génération produise
-        # bien les contours si le calque est actif.
+        # Old projects / profiles could have passes=0 (material without
+        # cutting). We force at least 1 so that generation does produce
+        # the contours if the layer is active.
         try:
             layer.passes = max(1, int(layer.passes))
         except (TypeError, ValueError):
@@ -271,18 +314,16 @@ def _describe(layer):
 
 
 class LayersModel(QObject):
-    """Liste ordonnée des calques. L'ordre de la liste est aussi l'ordre
-    d'exécution des calques dans le G-Code.
+    """Ordered list of the layers. The order of the list is also the execution order of the layers in the G-Code.
 
-    Signaux, émis après la modification :
-    - layer_changed(id, {réglage: nouvelle valeur}) : seulement les réglages
-      qui ont vraiment changé (aucune émission si rien ne change) ;
-    - layer_added(id), layer_removed(id), layers_reordered() ;
-    - layers_reset() : liste entièrement rechargée (projet, profil machine) ;
-    - changed() : après chacun des signaux précédents, pour qui veut
-      seulement savoir que « les calques ont changé » ;
-    - engrave_layer_selected(id) : calque de la gravure des images choisi
-      (liste « Calque de gravure » de l'onglet image).
+    Signals, emitted after the change:
+    - layer_changed(id, {setting: new value}): only the settings that really changed (no emission if nothing
+      changes);
+    - layer_added(id), layer_removed(id), layers_reordered();
+    - layers_reset(): list entirely reloaded (project, machine profile);
+    - changed(): after each of the previous signals, for whoever only wants to know that "the layers changed";
+    - engrave_layer_selected(id): layer of the image engraving chosen ("Calque de gravure" (engraving layer) list
+      of the image tab).
     """
 
     layer_changed = pyqtSignal(str, dict)
@@ -295,46 +336,71 @@ class LayersModel(QObject):
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        # Calque de la gravure des images choisi par l'utilisateur (None :
-        # le premier calque de gravure, voir engrave_layer).
+        # Image engraving layer chosen by the user (None:
+        # the first engraving layer, see engrave_layer).
         self._engrave_layer_id = None
-        # Les trois calques de base : la gravure (mode remplissage) en première
-        # position, calque proposé par défaut pour la gravure des images
-        # (tramage / séparation couleur), puis la découpe et le marquage.
+        # The three base layers: engraving (fill mode) in first
+        # position, layer offered by default for image engraving
+        # (dithering / color separation), then cutting and marking.
         self.layers = [self.new_base_layer(role) for role in BASE_LAYER_ROLES]
         self._log = ChangeLog(self)
 
-    # Réglages saisis au clavier : une ligne de journal à la fin de la saisie.
+    # Settings typed on the keyboard: one log line at the end of typing.
     TYPED_FIELDS = ("name",)
 
     def flush_log(self):
-        """Écrit tout de suite les saisies en cours dans le journal."""
+        """Write the typing in progress to the log right away."""
         self._log.flush()
 
-    # -- lecture -----------------------------------------------------------
+    # -- reading -----------------------------------------------------------
 
     @staticmethod
     def new_base_layer(role):
-        """Calque de base `role` avec ses réglages par défaut."""
+        """Base layer `role` with its default settings.
+
+        Args:
+            role: base layer role.
+
+        Returns:
+            The `LaserLayer`.
+        """
         key, color, mode, power, speed, passes, interval = BASE_LAYER_DEFAULTS[role]
         return LaserLayer(name=tr(key), color=color, mode=mode, power=power, speed=speed,
                           passes=passes, line_interval=interval, role=role)
 
     def is_base_layer(self, layer):
+        """True if `layer` is one of the three base layers.
+
+        Args:
+            layer: a layer.
+
+        Returns:
+            True for a base layer.
+        """
         return getattr(layer, "role", None) in BASE_LAYER_ROLES
 
     def get(self, layer_id):
+        """Layer of identifier `layer_id`, or None.
+
+        Args:
+            layer_id: layer identifier.
+
+        Returns:
+            The layer, or None.
+        """
         for layer in self.layers:
             if layer.id == layer_id:
                 return layer
         return None
 
     def engrave_layer(self):
-        """Calque de la gravure des images (tramage, séparation couleur) : le
-        calque choisi (select_engrave_layer) s'il existe encore et grave
-        toujours (mode Gravure Remplie) ; sinon le premier calque en mode
-        Gravure Remplie, à défaut le premier calque, ou None s'il n'y a
-        aucun calque."""
+        """Layer of the image engraving (dithering, color separation): the chosen layer (select_engrave_layer) if it
+        still exists and still engraves ("Gravure Remplie" (filled engraving) mode); otherwise the first layer in
+        filled engraving mode, failing that the first layer, or None if there is no layer.
+
+        Returns:
+            The layer, or None.
+        """
         chosen = self.get(self._engrave_layer_id)
         if chosen is not None and chosen.mode == ENGRAVE_MODE:
             return chosen
@@ -344,8 +410,15 @@ class LayersModel(QObject):
         return self.layers[0] if self.layers else None
 
     def select_engrave_layer(self, layer_id):
-        """Choisit le calque de la gravure des images (un calque en mode
-        Gravure Remplie). Renvoie True si le choix a changé."""
+        """Choose the layer of the image engraving (a layer in "Gravure Remplie" (filled engraving) mode). Return
+        True if the choice changed.
+
+        Args:
+            layer_id: layer identifier.
+
+        Returns:
+            True if the choice changed.
+        """
         layer = self.get(layer_id)
         if layer is None or layer.mode != ENGRAVE_MODE:
             log.warning("Calques : calque de gravure ignoré : %r", layer_id)
@@ -358,25 +431,53 @@ class LayersModel(QObject):
         return True
 
     def layer_for_role(self, role):
-        """Calque de base de rôle `role` (« engrave », « cut », « mark »), sinon le calque SVG par défaut."""
+        """Base layer of role `role` ("engrave", "cut", "mark"), otherwise the default SVG layer.
+
+        Args:
+            role: "engrave", "cut" or "mark".
+
+        Returns:
+            The layer.
+        """
         for layer in self.layers:
             if getattr(layer, "role", None) == role:
                 return layer
         return self.default_svg_layer()
 
     def default_svg_layer(self):
-        """Calque par défaut des imports SVG (import classique et PNG -> SVG) :
-        le premier calque en mode Découpe. À défaut, le premier calque."""
+        """Default layer of SVG imports (classic import and PNG -> SVG): the first layer in cutting mode. Failing
+        that, the first layer.
+
+        Returns:
+            The layer, or None without layers.
+        """
         for layer in self.layers:
             if layer.mode == MODE_CUT:
                 return layer
         return self.layers[0] if self.layers else None
 
     def to_list(self):
+        """All the layers as dictionaries, in order.
+
+        Returns:
+            List of dictionaries.
+        """
         return [layer.to_dict() for layer in self.layers]
 
+    def persistent_list(self):
+        """Like to_list, without the ephemeral layers: what the machine profile remembers.
+
+        Returns:
+            List of dictionaries.
+        """
+        return [layer.to_dict() for layer in self.layers if not getattr(layer, "ephemeral", False)]
+
     def colors_by_name(self):
-        """Couleur de chaque calque, par nom (le premier calque d'un nom donné) : couleurs de l'aperçu 2D."""
+        """Color of each layer, by name (the first layer of a given name): colors of the 2D preview.
+
+        Returns:
+            {name: color}.
+        """
         colors = {}
         for layer in self.layers:
             colors.setdefault(layer.name, layer.color)
@@ -385,10 +486,20 @@ class LayersModel(QObject):
     # -- modification ------------------------------------------------------
 
     def update(self, layer_id, **fields):
-        """Modifie les réglages d'un calque. Les valeurs sont converties dans
-        leur type ; une valeur inutilisable est ignorée. Renvoie les réglages
-        qui ont changé ({réglage: nouvelle valeur}), vide si rien n'a changé
-        (aucun signal n'est alors émis)."""
+        """Change the settings of a layer. Values are converted into their type; an unusable value is ignored.
+        Return the settings that changed ({setting: new value}), empty if nothing changed (no signal is then
+        emitted).
+
+        Args:
+            layer_id: layer identifier.
+            **fields: settings to change.
+
+        Returns:
+            The changed settings.
+
+        Raises:
+            KeyError: unknown setting name.
+        """
         unknown = set(fields) - set(LAYER_FIELD_CASTS)
         if unknown:
             raise KeyError(f"Réglages de calque inconnus : {sorted(unknown)}")
@@ -415,6 +526,15 @@ class LayersModel(QObject):
         return changes
 
     def add_layer(self, line_interval=None, line_interval_linked=False):
+        """Add a layer at the end of the list, with the next default color, and return it.
+
+        Args:
+            line_interval: line spacing, or None for the default.
+            line_interval_linked: spacing linked to the laser focal.
+
+        Returns:
+            The new layer.
+        """
         idx = len(self.layers)
         color = DEFAULT_LAYER_COLORS[idx % len(DEFAULT_LAYER_COLORS)]
         kwargs = {"line_interval_linked": line_interval_linked}
@@ -428,7 +548,14 @@ class LayersModel(QObject):
         return layer
 
     def append_layer(self, layer):
-        """Ajoute un calque déjà réglé (`LaserLayer`, ex. plaque importée de Stencil Studio) et le renvoie."""
+        """Add an already set layer (`LaserLayer`, e.g. plate imported from Stencil Studio) and return it.
+
+        Args:
+            layer: `LaserLayer` to add.
+
+        Returns:
+            The same layer.
+        """
         self.layers.append(layer)
         log.info("Calques : ajout de %s : %s", _describe(layer), layer.to_dict())
         self.layer_added.emit(layer.id)
@@ -436,6 +563,11 @@ class LayersModel(QObject):
         return layer
 
     def remove_layer(self, layer_id):
+        """Remove the layer `layer_id`, unless it cannot be removed.
+
+        Args:
+            layer_id: layer identifier.
+        """
         layer = self.get(layer_id)
         if layer is None:
             return
@@ -445,9 +577,16 @@ class LayersModel(QObject):
         self.changed.emit()
 
     def move_layer(self, layer_id, delta):
-        """Décale un calque de `delta` positions dans la liste (-1 = monter,
-        +1 = descendre). Renvoie le nouvel index, ou None si le calque est
-        introuvable / déjà en butée."""
+        """Shift a layer by `delta` positions in the list (-1 = up, +1 = down). Return the new index, or None if the
+        layer cannot be found / is already at the end.
+
+        Args:
+            layer_id: layer identifier.
+            delta: positions to move.
+
+        Returns:
+            The new index, or None.
+        """
         idx = next((i for i, layer in enumerate(self.layers) if layer.id == layer_id), None)
         if idx is None:
             return None
@@ -462,11 +601,14 @@ class LayersModel(QObject):
         return new_idx
 
     def load_list(self, data):
-        """Remplace toute la liste (projet ouvert, profil machine au démarrage).
+        """Replace the whole list (opened project, machine profile at startup).
 
-        Une valeur corrompue est remplacée par celle d'un calque neuf, plutôt
-        que de planter à l'ouverture. Les trois calques de base sont ensuite
-        garantis (ensure_base_layers)."""
+        A corrupted value is replaced by that of a new layer, rather than crashing on opening. The three base
+        layers are then guaranteed (ensure_base_layers).
+
+        Args:
+            data: list of layer dictionaries, or None.
+        """
         layers = []
         for d in data or []:
             if not isinstance(d, dict):
@@ -485,14 +627,13 @@ class LayersModel(QObject):
         self.changed.emit()
 
     def ensure_base_layers(self):
-        """Garantit les trois calques de base (gravure, découpe, marquage),
-        avec leur nom fixe. Appelé par load_list, avant son signal.
+        """Guarantee the three base layers (engraving, cutting, marking), with their fixed name. Called by
+        load_list, before its signal.
 
-        Calques enregistrés avant les rôles (projet, profil machine) : le
-        premier calque sans rôle du bon mode devient le calque de base, et
-        prend son nom fixe (son identifiant ne change pas : les objets du
-        canevas qui y sont rattachés le gardent). S'il n'y en a pas, le
-        calque de base est ajouté avec ses réglages par défaut."""
+        Layers saved before roles (project, machine profile): the first layer without role of the right mode
+        becomes the base layer, and takes its fixed name (its identifier does not change: the canvas objects
+        attached to it keep it). If there is none, the base layer is added with its default settings.
+        """
         for role in BASE_LAYER_ROLES:
             layer = next((layer for layer in self.layers if getattr(layer, "role", None) == role), None)
             if layer is None:

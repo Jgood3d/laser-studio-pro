@@ -1,22 +1,20 @@
 """Liste des polices sans fonderie : « Rubik », jamais « Rubik [NONE] » (police embarquée et même police installée
 sur le système, comme sous Fedora)."""
-import os
-import sys
 import time
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QFont, QFontMetrics
-    from PyQt6.QtWidgets import QApplication, QScrollArea, QStyleOptionViewItem, QVBoxLayout, QWidget
+    from PyQt6.QtWidgets import QScrollArea, QStyleOptionViewItem, QVBoxLayout, QWidget
 
     from laser_studio.ui.app.theme import apply_app_theme
     from laser_studio.ui.fonts import TEXT_FONT, load_bundled_fonts
     from laser_studio.ui.widgets.font_combo import MAX_HEIGHT_RATIO, FontComboBox, plain_family
     HAS_QT = True
-except ImportError:  # pragma: no cover - sans Qt
+except ImportError:  # pragma: no cover - without Qt
     HAS_QT = False
 
 
@@ -24,7 +22,7 @@ except ImportError:  # pragma: no cover - sans Qt
 class FontComboTest(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         load_bundled_fonts()
 
     def test_plain_family(self):
@@ -43,7 +41,7 @@ class FontComboTest(unittest.TestCase):
         combo = FontComboBox()
         seen = []
         combo.currentFontChanged.connect(lambda font: seen.append(font.family()))
-        combo.setCurrentFont(QFont("Rubik [NONE]"))            # nom enregistré par une ancienne version
+        combo.setCurrentFont(QFont("Rubik [NONE]"))            # name saved by an old version
         self.assertEqual(combo.currentText(), TEXT_FONT)
         self.assertEqual(combo.currentFont().family(), TEXT_FONT)
         self.assertIn(TEXT_FONT, seen)

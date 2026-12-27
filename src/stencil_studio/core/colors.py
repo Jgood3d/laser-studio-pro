@@ -1,13 +1,24 @@
-"""Analyse des couleurs : image en aplats ou ombrée, palette, regroupement des teintes, classes.
+"""Colour analysis: flat image, palette, grouping of hues, pixel classes.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
 
 
 def is_flat_image(rgb, valid=None, top=6, share=0.85):
-    """Vrai pour un logo / aplat : quelques couleurs seulement couvrent presque toute l'image."""
+    """Tell whether the image is a logo or flat artwork: a few colours cover almost all of it.
+
+    Args:
+        rgb: Image as an RGB uint8 array.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+        top: Number of most frequent colours taken into account.
+        share: Fraction (0..1) of the pixels these colours must cover.
+
+    Returns:
+        True for a flat image.
+    """
     small = cv2.resize(rgb, None, fx=min(1.0, 300.0 / max(rgb.shape[:2])), fy=min(1.0, 300.0 / max(rgb.shape[:2])),
                        interpolation=cv2.INTER_AREA)
     q = (small >> 4).astype(np.int32)
@@ -20,38 +31,17 @@ def is_flat_image(rgb, valid=None, top=6, share=0.85):
     return float(cnt[:top].sum()) / max(1, code.size) >= share
 
 
-def is_shaded_image(rgb, valid=None):
-    """Vrai pour une photo / figurine ombrée : beaucoup de micro-variations, peu d'aplats francs.
-    Dans ce cas la séparation par tons est en général plus pertinente que par couleurs dominantes."""
-    if is_flat_image(rgb, valid, top=8, share=0.78):
-        return False
-    small = cv2.resize(rgb, None, fx=min(1.0, 280.0 / max(rgb.shape[:2])), fy=min(1.0, 280.0 / max(rgb.shape[:2])),
-                       interpolation=cv2.INTER_AREA)
-    lab = cv2.cvtColor(small, cv2.COLOR_RGB2LAB)
-    L = lab[:, :, 0].astype(np.float32)
-    if valid is not None:
-        vm = cv2.resize(valid.astype(np.uint8), (small.shape[1], small.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
-        if not vm.any():
-            return False
-    else:
-        vm = np.ones(L.shape, bool)
-    # gradient local moyen élevé + beaucoup de niveaux de L distincts → ombrage / photo
-    gx = cv2.Sobel(L, cv2.CV_32F, 1, 0, ksize=3)
-    gy = cv2.Sobel(L, cv2.CV_32F, 0, 1, ksize=3)
-    gmag = np.hypot(gx, gy)[vm]
-    levels = len(np.unique((L[vm] / 4.0).astype(np.int32)))
-    return float(np.median(gmag)) > 6.5 and levels >= 28
-
-
 def _chroma_boost(cen_lab, counts, total):
-    """Score d'importance : surface + vivacité + bonus contours sombres.
-    Les aplats vifs même petits (bandes rouges) restent prioritaires."""
+    """Importance score of each colour: area, vividness and a bonus for dark outlines.
+
+    Vivid areas, even small ones (red stripes), keep priority.
+    """
     frac = counts / max(1.0, float(total))
     surf = np.clip((frac - 0.0010) / 0.04, 0.05, 1.0)
     a = cen_lab[:, 1].astype(np.float32) - 128.0
     b = cen_lab[:, 2].astype(np.float32) - 128.0
     chroma = np.hypot(a, b)
-    # bonus fort pour les couleurs saturées (rouge logo, etc.)
+    # strong bonus for saturated colours (logo red, etc.)
     vivid = 1.0 + 1.35 * np.clip(chroma / 45.0, 0.0, 1.8)
     L = cen_lab[:, 0].astype(np.float32)
     dark = 1.0 + 0.55 * np.clip((55.0 - L) / 55.0, 0.0, 1.0)
@@ -59,8 +49,19 @@ def _chroma_boost(cen_lab, counts, total):
 
 
 def _merge_near_colors(cen, cnt, max_dist=12.0, white_dist=18.0):
-    """Fusionne les centres très proches en Lab. Les quasi-blancs se regroupent plus facilement ;
-    les teintes sombres (traits) ne sont fusionnées que si vraiment identiques."""
+    """Merge the centres that are very close in Lab.
+
+    Near-whites are grouped more easily; dark hues (outlines) are only merged when really identical.
+
+    Args:
+        cen: Colour centres in OpenCV Lab, one per row.
+        cnt: Number of pixels of each centre.
+        max_dist: Lab distance under which two centres are merged.
+        white_dist: Same limit for two near-whites.
+
+    Returns:
+        The pair (centres, pixel counts) after merging; at least 2 centres are kept.
+    """
     cen = np.asarray(cen, np.float32).copy()
     cnt = np.asarray(cnt, np.float64).copy()
     merged = True
@@ -72,13 +73,13 @@ def _merge_near_colors(cen, cnt, max_dist=12.0, white_dist=18.0):
                 dd = float(np.linalg.norm(cen[i] - cen[j]))
                 ch_i = float(np.hypot(cen[i, 1] - 128.0, cen[i, 2] - 128.0))
                 ch_j = float(np.hypot(cen[j, 1] - 128.0, cen[j, 2] - 128.0))
-                # blancs / pâles : seuil large
+                # whites / pale: wide threshold
                 if cen[i, 0] > 180 and cen[j, 0] > 180 and ch_i < 18 and ch_j < 18:
                     lim = white_dist
-                # deux teintes sombres (contours) : seuil strict pour ne pas perdre le trait
+                # two dark shades (outlines): strict threshold so the line is not lost
                 elif cen[i, 0] < 60 and cen[j, 0] < 60:
                     lim = min(max_dist, 9.0)
-                # couleur vive (rouge, etc.) : ne fusionner que si quasi identique
+                # bright colour (red, etc.): merge only if nearly identical
                 elif ch_i >= 28.0 or ch_j >= 28.0:
                     lim = min(max_dist, 8.0)
                 else:
@@ -95,8 +96,12 @@ def _merge_near_colors(cen, cnt, max_dist=12.0, white_dist=18.0):
 
 
 def _select_mmr(cen_lab, counts, total, k, min_dist=11.0, lam=0.45):
-    """Sélectionne jusqu'à k centres en favorisant l'importance et la diversité perceptuelle (Lab).
-    Retourne (indices_choisis, liste_(idx, raison_rejet))."""
+    """Select up to `k` centres, favouring importance and perceptual diversity (Lab).
+
+    Returns:
+        The pair (chosen indices, list of (rejected index, reason)), the reason being "merged" (close to a
+        chosen colour) or "cap" (no room left).
+    """
     m = len(cen_lab)
     if m <= k:
         return list(range(m)), []
@@ -112,7 +117,7 @@ def _select_mmr(cen_lab, counts, total, k, min_dist=11.0, lam=0.45):
             if i in chosen:
                 continue
             dmin = min(float(np.linalg.norm(cen_lab[i] - cen_lab[j])) for j in chosen)
-            # pénalité plus forte sous min_dist ; les accents vifs restent favorisés via imp_n
+            # stronger penalty under min_dist; bright accents stay favoured through imp_n
             pen = 3.2 if dmin < min_dist else lam * np.exp(-dmin / 28.0)
             val = imp_n[i] - pen
             if val > best_val:
@@ -120,7 +125,7 @@ def _select_mmr(cen_lab, counts, total, k, min_dist=11.0, lam=0.45):
                 best_idx = i
         if best_idx is None:
             break
-        # Arrêt anticipé seulement si le candidat est quasi nul (évite de couper noir / détails)
+        # Early stop only if the candidate is nearly nil (avoids cutting black / details)
         if best_val < 0.02 and len(chosen) >= 2:
             break
         chosen.append(best_idx)
@@ -140,7 +145,7 @@ def _lab_to_hex(lab_vec):
 
 
 def _collect_ignored_vivid(cen_lab, counts, total, rejected, min_chroma=22.0):
-    """Liste compacte des couleurs vives non retenues dans la palette finale."""
+    """Short list (at most 6) of the vivid colours left out of the final palette."""
     out = []
     for idx, reason in rejected:
         c = cen_lab[idx]
@@ -158,12 +163,12 @@ def _collect_ignored_vivid(cen_lab, counts, total, rejected, min_chroma=22.0):
 
 
 def _saturated_peaks_lab(rgb, dom, max_peaks=4, min_frac=0.0015):
-    """Centres Lab des aplats saturés (rouge, etc.) via histogramme HSV — même s'ils sont fins."""
+    """Lab centres of the saturated areas (red, etc.) from the HSV histogram, even thin ones."""
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
     m = (dom > 0) & (hsv[:, :, 1] >= 80) & (hsv[:, :, 2] >= 40)
     if int(m.sum()) < 50:
         return np.zeros((0, 3), np.float32), np.zeros(0, np.float64)
-    # quantifie la teinte (H) en 18 seaux
+    # quantises the hue (H) into 18 buckets
     h = hsv[:, :, 0][m].astype(np.int32)
     bins = np.bincount(h // 10, minlength=18)
     total = float(m.sum())
@@ -186,10 +191,15 @@ def _saturated_peaks_lab(rgb, dom, max_peaks=4, min_frac=0.0015):
 
 
 def _flat_palette(lab0, dom, n, min_frac=0.0025, radius=13.0, meta=None, rgb=None):
-    """Palette d'un logo / d'une illustration à aplats : couleurs dominantes cherchées sur les pixels « plats »
-    (sans les bords anti-crénelés, qui ne sont que des mélanges de deux couleurs), par recherche de modes.
-    Garde les petites zones vraiment distinctes (bandes, nez, yeux, langue) grâce à la diversité MMR et au bonus
-    de vivacité chromatique. Retourne les centres (Lab OpenCV) ou None si l'image n'est pas à aplats."""
+    """Palette of a logo or of flat artwork.
+
+    The dominant colours are searched by modes on the "flat" pixels (without the anti-aliased edges, which are
+    only mixes of two colours). Small but really distinct areas (stripes, nose, eyes, tongue) are kept thanks to
+    the MMR diversity and the chroma bonus.
+
+    Returns:
+        The centres (OpenCV Lab) sorted by lightness, or None if the image is not flat.
+    """
     m = dom > 0
     k3 = np.ones((3, 3), np.uint8)
     rng = np.zeros(m.shape, np.float32)
@@ -218,7 +228,7 @@ def _flat_palette(lab0, dom, n, min_frac=0.0025, radius=13.0, meta=None, rgb=Non
         sel = np.linalg.norm(rem - c, axis=1) < radius
         n_sel = int(sel.sum())
         chroma = float(np.hypot(c[1] - 128.0, c[2] - 128.0))
-        # aplats vifs (bandes rouges) acceptés plus petits que les gris neutres
+        # bright flat areas (red bands) accepted smaller than neutral greys
         need = (min_frac * 0.45 * total) if chroma >= 28.0 else (min_frac * total)
         if n_sel >= need:
             cens.append(c)
@@ -228,7 +238,7 @@ def _flat_palette(lab0, dom, n, min_frac=0.0025, radius=13.0, meta=None, rgb=Non
         return None
     cen = np.array(cens, np.float32)
     cnt = np.array(cnts, np.float64)
-    # injecte les aplats saturés (bandes rouges fines) s'ils manquent
+    # injects the saturated flat areas (thin red bands) if missing
     if rgb is not None:
         sp, sc = _saturated_peaks_lab(rgb, dom.astype(np.uint8), max_peaks=4, min_frac=0.0012)
         for i in range(len(sp)):
@@ -236,26 +246,26 @@ def _flat_palette(lab0, dom, n, min_frac=0.0025, radius=13.0, meta=None, rgb=Non
                 continue
             cen = np.vstack([cen, sp[i][None, :]])
             cnt = np.append(cnt, sc[i])
-    # fusion des centres presque identiques (dégradés doux / quasi-blancs anti-crénelés)
+    # merge of nearly identical centres (soft gradients / antialiased near-whites)
     cen, cnt = _merge_near_colors(cen, cnt, max_dist=12.0, white_dist=20.0)
-    # l'image est-elle bien à aplats ? (la plupart des pixels du sujet sont proches d'une couleur trouvée ;
-    # mesuré sur la palette complète, avant de la réduire au nombre de plaques demandé)
+    # is the image really made of flat areas? (most subject pixels are close to a colour found;
+    # measured on the full palette, before reducing it to the number of plates requested)
     pl = lab0[m]
     if len(pl) > 60000:
         pl = pl[np.random.default_rng(5).choice(len(pl), 60000, replace=False)]
     dmin = np.sqrt(((pl[:, None, :] - cen[None, :, :]) ** 2).sum(-1)).min(1)
     if float((dmin < 16.0).mean()) < 0.80:
         return None
-    # nombre naturel de couleurs (auto) : n reste un plafond
-    n_use = min(n, len(cen))  # lié au nombre de plaques manuel (plafond = n)
-    # sélection MMR avec bonus de vivacité chromatique si plus de candidats que n plaques
+    # natural number of colours (auto): n stays a ceiling
+    n_use = min(n, len(cen))  # tied to the manual number of plates (ceiling = n)
+    # MMR selection with chromatic vividness bonus if more candidates than n plates
     if len(cen) > n_use:
         chosen, rejected = _select_mmr(cen, cnt, total, n_use, min_dist=11.0, lam=0.45)
         if meta is not None:
             ign = _collect_ignored_vivid(cen, cnt, total, rejected)
             if ign:
                 meta["ml_ignored"] = ign
-        # rattache les centres écartés les plus proches sans altérer les teintes vives retenues
+        # attaches the closest discarded centres without altering the retained bright shades
         kept_cen = cen[chosen].copy()
         for idx, reason in rejected:
             if reason == "merged":
@@ -268,16 +278,18 @@ def _flat_palette(lab0, dom, n, min_frac=0.0025, radius=13.0, meta=None, rgb=Non
 
 
 def _assign_flat(lab, cen, tol=16.0):
-    """Étiquette chaque pixel par la couleur la plus proche ; un pixel de bord (loin de toutes les couleurs, car mélange
-    de deux d'entre elles) va à la plus proche des deux couleurs qu'il mélange, pas à une troisième couleur
-    intermédiaire (évite les liserés parasites entre le noir et le bleu). Aucun flou des étiquettes : les contours
-    fins sont conservés."""
+    """Label each pixel with the nearest colour.
+
+    An edge pixel (far from every colour, being a mix of two) goes to the nearer of the two colours it mixes,
+    not to a third intermediate colour (this avoids stray fringes between black and blue). The labels are not
+    blurred: thin outlines are kept.
+    """
     h, w = lab.shape[:2]
     n = len(cen)
     flat_lab = lab.reshape(-1, 3)
     labels = np.empty(len(flat_lab), np.int64)
     dm = np.empty(len(flat_lab), np.float32)
-    for s0 in range(0, len(flat_lab), 400000):      # par blocs : pas de tableau géant sur les grandes images
+    for s0 in range(0, len(flat_lab), 400000):      # in blocks: no giant array on large images
         blk = flat_lab[s0:s0 + 400000]
         d = np.sqrt(((blk[:, None, :] - cen[None, :, :]) ** 2).sum(-1))
         labels[s0:s0 + 400000] = d.argmin(1)
@@ -303,16 +315,25 @@ def _assign_flat(lab, cen, tol=16.0):
 
 
 def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
-    """Classe chaque pixel du sujet parmi au plus n couleurs dominantes (k-means / modes en Lab).
+    """Assign each pixel of the subject to one of at most `n` dominant colours (k-means or modes in Lab).
 
-    - picks : couleurs choisies à la pipette (listes de RGB). Elles servent de centres
-      préférés. Le nombre de plaques demandé (n) est TOUJOURS respecté.
-        • len(picks) == n  → centres exacts
-        • len(picks) <  n  → picks en graines + k-means pour le reste
-        • len(picks) >  n  → on garde les n picks les mieux réparties en luminosité
-    - auto : fusion des couleurs proches / sélection MMR avec bonus de vivacité chromatique
-      (uniquement quand il n'y a pas de picks).
-    Retourne (labels, centres RGB triés du plus sombre au plus clair).
+    With picked colours, they are used as preferred centres and the requested number is respected as far as the
+    image has distinct colours: with `n` picks they are the centres; with fewer, they are completed by other
+    colours of the image; with more, `n` of them spread over the lightness range are kept. Without picks,
+    `auto` merges close colours and selects them with a bonus for vividness.
+
+    Args:
+        rgb: Image as an RGB uint8 array.
+        dom: Mask of the subject (non zero = subject) used to search the colours.
+        n: Wanted number of colours, clamped between 2 and 8.
+        valid: Unused.
+        auto: True to merge and select the colours automatically (`n` is then a maximum).
+        picks: Colours picked with the eyedropper, as (r, g, b) tuples, or None.
+        meta: Dictionary that receives `ml_ignored` (vivid colours left out), or None.
+
+    Returns:
+        The pair (labels, colours): an int32 array of the image size holding the index of the colour of each
+        pixel, and the list of (r, g, b) centres sorted from the darkest to the lightest.
     """
     h, w = rgb.shape[:2]
     lab = cv2.cvtColor(cv2.GaussianBlur(rgb, (0, 0), max(1.0, 0.003 * max(h, w))),
@@ -322,7 +343,7 @@ def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
     picks = picks or []
     n = int(max(2, min(8, n)))
 
-    # ---------- Cas pipette ----------
+    # ---------- Eyedropper case ----------
     if picks:
         order_p = sorted(picks, key=lambda c: cv2.cvtColor(
             np.array([[c]], np.uint8), cv2.COLOR_RGB2LAB)[0, 0, 0])
@@ -334,7 +355,7 @@ def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
             cen = cv2.cvtColor(np.array([order_p], np.uint8),
                                cv2.COLOR_RGB2LAB).reshape(n, 3).astype(np.float32)
         else:
-            # Les picks sont des centres FIXES ; on complète jusqu'à n avec des modes distants
+            # The picks are FIXED centres; completed up to n with distant modes
             fixed = cv2.cvtColor(np.array([order_p], np.uint8),
                                  cv2.COLOR_RGB2LAB).reshape(len(order_p), 3).astype(np.float32)
             src = lab0 if auto else lab
@@ -347,16 +368,16 @@ def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
             crit = (cv2.TERM_CRITERIA_EPS + cv2.TERM_CRITERIA_MAX_ITER, 30, 0.5)
             k_extra = min(max(n + 2, n * 2), 12)
             _, _, cand = cv2.kmeans(pts, k_extra, None, crit, 3, cv2.KMEANS_PP_CENTERS)
-            # part des picks, ajoute les candidats les plus éloignés des centres déjà choisis
+            # share of the picks, adds the candidates farthest from the centres already chosen
             cen_list = [fixed[i] for i in range(len(fixed))]
             while len(cen_list) < n and len(cand):
                 dmin = np.array([min(float(np.linalg.norm(c - f)) for f in cen_list) for c in cand])
                 j = int(np.argmax(dmin))
-                if dmin[j] < 8.0:   # plus rien de distinct
+                if dmin[j] < 8.0:   # nothing distinct left
                     break
                 cen_list.append(cand[j])
                 cand = np.delete(cand, j, 0)
-            # si encore trop peu : comble avec k-means à n puis impose les picks
+            # if still too few: fill with k-means at n then impose the picks
             if len(cen_list) < n:
                 _, _, cen = cv2.kmeans(pts, n, None, crit, 3, cv2.KMEANS_PP_CENTERS)
                 for f in fixed:
@@ -381,10 +402,10 @@ def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
                              cv2.COLOR_LAB2RGB).reshape(n, 3)
         return labels, [tuple(int(v) for v in q) for q in rgb_c]
 
-    # ---------- Cas classique (sans pipette) ----------
+    # ---------- Classic case (no eyedropper) ----------
     if auto:
         pal = _flat_palette(lab0, dom, n, meta=meta, rgb=rgb)
-        if pal is not None:     # logo / illustration à aplats : palette par modes, étiquettes sans flou
+        if pal is not None:     # flat logo / illustration: palette by modes, labels without blur
             lab_f = cv2.cvtColor(cv2.GaussianBlur(rgb, (0, 0), 0.6), cv2.COLOR_RGB2LAB).astype(np.float32)
             labels = _assign_flat(lab_f, pal)
             rgb_c = cv2.cvtColor(np.clip(pal, 0, 255).reshape(1, len(pal), 3).astype(np.uint8),
@@ -405,15 +426,15 @@ def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
         d = np.sqrt(((pts[:, None, :] - cen[None, :, :]) ** 2).sum(-1))
         cnt = np.bincount(d.argmin(1), minlength=len(cen)).astype(np.float64)
         total_pts = float(len(pts))
-        # filtre le bruit micro-pixel (< 0.25 %)
+        # filters micro-pixel noise (< 0.25 %)
         valid_c = [i for i in range(len(cen)) if cnt[i] >= 0.0025 * total_pts]
         if len(valid_c) >= 2:
             cen = cen[valid_c]
             cnt = cnt[valid_c]
-        # regroupe les quasi-blancs et teintes presque identiques avant la sélection
+        # groups near-whites and nearly identical shades before the selection
         cen, cnt = _merge_near_colors(cen, cnt, max_dist=12.0, white_dist=19.0)
-        n_use = min(n, len(cen))  # lié au nombre de plaques manuel (plafond = n)
-        # sélection MMR avec bonus chromatique pour préserver les accents vifs (ex. bandes rouges)
+        n_use = min(n, len(cen))  # tied to the manual number of plates (ceiling = n)
+        # MMR selection with chromatic bonus to preserve bright accents (e.g. red bands)
         chosen, rejected = _select_mmr(cen, cnt, total_pts, n_use, min_dist=11.0, lam=0.45)
         if meta is not None:
             ign = _collect_ignored_vivid(cen, cnt, total_pts, rejected)
@@ -421,7 +442,7 @@ def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
                 meta["ml_ignored"] = ign
         cen = cen[chosen]
         cnt = cnt[chosen]
-        # élagage des clusters redondants ou de mélange intermédiaire sans supprimer les couleurs vives distinctes
+        # prunes redundant or intermediate blend clusters without removing distinct bright colours
         for _ in range(len(cen)):
             k = len(cen)
             if k <= 2:
@@ -485,3 +506,24 @@ def color_classes(rgb, dom, n, valid=None, auto=True, picks=None, meta=None):
     rgb_c = cv2.cvtColor(np.clip(cen, 0, 255).reshape(1, n, 3).astype(np.uint8),
                          cv2.COLOR_LAB2RGB).reshape(n, 3)
     return labels, [tuple(int(v) for v in q) for q in rgb_c]
+
+
+def guess_style(rgb):
+    """Guess the stencil style to start with from the image.
+
+    Args:
+        rgb: Image as an RGB or RGBA uint8 array.
+
+    Returns:
+        "portrait" for a photo (many half-tones), "lineart" for a line drawing (black made of thin lines),
+        "silhouette" for a flat logo.
+    """
+    gray = cv2.cvtColor(rgb[..., :3], cv2.COLOR_RGB2GRAY)
+    k = 600.0 / max(gray.shape)
+    if k < 1:
+        gray = cv2.resize(gray, None, fx=k, fy=k, interpolation=cv2.INTER_AREA)
+    if ((gray > 40) & (gray < 215)).mean() > 0.35:
+        return "portrait"
+    dark = (gray < 128).astype(np.uint8)
+    kept = cv2.erode(dark, np.ones((5, 5), np.uint8)).sum() / max(1, int(dark.sum()))   # black in thin lines: little remains
+    return "lineart" if kept < 0.5 else "silhouette"

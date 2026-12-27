@@ -1,39 +1,45 @@
-"""Ponts de maintien (micro-joints) des découpes, sans Qt.
+"""Holding tabs (micro joints) of cuts, without Qt.
 
-Un pont est un court tronçon du contour que le laser ne coupe pas : la pièce reste attachée à la plaque
-jusqu'à la fin du job, puis se détache d'un geste (un coup de cutter ou de pince). Sans pont, une pièce
-détachée peut bouger, basculer ou tomber dans le nid d'abeille, et le laser qui passe ensuite la brûle ou
-la déplace.
+A tab is a short section of the contour that the laser does not cut: the part stays attached to the plate until
+the end of the job, then comes off with one gesture (a stroke of a cutter or pliers). Without a tab, a detached
+part may move, tip or fall into the honeycomb, and the laser passing afterwards burns it or moves it.
 
-Règles :
-  * seuls les contours FERMÉS sont concernés (un tracé ouvert n'enferme aucune pièce) ;
-  * `count` ponts, répartis à égale distance le long du contour ; la largeur `width` (mm) se mesure le
-    long du tracé ;
-  * un contour trop court pour porter ses ponts en garde moins (voir `effective_count`), voire aucun : on
-    préfère couper complètement une petite pièce plutôt que de la laisser tenir par un pont plus large que
-    ce qui reste coupé ;
-  * le résultat est la liste des tronçons À COUPER (les ponts en sont exclus) ;
-  * des ponts peuvent aussi être posés à la souris (outil Modifier › Pont) : `manual_centres` retrouve ceux d'un
-    contour, `cut_runs_at` coupe entre eux ; ils remplacent alors les ponts répartis de ce contour.
+Rules:
+  * only CLOSED contours are concerned (an open path encloses no part);
+  * `count` tabs, spread at equal distance along the contour; the width `width` (mm) is measured along the path;
+  * a contour too short to carry its tabs keeps fewer (see `effective_count`), or even none: it is preferable to
+    cut a small part completely rather than leave it held by a tab wider than what remains cut;
+  * the result is the list of sections TO CUT (tabs are excluded from it);
+  * tabs may also be placed with the mouse (Modify › Tab tool): `manual_centres` finds those of a contour,
+    `cut_runs_at` cuts between them; they then replace the spread tabs of that contour.
 """
 import math
 
 from laser_studio.vector.contour import closed_points, is_closed, lerp
 
-# Longueur minimale de coupe (en nombre de largeurs de pont) entre deux ponts : en dessous, les ponts se
-# touchent presque et la pièce n'est plus vraiment découpée.
+# Minimum cut length (in number of tab widths) between two tabs: below it, the tabs almost
+# touch and the part is not really cut anymore.
 MIN_CUT_RUN_FACTOR = 2.0
 
 
 def effective_count(total_length, count, width):
-    """Nombre de ponts réellement posés sur un contour de longueur `total_length`.
+    """Number of tabs actually placed on a contour of length `total_length`.
 
-    Chaque tronçon coupé entre deux ponts doit faire au moins MIN_CUT_RUN_FACTOR fois la largeur d'un
-    pont. Renvoie 0 quand même un seul pont ne respecte pas cette règle (petite pièce) ou quand les
-    réglages n'ont pas de sens (nombre ou largeur nuls)."""
+    Each cut section between two tabs must be at least MIN_CUT_RUN_FACTOR times the width of a tab. Return 0 when
+    even a single tab does not respect this rule (small part) or when the settings make no sense (zero number or
+    width).
+
+    Args:
+        total_length: contour length in mm.
+        count: requested tabs.
+        width: tab width in mm.
+
+    Returns:
+        Number of tabs.
+    """
     if count <= 0 or width <= 0 or total_length <= 0:
         return 0
-    # N ponts : N tronçons coupés de (total_length / N - width) chacun.
+    # N tabs: N cut sections of (total_length / N - width) each.
     n = int(count)
     while n >= 1 and total_length / n - width < MIN_CUT_RUN_FACTOR * width:
         n -= 1
@@ -41,8 +47,18 @@ def effective_count(total_length, count, width):
 
 
 def _slice(pts2, cum2, a, b):
-    """Points du tracé entre les abscisses curvilignes a < b (tracé « doublé » : le contour deux fois de
-    suite, pour pouvoir passer par le point de départ sans cas particulier)."""
+    """Points of the path between curvilinear abscissas a < b ("doubled" path: the contour twice in a row, to be
+    able to go through the starting point without special case).
+
+    Args:
+        pts2: points of the doubled contour.
+        cum2: their abscissas.
+        a: start abscissa.
+        b: end abscissa.
+
+    Returns:
+        The points.
+    """
     out = []
     n = len(pts2)
     for i in range(n - 1):
@@ -59,14 +75,23 @@ def _slice(pts2, cum2, a, b):
 
 
 def cut_runs(poly, count, width, offset_fraction=0.5):
-    """Tronçons À COUPER d'un contour fermé auquel on pose `count` ponts de `width` mm.
+    """Sections TO CUT of a closed contour on which `count` tabs of `width` mm are placed.
 
-    Renvoie une liste de tracés (liste de points (x, y)), dans le sens du contour. Si aucun pont ne peut
-    être posé (tracé ouvert, contour trop court, réglages nuls), renvoie `[poly]` : le tracé d'origine,
-    inchangé.
+    Return a list of paths (lists of (x, y) points), in the direction of the contour. If no tab can be placed
+    (open path, contour too short, zero settings), returns `[poly]`: the original path, unchanged.
 
-    offset_fraction : place le centre du premier pont à cette fraction de l'écart entre deux ponts (0,5 :
-    ponts centrés entre le point de départ et le suivant, donc jamais sur le point de départ du tracé)."""
+    offset_fraction: places the centre of the first tab at this fraction of the gap between two tabs (0.5: tabs
+    centred between the starting point and the next, hence never on the starting point of the path).
+
+    Args:
+        poly: contour.
+        count: number of tabs.
+        width: tab width in mm.
+        offset_fraction: position of the first tab.
+
+    Returns:
+        The paths to cut.
+    """
     if not is_closed(poly):
         return [poly]
     pts = closed_points(poly)
@@ -78,47 +103,22 @@ def cut_runs(poly, count, width, offset_fraction=0.5):
     if n == 0:
         return [poly]
 
-    # Le contour deux fois de suite : un tronçon qui passe par le point de départ n'est plus un cas à part.
+    # The contour twice in a row: a section passing through the start point is no longer a special case.
     pts2 = pts[:-1] + pts
     cum2 = cum[:-1] + [c + total for c in cum]
     pitch = total / n
     runs = []
     for k in range(n):
         centre = (k + offset_fraction) * pitch
-        start = centre + width / 2.0            # fin du pont k
-        end = centre + pitch - width / 2.0      # début du pont k + 1
+        start = centre + width / 2.0            # end of tab k
+        end = centre + pitch - width / 2.0      # start of tab k + 1
         run = _slice(pts2, cum2, start, end)
         if len(run) >= 2:
             runs.append(run)
     return runs or [poly]
 
 
-def tab_positions(poly, count, width, offset_fraction=0.5):
-    """Centres (x, y) des ponts posés sur `poly` (pour un aperçu ou un test) ; liste vide si aucun."""
-    if not is_closed(poly):
-        return []
-    pts = closed_points(poly)
-    cum = [0.0]
-    for i in range(len(pts) - 1):
-        cum.append(cum[-1] + math.hypot(pts[i + 1][0] - pts[i][0], pts[i + 1][1] - pts[i][1]))
-    total = cum[-1]
-    n = effective_count(total, count, width)
-    if n == 0:
-        return []
-    pts2 = pts[:-1] + pts
-    cum2 = cum[:-1] + [c + total for c in cum]
-    out = []
-    for k in range(n):
-        s = ((k + offset_fraction) * total / n)
-        for i in range(len(pts2) - 1):
-            if cum2[i] <= s <= cum2[i + 1] and cum2[i + 1] - cum2[i] > 1e-12:
-                out.append(lerp(pts2[i], pts2[i + 1], (s - cum2[i]) / (cum2[i + 1] - cum2[i])))
-                break
-    return out
-
-
-
-# Un pont posé à la souris appartient au contour qui passe à moins de cela (le kerf déplace un peu le contour).
+# A tab placed with the mouse belongs to the contour passing within less than this (kerf moves the contour a little).
 MANUAL_SNAP_MM = 1.0
 
 
@@ -131,7 +131,15 @@ def _lengths(poly):
 
 
 def position_on(poly, point):
-    """(abscisse curviligne, distance) du point du contour fermé `poly` le plus proche de `point`."""
+    """(curvilinear abscissa, distance) of the point of the closed contour `poly` closest to `point`.
+
+    Args:
+        poly: closed contour.
+        point: (x, y).
+
+    Returns:
+        (abscissa, distance).
+    """
     pts, cum = _lengths(poly)
     best = (0.0, float("inf"))
     for i in range(len(pts) - 1):
@@ -146,7 +154,17 @@ def position_on(poly, point):
 
 
 def manual_centres(poly, points, snap=MANUAL_SNAP_MM):
-    """Abscisses (triées) des ponts posés à la souris (`points`, (x, y) en mm) qui tombent sur ce contour fermé."""
+    """(Sorted) abscissas of the tabs placed with the mouse (`points`, (x, y) in mm) that fall on this closed
+    contour.
+
+    Args:
+        poly: contour.
+        points: (x, y) tabs placed by hand.
+        snap: distance in mm.
+
+    Returns:
+        Sorted abscissas.
+    """
     if not is_closed(poly):
         return []
     found = (position_on(poly, point) for point in points)
@@ -154,8 +172,17 @@ def manual_centres(poly, points, snap=MANUAL_SNAP_MM):
 
 
 def cut_runs_at(poly, centres, width):
-    """Tronçons À COUPER d'un contour fermé dont les ponts, larges de `width` mm, sont centrés aux abscisses
-    `centres` (triées) ; `[poly]` s'il n'y en a aucun. Deux ponts trop proches se fondent en un."""
+    """Sections TO CUT of a closed contour whose tabs, `width` mm wide, are centred at abscissas `centres` (sorted);
+    `[poly]` if there are none. Two tabs too close merge into one.
+
+    Args:
+        poly: closed contour.
+        centres: sorted abscissas of the tabs.
+        width: tab width in mm.
+
+    Returns:
+        The paths to cut.
+    """
     if not centres or not is_closed(poly) or width <= 0:
         return [poly]
     pts, cum = _lengths(poly)

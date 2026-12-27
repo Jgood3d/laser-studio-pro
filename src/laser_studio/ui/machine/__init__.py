@@ -1,6 +1,6 @@
-"""Panneaux de la machine, sous les onglets : pilotage, actions de job…
+"""Panels of the machine, under the tabs: control, job actions…
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.machine import MachinePanel
 

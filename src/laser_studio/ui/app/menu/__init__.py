@@ -1,6 +1,6 @@
-"""Menu et barre d'outils de la fenêtre principale.
+"""Menu and toolbar of the main window.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.app.menu import AppActions, AppMenuBar, AppToolBar
 

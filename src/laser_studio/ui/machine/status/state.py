@@ -1,14 +1,14 @@
-"""État GRBL de la machine, et déverrouillage en alarme."""
+"""GRBL state of the machine, and unlocking in alarm."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtWidgets import QLabel, QPushButton, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
 
-# Pas un état GRBL : affiché à sa place quand le graveur ne répond plus (MachineConnection.unresponsive_changed).
+# Not a GRBL state: shown in its place when the engraver stops answering (MachineConnection.unresponsive_changed).
 UNRESPONSIVE_STATE = "Unresponsive"
 
-# Couleur du libellé d'état selon l'état GRBL, gris pour un état inconnu.
+# Colour of the state label according to the GRBL state, grey for an unknown state.
 STATE_COLORS = {
     UNRESPONSIVE_STATE: "#f39c12",
     "Idle": "#2ecc71",
@@ -23,18 +23,24 @@ NO_VALUE = "—"
 
 
 def state_text(state):
-    """État GRBL dans la langue de l'interface (« Idle » -> « Prêt ») ; un état inconnu garde son nom GRBL."""
+    """GRBL state in the interface language ("Idle" -> "Ready"); an unknown state keeps its GRBL name.
+
+    Args:
+        state: GRBL state name, such as "Idle".
+
+    Returns:
+        The translated name, or `state` itself if unknown.
+    """
     key = f"grbl_state.{state}"
     text = tr(key)
     return state if text == key else text
 
 
 class MachineStateView(QWidget):
-    """Libellé de l'état GRBL (« État : Idle »), coloré selon l'état.
+    """Label of the GRBL state ("State: Idle"), coloured according to the state.
 
-    Il ne lit pas la machine : la fenêtre (plus tard un contrôleur) lui
-    transmet chaque état reçu par set_state(). Le bouton « Déverrouiller »
-    n'apparaît qu'en alarme, et émet unlock_requested :
+    It does not read the machine: the window (later a controller) passes it each received state through
+    set_state(). The "Unlock" button only appears in alarm, and emits unlock_requested:
 
         view = MachineStateView()
         view.unlock_requested.connect(engraver.unlock)
@@ -54,19 +60,23 @@ class MachineStateView(QWidget):
         self.set_state(None)
 
     def set_state(self, state):
-        """Affiche l'état GRBL ; None (graveur déconnecté) : un tiret gris."""
+        """Show the GRBL state; None (engraver disconnected): a grey dash.
+
+        Args:
+            state: GRBL state name, or None when disconnected.
+        """
         self.state_label.setText(
             tr("ui.dro_state").format(value=NO_VALUE if state is None else state_text(state))
         )
         color = STATE_COLORS.get(state, UNKNOWN_STATE_COLOR)
         self.state_label.setStyleSheet(f"color: {color}; font-weight: bold;")
-        # Le bouton apparaît de lui-même dès que l'état Alarm est détecté
-        # (ex. fin de course déclenchée) et disparaît dès que l'état change :
-        # jamais de déverrouillage automatique sans action volontaire.
+        # The button appears by itself as soon as the Alarm state is detected
+        # (e.g. limit switch triggered) and disappears as soon as the state changes:
+        # never an automatic unlock without a deliberate action.
         self.unlock_button.setVisible(state == "Alarm")
 
     def _unlock_button(self):
-        """Bouton rouge « Déverrouiller », masqué hors alarme."""
+        """Red "Unlock" button, hidden out of alarm."""
         button = QPushButton(tr("ui.unlock_alarm"))
         button.setStyleSheet(
             "background-color: #c0392b; color: white; "

@@ -1,27 +1,26 @@
-"""Fusion des arêtes communes, sans Qt : une arête partagée par deux contours n'est coupée qu'une fois.
+"""Merging of common edges, without Qt: an edge shared by two contours is cut only once.
 
-Deux pièces rangées côte à côte (imbrication « pièces jointives », puzzle, pavage…) ont une arête en commun :
-sans traitement, le laser la coupe deux fois, une fois pour chaque pièce. `merge_shared_edges` repère les
-tronçons de contours qui se recouvrent (parallèles, à moins de `tol` mm l'un de l'autre, sur au moins
-quelques dixièmes de mm) et ne garde que celui du PREMIER contour de la liste ; chez les suivants, le tronçon
-est retiré et le contour devient un tracé ouvert.
+Two parts laid side by side (nesting with "adjoining parts", puzzle, tiling…) have an edge in common: without
+processing, the laser cuts it twice, once for each part. `merge_shared_edges` finds the overlapping sections of
+contours (parallel, less than `tol` mm apart, over at least a few tenths of mm) and only keeps that of the FIRST
+contour of the list; in the following ones, the section is removed and the contour becomes an open path.
 
-Un contour qui n'a rien en commun avec un autre est rendu tel quel (le même objet). Un contour dont on a
-retiré un seul tronçon devient UN tracé ouvert qui, refermé en pensée, redonne le contour d'origine : l'ordre
-de découpe (l'intérieur avant l'extérieur, `vector/order.py`) et l'appartenance des trous restent justes. Si
-plusieurs tronçons sont retirés, il devient plusieurs tracés ouverts.
+A contour with nothing in common with another is returned as is (the same object). A contour from which a single
+section was removed becomes ONE open path which, mentally closed again, gives back the original contour: the
+cutting order (inside before outside, `vector/order.py`) and the ownership of holes remain right. If several
+sections are removed, it becomes several open paths.
 
-À appeler APRÈS la compensation du kerf (`vector/kerf.py`) : deux pièces écartées d'exactement un kerf ont, une
-fois décalées de kerf/2 chacune, des arêtes qui se confondent, et c'est ce que l'on fusionne.
+To call AFTER kerf compensation (`vector/kerf.py`): two parts spaced exactly one kerf apart have, once each
+offset by kerf/2, edges that coincide, and this is what gets merged.
 """
 import math
 
-MERGE_TOL_MM = 0.05          # écart maximal entre deux arêtes pour les dire communes
-MIN_OVERLAP_MM = 0.2         # recouvrement minimal pour compter (réduit pour un segment très court)
-MIN_KEEP_MM = 0.02           # un reste plus court, au bord d'un tronçon retiré, est retiré aussi
-CLOSE_TOL_MM = 0.01          # un tracé qui revient à son départ à moins de cela est fermé
-MAX_SEGMENTS = 300000        # au-delà, rien n'est fusionné (le calcul serait trop long)
-_CELL_MM = 2.0               # côté des cases de la grille de recherche des voisins
+MERGE_TOL_MM = 0.05          # maximum gap between two edges to call them shared
+MIN_OVERLAP_MM = 0.2         # minimum overlap to count (reduced for a very short segment)
+MIN_KEEP_MM = 0.02           # a shorter remainder, at the edge of a removed section, is removed too
+CLOSE_TOL_MM = 0.01          # a path returning to its start within less than this is closed
+MAX_SEGMENTS = 300000        # beyond that, nothing is merged (the computation would be too long)
+_CELL_MM = 2.0               # cell side of the neighbor search grid
 _EPS = 1e-9
 
 
@@ -30,7 +29,7 @@ def _closed(poly):
 
 
 def _ring(poly):
-    """(points, fermé) : pour un tracé fermé, le point de fermeture n'est pas répété."""
+    """(points, closed): for a closed path, the closing point is not repeated."""
     pts = [(float(x), float(y)) for x, y in poly]
     if _closed(pts):
         return pts[:-1], True
@@ -48,24 +47,33 @@ class _Seg:
         self.length = math.hypot(dx, dy)
         self.ux = dx / self.length if self.length > 0 else 0.0
         self.uy = dy / self.length if self.length > 0 else 0.0
-        self.drops = []                  # intervalles [t0, t1] (fraction du segment) à ne pas couper
+        self.drops = []                  # intervals [t0, t1] (fraction of the segment) not to cut
 
 
 def _overlap(a, b, tol):
-    """Intervalles de recouvrement de deux segments : ((t0, t1) sur `a`, (t0, t1) sur `b`), fractions de leur
-    longueur, ou None s'ils ne sont pas des arêtes communes."""
-    # Le plus court des deux est comparé à la droite du plus long.
+    """Overlap intervals of two segments: ((t0, t1) on `a`, (t0, t1) on `b`), fractions of their length, or None if
+    they are not common edges.
+
+    Args:
+        a: segment.
+        b: segment.
+        tol: distance tolerance in mm.
+
+    Returns:
+        ((t0, t1) on `a`, (t0, t1) on `b`), or None.
+    """
+    # The shorter of the two is compared to the line of the longer.
     if a.length >= b.length:
         long_, short, swapped = a, b, False
     else:
         long_, short, swapped = b, a, True
     ux, uy = long_.ux, long_.uy
-    # Distances des deux extrémités du plus court à la droite du plus long.
+    # Distances of both ends of the shorter to the line of the longer.
     d0 = abs((short.ax - long_.ax) * uy - (short.ay - long_.ay) * ux)
     d1 = abs((short.bx - long_.ax) * uy - (short.by - long_.ay) * ux)
     if d0 > tol or d1 > tol:
         return None
-    # Abscisses (en mm depuis le départ du plus long) des extrémités du plus court.
+    # Abscissas (in mm from the start of the longer) of the ends of the shorter.
     t_a = (short.ax - long_.ax) * ux + (short.ay - long_.ay) * uy
     t_b = (short.bx - long_.ax) * ux + (short.by - long_.ay) * uy
     lo, hi = max(0.0, min(t_a, t_b)), min(long_.length, max(t_a, t_b))
@@ -76,12 +84,12 @@ def _overlap(a, b, tol):
     span = t_b - t_a
     s0, s1 = (lo - t_a) / span, (hi - t_a) / span
     on_short = (max(0.0, min(s0, s1)), min(1.0, max(s0, s1)))
-    # `a` est le plus long quand rien n'a été échangé : son intervalle est alors celui sur `long_`.
+    # `a` is the longer one when nothing was swapped: its interval is then the one on `long_`.
     return (on_short, on_long) if swapped else (on_long, on_short)
 
 
 def _count_runs(flags, closed):
-    """Nombre de séries de tronçons retirés (False) dans `flags` ; un contour fermé se lit en rond."""
+    """Number of runs of removed sections (False) in `flags`; a closed contour is read circularly."""
     runs = 0
     for i, keep in enumerate(flags):
         if not keep and (flags[i - 1] if (closed or i > 0) else True):
@@ -100,7 +108,7 @@ def _union(intervals):
 
 
 def _find_pairs(segs, tol):
-    """Paires (i, j), i < j, de segments de contours différents dont les boîtes se rejoignent (grille)."""
+    """Pairs (i, j), i < j, of segments of different contours whose boxes meet (grid)."""
     cells = {}
     for n, s in enumerate(segs):
         x0, x1 = sorted((s.ax, s.bx))
@@ -123,11 +131,19 @@ def _find_pairs(segs, tol):
 
 
 def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
-    """Retire des contours les arêtes déjà coupées par un contour précédent de la liste.
+    """Remove from the contours the edges already cut by a previous contour of the list.
 
-    Renvoie (nouveaux tracés, longueur retirée en mm, nombre de tronçons retirés). Les tracés sont dans le
-    même ordre ; un contour entamé est remplacé, à sa place, par ses tronçons restants (un tracé ouvert si le
-    tronçon retiré est d'un seul tenant), un contour entièrement en double disparaît."""
+    Return (new paths, removed length in mm, number of removed sections). The paths are in the same order; a
+    partly removed contour is replaced, at its place, by its remaining sections (one open path if the removed
+    section is in one piece), an entirely duplicated contour disappears.
+
+    Args:
+        polygons: contours, in cutting order.
+        tol: distance tolerance in mm.
+
+    Returns:
+        (paths, removed length in mm, removed sections).
+    """
     rings = [_ring(p) for p in polygons]
     segs = []
     by_owner = [[] for _ in rings]
@@ -149,7 +165,7 @@ def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
         if found is None:
             continue
         (a_lo, a_hi), (b_lo, b_hi) = found
-        # Le contour d'indice le plus bas garde son tracé ; l'autre le perd.
+        # The contour with the lowest index keeps its path; the other loses it.
         if a.owner < b.owner:
             b.drops.append([b_lo, b_hi])
         else:
@@ -164,7 +180,7 @@ def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
         if not any(s.drops for s in by_owner[owner]):
             result.append(original)
             continue
-        # Éléments du contour, dans l'ordre : (départ, arrivée, gardé ?).
+        # Elements of the contour, in order: (start, end, kept?).
         items = []
         for s in by_owner[owner]:
             if not s.drops:
@@ -184,12 +200,12 @@ def merge_shared_edges(polygons, tol=MERGE_TOL_MM):
                 p0 = (s.ax, s.ay) if t0 <= 0.0 else (s.ax + (s.bx - s.ax) * t0, s.ay + (s.by - s.ay) * t0)
                 p1 = (s.bx, s.by) if t1 >= 1.0 else (s.ax + (s.bx - s.ax) * t1, s.ay + (s.by - s.ay) * t1)
                 if keep and (t1 - t0) * s.length < MIN_KEEP_MM:
-                    keep = False                        # une miette entre deux tronçons retirés
+                    keep = False                        # a crumb between two removed sections
                 items.append((p0, p1, keep))
         kept_len = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b, keep in items if keep)
         total_len = sum(math.hypot(b[0] - a[0], b[1] - a[1]) for a, b, keep in items)
         removed_mm += total_len - kept_len
-        # Tronçons retirés d'un seul tenant (un contour entièrement retiré compte pour un).
+        # Sections removed in one piece (a fully removed contour counts as one).
         flags = [keep for _, _, keep in items]
         removed_runs += max(_count_runs(flags, closed), 1)
         if closed:

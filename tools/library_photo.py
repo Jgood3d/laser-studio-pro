@@ -5,7 +5,7 @@
     python tools/library_photo.py boite-lumineuse-led --out photo.png
     python tools/library_photo.py --list
 
-Le modèle est tel que la fiche le donne aux dimensions par défaut : contours du générateur (`builders.py`), texte
+Le modèle est tel que la fiche le donne aux dimensions par défaut : contours du générateur (`boite_led.py`), texte
 découpé importé comme le fait la bibliothèque (vraies lettres de la police). L'image est celle de l'onglet « Photo » de
 la fiche (le nom du fichier contient « photo »). À refaire quand le dessin du modèle change.
 
@@ -13,9 +13,11 @@ Outil de développement : en plus de PyQt6, il demande numpy, Pillow et mapbox-e
 (`pip install numpy pillow mapbox-earcut`). Rendu logiciel (tampon de profondeur), sans OpenGL.
 """
 import argparse
+import io
 import math
 import os
 import sys
+import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
@@ -24,7 +26,7 @@ import numpy as np   # noqa: E402
 import mapbox_earcut   # noqa: E402
 from PIL import Image, ImageDraw, ImageFilter, ImageFont   # noqa: E402
 
-from laser_studio_plugins.tools.library import builders   # noqa: E402
+from laser_studio_plugins.tools.library import bac_rangement, boite_led, marque_page   # noqa: E402
 
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
 FONT_FILE = os.path.join(REPO, "src", "laser_studio", "resources", "fonts", "Rubik-Regular.ttf")
@@ -37,7 +39,7 @@ SUPERSAMPLE = 2
 
 
 # ----------------------------------------------------------------------
-# Géométrie : maillages de triangles
+# Geometry: triangle meshes
 # ----------------------------------------------------------------------
 class Mesh:
     """Triangles (n, 3, 3), normale par triangle, couleur de base et indicateur de surface éclairée par les LED."""
@@ -94,7 +96,7 @@ def plate_mesh(name, contours, place, thickness, hole_lit=()):
 
     origin = to3d(0, 0, 0)
     axis_u, axis_v, axis_f = to3d(1, 0, 0) - origin, to3d(0, 1, 0) - origin, to3d(0, 0, 1) - origin
-    axis_f = axis_f / np.linalg.norm(axis_f)   # f va de 0 à 1 dans l'épaisseur : direction seule
+    axis_f = axis_f / np.linalg.norm(axis_f)   # f goes from 0 to 1 through the thickness: direction only
     for index, (outer, holes) in enumerate(nest(contours)):
         rings = [outer] + holes
         flat = np.array([p for ring in rings for p in ring], dtype=np.float64)
@@ -146,7 +148,7 @@ def circle(cx, cy, radius, count=48):
 
 
 # ----------------------------------------------------------------------
-# Modèle : boîte lumineuse LED
+# Model: LED light box
 # ----------------------------------------------------------------------
 def text_contours(values):
     """Contours (u, v) des lettres du texte lumineux, dans le repère du dessus : importés comme la bibliothèque le fait
@@ -161,7 +163,7 @@ def text_contours(values):
     with tempfile.TemporaryDirectory() as folder:
         path = os.path.join(folder, "boite.svg")
         with open(path, "w", encoding="utf-8") as handle:
-            handle.write(builders.boite_led_svg(values))
+            handle.write(boite_led.boite_led_svg(values))
         objects = import_library_svg(path, lambda role: role, 0.0)
     del app
 
@@ -186,9 +188,9 @@ def box_meshes(values, explode):
     """Maillages de la boîte, éclatée de `explode` mm (0 = montée). Dessus, dessous, faces, côtés, ruban LED."""
     t = values["thickness"]
     length, width = values["length"], values["width"]
-    pieces = builders.boite_led_pieces(values)
+    pieces = boite_led.boite_led_pieces(values)
     letters = text_contours(values)
-    diameter = builders.boite_led_cable_diameter(values)
+    diameter = boite_led.boite_led_cable_diameter(values)
     shift = {"Dessus": (0, 0, explode), "Dessous": (0, 0, -explode), "Face_avant": (0, -explode, 0),
              "Face_arriere": (0, 3.4 * explode, 0), "Cote_gauche": (-explode, 0, 0), "Cote_droit": (explode, 0, 0)}
     meshes = []
@@ -200,7 +202,7 @@ def box_meshes(values, explode):
             contours += letters
         if name == "Face_arriere" and diameter > 0:
             contours.append(circle(w / 2, h / 2, diameter / 2))
-        base = builders.boite_led_placement(name, values)
+        base = boite_led.boite_led_placement(name, values)
         dx, dy, dz = shift[name]
 
         def place(u, v, f, base=base, dx=dx, dy=dy, dz=dz):
@@ -229,14 +231,14 @@ def light_interior(meshes, values):
 
 
 # ----------------------------------------------------------------------
-# Rendu : tampon de profondeur
+# Rendering: depth buffer
 # ----------------------------------------------------------------------
 class Camera:
     def __init__(self, yaw, pitch, centre, size, fov_scale):
         self.centre, self.size, self.fov = np.array(centre, dtype=float), size, fov_scale
         cy, sy, cp, sp = math.cos(yaw), math.sin(yaw), math.cos(pitch), math.sin(pitch)
-        # Repère de la caméra : droite, haut, avant (de la scène vers l'œil, inversé)
-        self.forward = np.array([sy * cp, cy * cp, -sp])          # direction du regard (de l'œil vers la scène)
+        # Camera frame: right, up, forward (from the scene towards the eye, reversed)
+        self.forward = np.array([sy * cp, cy * cp, -sp])          # view direction (from the eye towards the scene)
         self.right = np.array([cy, -sy, 0.0])
         self.up = np.cross(self.right, self.forward)
         self.right = np.cross(self.forward, self.up)
@@ -381,8 +383,92 @@ def box_photo(values):
     return compose(left, right, ("Monté, ruban LED allumé", "Vue éclatée"), size)
 
 
+# ----------------------------------------------------------------------
+# Model: desk tray with a low front
+# ----------------------------------------------------------------------
+def tray_meshes(values, explode):
+    """Maillages du bac, éclaté de `explode` mm (0 = monté)."""
+    shift = {"Dessous": (0, 0, -explode), "Avant": (-explode, 0, 0), "Arriere": (explode, 0, 0),
+             "Cote_gauche": (0, explode, 0), "Cote_droit": (0, -explode, 0)}
+    meshes = []
+    for name, (contour, _w, _h) in bac_rangement.bac_pieces(values).items():
+        base = bac_rangement.bac_placement(name, values)
+
+        def place(u, v, f, base=base, move=shift[name]):
+            return tuple(a + b for a, b in zip(base(u, v, f), move))
+
+        meshes.append(plate_mesh(name, [contour], place, values["thickness"]))
+    return meshes
+
+
+def tray_photo(values):
+    values = dict(values, clearance=0.0)                    # joints closed on the picture
+    size = (780, 560)
+    angles = math.radians(52), math.radians(32)             # the low front on the left, the inside visible
+    left = view(tray_meshes(values, 0.0), *angles, size, glow_on=False)
+    right = view(tray_meshes(values, 0.45 * values["width"]), *angles, size, glow_on=False)
+    return compose(left, right, ("Monté", "Vue éclatée"), size)
+
+
+# ----------------------------------------------------------------------
+# Model: bookmarks (the ten shapes, as the preview of the sheet shows them)
+# ----------------------------------------------------------------------
+def _landscape(path):
+    """Write an example drawing (mountains and moon) to `path`, for the image zone."""
+    width, height = 900, 1500
+    picture = Image.new("L", (width, height), 235)
+    draw = ImageDraw.Draw(picture)
+    draw.ellipse((540, 170, 740, 370), fill=120)
+    for level, (base, swing, phase) in enumerate(((760, 210, 0.4), (960, 160, 2.1), (1160, 110, 4.0))):
+        ridge = [(x, base - swing * abs(math.sin(x / 210 + phase)) - 40 * math.sin(x / 67 + phase))
+                 for x in range(0, width + 1, 6)]
+        draw.polygon([(0, height), *ridge, (width, height)], fill=175 - 60 * level)
+    for x in range(40, width, 95):
+        top = 1090 + 90 * math.sin(x * 1.7)
+        draw.polygon([(x, top), (x + 62, top + 330), (x - 62, top + 330)], fill=12)
+    draw.rectangle((0, 1310, width, height), fill=12)
+    picture.save(path)
+
+
+def bookmark_photo(values):
+    from PyQt6.QtCore import QBuffer
+    from PyQt6.QtWidgets import QApplication
+    from laser_studio.plugin_api import library_image, svg_import
+    from laser_studio.ui.fonts import load_bundled_fonts
+    from laser_studio_plugins.tools.library.thumbnails import details_preview
+    app = QApplication.instance() or QApplication([])
+    load_bundled_fonts()
+    tall, column, margin = 560, 256, 28
+    sheet = Image.new("RGB", (5 * column + margin, 2 * (tall + margin) + margin), BACKGROUND)
+    # (shape, layout, border, name) from left to right, then on the second row.
+    samples = ((1, 1, 1, "Emma"), (2, 1, 0, "Hugo"), (3, 2, 1, ""), (4, 1, 2, "Louise"), (5, 3, 1, "Camille"),
+               (6, 1, 1, "Paul"), (7, 3, 0, "Nathan"), (8, 1, 0, "Zoé"), (9, 1, 1, "Alice"), (10, 1, 0, "Jules"))
+    with tempfile.TemporaryDirectory() as folder:
+        picture, drawing = os.path.join(folder, "image.png"), os.path.join(folder, "marque-page.svg")
+        _landscape(picture)
+        for index, (shape, layout, border, name) in enumerate(samples):
+            with open(drawing, "w", encoding="utf-8") as handle:
+                handle.write(marque_page.marque_page(dict(values, shape=shape, layout=layout, border=border)))
+            texts = {field.key: svg_import.TextChange(text=name) for field in svg_import.find_texts(drawing, {})
+                     if field.label == "Prénom"}
+            image, _size, _pieces = details_preview(drawing, tall, {}, texts,
+                                                    {"Image": library_image.ImageChoice(picture)})
+            buffer = QBuffer()
+            buffer.open(QBuffer.OpenModeFlag.ReadWrite)
+            image.save(buffer, "PNG")
+            tile = Image.open(io.BytesIO(bytes(buffer.data()))).convert("RGBA")
+            row, place = divmod(index, 5)
+            sheet.paste(tile, (margin + place * column + (column - margin - tile.width) // 2,
+                               margin + row * (tall + margin)), tile)
+    del app
+    return sheet
+
+
 MODELS = {
-    "boite-lumineuse-led": (box_photo, builders.BOITE_LED_DEFAULTS, os.path.join("lampes", "boite-lumineuse-led")),
+    "bac-rangement": (tray_photo, bac_rangement.BAC_DEFAULTS, os.path.join("bureau", "bac-rangement")),
+    "boite-lumineuse-led": (box_photo, boite_led.BOITE_LED_DEFAULTS, os.path.join("lampes", "boite-lumineuse-led")),
+    "marque-page-personnalisable": (bookmark_photo, marque_page.MARQUE_PAGE_DEFAULTS,
+                                    os.path.join("bureau", "marque-page-personnalisable")),
 }
 
 

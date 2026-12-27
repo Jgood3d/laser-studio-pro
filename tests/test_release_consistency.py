@@ -51,7 +51,7 @@ class ReleaseConsistencyTests(unittest.TestCase):
                          "base_version du spec RPM (packaging/fedora/) doit être la version de l'application")
 
     def test_release_notes_file_matches_the_version_if_present(self):
-        name = f"RELEASE_NOTES_{self.app_version()}.md"          # les notes des versions précédentes sont ignorées
+        name = f"RELEASE_NOTES_{self.app_version()}.md"          # the notes of previous versions are ignored
         if os.path.exists(os.path.join(REPO, name)):
             self.assertTrue(read(name).startswith(f"## [{self.app_version()}]"))
 
@@ -68,7 +68,7 @@ class ReleaseConsistencyTests(unittest.TestCase):
                 self.assertFalse(mark in text, f"brouillon « {mark} » à compléter dans {name}")
 
     def test_new_modules_are_documented_in_the_project_structure(self):
-        structure = read("CONTRIBUTING.md")          # « Structure du projet », sortie du README
+        structure = read("CONTRIBUTING.md")          # "Project structure", moved out of the README
         for module in ("vector/dxf.py", "vector/importers.py", "settings_window.py"):
             if os.path.exists(os.path.join(ROOT, module)):
                 self.assertIn(f"`{module}`", structure, f"{module} absent de la structure du projet (CONTRIBUTING.md)")

@@ -47,10 +47,10 @@ taille (la fenêtre fait environ 70 mm de large).
   1. Dans cette fiche, saisir le prénom. L'onglet « Aperçu » montre la boule
      telle qu'elle sera importée.
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». La boule arrive sur le
+  2. Cliquer sur « Importer ». La boule arrive sur le
      calque Découpe, en un seul tracé.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre planche.
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre planche.
      Exemple pour du contreplaqué de 3 mm (à tester sur une chute) :
      500–800 mm/min, 80–100 %, passes selon l'épaisseur.
 
@@ -58,9 +58,9 @@ taille (la fenêtre fait environ 70 mm de large).
      GRBL) : les ajours sont coupés avant le contour, la boule ne bouge pas
      avant la fin.
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
   Pour toute la famille : importer la boule une fois par prénom, puis les
   répartir sur la planche (« Imbrication auto » dans l'éditeur vectoriel).

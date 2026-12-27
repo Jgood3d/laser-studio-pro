@@ -1,18 +1,14 @@
 """Liste du calque de destination des outils (ui/widgets/layer_picker.py, prêtée par plugin_ui)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK
     from laser_studio.models.layers import LaserLayer, layer_label
     from laser_studio.plugin_ui import LayerPicker
     from job_fakes import memory_preferences
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     LayerPicker = None
 
 
@@ -20,7 +16,7 @@ except ImportError:  # PyQt6 manquant
 class LayerPickerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.prefs = memory_preferences(self)["UIConfig"].values
@@ -41,18 +37,18 @@ class LayerPickerTests(unittest.TestCase):
         first = self.picker("cut")
         first.setCurrentIndex(3)
         first.activated.emit(3)
-        self.assertEqual(self.picker("cut").layer_id(), self.layers[3].id)    # un autre outil le reprend
-        self.assertEqual(self.picker("engrave").layer_id(), self.layers[2].id)  # mémoire par rôle
+        self.assertEqual(self.picker("cut").layer_id(), self.layers[3].id)    # another tool takes it over
+        self.assertEqual(self.picker("engrave").layer_id(), self.layers[2].id)  # memory per role
 
     def test_change_by_the_program_is_not_remembered(self):
-        self.picker("cut").setCurrentIndex(3)                     # « Réinitialiser », lecture des réglages…
+        self.picker("cut").setCurrentIndex(3)                     # "Reset", reading of the settings…
         self.assertEqual(self.picker("cut").layer_id(), self.layers[1].id)
 
     def test_layer_kept_by_the_tool_comes_first_and_missing_ones_are_ignored(self):
         self.prefs["generators/layer/cut"] = self.layers[3].id
         self.assertEqual(self.picker("cut", self.layers[0].id).layer_id(), self.layers[0].id)
         self.assertEqual(self.picker("cut", "disparu").layer_id(), self.layers[3].id)
-        for bad in ("disparu", 3, ["x"]):                          # calque d'un autre projet, valeur illisible
+        for bad in ("disparu", 3, ["x"]):                          # layer of another project, unreadable value
             self.prefs["generators/layer/cut"] = bad
             self.assertEqual(self.picker("cut").layer_id(), self.layers[1].id)
 

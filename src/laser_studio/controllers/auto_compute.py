@@ -1,15 +1,16 @@
-"""Calcul automatique du G-Code : quand « Graver » est affiché et que le G-Code du dessin manque ou ne correspond
-plus aux réglages, le calcul part tout seul. Il ne fait que calculer : rien n'est jamais envoyé au graveur.
+"""Automatic G-Code computation: when "Graver" (engrave) is shown and the G-Code of the drawing is missing or no
+longer matches the settings, the computation starts by itself. It only computes: nothing is ever sent to the
+engraver.
 
-Il part à l'ouverture de « Graver », puis un court instant après chaque changement (AUTO_DELAY_MS, pour ne pas
-calculer à chaque cran d'un réglage). Il ne part pas pendant une gravure (ce poste envoie ses lignes), pendant un autre
-calcul, sur un problème déjà affiché, ni après « Annuler » jusqu'au prochain changement. Un job interrompu qui attend sa
-reprise ne le bloque pas : la reprise garde le G-Code tel qu'il est parti (controllers/launch.py).
-Un dessin trop long à calculer attend un clic (JobController.generate(auto=True)). Un G-Code importé ou retouché à la
-main n'est jamais remplacé (JobController.needs_calculation).
+It starts when "Graver" opens, then a short moment after each change (AUTO_DELAY_MS, so as not to compute at
+every notch of a setting). It does not start during an engraving (this computer is sending its lines), during
+another computation, on an already displayed problem, or after "Annuler" (cancel) until the next change. An
+interrupted job waiting to be resumed does not block it: the resume keeps the G-Code as it left
+(controllers/launch.py). It starts whatever its duration, with "Annuler" in the launch block. An imported or hand
+edited G-Code is never replaced (JobController.needs_calculation).
 
     auto = AutoComputeController(job, current_gcode=console.gcode, visible=tab.isVisible, burning=...)
-    auto.changed.connect(box.set_auto)                     # état et durée estimée, pour le bloc de lancement
+    auto.changed.connect(box.set_auto)                     # state, for the launch block
     main_tabs.currentChanged.connect(auto.wake)
     box.cancel_requested.connect(auto.cancel)
 """
@@ -21,12 +22,13 @@ AUTO_DELAY_MS = 600
 
 
 class AutoComputeController(QObject):
-    """`job` : JobController ; `current_gcode()` : G-Code de la console ; `visible()` : « Graver » est affiché ;
-    `burning()` : ce poste envoie une gravure.
+    """`job`: JobController; `current_gcode()`: G-Code of the console; `visible()`: "Graver" is shown; `burning()`:
+    this computer is sending an engraving.
 
-    Signal changed(état, durée estimée en secondes) : états de models/auto_state.py ; la durée ne sert qu'à LONG."""
+    Signal changed(state): states of models/auto_state.py.
+    """
 
-    changed = pyqtSignal(str, float)
+    changed = pyqtSignal(str)
 
     def __init__(self, job, *, current_gcode, visible, burning=lambda: False, parent=None):
         super().__init__(parent)
@@ -34,7 +36,7 @@ class AutoComputeController(QObject):
         self._current_gcode = current_gcode
         self._visible = visible
         self._burning = burning
-        self._refused = au.NONE            # pourquoi le calcul n'est pas parti : LONG, CANCELLED, QUESTION ou EMPTY
+        self._refused = au.NONE            # why the computation did not start: CANCELLED, QUESTION or EMPTY
         self.state = au.NONE
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
@@ -55,19 +57,23 @@ class AutoComputeController(QObject):
         self.refresh()
 
     def wake(self, *_args):
-        """« Graver » vient de s'ouvrir, ou une gravure de finir : calcul tout de suite, s'il en faut un. Un
-        changement récent garde son délai."""
+        """"Graver" has just opened, or an engraving has just finished: compute right away, if needed. A recent
+        change keeps its delay.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         if not self._timer.isActive():
             self._timer.start(0)
 
     def cancel(self):
-        """« Annuler » : le calcul ne repart pas tout seul avant le prochain changement."""
+        """"Annuler" (cancel): the computation does not start again by itself before the next change."""
         self._refused = au.CANCELLED
         self.job.cancel()
         self.refresh()
 
     def console_edited(self):
-        """G-Code retouché à la main pendant un calcul automatique : il l'emporte, le calcul est arrêté."""
+        """G-Code edited by hand during an automatic computation: it wins, the computation is stopped."""
         if self.job.automatic and self.job.running:
             self.job.cancel()
 
@@ -79,14 +85,19 @@ class AutoComputeController(QObject):
         if self._burning():
             return au.BURNING
         if self._refused == au.QUESTION and not self.job.problem[0]:
-            return au.CANCELLED            # posée par un calcul demandé, l'utilisateur a renoncé
+            return au.CANCELLED            # asked by a requested computation, the user gave up
         return self._refused
 
     def refresh(self, *_args):
+        """Recompute the state and emit changed if it differs.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         state = self._compute_state()
         if state != self.state:
             self.state = state
-            self.changed.emit(state, self.job.too_long_s)
+            self.changed.emit(state)
 
     def _run(self):
         job = self.job
@@ -95,5 +106,5 @@ class AutoComputeController(QObject):
             if job.is_empty():
                 self._refused = au.EMPTY
             elif not job.generate(auto=True):
-                self._refused = au.LONG if job.too_long_s else au.QUESTION if job.asking else au.NONE
+                self._refused = au.QUESTION if job.asking else au.NONE
         self.refresh()

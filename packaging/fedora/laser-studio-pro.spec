@@ -7,7 +7,7 @@
 
 %global forgeurl https://github.com/Jgood3d/laser-studio-pro
 %global app_id io.github.jgood3d.LaserStudioPro
-%global base_version 3.0.7
+%global base_version 3.0.8
 
 %bcond tests 1
 
@@ -24,8 +24,9 @@ Release:        1%{?dist}
 Summary:        Prepare and engrave images and drawings on GRBL lasers
 
 # Code: GPL-3.0-or-later. Breeze and Cortex icons (Cortex is a recolored Breeze, resources/icons/): LGPL-3.0-or-later.
-# Sports models of the design library (resources/library/*/*-modele-[12]/): CC-BY-SA-4.0, with
-# Material Symbols pictograms from Google (models 1) under Apache-2.0.
+# Design library (resources/library/): CC-BY-SA-4.0 by default (license of each model in its info.json,
+# checked by tests/test_library_metadata.py), with these exceptions: Material Symbols pictograms from Google
+# (sports models 1) under Apache-2.0, and the clock numerals drawn from the Rubik font under OFL-1.1.
 # Bundled fonts (OFL-1.1): Rubik everywhere, since the static files of google-rubik-fonts draw empty
 # outlines in Qt; Dancing Script on EPEL 10 only (on Fedora, replaced by the system one, see %%prep).
 License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND Apache-2.0 AND OFL-1.1
@@ -37,6 +38,9 @@ BuildArch:      noarch
 BuildRequires:  python3-devel
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
+# PyQt6 from pyproject.toml only gives python3-pyqt6-base, without QtSvg (icons, previews):
+# python3-pyqt6-webengine used to pull the full python3-pyqt6 in.
+BuildRequires:  python3-pyqt6
 %if %{with tests}
 # Fonts checked by the tests (tests/test_bundled_fonts.py, Stencil Studio).
 BuildRequires:  font(dejavusans)
@@ -59,6 +63,10 @@ Requires:       font(dancingscript)
 Provides:       bundled(font(dancingscript))
 %endif
 Requires:       hicolor-icon-theme
+# QtSvg is in python3-pyqt6, not in python3-pyqt6-base (see BuildRequires).
+Requires:       python3-pyqt6
+# Qt's own strings (Yes / No / Cancel buttons of dialogs) in the interface language.
+Recommends:     qt6-qttranslations
 # AI subject detection in Stencil Studio is optional. Suggests rather than
 # Recommends: onnxruntime requires sympy, which recommends LaTeX and matplotlib
 # (more than 200 packages, about 1 GB installed).
@@ -129,7 +137,6 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.meta
 %pyproject_check_import -e stencil_studio.selftest
 %if %{with tests}
 export QT_QPA_PLATFORM=offscreen
-export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
 # One process per test file: a Qt timer left by one file cannot fire during the next one
 # (Python 3.14 crashed that way on Copr). faulthandler names the line if it crashes.
 for t in tests/test_*.py; do
@@ -141,9 +148,9 @@ done
 %files -f %{pyproject_files}
 %license LICENSE
 %license src/laser_studio/resources/icons/breeze/COPYING.LGPL-3
-%license src/laser_studio/resources/library/medailles/medaille-sportive-modele-1/LICENCE-material-symbols.txt
+%license src/laser_studio/resources/library/LICENCE-material-symbols.txt
 %license src/laser_studio/resources/fonts/OFL-*.txt
-%doc README.md CHANGELOG.md
+%doc README.md README_FR.md CHANGELOG.md
 %{_bindir}/laser-studio-pro
 %{_datadir}/applications/%{app_id}.desktop
 %{_datadir}/icons/hicolor/512x512/apps/%{app_id}.png
@@ -152,6 +159,9 @@ done
 
 
 %changelog
+* Sun Dec 27 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.8-1
+- Version 3.0.8
+
 * Wed Dec 23 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.7-1
 - Version 3.0.7
 

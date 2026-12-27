@@ -1,7 +1,7 @@
-"""Panneau machine (sous les onglets) relié au contrôleur du graveur.
+"""Machine panel (under the tabs) connected to the engraver controller.
 
-    panel = build_machine_panel(engraver, connection, machine.max_speed,
-                                max_speed_changed=page.max_speed_changed, help_parent=window)
+panel = build_machine_panel(engraver, connection, machine.max_speed,
+                            max_speed_changed=page.max_speed_changed, help_parent=window)
 """
 from PyQt6.QtGui import QStandardItemModel
 
@@ -10,10 +10,20 @@ from laser_studio.ui.machine.panel import MachinePanel
 
 
 def build_machine_panel(engraver, connection, max_speed, *, max_speed_changed, help_parent):
-    """Les sous-panneaux émettent les demandes de l'utilisateur, transmises à `engraver`
-    (EngraverController). `max_speed` borne le curseur de vitesse du pilotage, puis suit
-    `max_speed_changed` (Paramètres du graveur). Boutons actifs d'après l'état de `connection`
-    (MachineConnection.can, puis JobDisplay.update_machine_state)."""
+    """The subpanels emit the requests of the user, passed to `engraver` (EngraverController). `max_speed` bounds
+    the speed slider of the control, then follows `max_speed_changed` (Engraver settings). Buttons enabled
+    according to the state of `connection` (MachineConnection.can, then JobDisplay.update_machine_state).
+
+    Args:
+        engraver: EngraverController that receives the requests of the user.
+        connection: MachineConnection, whose state enables the buttons.
+        max_speed: initial maximum of the speed slider in mm/min.
+        max_speed_changed: signal giving the new maximum speed.
+        help_parent: parent of the port help box and of the port list model.
+
+    Returns:
+        The MachinePanel.
+    """
     panel = MachinePanel(QStandardItemModel(help_parent), max_speed)
     ports = panel.connection_panel
     ports.refresh_requested.connect(engraver.refresh_ports)
@@ -39,6 +49,6 @@ def build_machine_panel(engraver, connection, max_speed, *, max_speed_changed, h
     job_actions.repeat_job_requested.connect(engraver.repeat_last_job)
     job_actions.resume_job_requested.connect(engraver.resume_job)
     engraver.resume_available.connect(job_actions.set_resume_enabled)
-    # Boutons actifs d'après l'état du graveur (puis JobDisplay.update_machine_state)
+    # Buttons enabled according to the engraver state (then JobDisplay.update_machine_state)
     panel.set_machine_state(connection.is_connected(), connection.can)
     return panel

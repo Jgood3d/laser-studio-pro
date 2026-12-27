@@ -119,6 +119,16 @@ lis la partie concernée avant de créer un fichier.
 
 - Noms : `snake_case` pour les fonctions, méthodes et variables,
   `CamelCase` pour les classes, `MAJUSCULES` pour les constantes.
+- Le code s'écrit en anglais : noms de fonctions, de classes, de variables et
+  de constantes, docstrings (style Google : `Args:`, `Returns:`, `Raises:`),
+  commentaires, docstrings des tests. Restent en français, ou dans les quatre
+  langues : les textes affichés (par `tr()`), la documentation du site, les
+  messages de commit et les descriptions de MR. Un nom français existant ne se
+  renomme pas en passant : seulement dans un changement dédié, et jamais s'il
+  est enregistré dans un projet, un réglage ou un fichier de l'utilisateur, ou
+  s'il fait partie de l'API des plugins.
+  ruff contrôle les docstrings de tout `src/`, `stencil_studio` compris :
+  présence (D100 à D104) et paramètres d'une rubrique `Args:` (D417).
 - Lignes de 120 caractères au plus (la règle du projet, plus souple que les 79
   de PEP 8), indentation de 4 espaces, deux lignes vides entre les fonctions
   de premier niveau.
@@ -126,8 +136,9 @@ lis la partie concernée avant de créer un fichier.
   dans une fonction (pour accélérer le démarrage, ou éviter une boucle) porte
   un commentaire qui dit pourquoi.
 - Pas de `except:` nu : attraper une exception précise.
-- Docstrings et commentaires en français, qui expliquent pourquoi plutôt que
-  ce que fait la ligne.
+- Les commentaires expliquent pourquoi plutôt que ce que fait la ligne. Des
+  commentaires encore en français restent du code existant : en anglais pour
+  tout commentaire écrit ou modifié.
 - N'en profite pas pour reformater des fichiers entiers : seul le code que tu
   touches suit ces règles, pour que les changements restent lisibles.
 
@@ -144,8 +155,8 @@ Dans le même commit que le code, selon ce qui change :
 |---|---|
 | Nouveauté ou correction visible par l'utilisateur | un fichier à soi dans `changelog.d/` : `<sujet>.ajoute.md`, `.modifie.md` ou `.corrige.md` (voir `changelog.d/README.md`) ; ne pas écrire dans `CHANGELOG.md`, rempli à la publication |
 | Nouveau fichier, fichier déplacé ou rôle changé | `ARCHITECTURE.md` (arborescence et tableau des rôles) et la liste « Structure du projet » de `CONTRIBUTING.md` |
-| Changement du `README.md` (présentation, installation, captures) | la même chose dans `README-EN.md`, en anglais |
-| Nouvelle fonction ou fonction modifiée dans l'interface | aide intégrée `src/laser_studio/resources/doc/fr/*.md` (F1 dans l'application ; voir le `README.md` de ce dossier) |
+| Changement du `README.md` (anglais, présentation, installation, captures) | la même chose dans `README_FR.md`, en français |
+| Nouvelle fonction ou fonction modifiée dans l'interface | sa page du site de documentation, `documentation/aide/*.md` (F1 l'ouvre dans le navigateur ; vérifier avec `python tools/build_docs.py build`) |
 | Nouveau texte d'interface | clés dans `i18n/texts/<zone>.py` (ou le `texts.py` du plugin), dans les quatre langues |
 
 Écris pour l'utilisateur dans `changelog.d/` et l'aide (ce qu'il voit et ce

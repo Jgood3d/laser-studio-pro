@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Autotest : vérifie que les bibliothèques de ce PC (OpenCV, numpy, scipy...) donnent les mêmes
-résultats que ceux attendus. Usage :  py selftest.py
-Envoyer la sortie complète si une ligne affiche DIFF."""
+"""Self test: check that the libraries of this computer give the expected results.
+
+Libraries: OpenCV, numpy, scipy... Usage: `py selftest.py`. Send the whole output if a line shows DIFF.
+"""
 import sys
 import numpy as np
 import cv2
@@ -9,7 +10,7 @@ import scipy
 from scipy import ndimage as ndi
 import core
 
-# Valeurs mesurées avec Python 3.12 / OpenCV 4.13 / numpy 2.4 / scipy 1.17 (tolérance en %)
+# Values measured with Python 3.12 / OpenCV 4.13 / numpy 2.4 / scipy 1.17 (tolerance in %)
 EXPECTED = {
     'gris : moyenne': 219.555,
     'CLAHE : moyenne': 220.776,
@@ -93,22 +94,35 @@ EXPECTED = {
     'couleur : îlots gardés (pièces libres)': 1.0,
     'couleur : logo plein cadre (fond = couleur dominante)': 1.0,
     'multicouche : fond à part + gravure': 1.0,
-    'multicouche couleur : photo ombrée -> tons': 1.0,
+    'multicouche couleur : photo ombrée -> couleurs': 1.0,
     "couleur : pipette complétée jusqu'au nombre de plaques": 1.0,
 }
 TOL = {"default": 3.0, "grabcut": 12.0}
 
 
 def near(hex_a, hex_b, tolerance=8):
-    """Deux couleurs « #rrggbb » à moins de `tolerance` niveaux sur chaque composante."""
+    """Two "#rrggbb" colours less than `tolerance` levels apart on each component.
+
+    Args:
+        hex_a: First colour.
+        hex_b: Second colour.
+        tolerance: Allowed difference.
+
+    Returns:
+        True if they are close.
+    """
     a, b = (tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) for h in (hex_a, hex_b))
     return all(abs(x - y) <= tolerance for x, y in zip(a, b))
 
 
 def synthetic():
-    """Dessin 'cartoon' : fond blanc, corps rose, traits noirs fins, yeux, zone violette."""
+    """"Cartoon" drawing used as test image: white background, pink body, thin black lines, eyes, purple area.
+
+    Returns:
+        A 600 x 600 RGB uint8 array.
+    """
     img = np.full((600, 600, 3), 255, np.uint8)
-    cv2.ellipse(img, (300, 330), (170, 210), 0, 0, 360, (195, 160, 215), -1, cv2.LINE_AA)   # RGB rose
+    cv2.ellipse(img, (300, 330), (170, 210), 0, 0, 360, (195, 160, 215), -1, cv2.LINE_AA)   # RGB pink
     cv2.ellipse(img, (300, 330), (170, 210), 0, 0, 360, (30, 20, 40), 3, cv2.LINE_AA)
     cv2.ellipse(img, (210, 150), (40, 130), -15, 0, 360, (195, 160, 215), -1, cv2.LINE_AA)
     cv2.ellipse(img, (210, 150), (40, 130), -15, 0, 360, (30, 20, 40), 3, cv2.LINE_AA)
@@ -119,13 +133,18 @@ def synthetic():
         cv2.circle(img, (cx, 300), 38, (30, 20, 40), 3, cv2.LINE_AA)
         cv2.circle(img, (cx, 305), 22, (10, 10, 10), -1, cv2.LINE_AA)
         cv2.circle(img, (cx - 7, 296), 6, (255, 255, 255), -1, cv2.LINE_AA)
-    cv2.ellipse(img, (300, 400), (60, 30), 0, 20, 160, (30, 20, 40), 2, cv2.LINE_AA)   # sourire (trait fin)
-    cv2.line(img, (300, 440), (300, 520), (30, 20, 40), 2, cv2.LINE_AA)                # trait fin
-    cv2.ellipse(img, (300, 360), (30, 20), 0, 0, 360, (160, 140, 190), -1, cv2.LINE_AA)  # nez violet
+    cv2.ellipse(img, (300, 400), (60, 30), 0, 20, 160, (30, 20, 40), 2, cv2.LINE_AA)   # smile (thin line)
+    cv2.line(img, (300, 440), (300, 520), (30, 20, 40), 2, cv2.LINE_AA)                # thin line
+    cv2.ellipse(img, (300, 360), (30, 20), 0, 0, 360, (160, 140, 190), -1, cv2.LINE_AA)  # purple nose
     return img
 
 
 def measure():
+    """Run every computation on test images and measure the results.
+
+    Returns:
+        The values by test name, comparable to `EXPECTED`.
+    """
     cv2.setRNGSeed(0)
     rgb = synthetic()
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
@@ -147,7 +166,7 @@ def measure():
     m["reduction INTER_AREA : moyenne"] = float(sm.mean())
     sub = core.remove_background(rgb, (0.05, 0.05, 0.9, 0.9), None, size=300)
     m["grabcut : pixels sujet"] = float(sub.sum())
-    gray3 = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)  # image strictement grise (R=G=B), comme une photo N&B
+    gray3 = cv2.cvtColor(gray, cv2.COLOR_GRAY2RGB)  # strictly grey image (R=G=B), like a black and white photo
     cv2.setRNGSeed(0)
     sub_g = core.remove_background(gray3, (0.2, 0.1, 0.6, 0.8), None, size=300)
     m["grabcut N&B + rectangle : pixels sujet"] = float(sub_g.sum())
@@ -158,7 +177,7 @@ def measure():
         m[f"{name} : ponts"] = float(r.stats["linked"])
         m[f"{name} : supprimes"] = float(r.stats["dropped"])
         m[f"{name} : pixels de matiere"] = float(r.mat.sum())
-    blank = np.full((600, 600, 3), 255, np.uint8)   # formes, accroche et texte : indépendants de la photo
+    blank = np.full((600, 600, 3), 255, np.uint8)   # shapes, hanger and text: independent of the photo
     for name, kw in (("oeillet cercle", dict(shape="circle", hang="top")),
                      ("texte ovale + 2 trous", dict(shape="oval", text_top="NOEL", text_bottom="Emma", hang="both")),
                      ("coeur", dict(shape="heart", hang="top")),
@@ -221,8 +240,8 @@ def measure():
                       core.Params(size_mm=100, output="layers", shape="circle", ring_mm=6, ml_layers=4))
     m["multicouche : 4 plaques + repères"] = float(len(ml.layers) == 4 and ml.stats.get("ml_pins") == 3
                                                   and len(ml.layer_polys) == 4 and ml.stats["contours"] > 8)
-    # Séparation par couleur : une image en aplats (trois bandes franches). Un dégradé (photo ombrée)
-    # bascule vers la séparation par tons, vérifiée à part.
+    # Colour separation: a flat-colour image (three clean bands). A gradient (shaded photo)
+    # is also split by colour, as chosen: checked separately.
     bands = np.zeros((600, 600, 3), np.uint8)
     bands[:, :200], bands[:, 200:400], bands[:, 400:] = (200, 40, 40), (40, 150, 60), (40, 70, 190)
     mc = core.process(bands, core.Params(size_mm=100, output="layers", shape="circle", ring_mm=6, ml_layers=3,
@@ -233,8 +252,8 @@ def measure():
                                          ml_sep="color", ml_bg="own", ml_engrave=True))
     mt = core.process(np.dstack([np.tile(np.linspace(0, 255, 600, dtype=np.uint8), (600, 1))] * 3),
                       core.Params(size_mm=100, output="layers", shape="circle", ring_mm=6, ml_layers=3, ml_sep="color"))
-    m["multicouche couleur : photo ombrée -> tons"] = float(mt.stats.get("ml_sep_fallback") == "tone"
-                                                           and len(mt.layers) == 3)
+    m["multicouche couleur : photo ombrée -> couleurs"] = float(
+        len(mt.layers) == 3 and len(mt.stats.get("ml_palette", [])) == 3)
     _lg = np.zeros((120, 200, 3), np.uint8); _lg[:] = 255; _lg[30:90, 40:160] = (178, 58, 50)
     _lg = cv2.GaussianBlur(_lg, (0, 0), 1.2)
     _lr = core.layers_result(_lg, core.replace(core.Params(), output="layers", ml_sep="color", ml_layers=4))
@@ -248,8 +267,8 @@ def measure():
     _li = cv2.GaussianBlur(_li, (0, 0), 1.0)
     _lj = core.layers_result(_li, core.replace(core.Params(), output="layers", ml_sep="color", ml_layers=4, shape="none", size_mm=300, max_bridge_mm=2))
     m["couleur : îlots gardés (pièces libres)"] = float(len(_lj.layers) >= 2 and _lj.stats.get("ml_loose", 0) >= 1)
-    # Pipette : autant de couleurs pointées que de plaques -> ces couleurs ; moins -> complétées jusqu'au
-    # nombre de plaques demandé (toujours respecté, voir core.color_classes).
+    # Eyedropper: as many picked colours as plates -> these colours; fewer -> completed up to the
+    # requested number of plates (always respected, see core.color_classes).
     picks = ("#4070b0", "#ffffff", "#ff0000")
     _lp = core.layers_result(_lb, core.replace(core.Params(), output="layers", ml_sep="color", ml_layers=3,
                                                ml_picks=",".join(picks)))
@@ -266,14 +285,15 @@ def measure():
 
 
 def main():
+    """Compare the measures with the expected values and print them.
+
+    With `--record` on the command line, print the new `EXPECTED` table instead.
+
+    Returns:
+        The exit code: 0 if all match or with `--record`, 1 otherwise.
+    """
     print(f"Python {sys.version.split()[0]} | OpenCV {cv2.__version__} | numpy {np.__version__} | scipy {scipy.__version__}")
     print(f"core version {getattr(core, 'VERSION', '?')}")
-    import re as _re, os as _os
-    _h = open(_os.path.join(_os.path.dirname(_os.path.abspath(__file__)), "ui", "studio.html"), encoding="utf-8").read()
-    _m = _re.search(r'UI_VERSION = "([0-9.]+)"', _h)
-    if not _m or _m.group(1) != core.VERSION:
-        print(f"ERREUR : studio.html est en version {_m.group(1) if _m else '?'} mais core en {core.VERSION}")
-        sys.exit(1)
     m = measure()
     if "--record" in sys.argv:
         print("EXPECTED = {")

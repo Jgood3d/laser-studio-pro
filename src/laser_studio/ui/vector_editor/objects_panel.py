@@ -1,10 +1,10 @@
-"""Liste des objets de l'éditeur vectoriel (ObjectsPanel), à droite du canevas, à la manière de
-l'outliner de Blender : du dessus de la pile vers le dessous, un groupe déplié montre ses objets. Devant
-chaque objet du dessus de la pile, un œil le masque à l'affichage ; au bout de chaque ligne, « X » le met
-sur le calque « Ignoré » (ni gravé ni découpé) ou lui rend son calque, et la poubelle le supprime.
+"""Object list of the vector editor (ObjectsPanel), to the right of the canvas, like the outliner of Blender: from
+the top of the stack to the bottom, an expanded group shows its objects. Before each object at the top of the
+stack, an eye hides it from display; at the end of each row, "X" puts it on the "Ignored" layer (neither engraved
+nor cut) or gives it its layer back, and the trash deletes it.
 
-Simple vue : elle affiche ce qu'on lui donne (show_objects, show_selection) et émet des signaux quand
-l'utilisateur agit ; le contrôleur de l'éditeur modifie le document.
+Plain view: it shows what it is given (show_objects, show_selection) and emits signals when the user acts; the
+controller of the editor modifies the document.
 
     panel = ObjectsPanel()
     panel.selection_requested.connect(canvas.select_objects)
@@ -25,20 +25,46 @@ from laser_studio.models.vector_objects import GroupObject, RasterObject, ShapeO
 from laser_studio.ui.utils import painted_icon, palette_icon
 from laser_studio.vector import boolean_ops
 
-# Colonnes : œil, cadenas, laser (gravé ou ignoré), nom, calque, poubelle.
+# Columns: eye, padlock, laser (engraved or ignored), name, layer, bin.
 EYE_COLUMN, LOCK_COLUMN, IGNORE_COLUMN, NAME_COLUMN, LAYER_COLUMN, DELETE_COLUMN = range(6)
 COLUMNS = 6
-# Couleur du calque « Ignoré » dans la liste.
+# Colour of the "Ignoré" layer in the list.
 IGNORED_COLOR = "#7a7a7a"
 OBJECT_ROLE = Qt.ItemDataRole.UserRole
-PARENT_ROLE = Qt.ItemDataRole.UserRole + 1     # groupe qui contient l'objet (None en haut de la pile)
-TOP_ROLE = Qt.ItemDataRole.UserRole + 2        # objet du document qui le contient (lui-même en haut)
-# Longueur maximale d'un texte affiché dans la liste.
+PARENT_ROLE = Qt.ItemDataRole.UserRole + 1     # group containing the object (None at the top of the stack)
+TOP_ROLE = Qt.ItemDataRole.UserRole + 2        # document object containing it (itself at the top)
+# Maximum length of a text shown in the list.
 MAX_TEXT_CHARS = 28
 
 
+# Stored shape type (kept as is in the projects) -> translation key of its displayed name.
+SHAPE_KEYS = {"Rectangle": "objects.shape.rectangle", "Ellipse": "objects.shape.ellipse",
+              ShapeObject.POLYGON: "objects.shape.polygon", ShapeObject.STAR: "objects.shape.star",
+              ShapeObject.SPIRAL: "objects.shape.spiral", "Ligne": "objects.shape.line"}
+
+
+def shape_label(shape_type):
+    """Displayed name of a shape type, in the language of the interface.
+
+    Args:
+        shape_type: stored type of the shape ("Rectangle", ShapeObject.POLYGON…).
+
+    Returns:
+        The translated name; an unknown type is shown as stored.
+    """
+    key = SHAPE_KEYS.get(shape_type)
+    return tr(key) if key else shape_type
+
+
 def object_label(obj):
-    """Nom affiché : celui donné par l'utilisateur, sinon ce qu'est l'objet."""
+    """Displayed name: that given by the user, otherwise what the object is.
+
+    Args:
+        obj: object of the document.
+
+    Returns:
+        The name given by the user, otherwise a description of the object.
+    """
     name = (getattr(obj, "name", "") or "").strip()
     if name:
         return name
@@ -48,9 +74,9 @@ def object_label(obj):
         text = " ".join(str(obj.text).split())
         if len(text) > MAX_TEXT_CHARS:
             text = text[:MAX_TEXT_CHARS - 1] + "…"
-        return f"« {text} »"
+        return tr("objects.quoted_text").format(text=text)
     if isinstance(obj, ShapeObject):
-        return obj.shape_type
+        return shape_label(obj.shape_type)
     if isinstance(obj, SvgPathObject):
         return tr("objects.path")
     if isinstance(obj, RasterObject):
@@ -61,8 +87,16 @@ def object_label(obj):
 
 
 def operation_icon(palette, operation):
-    """Deux carrés qui se chevauchent, la surface gardée par `operation` remplie ; « divide » : les trois régions,
-    de teintes alternées."""
+    """Two overlapping squares, the surface kept by `operation` filled; "divide": the three regions, in alternating
+    shades.
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+        operation: boolean operation, or "divide".
+
+    Returns:
+        The icon of the operation.
+    """
     a, b = QPainterPath(), QPainterPath()
     a.addRect(QRectF(3, 3, 18, 18))
     b.addRect(QRectF(11, 11, 18, 18))
@@ -86,7 +120,14 @@ def operation_icon(palette, operation):
 
 
 def modify_icon(palette):
-    """Outil Modifier : un coin arrondi (congé), son ancienne pointe en pointillés."""
+    """Modify tool: a rounded corner (fillet), its former tip dotted.
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+
+    Returns:
+        The icon of the Modify tool.
+    """
     def draw(painter, color):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         corner = QPainterPath()
@@ -104,7 +145,14 @@ def modify_icon(palette):
 
 
 def scissors_icon(palette):
-    """Outil Ciseaux : deux lames croisées, deux anneaux, et un trait de coupe en pointillés."""
+    """Scissors tool: two crossed blades, two rings, and a dotted cutting line.
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+
+    Returns:
+        The icon of the Scissors tool.
+    """
     def draw(painter, color):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.setPen(QPen(color, 2.4))
@@ -120,7 +168,15 @@ def scissors_icon(palette):
 
 
 def eye_icon(palette, open_eye):
-    """Œil ouvert (objet affiché) ou barré (masqué)."""
+    """Open eye (object shown) or crossed out (hidden).
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+        open_eye: True for a shown object, False for a hidden one.
+
+    Returns:
+        The eye icon.
+    """
     def draw(painter, color):
         painter.setPen(QPen(color, 2))
         painter.setBrush(Qt.BrushStyle.NoBrush)
@@ -138,7 +194,15 @@ def eye_icon(palette, open_eye):
 
 
 def lock_icon(palette, locked):
-    """Cadenas fermé (objet verrouillé) ou ouvert et pâle (libre)."""
+    """Closed padlock (locked object) or open and pale (free).
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+        locked: True for the closed padlock.
+
+    Returns:
+        The padlock icon.
+    """
     def draw(painter, color):
         shade = QColor(color)
         if not locked:
@@ -157,24 +221,32 @@ def lock_icon(palette, locked):
 
 
 def ignore_icon(palette, ignored):
-    """Tête laser : son faisceau pour un objet gravé, barrée de rouge pour un objet ignoré."""
+    """Laser head: its beam for an engraved object, crossed out in red for an ignored one.
+
+    Args:
+        palette: QPalette giving the colour of the theme.
+        ignored: True for an object that is not engraved.
+
+    Returns:
+        The laser head icon.
+    """
     def draw(painter, color):
         head = QColor(color)
         if ignored:
             head.setAlphaF(0.45)
         painter.setPen(QPen(head, 2))
         painter.setBrush(Qt.BrushStyle.NoBrush)
-        painter.drawRect(QRectF(10, 3, 12, 11))                  # tête
+        painter.drawRect(QRectF(10, 3, 12, 11))                  # head
         painter.drawLine(QPointF(13, 14), QPointF(19, 14))
-        painter.drawLine(QPointF(14, 17), QPointF(18, 17))       # buse
+        painter.drawLine(QPointF(14, 17), QPointF(18, 17))       # nozzle
         if ignored:
             painter.setPen(QPen(QColor("#ff453a"), 3))
             painter.drawLine(QPointF(5, 27), QPointF(27, 5))
             return
         painter.setPen(QPen(QColor("#ff453a"), 2.5))
-        painter.drawLine(QPointF(16, 18), QPointF(16, 26))      # faisceau
+        painter.drawLine(QPointF(16, 18), QPointF(16, 26))      # beam
         painter.setPen(QPen(QColor("#ff9f0a"), 1.5))
-        for dx, dy in ((-4, 0), (4, 0), (-3, 3), (3, 3)):       # étincelle au point d'impact
+        for dx, dy in ((-4, 0), (4, 0), (-3, 3), (3, 3)):       # spark at the impact point
             painter.drawLine(QPointF(16, 28), QPointF(16 + dx, 28 + dy))
     return painted_icon(palette, draw)
 
@@ -186,18 +258,19 @@ def _color_icon(color):
 
 
 class ObjectsPanel(QWidget):
-    """Liste des objets, et boutons monter / descendre / grouper / dégrouper / opérations booléennes.
+    """Object list, and move up / move down / group / ungroup / boolean operation buttons.
 
-    Signaux :
-    - selection_requested(objets) : objets du document choisis (un objet d'un groupe choisit le groupe) ;
-    - move_requested([(groupe ou None, objet)], pas) : monter (+1) ou descendre (-1) ;
-    - group_requested(opération) : grouper la sélection (boolean_ops.GROUP) ou la combiner (UNION…) ;
-    - ungroup_requested() ;
-    - rename_requested(objet, nom) ;
-    - visibility_requested(objet, affiché) : œil (affichage seulement, l'objet reste gravé) ;
-    - ignore_requested(objet) : « X », calque « Ignoré » ou retour au calque d'avant ;
-    - delete_requested(groupe ou None, objet) : poubelle, supprimer l'objet (ou le retirer de son groupe) ;
-    - delete_rows_requested([(groupe ou None, objet)]) : Suppr, les lignes choisies, dont un objet d'un groupe.
+    Signals:
+    - selection_requested(objects): chosen objects of the document (an object of a group chooses the group);
+    - move_requested([(group or None, object)], step): move up (+1) or down (-1);
+    - group_requested(operation): group the selection (boolean_ops.GROUP) or combine it (UNION…);
+    - ungroup_requested();
+    - rename_requested(object, name);
+    - visibility_requested(object, shown): eye (display only, the object is still engraved);
+    - ignore_requested(object): "X", "Ignored" layer or back to the previous layer;
+    - delete_requested(group or None, object): trash, delete the object (or remove it from its group);
+    - delete_rows_requested([(group or None, object)]): Delete key, the chosen rows, including an object of a
+      group.
     """
 
     selection_requested = pyqtSignal(list)
@@ -229,12 +302,12 @@ class ObjectsPanel(QWidget):
         self.tree.headerItem().setToolTip(IGNORE_COLUMN, tr("objects.ignore_tip"))
         self.tree.headerItem().setToolTip(LOCK_COLUMN, tr("objects.lock_tip"))
         self.tree.headerItem().setToolTip(DELETE_COLUMN, tr("objects.delete_tip"))
-        # L'arbre (flèche des groupes) est dans la colonne du nom, après l'œil et le laser.
+        # The tree (group arrows) is in the name column, after the eye and the laser.
         self.tree.setTreePosition(NAME_COLUMN)
         self.tree.setSelectionMode(QAbstractItemView.SelectionMode.ExtendedSelection)
-        # Renommer : double-clic sur le nom seulement (l'œil, le laser et la poubelle sont des boutons).
+        # Rename: double-click on the name only (the eye, the laser and the bin are buttons).
         self.tree.setEditTriggers(QAbstractItemView.EditTrigger.EditKeyPressed)
-        # Clic droit : grouper ou combiner la sélection (union, différence…), dégrouper.
+        # Right click: group or combine the selection (union, difference…), ungroup.
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._show_context_menu)
         self.tree.itemDoubleClicked.connect(self._on_double_clicked)
@@ -283,7 +356,7 @@ class ObjectsPanel(QWidget):
                                          lambda: self.group_requested.emit(boolean_ops.GROUP))
         self.ungroup_button = self._button(palette_icon("object-ungroup", self.palette()),
                                            tr("objects.ungroup_tip"), lambda: self.ungroup_requested.emit())
-        # Opérations booléennes : un menu, chaque entrée avec son pictogramme.
+        # Boolean operations: a menu, each entry with its pictogram.
         self.boolean_button = QToolButton()
         self.boolean_button.setIcon(operation_icon(self.palette(), boolean_ops.UNION))
         self.boolean_button.setToolTip(tr("objects.boolean_tip"))
@@ -305,8 +378,12 @@ class ObjectsPanel(QWidget):
         return row
 
     def context_menu(self):
-        """Menu du clic droit pour la sélection : grouper et opérations booléennes (au moins 2 objets, ou un
-        groupe dont on change l'opération), dégrouper. None s'il n'y a rien à proposer."""
+        """Right click menu for the selection: group and boolean operations (at least 2 objects, or a group whose
+        operation is changed), ungroup. None if there is nothing to offer.
+
+        Returns:
+            The QMenu for the selection, or None if there is nothing to offer.
+        """
         objects = self.selected_objects()
         one_group = len(objects) == 1 and isinstance(objects[0], GroupObject)
         menu = QMenu(self)
@@ -329,11 +406,16 @@ class ObjectsPanel(QWidget):
         if menu is not None:
             menu.exec(self.tree.viewport().mapToGlobal(position))
 
-    # -- affichage
+    # -- display
 
     def show_objects(self, objects, layer_of):
-        """Remplit la liste : `objects` du dessous vers le dessus (ordre du document), affichés du dessus
-        vers le dessous ; `layer_of(id)` donne le calque (nom, couleur) ou None."""
+        """Fill the list: `objects` from bottom to top (document order), shown from top to bottom; `layer_of(id)`
+        gives the layer (name, colour) or None.
+
+        Args:
+            objects: objects of the document, bottom to top.
+            layer_of: returns the layer of a layer identifier, or None.
+        """
         selected = {id(o) for o in self.selected_objects()}
         self._updating = True
         try:
@@ -348,7 +430,7 @@ class ObjectsPanel(QWidget):
         self._update_buttons()
 
     def _add_children(self, item, obj, top, layer_of):
-        """Objets d'un groupe, du dessus vers le dessous, et ceux de ses sous-groupes."""
+        """Objects of a group, from top to bottom, and those of its subgroups."""
         if not isinstance(obj, GroupObject):
             return
         for child in reversed(obj.children):
@@ -367,10 +449,10 @@ class ObjectsPanel(QWidget):
         item.setIcon(NAME_COLUMN, self._icons.get(icon_key, QIcon()))
         item.setToolTip(NAME_COLUMN, tr(f"objects.op.{obj.operation}_tip") if isinstance(obj, GroupObject) else "")
         ignored, hidden = obj.is_ignored(), obj.is_hidden()
-        # Œil : pour chaque objet, groupes compris (affichage seulement, l'objet reste gravé).
+        # Eye: for each object, groups included (display only, the object stays engraved).
         item.setIcon(EYE_COLUMN, self._eye_icons[not hidden])
         item.setToolTip(EYE_COLUMN, tr("objects.show_tip" if hidden else "objects.hide_tip"))
-        if parent is None:                  # le cadenas agit sur ce qui se clique au canevas : le dessus de la pile
+        if parent is None:                  # the padlock acts on what is clickable on the canvas: the top of the stack
             locked = obj.is_locked()
             item.setIcon(LOCK_COLUMN, self._lock_icons[locked])
             item.setToolTip(LOCK_COLUMN, tr("objects.unlock_tip" if locked else "objects.lock_tip"))
@@ -387,13 +469,13 @@ class ObjectsPanel(QWidget):
                 item.setText(LAYER_COLUMN, layer.name)
                 item.setIcon(LAYER_COLUMN, _color_icon(layer.color))
         if ignored or hidden:
-            # Objet masqué ou ignoré : nom grisé (et barré s'il n'est plus gravé).
+            # Hidden or ignored object: greyed name (and struck through if it is no longer engraved).
             item.setForeground(NAME_COLUMN, QColor(IGNORED_COLOR))
             font = QFont(item.font(NAME_COLUMN))
             font.setStrikeOut(ignored)
             font.setItalic(hidden and not ignored)
             item.setFont(NAME_COLUMN, font)
-        # Seuls les objets du dessus de la pile se renomment (un objet groupé se renomme une fois dégroupé).
+        # Only objects at the top of the stack can be renamed (a grouped object is renamed once ungrouped).
         flags = item.flags()
         if parent is None:
             flags |= Qt.ItemFlag.ItemIsEditable
@@ -401,7 +483,11 @@ class ObjectsPanel(QWidget):
         return item
 
     def show_selection(self, objects):
-        """Sélectionne dans la liste les objets choisis sur le canevas."""
+        """Select in the list the objects chosen on the canvas.
+
+        Args:
+            objects: objects selected on the canvas.
+        """
         self._updating = True
         try:
             self._select_rows({id(o) for o in objects})
@@ -410,8 +496,12 @@ class ObjectsPanel(QWidget):
         self._update_buttons()
 
     def _select_rows(self, wanted):
-        """Choisit exactement les objets du document dont l'id() est dans `wanted`, en une fois et par suites de
-        lignes voisines : ligne par ligne, Qt relit à chaque fois tout ce qui est déjà choisi."""
+        """Choose exactly the document objects whose id() is in `wanted`, in one go and by runs of neighbouring
+        rows: row by row, Qt reads again each time everything already chosen.
+
+        Args:
+            wanted: set of `id()` of the document objects to select.
+        """
         model, selection, first = self.tree.model(), QItemSelection(), None
         count = self.tree.topLevelItemCount()
         for row in range(count + 1):
@@ -423,16 +513,30 @@ class ObjectsPanel(QWidget):
                 first = None
         self.tree.selectionModel().select(selection, QItemSelectionModel.SelectionFlag.ClearAndSelect)
 
+    def tighten_icon_columns(self):
+        """Eye, padlock, laser and trash columns at the width of their icon (and not the minimum of the style,
+        wider): on a small screen, the room goes to the names.
+        """
+        self.tree.header().setMinimumSectionSize(self.tree.iconSize().width())
+
     def selected_entries(self):
-        """[(groupe ou None, objet)] des lignes sélectionnées, du dessus vers le dessous."""
+        """[(group or None, object)] of the selected rows, from top to bottom.
+
+        Returns:
+            The list of (group or None, object) of the selected rows, top to bottom.
+        """
         entries = []
         for item in self.tree.selectedItems():
             entries.append((item.data(0, PARENT_ROLE), item.data(0, OBJECT_ROLE)))
         return entries
 
     def keep_inner_rows(self, objects):
-        """Liste refaite : les lignes de `objects` (choisis avant) qui sont dans un groupe choisi le redeviennent, à
-        la place de celle du groupe ; sinon une seconde action porterait sur tout le groupe."""
+        """List rebuilt: the rows of `objects` (chosen before) which are in a chosen group become chosen again,
+        instead of that of the group; otherwise a second action would apply to the whole group.
+
+        Args:
+            objects: objects selected before the list was rebuilt.
+        """
         wanted = {id(obj) for obj in objects}
         self._updating = True
         try:
@@ -452,7 +556,11 @@ class ObjectsPanel(QWidget):
         self._update_buttons()
 
     def selected_objects(self):
-        """Objets du document choisis : un objet d'un groupe donne le groupe du dessus de la pile."""
+        """Chosen document objects: an object of a group gives the group at the top of the stack.
+
+        Returns:
+            The selected top-level objects of the document, without duplicates.
+        """
         objects, seen = [], set()
         for item in self.tree.selectedItems():
             target = item.data(0, TOP_ROLE)
@@ -472,10 +580,10 @@ class ObjectsPanel(QWidget):
         self.boolean_button.setEnabled(len(objects) >= 2 or (
             len(objects) == 1 and isinstance(objects[0], GroupObject)))
 
-    # -- actions de l'utilisateur
+    # -- user actions
 
     def _on_selection_changed(self):
-        if self._updating:                    # une ligne cochée parmi d'autres : les boutons suivront, une fois
+        if self._updating:                    # one row ticked among others: the buttons will follow, once
             return
         self._update_buttons()
         self.selection_requested.emit(self.selected_objects())

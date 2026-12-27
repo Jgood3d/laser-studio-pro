@@ -3,22 +3,20 @@ par le système (paquet Fedora, qui retire les copies embarquées au profit des 
 import glob
 import os
 import re
-import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 FONTS = os.path.join(REPO, "src", "laser_studio", "resources", "fonts")
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
-# Polices courantes que les modèles peuvent citer sans les embarquer : Arial est présente sous Windows et
-# macOS, et remplacée sous Linux par Liberation Sans, aux mêmes dimensions.
+# Common fonts the models can quote without embedding them: Arial is present on Windows and
+# macOS, and replaced on Linux by Liberation Sans, with the same dimensions.
 STANDARD_FONTS = {"Arial"}
 
 try:
     from PyQt6.QtGui import QFont, QFontDatabase, QFontInfo
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.fonts import SCRIPT_FONT, TEXT_FONT, bundled_font_files, load_bundled_fonts
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     load_bundled_fonts = None
 
 
@@ -36,18 +34,18 @@ def library_font_families():
 class BundledFontsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         cls.bundled = load_bundled_fonts()
 
     def assert_available(self, family, bold=False):
         """La police est trouvée telle quelle (embarquée, ou installée sur le système) : sans elle, la
         police de remplacement, plus large, fait déborder les textes des modèles."""
-        # Paquet Fedora : Rubik reste embarqué, Dancing Script vient du système (fichier retiré).
+        # Fedora package: Rubik stays embedded, Dancing Script comes from the system (file removed).
         if os.path.isdir(FONTS) and any(family.replace(" ", "") in f for f in os.listdir(FONTS)):
             self.assertIn(family, self.bundled)
         font = QFont(family)
         font.setBold(bold)
-        # Police à la fois embarquée et installée (paquet Fedora) : Qt ajoute le fabricant, « Rubik [UKWN] ».
+        # Font both embedded and installed (Fedora package): Qt adds the foundry, "Rubik [UKWN]".
         self.assertEqual(QFontInfo(font).family().split(" [")[0], family)
 
     def test_script_font_is_available_everywhere(self):

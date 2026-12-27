@@ -1,38 +1,37 @@
-"""Fonds de la scène du canevas, sous les objets : le plateau et sa grille graduée (WorkAreaLayer), l'image de
-la caméra posée sur le plateau (CameraLayer). Chacun possède ses éléments graphiques et sait les remplacer ou
-les retirer ; la géométrie vient de vector.work_area.WorkArea.
+"""Backgrounds of the canvas scene, under the objects: the bed and its graduated grid (WorkAreaLayer), the camera
+image laid on the bed (CameraLayer). Each owns its graphics items and knows how to replace or remove them; the
+geometry comes from vector.work_area.WorkArea.
 
     grid = WorkAreaLayer(scene)
-    grid.show(WorkArea(300, 200))        # plateau, graduations, repères chiffrés
+    grid.show(WorkArea(300, 200))        # bed, graduations, numbered marks
     camera = CameraLayer(scene)
-    camera.show(image_bgr, 300, 200, area)   # photo redressée, à l'échelle du plateau de la caméra
+    camera.show(image_bgr, 300, 200, area)   # rectified photo, at the scale of the bed of the camera
 """
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QImage, QPen, QPixmap, QTransform
+from PyQt6.QtGui import QImage, QPen, QPixmap, QTransform
 from PyQt6.QtWidgets import QGraphicsPixmapItem, QGraphicsRectItem
 
 from laser_studio.ui.app.theme import theme_color
 
-# Empilement des fonds (les objets sont à 0 et au-dessus, voir DocumentItems) : plateau, caméra, grille
-# secondaire, grille principale, chiffres.
+# Stacking of backgrounds (objects are at 0 and above, see DocumentItems): bed, camera, secondary
+# grid, main grid, figures.
 Z_WORK_AREA = -100
 Z_CAMERA = -97
 Z_GRID_MINOR = -95
 Z_GRID_MAJOR = -90
 Z_LABELS = -80
-ORIGIN_LABEL = "0,0 (origine)"
-ORIGIN_COLOR = "#ff8844"
 
 
 def _cosmetic_pen(color):
     pen = QPen(color, 0)
-    pen.setCosmetic(True)                  # même épaisseur à l'écran quel que soit le zoom
+    pen.setCosmetic(True)                  # same thickness on screen whatever the zoom
     return pen
 
 
 class WorkAreaLayer:
-    """Plateau (cadre) et grille graduée : graduations secondaires, principales chiffrées le long des bords
-    bas et gauche, et l'origine (coin bas-gauche). Couleurs du thème, relues à chaque show()."""
+    """Bed (frame) and graduated grid: secondary graduations, main ones numbered along the bottom and left edges,
+    and the origin (bottom-left corner). Theme colours, read again at each show().
+    """
 
     def __init__(self, scene):
         self.scene = scene
@@ -40,7 +39,11 @@ class WorkAreaLayer:
         self.rect_item = None
 
     def show(self, area):
-        """Remplace le plateau et la grille par ceux de `area` (WorkArea)."""
+        """Replace the bed and the grid with those of `area` (WorkArea).
+
+        Args:
+            area: WorkArea to draw.
+        """
         self.clear()
         rect = QRectF(0, 0, area.width_px, area.height_px)
         self.rect_item = QGraphicsRectItem(rect)
@@ -52,12 +55,17 @@ class WorkAreaLayer:
         self._draw_grid(area)
 
     def clear(self):
+        """Remove the bed and the grid from the scene."""
         for item in self.items + ([self.rect_item] if self.rect_item is not None else []):
             self.scene.removeItem(item)
         self.items, self.rect_item = [], None
 
     def bounds(self):
-        """Rectangle du plateau dans la scène, ou un rectangle nul avant le premier show()."""
+        """Rectangle of the bed in the scene, or a null rectangle before the first show().
+
+        Returns:
+            The rectangle of the bed in scene coordinates, null before the first `show()`.
+        """
         return self.rect_item.sceneBoundingRect() if self.rect_item is not None else QRectF()
 
     def _draw_grid(self, area):
@@ -76,7 +84,6 @@ class WorkAreaLayer:
             screen_y = bottom - y * s
             self._line(0, screen_y, area.width_px, screen_y, major_pen, Z_GRID_MAJOR)
             self._label(f"{y:g}", label_color, 2, screen_y - 16)
-        self._label(ORIGIN_LABEL, QColor(ORIGIN_COLOR), 2, bottom - 32)
 
     def _line(self, x1, y1, x2, y2, pen, z):
         line = self.scene.addLine(x1, y1, x2, y2, pen)
@@ -92,9 +99,10 @@ class WorkAreaLayer:
 
 
 class CameraLayer:
-    """Image de la caméra, déjà redressée sur le plateau (haut de l'image = Y max), posée sous la grille et
-    sous les objets à l'échelle du plateau, pour placer ce qu'on grave sur la vraie matière. La souris la
-    traverse : elle ne gêne ni la sélection ni les outils."""
+    """Camera image, already rectified on the bed (top of the image = Y max), laid under the grid and under the
+    objects at the scale of the bed, to place what is engraved on the real material. The mouse goes through it:
+    it hinders neither selection nor tools.
+    """
 
     MIN_OPACITY = 0.05
 
@@ -104,9 +112,16 @@ class CameraLayer:
         self.opacity = 0.7
 
     def show(self, image_bgr, bed_w_mm, bed_h_mm, area):
-        """Pose `image_bgr` (BGR ou niveaux de gris, numpy) sur le plateau de `bed_w_mm` × `bed_h_mm` vu par la
-        caméra, dans le repère de `area` (WorkArea) ; une image vide retire la précédente."""
-        import cv2   # ici : OpenCV n'est chargé qu'au premier fond caméra
+        """Lay `image_bgr` (BGR or grayscale, numpy) on the bed of `bed_w_mm` × `bed_h_mm` seen by the camera, in
+        the coordinates of `area` (WorkArea); an empty image removes the previous one.
+
+        Args:
+            image_bgr: numpy image, BGR or grayscale ; None or empty only removes the previous one.
+            bed_w_mm: bed width in mm.
+            bed_h_mm: bed height in mm.
+            area: WorkArea giving the scene coordinates.
+        """
+        import cv2   # here: OpenCV is only loaded on the first camera background
         import numpy as np
         self.clear()
         if image_bgr is None or getattr(image_bgr, "size", 0) == 0:
@@ -119,7 +134,7 @@ class CameraLayer:
         item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         s = area.px_per_mm
         item.setTransform(QTransform.fromScale(bed_w_mm * s / w, bed_h_mm * s / h))
-        item.setPos(QPointF(*area.to_scene(0.0, bed_h_mm)))   # coin haut-gauche du plateau
+        item.setPos(QPointF(*area.to_scene(0.0, bed_h_mm)))   # top left corner of the bed
         item.setZValue(Z_CAMERA)
         item.setOpacity(self.opacity)
         item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
@@ -127,15 +142,20 @@ class CameraLayer:
         self.item = item
 
     def clear(self):
+        """Remove the camera image from the scene."""
         item, self.item = self.item, None
         if item is not None:
             try:
                 self.scene.removeItem(item)
-            except RuntimeError:                       # déjà détruite avec la scène
+            except RuntimeError:                       # already destroyed with the scene
                 pass
 
     def set_opacity(self, value):
-        """Opacité de l'image, de MIN_OPACITY à 1."""
+        """Opacity of the image, from MIN_OPACITY to 1.
+
+        Args:
+            value: opacity, kept between `MIN_OPACITY` and 1.
+        """
         self.opacity = max(self.MIN_OPACITY, min(1.0, float(value)))
         if self.item is not None:
             try:

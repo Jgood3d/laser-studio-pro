@@ -1,6 +1,6 @@
-"""Formes toutes prêtes, depuis le clic droit : point (repère de perçage), trou de vis, cercles concentriques
-autour d'un cercle, encoches sur un rectangle. Calcul dans vector/shape_helpers.py ; chaque action est une étape
-d'annulation et sélectionne ce qu'elle crée.
+"""Ready made shapes, from the right click: point (drilling mark), screw hole, concentric circles around a circle,
+notches on a rectangle. Computation in vector/shape_helpers.py; each action is an undo step and selects what it
+creates.
 
     shapes = ShapeActions(editor)          # editor.shapes
     shapes.add_screw_hole(50.0, 30.0)
@@ -19,7 +19,7 @@ def _circle(diameter, cx, cy, layer_id):
 
 
 class ShapeActions:
-    """`editor` : VectorEditorController (calques, document, canevas, boîtes de dialogue)."""
+    """`editor`: VectorEditorController (layers, document, canvas, dialog boxes)."""
 
     def __init__(self, editor):
         self.editor = editor
@@ -36,15 +36,31 @@ class ShapeActions:
         return objects
 
     def add_point(self, cx_mm, cy_mm):
-        """Un point : petit cercle (shape_helpers.POINT_DIAMETER_MM) sur le calque de découpe, brûlé d'un coup
-        pour marquer un perçage ; X en fait un point de construction, qui n'accroche que le dessin."""
+        """A point: small circle (shape_helpers.POINT_DIAMETER_MM) on the cutting layer, burnt at once to mark a
+        drilling; X makes it a construction point, which only snaps the drawing.
+
+        Args:
+            cx_mm: centre X in mm.
+            cy_mm: centre Y in mm.
+
+        Returns:
+            The circle added, or None without layer.
+        """
         if not self.editor.require_layers():
             return None
         layer = self.editor.layers.layer_for_role("cut")
         return self._add([_circle(shape_helpers.POINT_DIAMETER_MM, cx_mm, cy_mm, layer.id)])[0]
 
     def add_screw_hole(self, cx_mm, cy_mm):
-        """Trou de passage d'une vis métrique choisie (M2 à M8), sur le calque de découpe."""
+        """Clearance hole of a chosen metric screw (M2 to M8), on the cutting layer.
+
+        Args:
+            cx_mm: centre X in mm.
+            cy_mm: centre Y in mm.
+
+        Returns:
+            The circle added, or None if cancelled or without layer.
+        """
         editor = self.editor
         if not editor.require_layers():
             return None
@@ -59,7 +75,11 @@ class ShapeActions:
         return self._add([_circle(shape_helpers.SCREW_HOLES[choice], cx_mm, cy_mm, layer.id)])[0]
 
     def concentric_selection(self):
-        """Cercles (ou ellipses) concentriques autour de chaque cercle choisi : nombre et écart saisis."""
+        """Concentric circles (or ellipses) around each chosen circle: count and gap entered.
+
+        Returns:
+            The objects added, empty if nothing was done.
+        """
         editor = self.editor
         circles = [obj for obj in editor.selected_objects() if getattr(obj, "shape_type", None) == "Ellipse"]
         if not circles:
@@ -79,15 +99,19 @@ class ShapeActions:
                 ring = ShapeObject(shape_type="Ellipse", width_mm=w, height_mm=h, layer_id=obj.layer_id,
                                    rotation_deg=obj.rotation_deg)
                 ring.x_mm, ring.y_mm = cx, cy
-                shift = ring.world_path().boundingRect().center()      # recentre, rotation comprise
+                shift = ring.world_path().boundingRect().center()      # recenters, rotation included
                 ring.x_mm += cx - shift.x()
                 ring.y_mm += cy - shift.y()
                 created.append(ring)
         return self._add(created) if created else []
 
     def notch_selection(self):
-        """Encoches sur chaque rectangle choisi (largeur des créneaux, profondeur = épaisseur du matériau) : le
-        rectangle devient un tracé à créneaux, à sa place."""
+        """Notches on each chosen rectangle (width of the crenels, depth = thickness of the material): the rectangle
+        becomes a crenellated path, at its place.
+
+        Returns:
+            The paths created, empty if nothing was done.
+        """
         editor = self.editor
         rectangles = [obj for obj in editor.selected_objects() if getattr(obj, "shape_type", None) == "Rectangle"]
         if not rectangles:
@@ -102,7 +126,7 @@ class ShapeActions:
         pairs = []
         for obj in rectangles:
             points = shape_helpers.notched_rectangle(obj.width_mm, obj.height_mm, *self._notches)
-            local = QPainterPath()      # même repère que ShapeObject.local_path, réancré en bas à gauche
+            local = QPainterPath()      # same frame as ShapeObject.local_path, re-anchored at bottom left
             local.addPolygon(QPolygonF([QPointF(x, y - obj.height_mm) for x, y in points]))
             local.closeSubpath()
             pairs.append((obj, path_ops.world_path_to_svg_object(obj.world_transform().map(local), obj.layer_id,

@@ -1,6 +1,6 @@
-"""Console directe : envoi d'une commande GRBL tapée à la main.
+"""Direct console: sending of a GRBL command typed by hand.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.machine.console import DirectConsolePanel
 

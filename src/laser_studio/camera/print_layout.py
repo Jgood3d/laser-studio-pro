@@ -1,14 +1,13 @@
-"""Feuilles à imprimer pour la calibration de la caméra, à l'échelle réelle.
+"""Sheets to print for the camera calibration, at real scale.
 
-Sans Qt : ce module ne fait que placer des éléments en millimètres sur des
-pages (origine en haut à gauche, Y vers le bas) ; l'impression elle-même est
-dans ui/dialogs/camera/printing.py.
+Without Qt: this module only places elements in millimetres on pages (origin at the top left, Y downwards); the
+printing itself is in ui/dialogs/camera/printing.py.
 
-Éléments d'une page (tuples) :
-    ("rect", x, y, w, h)            rectangle plein noir
-    ("frame", x, y, w, h)           cadre fin pointillé (repère de découpe)
-    ("line", x1, y1, x2, y2)        trait fin
-    ("text", x, y, w, texte, pt)    texte centré dans la largeur w, sous y
+Elements of a page (tuples):
+    ("rect", x, y, w, h)            solid black rectangle
+    ("frame", x, y, w, h)           thin dotted frame (cutting mark)
+    ("line", x1, y1, x2, y2)        thin line
+    ("text", x, y, w, text, pt)     text centred in width w, below y
 """
 from __future__ import annotations
 
@@ -23,12 +22,14 @@ from laser_studio.camera.workspace_alignment import (
 )
 
 PAGE_MARGIN_MM = 10.0
-TAG_LABEL_MM = 12.0         # hauteur du texte sous chaque tag
+TAG_LABEL_MM = 12.0         # height of the text under each tag
 MAX_SQUARE_MM = 30.0
 
 
 @dataclass
 class Page:
+    """One printed page: its list of elements (see the module docstring)."""
+
     items: list[tuple] = field(default_factory=list)
 
 
@@ -38,10 +39,22 @@ def chessboard_pages(
     page_h_mm: float,
     caption: Callable[[float], str],
 ) -> tuple[list[Page], float]:
-    """Une page : le damier (coins intérieurs `pattern_size`), centré, aussi
-    grand que possible (cases de MAX_SQUARE_MM au plus, arrondies au demi-mm
-    inférieur). `caption(case_mm)` donne la légende en bas de page.
-    Renvoie (pages, côté d'une case en mm)."""
+    """One page: the chessboard (inner corners `pattern_size`), centred, as large as possible (squares of
+    MAX_SQUARE_MM at most, rounded down to the half mm). `caption(square_mm)` gives the caption at the bottom of
+    the page. Return (pages, side of a square in mm).
+
+    Args:
+        pattern_size: inner corners (columns, rows).
+        page_w_mm: page width in mm.
+        page_h_mm: page height in mm.
+        caption: gives the caption from the side of a square in mm.
+
+    Returns:
+        The pair (pages, side of a square in mm).
+
+    Raises:
+        ValueError: the page is too small for the chessboard.
+    """
     cols, rows = pattern_size[0] + 1, pattern_size[1] + 1
     legend_h = 12.0
     avail_w = page_w_mm - 2 * PAGE_MARGIN_MM
@@ -69,19 +82,32 @@ def apriltag_pages(
     label: Callable[[AlignmentTarget], str],
     footer: Callable[[AlignmentTarget], str],
 ) -> list[Page]:
-    """Les AprilTags à découper puis poser sur le plateau, à leur taille réelle
-    (`target.size_mm`), répartis en grille sur autant de pages que nécessaire.
+    """The AprilTags to cut out then lay on the bed, at their real size (`target.size_mm`), spread in a grid over as
+    many pages as needed.
 
-    Chaque tag a sa zone claire, un cadre de découpe, des repères au milieu de
-    ses côtés (pour le centrer sur sa position) et sa légende (identifiant et
-    position du centre sur le plateau, `label(target)`). `footer(tag)` : ligne
-    de bas de page (rappel d'imprimer à 100 %)."""
+    Each tag has its light area, a cutting frame, marks in the middle of its sides (to centre it on its position)
+    and its caption (identifier and position of the centre on the bed, `label(target)`). `footer(tag)`: line at the
+    bottom of the page (reminder to print at 100 %).
+
+    Args:
+        targets: tags to print, all of the size of the first one.
+        page_w_mm: page width in mm.
+        page_h_mm: page height in mm.
+        label: gives the caption of a tag.
+        footer: gives the line at the bottom of the page.
+
+    Returns:
+        The pages, empty without targets.
+
+    Raises:
+        ValueError: the page is too small for the tag size.
+    """
     if not targets:
         return []
     size = targets[0].size_mm
     quiet = tag_quiet_mm(size)
-    side = tag_cut_side_mm(size)                  # carré à découper : le tag, bord noir compris
-    cell_w = side + 2 * quiet                     # le papier blanc autour sert à tenir et à couper
+    side = tag_cut_side_mm(size)                  # square to cut out: the tag, black border included
+    cell_w = side + 2 * quiet                     # the white paper around is for holding and cutting
     cell_h = side + 2 * quiet + TAG_LABEL_MM
     footer_h = 8.0
     n_cols = int((page_w_mm - 2 * PAGE_MARGIN_MM) // cell_w)
@@ -108,13 +134,22 @@ def apriltag_pages(
 
 
 def _add_tag(page, target, cx, cy, side, text):
-    """Un tag centré en (cx, cy), son carré de découpe (`side` de côté, en pointillé sur le bord du tag) et sa
-    légende sous le tag. Le papier autour reste blanc."""
+    """A tag centred at (cx, cy), its cutting square (of side `side`, dotted on the edge of the tag) and its caption
+    below the tag. The paper around stays white.
+
+    Args:
+        page: page that receives the items.
+        target: tag to draw.
+        cx: centre X on the page in mm.
+        cy: centre Y on the page in mm, downwards.
+        side: side of the cutting square in mm.
+        text: caption below the tag.
+    """
     local = AlignmentTarget(target.tag_id, 0.0, 0.0, target.size_mm)
     for polygon in apriltag_engrave_polygons(local):
         xs = [p[0] for p in polygon]
         ys = [p[1] for p in polygon]
-        # Repère du motif : Y vers le haut, centré ; la page a Y vers le bas.
+        # Pattern frame: Y upwards, centered; the page has Y downwards.
         page.items.append(("rect", cx + min(xs), cy - max(ys), max(xs) - min(xs), max(ys) - min(ys)))
     page.items.append(("frame", cx - side / 2.0, cy - side / 2.0, side, side))
     page.items.append(("text", cx - side / 2.0 - 4.0, cy + side / 2.0 + 2.0, side + 8.0, text, 8))

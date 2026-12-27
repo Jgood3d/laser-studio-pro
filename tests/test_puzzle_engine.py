@@ -1,11 +1,9 @@
 """Moteur du puzzle : graine gardée avec les réglages (mêmes réglages = même puzzle), arêtes posées en un seul
 tracé (découpe et export inchangés), Bézier précalculé et import sans les pièces fermées, à géométrie identique."""
-import os
-import sys
 import unittest
 from types import SimpleNamespace
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 
 try:
@@ -31,7 +29,7 @@ class EngineTests(unittest.TestCase):
             expected.append((a * p0[0] + b * p1[0] + c * p2[0] + d * p3[0],
                              a * p0[1] + b * p1[1] + c * p2[1] + d * p3[1]))
         self.assertEqual(pg._bezier(p0, p1, p2, p3, pg.CURVE_STEPS), expected)
-        self.assertEqual(len(pg._bezier(p0, p1, p2, p3, 5)), 5)        # autre nombre de pas : sa propre table
+        self.assertEqual(len(pg._bezier(p0, p1, p2, p3, 5)), 5)        # another step count: its own table
 
     def test_import_without_pieces_has_the_same_cuts(self):
         for style in ("Classique", "Organique"):
@@ -52,7 +50,7 @@ class EngineTests(unittest.TestCase):
 class QtTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from laser_studio.models.layer_modes import MODE_CUT
         from laser_studio.models.layers import LaserLayer
         cls.layers = [LaserLayer("Découpe", mode=MODE_CUT)]
@@ -67,7 +65,7 @@ class QtTests(unittest.TestCase):
         first = self.dialog(None)
         settings = first.settings()
         self.assertIsInstance(settings["seed"], int)
-        again = self.dialog(settings)                      # fenêtre rouverte avec les réglages gardés
+        again = self.dialog(settings)                      # window reopened with the settings kept
         self.assertEqual(again.settings(), settings)
         self.assertEqual(pg.build_puzzle(again.params()).edges, pg.build_puzzle(first.params()).edges)
 
@@ -79,7 +77,7 @@ class QtTests(unittest.TestCase):
                 seed = d.settings()["seed"]
                 self.assertIs(type(seed), int)
                 self.assertEqual(d.params().seed, seed)
-                self.assertEqual(self.dialog(d.settings()).params().seed, seed)   # enregistrée, puis reprise
+                self.assertEqual(self.dialog(d.settings()).params().seed, seed)   # saved, then resumed
 
     def test_edges_are_one_object_cut_once_and_exported_as_before(self):
         from laser_studio.models.layers import LayersModel
@@ -95,16 +93,16 @@ class QtTests(unittest.TestCase):
         self.assertEqual(len(polygons), len(expected))
         for got, want in zip(polygons, expected):
             self.assertEqual(len(got), len(want))
-            # Le G-Code a l'Y vers le haut comme le puzzle ; l'objet est simplement décalé de (10, 10).
+            # The G-Code has Y upwards like the puzzle; the object is simply shifted by (10, 10).
             self.assertLess(max(max(abs(gx - wx - 10.0), abs(gy - wy - 10.0))
                                 for (gx, gy), (wx, wy) in zip(got, want)), 1e-9)
         for poly in polygons[1:]:
-            self.assertNotEqual(poly[0], poly[-1])           # arêtes ouvertes : un seul passage, pas d'aller-retour
+            self.assertNotEqual(poly[0], poly[-1])           # open edges: a single pass, no back and forth
 
     def test_build_imports_the_puzzle_with_its_seed(self):
         from laser_studio_plugins.tools.puzzle import build as pb
         imported = []
-        ctx = SimpleNamespace(import_objects=lambda objs, keep_position: imported.append(objs) or True,
+        ctx = SimpleNamespace(import_objects=lambda objs, **_kw: imported.append(objs) or True,
                               dialogs=SimpleNamespace(notify=lambda *_: None, warning=self.fail))
         for _ in range(2):
             pb.build(ctx, SimpleNamespace(params=params(seed=1234), cut_layer="c"))

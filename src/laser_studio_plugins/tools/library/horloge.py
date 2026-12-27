@@ -1,19 +1,20 @@
-"""Horloge personnalisable de la bibliothèque : le SVG d'après le diamètre du cadran et du trou du mécanisme, sans Qt.
+"""Customizable clock of the library: the SVG according to the diameter of the dial and of the movement hole,
+without Qt.
 
-Le dessin suit la convention des modèles de la bibliothèque (calques Cut / Engrave, options en sous-calques,
-textes remplaçables, zone image `data-image`) : forme (rond, carré arrondi, octogone), repères des heures (traits,
-chiffres arabes ou romains), décor, accroche murale, pieds dont les fentes suivent l'épaisseur du contreplaqué,
-prénom, message et image. Deux dimensions se règlent dans la fiche : le diamètre du cadran (`diameter` : 200, 220
-ou 250 mm) et celui du trou du mécanisme (`hole`). Le reste est en options, comme pour les autres modèles.
+The drawing follows the convention of the library models (Cut / Engrave layers, options as sublayers, replaceable
+texts, `data-image` image zone): shape (round, rounded square, octagon), hour marks (strokes, Arabic or Roman
+numerals), decoration, wall hanging, feet whose slots follow the thickness of the plywood, name, message and
+image. Two dimensions are set in the sheet: the diameter of the dial (`diameter`: 200, 220 or 250 mm) and that of
+the movement hole (`hole`). The rest is as options, as for the other models.
 
-Le cadran de 200 mm n'est pas le 250 mm réduit : la zone de l'image y garde 130 mm (au lieu de 120 mm à l'échelle) et
-ce sont les chiffres qui rapetissent le plus (voir `_LAYOUTS`). Un décor intérieur (filet, double filet) peut entourer
-l'image, entre elle et les repères.
+The 200 mm dial is not the 250 mm one reduced: the image zone keeps 130 mm there (instead of 120 mm to scale) and
+the numerals shrink the most (see `_LAYOUTS`). An inner decoration (rule, double rule) may surround the image,
+between it and the marks.
 
-Les chiffres sont des contours de la police Rubik Gras (licence libre, voir resources/fonts/), tracés une fois pour
-toutes : le générateur n'a pas besoin de Qt. Un changement de leur taille ou de leur place se refait à partir de la
-police, puis se recopie ici. builders.py inscrit `horloge_personnalisable` dans BUILDERS ; le SVG du dossier du
-modèle est celui des valeurs par défaut (`python -m laser_studio_plugins.tools.library.builders` le réécrit).
+The numerals are contours of the Rubik Bold font (free licence, see resources/fonts/), traced once and for all:
+the generator does not need Qt. A change of their size or place is redone from the font, then copied here.
+builders.py registers `horloge_personnalisable` in BUILDERS; the SVG of the model folder is that of the default
+values (`python -m laser_studio_plugins.tools.library.builders` rewrites it).
 """
 import math
 import re
@@ -21,29 +22,29 @@ import re
 HORLOGE_DEFAULTS = {"hole": 8.0, "diameter": 250.0}
 DIAMETERS_MM = (200.0, 220.0, 250.0)
 
-CENTER_MM = 125.0          # centre du cadran de 250 mm (en x comme en y), où les chiffres ci-dessous sont tracés
-# Par diamètre : (rayon de la zone image, échelle des chiffres, décalage de leur centre vers l'extérieur ou None pour
-# les poser tous sur un même cercle). Le 250 mm garde ses chiffres, repoussés de 3 mm pour laisser la place du décor
-# intérieur ; le 220 mm garde une image de 140 mm et des chiffres à 70 %,
-# le 200 mm une image de 130 mm et des chiffres à 55 %.
+CENTER_MM = 125.0          # centre of the 250 mm dial (in x as in y), where the digits below are drawn
+# Per diameter: (radius of the image area, digit scale, outward offset of their centre or None to
+# put them all on the same circle). The 250 mm keeps its digits, pushed back 3 mm to make room for the inner
+# decoration; the 220 mm keeps a 140 mm image and digits at 70 %,
+# the 200 mm a 130 mm image and digits at 55 %.
 _LAYOUTS = {250.0: (75.0, 1.0, 3.0), 220.0: (70.0, 0.7, None), 200.0: (65.0, 0.55, None)}
-INNER_GAP_MM = 5.5         # de l'image au plus proche chiffre : le décor intérieur y est au milieu
-_DOUBLE_GAP_MM = 2.4       # écart entre les deux traits d'un double filet
-_TEXT_NAME_DY_MM, _TEXT_MESSAGE_DY_MM = 50.0, 66.0                      # sous le centre, pour le cadran de 250 mm
+INNER_GAP_MM = 5.5         # from the image to the nearest digit: the inner decoration is in the middle of it
+_DOUBLE_GAP_MM = 2.4       # gap between the two lines of a double fillet
+_TEXT_NAME_DY_MM, _TEXT_MESSAGE_DY_MM = 50.0, 66.0                      # below the centre, for the 250 mm dial
 _RED = "fill:none;stroke:#ff0000;stroke-width:0.2"
 _BLACK = "fill:#000000;fill-rule:evenodd;stroke:none"
 _LINE = "fill:none;stroke:#000000;stroke-width:0.8"
 
-# Pieds : deux plaques debout, fente en haut qui reçoit le bas du cadran (largeur = épaisseur du bois - 0,1 mm).
+# Feet: two standing plates, slot at the top receiving the bottom of the dial (width = wood thickness - 0.1 mm).
 FOOT_LENGTH_MM = 110.0
 FOOT_HEIGHT_MM = 40.0
 FOOT_SLOT_DEPTH_MM = 22.0
-FOOT_THICKNESSES_MM = [round(2.8 + 0.1 * k, 1) for k in range(33)]      # 2,8 à 6 mm par pas de 0,1 mm
-_FOOT_GAP_MM, _FOOT_Y_MM = 12.0, (0.0, 50.0)                            # pieds : à droite du cadran, à cet écart
+FOOT_THICKNESSES_MM = [round(2.8 + 0.1 * k, 1) for k in range(33)]      # 2.8 to 6 mm in steps of 0.1 mm
+_FOOT_GAP_MM, _FOOT_Y_MM = 12.0, (0.0, 50.0)                            # feet: right of the dial, at this gap
 
-_HOUR_TICK_FROM_MM, _HOUR_TICK_TO_MM = 94.828, 109.828                   # traits d'heures : rayons de début et de fin
+_HOUR_TICK_FROM_MM, _HOUR_TICK_TO_MM = 94.828, 109.828                   # hour ticks: start and end radii
 
-# Chiffres 1 à 12, en arabes puis en romains : contours Rubik Gras, centrés sur leur heure.
+# Digits 1 to 12, Arabic then Roman: Rubik Bold outlines, centred on their hour.
 _ARABIC = (
         ("M172.96 52.027 C172.807 52.027 172.674 51.969 172.56 51.855 C172.445 51.741 172.388 51.608 "
         "172.388 51.455 L172.388 40.575 L169.256 42.975 C169.119 43.082 168.978 43.12 168.834 43.09 "
@@ -476,7 +477,7 @@ _TOKEN = re.compile(r"[MLCZ]|-?\d+\.?\d*")
 
 
 def _map_path(d, convert):
-    """Chemin `d` (M, L, C, Z en coordonnées absolues) dont chaque point (x, y) passe par `convert`."""
+    """Path `d` (M, L, C, Z in absolute coordinates) whose every point (x, y) goes through `convert`."""
     out, pending = [], []
 
     def flush():
@@ -502,8 +503,18 @@ def _box(d):
 
 
 def _place_numerals(paths, center, scale, radius_of):
-    """Chiffres (tracés pour un cadran de 250 mm) replacés pour un cadran de centre `center` : chacun réduit de `scale`
-    autour de son centre, qui glisse le long de son rayon vers le cercle `radius_of(rayon actuel)`."""
+    """Numerals (traced for a 250 mm dial) replaced for a dial of centre `center`: each reduced by `scale` around
+    its centre, which slides along its radius to the circle `radius_of(current radius)`.
+
+    Args:
+        paths: SVG path data of the 12 numerals, traced for 250 mm, from 1 o'clock.
+        center: centre of the dial in mm, same X and Y.
+        scale: reduction of each numeral.
+        radius_of: function giving the new radius of a numeral from its current one.
+
+    Returns:
+        The list of new path data.
+    """
     placed = []
     for hour, d in enumerate(paths, 1):
         x0, y0, x1, y1 = _box(d)
@@ -531,8 +542,15 @@ def _min_radius(paths, center):
 
 
 def _numerals_for(diameter):
-    """(chiffres arabes, chiffres romains) pour ce diamètre : en 250 mm, les chiffres d'origine repoussés de 3 mm ; en
-    200 mm, réduits et posés sur un même cercle dont le plus proche arrive à INNER_GAP_MM de l'image."""
+    """(Arabic numerals, Roman numerals) for this diameter: at 250 mm, the original numerals pushed out by 3 mm; at
+    200 mm, reduced and placed on a same circle whose closest one comes to INNER_GAP_MM from the image.
+
+    Args:
+        diameter: dial diameter: 200, 220 or 250 mm.
+
+    Returns:
+        The pair (Arabic numerals, Roman numerals) of path data.
+    """
     center = diameter / 2
     photo, scale, shift = _LAYOUTS[diameter]
     if shift is not None:
@@ -600,14 +618,24 @@ _TEMPLATE = """<?xml version="1.0" encoding="UTF-8"?>
 
 
 def _diameter(values):
-    """Diamètre du cadran demandé, ramené au plus proche des tailles proposées (250 mm par défaut)."""
+    """Requested diameter of the dial, brought to the closest of the offered sizes (250 mm by default)."""
     wanted = float(values.get("diameter", HORLOGE_DEFAULTS["diameter"]))
     return min(DIAMETERS_MM, key=lambda size: abs(size - wanted))
 
 
 def _rings(prefix, center, single, double):
-    """Corps des deux décors à filets centrés en (center, center) : un filet au rayon `single`, deux filets aux
-    rayons `double`."""
+    """Body of the two rule decorations centred at (center, center): one rule at radius `single`, two rules at radii
+    `double`.
+
+    Args:
+        prefix: start of the SVG ids.
+        center: centre in mm, same X and Y.
+        single: radius of the single rule in mm.
+        double: (inner, outer) radii of the double rule in mm.
+
+    Returns:
+        The pair (one rule, two rules) of SVG elements.
+    """
     one = _path(prefix, _LINE, _circle(center, center, single))
     two = (_path(f"{prefix}_int", _LINE, _circle(center, center, double[0])) + "\n"
            + _path(f"{prefix}_ext", _LINE, _circle(center, center, double[1])))
@@ -615,8 +643,15 @@ def _rings(prefix, center, single, double):
 
 
 def horloge_personnalisable(values):
-    """SVG de l'horloge : cadran de `values["diameter"]` mm (200, 220 ou 250), trou de mécanisme de `values["hole"]`
-    mm de diamètre (déjà borné par la fiche)."""
+    """SVG of the clock: dial of `values["diameter"]` mm (200, 220 or 250), movement hole of `values["hole"]` mm of
+    diameter (already bounded by the sheet).
+
+    Args:
+        values: settings `diameter` and `hole` in mm.
+
+    Returns:
+        The SVG document.
+    """
     diameter = _diameter(values)
     radius = center = diameter / 2
     cx = cy = center
@@ -653,7 +688,7 @@ def horloge_personnalisable(values):
              _layer("Chiffres romains", "reperes_romains", False,
                     f'        <g style="{_BLACK}">\n{_numerals(roman)}\n        </g>'),
              _layer("Aucun", "reperes_aucun", False, "")]
-    outer = radius - 11.5                              # décor extérieur : à 11,5 mm du bord, comme au 250 mm d'origine
+    outer = radius - 11.5                              # outer decoration: 11.5 mm from the edge, as on the first 250 mm
     pearls = []
     for k in range(72):
         angle = math.radians(k * 5)
@@ -664,7 +699,7 @@ def horloge_personnalisable(values):
     decor = [_layer("Aucun", "decor_aucun", True, ""), _layer("Filet simple", "decor_filet", False, one),
              _layer("Double filet", "decor_double", False, two),
              _layer("Perles", "decor_perles", False, _path("perles", _BLACK, " ".join(pearls)))]
-    middle = photo_radius + INNER_GAP_MM / 2           # décor intérieur : au milieu, entre l'image et les chiffres
+    middle = photo_radius + INNER_GAP_MM / 2           # inner decoration: midway between the image and the digits
     one, two = _rings("filet_centre", center, middle, (middle - _DOUBLE_GAP_MM / 2, middle + _DOUBLE_GAP_MM / 2))
     decor_inner = [_layer("Aucun", "decor_centre_aucun", True, ""),
                    _layer("Filet simple", "decor_centre_filet", False, one),

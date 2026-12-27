@@ -1,14 +1,14 @@
-"""Empêcher la mise en veille de l'ordinateur pendant une gravure.
+"""Prevent the computer from sleeping during an engraving.
 
     from laser_studio.core.power import inhibit_sleep
 
-    handle = inhibit_sleep("Gravure en cours", keep_display=False)
+    handle = inhibit_sleep("Engraving in progress", keep_display=False)
     ...
     handle.release()
 
-Windows, macOS et le repli Linux (systemd-inhibit) sont dans laser_common.power, partagé avec le Compagnon ;
-ici, en plus, le blocage par D-Bus de Qt (logind, économiseur d'écran), essayé d'abord sous Linux. Si rien
-n'est disponible, une implémentation vide : la gravure continue.
+Windows, macOS and the Linux fallback (systemd-inhibit) are in laser_common.power, shared with the Compagnon; here,
+in addition, blocking through Qt's D-Bus (logind, screen saver), tried first on Linux. If nothing is available, an
+empty implementation: the engraving goes on.
 """
 from __future__ import annotations
 
@@ -22,15 +22,19 @@ __all__ = ["NullInhibitor", "SleepInhibitor", "inhibit_sleep", "create_inhibitor
 
 
 class SleepInhibitor(Protocol):
-    def release(self) -> None: ...
+    """Sleep blocking in progress, returned by inhibit_sleep."""
+
+    def release(self) -> None:
+        """Lift the blocking."""
+        ...
 
 
 # ---------------------------------------------------------------------------
-# Linux : logind Inhibit via D-Bus, sinon systemd-inhibit
+# Linux: logind Inhibit via D-Bus, otherwise systemd-inhibit
 # ---------------------------------------------------------------------------
 
 class _LinuxDBusInhibitor:
-    """Garde le descripteur renvoyé par login1.Manager.Inhibit ouvert."""
+    """Keep open the descriptor returned by login1.Manager.Inhibit."""
 
     def __init__(self, reason: str, keep_display: bool):
         from PyQt6.QtDBus import QDBusConnection, QDBusInterface, QDBusMessage, QDBusUnixFileDescriptor
@@ -80,7 +84,7 @@ class _LinuxDBusInhibitor:
             reply = iface.call("Inhibit", "Laser Studio Pro", reason)
             if reply.type() == QDBusMessage.MessageType.ReplyMessage and reply.arguments():
                 return int(reply.arguments()[0])
-        except Exception:  # ScreenSaver absent ou D-Bus en échec : pas d'inhibition écran
+        except Exception:  # ScreenSaver missing or D-Bus failing: no screen inhibition
             return None
         return None
 
@@ -103,7 +107,7 @@ class _LinuxDBusInhibitor:
                 )
                 if iface.isValid():
                     iface.call("UnInhibit", self._screensaver_cookie)
-            except Exception:  # UnInhibit best-effort : le descripteur sleep est déjà fermé
+            except Exception:  # best-effort UnInhibit: the sleep descriptor is already closed
                 pass
             self._screensaver_cookie = None
 
@@ -111,20 +115,27 @@ class _LinuxDBusInhibitor:
 def _linux_inhibit(reason: str, keep_display: bool) -> SleepInhibitor:
     try:
         return _LinuxDBusInhibitor(reason, keep_display)
-    except Exception:  # D-Bus / logind indisponible : essayer systemd-inhibit
+    except Exception:  # D-Bus / logind unavailable: try systemd-inhibit
         pass
     try:
         return LinuxSystemdInhibitor(reason, "Laser Studio Pro", keep_display)
-    except Exception:  # systemd-inhibit absent ou échec : pas de blocage
+    except Exception:  # systemd-inhibit missing or failing: no block
         pass
     return NullInhibitor()
 
 
 def inhibit_sleep(reason: str = "Gravure en cours", keep_display: bool = False) -> SleepInhibitor:
-    """Bloque la mise en veille (et optionnellement l'extinction d'écran).
+    """Block sleep (and optionally turning off the screen).
 
-    Renvoie un objet avec `release()`. Toujours sûr : en cas d'échec,
-    renvoie un `NullInhibitor` (la gravure n'est pas bloquée).
+    Return an object with `release()`. Always safe: on failure, returns a `NullInhibitor` (the engraving is not
+    blocked).
+
+    Args:
+        reason: text shown by the system.
+        keep_display: True to also keep the screen on.
+
+    Returns:
+        The inhibitor to release.
     """
     try:
         platform = sys.platform
@@ -134,21 +145,33 @@ def inhibit_sleep(reason: str = "Gravure en cours", keep_display: bool = False) 
             return MacInhibitor(keep_display)
         if platform.startswith("linux"):
             return _linux_inhibit(reason, keep_display)
-    except Exception:  # API système indisponible : la gravure continue sans blocage
+    except Exception:  # system API unavailable: the engraving continues without blocking sleep
         pass
     return NullInhibitor()
 
 
-# Point d'extension pour les tests : remplacer la fabrique.
+# Extension point for tests: replace the factory.
 _factory = inhibit_sleep
 
 
 def set_inhibit_factory(factory) -> None:
-    """Remplace `inhibit_sleep` (tests). Passer `None` pour restaurer."""
+    """Replace `inhibit_sleep` (tests). Pass `None` to restore.
+
+    Args:
+        factory: called like inhibit_sleep(), None to restore it.
+    """
     global _factory
     _factory = factory if factory is not None else inhibit_sleep
 
 
 def create_inhibitor(reason: str = "Gravure en cours", keep_display: bool = False) -> SleepInhibitor:
-    """Comme `inhibit_sleep`, mais passe par la fabrique (surchargeable en tests)."""
+    """Like `inhibit_sleep`, but goes through the factory (can be overridden in tests).
+
+    Args:
+        reason: text shown by the system.
+        keep_display: True to also keep the screen on.
+
+    Returns:
+        The inhibitor to release.
+    """
     return _factory(reason, keep_display)

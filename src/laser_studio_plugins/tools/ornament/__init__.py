@@ -1,4 +1,4 @@
-"""Boules de Noël."""
+"""Christmas baubles."""
 from types import SimpleNamespace
 
 from laser_studio.plugin_api import ToolPlugin
@@ -8,7 +8,7 @@ from .texts import TEXTS
 
 
 def _dialog(parent, layers, saved, sheet):
-    from .dialog import OrnamentGeneratorDialog   # Qt : à la première ouverture
+    from .dialog import OrnamentGeneratorDialog   # Qt: on first opening
     return OrnamentGeneratorDialog(parent=parent, layers=layers, saved_settings=saved, sheet=sheet)
 
 
@@ -21,4 +21,4 @@ def _choice(d):
 
 PLUGIN = ToolPlugin("ornament", "ui.vector_ornament_generator", "menu.tools.ornament", "draw-star",
                     dialog=_dialog, choice=_choice, request=build.request, build=build.build,
-                    order=30, texts=TEXTS, description="ornament.description", help_page="outil-boule-de-noel.md")
+                    order=30, texts=TEXTS, description="ornament.description", help_page="aide/outil-boule-de-noel/")

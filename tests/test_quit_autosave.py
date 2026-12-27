@@ -1,13 +1,9 @@
 """Fermeture de la fenêtre : suite donnée à la question sur le projet modifié."""
 import importlib
-import os
-import sys
 import unittest
 from unittest import mock
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 
 class QuitTests(unittest.TestCase):
@@ -36,7 +32,7 @@ class QuitTests(unittest.TestCase):
         self.win.project.discard_autosave.assert_called_once()
         self.win._flush_background_writes.assert_called_once()
         self.win.connection.shutdown.assert_called_once()
-        self.win.follows.shutdown.assert_called_once()       # onglets de suivi : les gravures continuent seules
+        self.win.follows.shutdown.assert_called_once()       # follow-up tabs: the engravings carry on by themselves
 
 
 if __name__ == "__main__":

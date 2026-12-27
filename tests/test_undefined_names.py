@@ -46,7 +46,7 @@ def undefined_in(path):
     with open(path, encoding="utf-8") as f:
         tree = ast.parse(f.read(), path)
     if any(isinstance(n, ast.ImportFrom) and any(a.name == "*" for a in n.names) for n in ast.walk(tree)):
-        return []                                      # « import * » : impossible à contrôler
+        return []                                      # "import *": impossible to check
     known = bound_names(tree) | _BUILTINS
     return sorted({(n.id, n.lineno) for n in ast.walk(tree)
                    if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load) and n.id not in known})

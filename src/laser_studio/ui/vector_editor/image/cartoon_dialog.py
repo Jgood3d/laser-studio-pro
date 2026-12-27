@@ -1,10 +1,10 @@
-"""Fenêtre « Effet BD » d'une image du canevas : rayon du masque et pourcentage de noir.
+""""Effet BD" (comic book effect) window of a canvas image: mask radius and percentage of black.
 
-Chaque mouvement d'un curseur met à jour le modèle (ImageSettings), donc l'aperçu tramé, en direct.
-« Annuler » remet les réglages d'avant l'ouverture ; « OK » garde l'effet.
+Each move of a slider updates the model (ImageSettings), hence the dithered preview, live. "Cancel" restores the
+settings from before opening; "OK" keeps the effect.
 
     dialog = CartoonFilterDialog(image_settings, window)
-    dialog.show()        # non modale : se déplace seule, sans entraîner la fenêtre principale
+    dialog.show()        # not modal: moves alone, without dragging the main window
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel
@@ -12,23 +12,26 @@ from PyQt6.QtWidgets import QDialog, QDialogButtonBox, QFormLayout, QLabel
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets import SliderWithButtons
 
-# Rayon proposé à l'ouverture quand l'effet n'est pas encore actif (dixièmes de mm : 1,5 mm).
+# Radius offered on opening when the effect is not yet active (tenths of mm: 1.5 mm).
 DEFAULT_RADIUS = 15
 RADIUS_MAX = 50          # 5 mm
 
 
 class CartoonFilterDialog(QDialog):
-    """`settings` : ImageSettings (champs cartoon_radius et cartoon_black)."""
+    """`settings`: ImageSettings (fields cartoon_radius and cartoon_black). `clears`: settings of another filter,
+    set to 0 at opening (only one filter at a time) and restored by "Cancel".
+    """
 
-    def __init__(self, settings, parent=None):
+    def __init__(self, settings, parent=None, clears=("charcoal_radius",)):
         super().__init__(parent)
         self.setWindowTitle(tr("img.cartoon_title"))
-        # Fenêtre indépendante : ni modale (GNOME l'accrocherait à la fenêtre principale), ni gardée après
-        # fermeture.
+        # Independent window: neither modal (GNOME would attach it to the main window), nor kept after
+        # closing.
         self.setModal(False)
         self.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
         self._settings = settings
-        self._before = (settings.cartoon_radius, settings.cartoon_black)
+        self._before = {name: getattr(settings, name) for name in ("cartoon_radius", "cartoon_black", *clears)}
+        self._clears = dict.fromkeys(clears, 0)
         layout = QFormLayout(self)
         intro = QLabel(tr("img.cartoon_intro"))
         intro.setWordWrap(True)
@@ -48,13 +51,13 @@ class CartoonFilterDialog(QDialog):
         self.radius.value_changed.connect(self._apply)
         self.black.value_changed.connect(self._apply)
         self.setMinimumWidth(420)
-        self._apply()                        # aperçu avec l'effet dès l'ouverture
+        self._apply()                        # preview with the effect from opening
 
     def _apply(self, *_args):
-        self._settings.update(cartoon_radius=self.radius.slider.value(), cartoon_black=self.black.slider.value())
+        self._settings.update(cartoon_radius=self.radius.slider.value(), cartoon_black=self.black.slider.value(),
+                              **self._clears)
 
     def reject(self):
-        """Annuler : l'image revient aux réglages d'avant l'ouverture."""
-        radius, black = self._before
-        self._settings.update(cartoon_radius=radius, cartoon_black=black)
+        """Cancel: the image goes back to the settings from before opening."""
+        self._settings.update(**self._before)
         super().reject()

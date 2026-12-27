@@ -1,17 +1,17 @@
-"""Cadre de transformation de la sélection, comme dans Inkscape ou LightBurn : un cadre autour des objets
-choisis, huit poignées de taille et une poignée de rotation au-dessus.
+"""Transform frame of the selection, as in Inkscape or LightBurn: a frame around the chosen objects, eight size
+handles and a rotation handle above.
 
-- Coins : largeur et hauteur ensemble (Maj : proportions gardées) ; milieux : une seule direction. Le côté
-  opposé reste en place ; avec Alt, c'est le point d'ancrage.
-- Ctrl + milieu d'un côté : inclinaison (le côté opposé reste en place) ; les objets deviennent des tracés.
-- Rond du haut : rotation autour du point d'ancrage (Maj : par pas de 15°).
-- Point d'ancrage (croix, au centre au départ) : se glisse ailleurs, il revient au centre quand la sélection
-  change.
-- Taille, angle ou inclinaison s'affichent près du curseur ; pendant le geste, un nombre tapé (unités et
-  calculs acceptés, Tab pour la cote suivante) fixe la valeur exacte, Entrée termine. Une étape d'annulation
-  par geste.
+- Corners: width and height together (Shift: proportions kept); middles: a single direction. The opposite side
+  stays in place; with Alt, the anchor point does.
+- Ctrl + middle of a side: skew (the opposite side stays in place); the objects become paths.
+- Top dot: rotation around the anchor point (Shift: in 15° steps).
+- Anchor point (cross, at the centre at first): can be dragged elsewhere, it goes back to the centre when the
+  selection changes.
+- Size, angle or skew show near the cursor; during the gesture, a typed number (units and calculations accepted,
+  Tab for the next dimension) sets the exact value, Enter finishes. One undo step per gesture.
 
-Les objets verrouillés n'ont pas de cadre : ils ne se transforment qu'en les déverrouillant."""
+Locked objects have no frame: they are only transformed by unlocking them.
+"""
 import math
 
 from PyQt6.QtCore import QPointF, QRectF, Qt
@@ -22,18 +22,18 @@ from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, DimensionLabel
 from laser_studio.vector import group_transform
 
-HANDLE_PX = 8           # côté d'une poignée de taille, à l'écran
-HIT_PX = 7              # distance sous laquelle un clic attrape une poignée
-# Poignées de taille posées un peu hors du cadre : un petit objet reste déplaçable en cliquant dessus.
+HANDLE_PX = 8           # side of a size handle, on screen
+HIT_PX = 7              # distance under which a click catches a handle
+# Size handles placed slightly outside the frame: a small object can still be moved by clicking on it.
 OUTSIDE_PX = 6
-ROTATE_OFFSET_PX = 26   # écart entre le haut du cadre et la poignée de rotation
-MIN_SIZE_MM = 0.1       # taille minimale pendant un glissé (pas de retournement)
+ROTATE_OFFSET_PX = 26   # gap between the top of the frame and the rotation handle
+MIN_SIZE_MM = 0.1       # minimum size during a drag (no flipping)
 FRAME_COLOR = "#4da3ff"
-# Poignées de taille : (ix, iy) dans {-1, 0, 1}, -1 = gauche / bas, 1 = droite / haut (repère machine).
+# Size handles: (ix, iy) in {-1, 0, 1}, -1 = left / bottom, 1 = right / top (machine frame).
 SCALE_HANDLES = [(ix, iy) for iy in (1, 0, -1) for ix in (-1, 0, 1) if (ix, iy) != (0, 0)]
 ROTATE = "rotate"
 PIVOT = "pivot"
-PIVOT_MIN_FRAME_PX = 40  # sous cette taille de cadre à l'écran, le point d'ancrage ne s'attrape pas
+PIVOT_MIN_FRAME_PX = 40  # below this frame size on screen, the anchor point cannot be grabbed
 CURSORS = {(-1, 1): Qt.CursorShape.SizeFDiagCursor, (1, -1): Qt.CursorShape.SizeFDiagCursor,
            (1, 1): Qt.CursorShape.SizeBDiagCursor, (-1, -1): Qt.CursorShape.SizeBDiagCursor,
            (0, 1): Qt.CursorShape.SizeVerCursor, (0, -1): Qt.CursorShape.SizeVerCursor,
@@ -42,10 +42,21 @@ CURSORS = {(-1, 1): Qt.CursorShape.SizeFDiagCursor, (1, -1): Qt.CursorShape.Size
 
 
 def scale_factors(handle, bounds, cursor_mm, proportional=False, from_center=False, anchor=None):
-    """(facteur x, facteur y, point fixe) d'un glissé de la poignée `handle` (ix, iy) jusqu'à `cursor_mm`, pour
-    un cadre `bounds` (x, y, largeur, hauteur) mm. Le point fixe est le côté opposé, ou avec `from_center` le
-    point d'ancrage `anchor` (le centre du cadre s'il n'est pas donné). Sans retournement : la taille reste au
-    moins MIN_SIZE_MM."""
+    """(x factor, y factor, fixed point) of a drag of the handle `handle` (ix, iy) to `cursor_mm`, for a frame
+    `bounds` (x, y, width, height) mm. The fixed point is the opposite side, or with `from_center` the anchor
+    point `anchor` (the centre of the frame if not given). Without flipping: the size stays at least MIN_SIZE_MM.
+
+    Args:
+        handle: (ix, iy) of the dragged handle, each -1, 0 or 1.
+        bounds: frame (x, y, width, height) in mm.
+        cursor_mm: cursor (x, y) in mm.
+        proportional: True keeps the ratio on a corner.
+        from_center: True keeps the anchor fixed.
+        anchor: anchor point (x, y) in mm, None for the centre of the frame.
+
+    Returns:
+        The tuple (X factor, Y factor, fixed point).
+    """
     x, y, width, height = bounds
     ix, iy = handle
     cx, cy = x + width / 2, y + height / 2
@@ -67,11 +78,20 @@ def scale_factors(handle, bounds, cursor_mm, proportional=False, from_center=Fal
 
 
 def skew_angles(handle, bounds, cursor_mm):
-    """(inclinaison x, inclinaison y, point fixe) en degrés d'un Ctrl + glissé du milieu d'un côté : le côté opposé
-    reste en place, le côté tiré suit le curseur le long de sa direction."""
+    """(x skew, y skew, fixed point) in degrees of a Ctrl + drag of the middle of a side: the opposite side stays in
+    place, the dragged side follows the cursor along its direction.
+
+    Args:
+        handle: (ix, iy) of the middle of the dragged side.
+        bounds: frame (x, y, width, height) in mm.
+        cursor_mm: cursor (x, y) in mm.
+
+    Returns:
+        The tuple (X skew, Y skew, fixed point), angles in degrees.
+    """
     x, y, width, height = bounds
     ix, iy = handle
-    if ix == 0:                                   # haut ou bas : le côté glisse à l'horizontale
+    if ix == 0:                                   # top or bottom: the side slides horizontally
         fixed = (x + width / 2, y + height / 2 - iy * height / 2)
         return math.degrees(math.atan2(cursor_mm[0] - fixed[0], iy * height)), 0.0, fixed
     fixed = (x + width / 2 - ix * width / 2, y + height / 2)
@@ -79,22 +99,26 @@ def skew_angles(handle, bounds, cursor_mm):
 
 
 class TransformFrame:
-    """`canvas` : VectorCanvasView."""
+    """`canvas`: VectorCanvasView."""
 
     def __init__(self, canvas):
         self.canvas = canvas
-        self.frame = None       # QGraphicsRectItem du cadre
-        self.handles = {}       # {(ix, iy) ou ROTATE : élément de la poignée}
+        self.frame = None       # QGraphicsRectItem of the frame
+        self.handles = {}       # {(ix, iy) or ROTATE: handle item}
         self.label = DimensionLabel(canvas)
-        self.drag = None        # geste en cours : dict (poignée, objets, cadre de départ, état appliqué)
-        self.pivot = None       # point d'ancrage (mm) déplacé à la main ; None : centre de la sélection
-        self._chosen = ()       # sélection pour laquelle le point d'ancrage a été placé
+        self.drag = None        # gesture in progress: dict (handle, objects, starting frame, applied state)
+        self.pivot = None       # anchor point (mm) moved by hand; None: centre of the selection
+        self._chosen = ()       # selection for which the anchor point was placed
         self.fields = DimensionInput()
 
-    # -- objets concernés
+    # -- objects concerned
 
     def objects(self):
-        """Objets transformables : la sélection, si aucun n'est verrouillé, masqué, ignoré ni hors du groupe ouvert."""
+        """Transformable objects: the selection, if none is locked, hidden, ignored nor outside the open group.
+
+        Returns:
+            The objects the frame can transform, empty if the selection cannot be transformed.
+        """
         canvas = self.canvas
         if canvas.draw_tool or canvas.nodes.active:
             return []
@@ -104,7 +128,7 @@ class TransformFrame:
             return []
         return objects
 
-    # -- affichage
+    # -- display
 
     def _remove(self):
         for item in [self.frame, *self.handles.values()]:
@@ -138,13 +162,13 @@ class TransformFrame:
             handle.setPen(solid)
             handle.setBrush(QBrush(QColor("#ffffff")))
             handle.setZValue(2050)
-            # Taille constante à l'écran, quel que soit le zoom.
+            # Constant size on screen, whatever the zoom.
             handle.setFlag(QGraphicsItem.GraphicsItemFlag.ItemIgnoresTransformations, True)
             scene.addItem(handle)
             self.handles[key] = handle
 
     def _positions(self, bounds):
-        """{poignée : point de la scène} pour un cadre `bounds` (x, y, largeur, hauteur) mm."""
+        """{handle: scene point} for a frame `bounds` (x, y, width, height) mm."""
         canvas = self.canvas
         x, y, width, height = bounds
         scale = max(abs(canvas.transform().m22()), 0.01)
@@ -152,28 +176,36 @@ class TransformFrame:
         points = {}
         for ix, iy in SCALE_HANDLES:
             point = canvas.mm_to_scene(x + (ix + 1) / 2 * width, y + (iy + 1) / 2 * height)
-            points[(ix, iy)] = QPointF(point.x() + ix * out, point.y() - iy * out)   # scène : Y vers le bas
+            points[(ix, iy)] = QPointF(point.x() + ix * out, point.y() - iy * out)   # scene: Y down
         top = points[(0, 1)]
         points[ROTATE] = QPointF(top.x(), top.y() - ROTATE_OFFSET_PX / scale)
         points[PIVOT] = canvas.mm_to_scene(*self.anchor(bounds))
         return points
 
     def anchor(self, bounds):
-        """Point d'ancrage (mm) : celui placé à la main, sinon le centre du cadre `bounds`."""
+        """Anchor point (mm): the one placed by hand, otherwise the centre of the frame `bounds`.
+
+        Args:
+            bounds: frame (x, y, width, height) in mm.
+
+        Returns:
+            The anchor point (x, y) in mm.
+        """
         if self.pivot is not None:
             return self.pivot
         x, y, width, height = bounds
         return x + width / 2, y + height / 2
 
     def sync(self):
-        """Cadre et poignées replacés sur la sélection (ou retirés). À appeler quand la sélection ou les objets
-        changent, et quand le zoom change (écart de la poignée de rotation)."""
+        """Frame and handles placed again on the selection (or removed). To call when the selection or the objects
+        change, and when the zoom changes (distance of the rotation handle).
+        """
         if self.drag is not None:
             return
         objects = self.objects()
         chosen = tuple(id(obj) for obj in objects)
         if chosen != self._chosen:
-            self._chosen, self.pivot = chosen, None       # nouvelle sélection : ancrage au centre
+            self._chosen, self.pivot = chosen, None       # new selection: anchor at the centre
         if not objects:
             self._remove()
             return
@@ -189,13 +221,20 @@ class TransformFrame:
             self.handles[key].setPos(point)
 
     def handle_at(self, view_pos):
-        """Poignée sous `view_pos` (coordonnées de la vue), ou None."""
+        """Handle under `view_pos` (view coordinates), or None.
+
+        Args:
+            view_pos: QPoint in view coordinates.
+
+        Returns:
+            The key of the handle there, or None.
+        """
         best, best_d = None, HIT_PX + 1
         frame = self.canvas.mapFromScene(self.frame.rect()).boundingRect() if self.frame is not None else None
         small = frame is None or min(frame.width(), frame.height()) < PIVOT_MIN_FRAME_PX
         for key, handle in self.handles.items():
             if key == PIVOT and small:
-                continue                                  # petit objet : un clic au centre le déplace
+                continue                                  # small object: a click at the centre moves it
 
             center = self.canvas.mapFromScene(handle.pos())
             d = max(abs(view_pos.x() - center.x()), abs(view_pos.y() - center.y()))
@@ -204,7 +243,14 @@ class TransformFrame:
         return best
 
     def hover(self, event):
-        """Curseur adapté au-dessus d'une poignée ; True si le curseur a été choisi ici."""
+        """Suited cursor above a handle; True if the cursor was chosen here.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the cursor was chosen here.
+        """
         if self.drag is not None or not self.handles:
             return False
         key = self.handle_at(event.position().toPoint())
@@ -213,10 +259,17 @@ class TransformFrame:
         self.canvas.viewport().setCursor(CURSORS[key])
         return True
 
-    # -- glissé
+    # -- drag
 
     def press(self, event):
-        """Clic gauche sur une poignée : début du geste. True si l'événement est traité."""
+        """Left click on a handle: start of the gesture. True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if event.button() != Qt.MouseButton.LeftButton or not self.handles:
             return False
         key = self.handle_at(event.position().toPoint())
@@ -246,7 +299,14 @@ class TransformFrame:
         return True
 
     def move(self, event):
-        """Glissé d'une poignée : objets transformés en direct. True si l'événement est traité."""
+        """Drag of a handle: objects transformed live. True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.drag is None:
             return False
         canvas = self.canvas
@@ -264,7 +324,7 @@ class TransformFrame:
         return True
 
     def _apply(self):
-        """Objets transformés d'après le curseur du geste, ou les valeurs tapées."""
+        """Objects transformed according to the cursor of the gesture, or the typed values."""
         canvas, drag = self.canvas, self.drag
         objects, cursor, bounds = drag["objects"], drag["cursor"], drag["bounds"]
         if drag["mode"] == ROTATE:
@@ -297,7 +357,7 @@ class TransformFrame:
                 if len(typed) == 2:
                     fx, fy = typed[0] / max(bounds[2], 1e-9), typed[1] / max(bounds[3], 1e-9)
                     if drag["shift"] or self.fields.value(1) is None:
-                        fy = fx                           # largeur seule tapée sur un coin : proportions gardées
+                        fy = fx                           # width alone typed on a corner: proportions kept
                 elif drag["key"][0]:
                     fx = typed[0] / max(bounds[2], 1e-9)
                 else:
@@ -305,7 +365,7 @@ class TransformFrame:
                 fx, fy = max(fx, MIN_SIZE_MM / max(bounds[2], 1e-9)), max(fy, MIN_SIZE_MM / max(bounds[3], 1e-9))
             old_fx, old_fy, old_fixed = drag["applied"]
             if old_fixed is not None and old_fixed != fixed:
-                # Alt enfoncé ou relâché pendant le geste : on revient à la taille de départ, puis on applique.
+                # Alt pressed or released during the gesture: we go back to the starting size, then apply.
                 group_transform.scale_group(objects, 1.0 / old_fx, 1.0 / old_fy, old_fixed)
                 old_fx, old_fy = 1.0, 1.0
             group_transform.scale_group(objects, fx / old_fx, fy / old_fy, fixed)
@@ -322,8 +382,15 @@ class TransformFrame:
         self.label.show(drag["scene_pos"], text)
 
     def key(self, event):
-        """Pendant un geste : chiffres, unités, Tab et Retour arrière vont aux valeurs tapées, Entrée termine.
-        True si la touche est traitée."""
+        """During a gesture: digits, units, Tab and Backspace go to the typed values, Enter finishes. True if the
+        key is handled.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the key is handled.
+        """
         if self.drag is None or self.drag["key"] == PIVOT:
             return False
         if event.key() in (Qt.Key.Key_Return, Qt.Key.Key_Enter):
@@ -339,7 +406,14 @@ class TransformFrame:
         return True
 
     def release(self, event):
-        """Fin du geste : une étape d'annulation s'il a changé quelque chose. True si l'événement est traité."""
+        """End of the gesture: one undo step if it changed something. True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.drag is None or event.button() != Qt.MouseButton.LeftButton:
             return False
         self.finish()
@@ -347,6 +421,7 @@ class TransformFrame:
         return True
 
     def finish(self):
+        """Finish the gesture (move the anchor, or keep the transformation)."""
         drag, self.drag = self.drag, None
         self.label.hide()
         canvas = self.canvas
@@ -364,14 +439,18 @@ class TransformFrame:
         elif drag["changed"]:
             canvas.document.notify_changed(drag["objects"])
             for obj in drag["objects"]:
-                canvas.object_moved.emit(obj)               # panneau des propriétés à jour
+                canvas.object_moved.emit(obj)               # properties panel up to date
             canvas.objects_moved.emit(drag["objects"])
         else:
             canvas.document.drop_last_snapshot()
         self.sync()
 
     def cancel(self):
-        """Échap pendant un geste : les objets reprennent leur place de départ."""
+        """Esc during a gesture: the objects take their starting place again.
+
+        Returns:
+            False without gesture in progress.
+        """
         if self.drag is None:
             return False
         drag, self.drag = self.drag, None
@@ -380,7 +459,7 @@ class TransformFrame:
             return True
         if drag["mode"] == "skew":
             self.canvas.show_overlay(None)
-            self.canvas.document.drop_last_snapshot()        # rien n'a encore changé : seul l'aperçu bougeait
+            self.canvas.document.drop_last_snapshot()        # nothing has changed yet: only the preview was moving
         elif drag["changed"]:
             self.canvas.document.undo()
         else:

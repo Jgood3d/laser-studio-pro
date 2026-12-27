@@ -28,7 +28,7 @@ import sys
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FRAGMENTS = os.path.join(REPO, "changelog.d")
-# Suffixe du fragment → rubrique du CHANGELOG et des notes de version, dans l'ordre d'affichage.
+# Fragment suffix → section of the CHANGELOG and of the release notes, in display order.
 RUBRICS = {"ajoute": ("Ajouté", "Nouveautés"), "modifie": ("Modifié", "Modifications"),
            "corrige": ("Corrigé", "Corrections")}
 TODO_FR, TODO_EN = "À ÉCRIRE", "TO WRITE"
@@ -97,7 +97,7 @@ def bump_spec(text, version, date, author):
 def bump_metainfo(text, version, date):
     entry = (f'<release version="{version}" date="{date}">\n      <description>\n        <p>{TODO_EN}</p>\n'
              f'      </description>\n    </release>\n    ')
-    # La balise en début de ligne : le commentaire d'en-tête de la fiche cite aussi <releases>.
+    # The tag at the start of a line: the header comment of the listing also mentions <releases>.
     return re.sub(r"^(\s*<releases>\n\s*)", lambda m: m.group(1) + entry, text, count=1, flags=re.MULTILINE)
 
 

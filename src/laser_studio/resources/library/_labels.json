@@ -1,0 +1,392 @@
+{
+  "1ère place": {
+    "en": "1st place",
+    "de": "1. Platz",
+    "es": "1.er puesto"
+  },
+  "2e place": {
+    "en": "2nd place",
+    "de": "2. Platz",
+    "es": "2.º puesto"
+  },
+  "3e place": {
+    "en": "3rd place",
+    "de": "3. Platz",
+    "es": "3.er puesto"
+  },
+  "Accroche murale": {
+    "en": "Wall hanger",
+    "de": "Wandaufhängung",
+    "es": "Colgador de pared"
+  },
+  "Arts martiaux": {
+    "en": "Martial arts",
+    "de": "Kampfsport",
+    "es": "Artes marciales"
+  },
+  "Aucun": {
+    "en": "None",
+    "de": "Keins",
+    "es": "Ninguno"
+  },
+  "Aviron": {
+    "en": "Rowing",
+    "de": "Rudern",
+    "es": "Remo"
+  },
+  "Aviron (diagonal)": {
+    "en": "Rowing (diagonal)",
+    "de": "Rudern (diagonal)",
+    "es": "Remo (diagonal)"
+  },
+  "Aviron (horizontal)": {
+    "en": "Rowing (horizontal)",
+    "de": "Rudern (waagerecht)",
+    "es": "Remo (horizontal)"
+  },
+  "Ballon de basket": {
+    "en": "Basketball",
+    "de": "Basketball",
+    "es": "Balón de baloncesto"
+  },
+  "Basket-ball (1 contre 1)": {
+    "en": "Basketball (one-on-one)",
+    "de": "Basketball (Eins gegen Eins)",
+    "es": "Baloncesto (uno contra uno)"
+  },
+  "Carré arrondi": {
+    "en": "Rounded square",
+    "de": "Abgerundetes Quadrat",
+    "es": "Cuadrado redondeado"
+  },
+  "Chiffres arabes": {
+    "en": "Arabic numerals",
+    "de": "Arabische Ziffern",
+    "es": "Números arábigos"
+  },
+  "Chiffres romains": {
+    "en": "Roman numerals",
+    "de": "Römische Ziffern",
+    "es": "Números romanos"
+  },
+  "Course": {
+    "en": "Running",
+    "de": "Laufen",
+    "es": "Carrera"
+  },
+  "Cœur": {
+    "en": "Heart",
+    "de": "Herz",
+    "es": "Corazón"
+  },
+  "Date": {
+    "en": "Date",
+    "de": "Datum",
+    "es": "Fecha"
+  },
+  "Date ou message": {
+    "en": "Date or message",
+    "de": "Datum oder Nachricht",
+    "es": "Fecha o mensaje"
+  },
+  "Double filet": {
+    "en": "Double line",
+    "de": "Doppellinie",
+    "es": "Doble filete"
+  },
+  "Dribble": {
+    "en": "Dribble",
+    "de": "Dribbling",
+    "es": "Regate"
+  },
+  "Décor": {
+    "en": "Decoration",
+    "de": "Verzierung",
+    "es": "Decoración"
+  },
+  "Décor intérieur": {
+    "en": "Inner decoration",
+    "de": "Innere Verzierung",
+    "es": "Decoración interior"
+  },
+  "Escrime": {
+    "en": "Fencing",
+    "de": "Fechten",
+    "es": "Esgrima"
+  },
+  "Fenêtre": {
+    "en": "Window",
+    "de": "Fenster",
+    "es": "Ventana"
+  },
+  "Filet simple": {
+    "en": "Single line",
+    "de": "Einfache Linie",
+    "es": "Filete simple"
+  },
+  "Football": {
+    "en": "Football",
+    "de": "Fußball",
+    "es": "Fútbol"
+  },
+  "Format de la photo": {
+    "en": "Photo size",
+    "de": "Fotoformat",
+    "es": "Formato de la foto"
+  },
+  "Format de la photo et bois": {
+    "en": "Photo size and wood",
+    "de": "Fotoformat und Holz",
+    "es": "Formato de la foto y madera"
+  },
+  "Forme": {
+    "en": "Shape",
+    "de": "Form",
+    "es": "Forma"
+  },
+  "Forme et taille de la fenêtre": {
+    "en": "Window shape and size",
+    "de": "Form und Größe des Fensters",
+    "es": "Forma y tamaño de la ventana"
+  },
+  "Gymnastique": {
+    "en": "Gymnastics",
+    "de": "Turnen",
+    "es": "Gimnasia"
+  },
+  "Haltérophilie": {
+    "en": "Weightlifting",
+    "de": "Gewichtheben",
+    "es": "Halterofilia"
+  },
+  "Handball": {
+    "en": "Handball",
+    "de": "Handball",
+    "es": "Balonmano"
+  },
+  "Heure": {
+    "en": "Time",
+    "de": "Uhrzeit",
+    "es": "Hora"
+  },
+  "Hexagonale": {
+    "en": "Hexagonal",
+    "de": "Sechseckig",
+    "es": "Hexagonal"
+  },
+  "Image": {
+    "en": "Image",
+    "de": "Bild",
+    "es": "Imagen"
+  },
+  "Kayak": {
+    "en": "Kayak",
+    "de": "Kajak",
+    "es": "Kayak"
+  },
+  "Lune": {
+    "en": "Moon",
+    "de": "Mond",
+    "es": "Luna"
+  },
+  "Motif": {
+    "en": "Pattern",
+    "de": "Motiv",
+    "es": "Motivo"
+  },
+  "Natation": {
+    "en": "Swimming",
+    "de": "Schwimmen",
+    "es": "Natación"
+  },
+  "Nom": {
+    "en": "Name",
+    "de": "Name",
+    "es": "Nombre"
+  },
+  "Nom ou rue": {
+    "en": "Name or street",
+    "de": "Name oder Straße",
+    "es": "Nombre o calle"
+  },
+  "Non": {
+    "en": "No",
+    "de": "Nein",
+    "es": "No"
+  },
+  "Nuage": {
+    "en": "Cloud",
+    "de": "Wolke",
+    "es": "Nube"
+  },
+  "Nuages": {
+    "en": "Clouds",
+    "de": "Wolken",
+    "es": "Nubes"
+  },
+  "Numéro": {
+    "en": "Number",
+    "de": "Nummer",
+    "es": "Número"
+  },
+  "Octogone": {
+    "en": "Octagon",
+    "de": "Achteck",
+    "es": "Octógono"
+  },
+  "Oui (trou Ø5 mm)": {
+    "en": "Yes (Ø5 mm hole)",
+    "de": "Ja (Loch Ø5 mm)",
+    "es": "Sí (agujero Ø5 mm)"
+  },
+  "Ourson": {
+    "en": "Teddy bear",
+    "de": "Teddybär",
+    "es": "Osito"
+  },
+  "Ovale": {
+    "en": "Oval",
+    "de": "Oval",
+    "es": "Óvalo"
+  },
+  "Paquet cadeau": {
+    "en": "Gift box",
+    "de": "Geschenkpaket",
+    "es": "Paquete de regalo"
+  },
+  "Perles": {
+    "en": "Beads",
+    "de": "Perlen",
+    "es": "Perlas"
+  },
+  "Pieds (épaisseur du contreplaqué)": {
+    "en": "Feet (plywood thickness)",
+    "de": "Füße (Sperrholzstärke)",
+    "es": "Pies (grosor del contrachapado)"
+  },
+  "Poids": {
+    "en": "Weight",
+    "de": "Gewicht",
+    "es": "Peso"
+  },
+  "Prénom": {
+    "en": "First name",
+    "de": "Vorname",
+    "es": "Nombre"
+  },
+  "Rectangle arrondi": {
+    "en": "Rounded rectangle",
+    "de": "Abgerundetes Rechteck",
+    "es": "Rectángulo redondeado"
+  },
+  "Repères des heures": {
+    "en": "Hour marks",
+    "de": "Stundenmarkierungen",
+    "es": "Marcas de las horas"
+  },
+  "Rond": {
+    "en": "Round",
+    "de": "Rund",
+    "es": "Redondo"
+  },
+  "Ronde": {
+    "en": "Round",
+    "de": "Rund",
+    "es": "Redonda"
+  },
+  "Résultat": {
+    "en": "Result",
+    "de": "Ergebnis",
+    "es": "Resultado"
+  },
+  "Sans pieds": {
+    "en": "No feet",
+    "de": "Ohne Füße",
+    "es": "Sin pies"
+  },
+  "Sapin": {
+    "en": "Fir tree",
+    "de": "Tanne",
+    "es": "Abeto"
+  },
+  "Sous-titre": {
+    "en": "Subtitle",
+    "de": "Untertitel",
+    "es": "Subtítulo"
+  },
+  "Surf": {
+    "en": "Surfing",
+    "de": "Surfen",
+    "es": "Surf"
+  },
+  "Taille": {
+    "en": "Size",
+    "de": "Größe",
+    "es": "Tamaño"
+  },
+  "Texte lumineux": {
+    "en": "Lit text",
+    "de": "Leuchttext",
+    "es": "Texto luminoso"
+  },
+  "Titre": {
+    "en": "Title",
+    "de": "Titel",
+    "es": "Título"
+  },
+  "Traits": {
+    "en": "Lines",
+    "de": "Striche",
+    "es": "Trazos"
+  },
+  "Ville": {
+    "en": "Town",
+    "de": "Stadt",
+    "es": "Ciudad"
+  },
+  "Volley-ball": {
+    "en": "Volleyball",
+    "de": "Volleyball",
+    "es": "Voleibol"
+  },
+  "Vélo": {
+    "en": "Cycling",
+    "de": "Radfahren",
+    "es": "Ciclismo"
+  },
+  "Water-polo": {
+    "en": "Water polo",
+    "de": "Wasserball",
+    "es": "Waterpolo"
+  },
+  "bois": {
+    "en": "wood",
+    "de": "Holz",
+    "es": "madera"
+  },
+  "paysage": {
+    "en": "landscape",
+    "de": "Querformat",
+    "es": "horizontal"
+  },
+  "portrait": {
+    "en": "portrait",
+    "de": "Hochformat",
+    "es": "vertical"
+  },
+  "Épaisseur du contreplaqué": {
+    "en": "Plywood thickness",
+    "de": "Sperrholzstärke",
+    "es": "Grosor del contrachapado"
+  },
+  "Étoile": {
+    "en": "Star",
+    "de": "Stern",
+    "es": "Estrella"
+  },
+  "Étoiles": {
+    "en": "Stars",
+    "de": "Sterne",
+    "es": "Estrellas"
+  }
+}

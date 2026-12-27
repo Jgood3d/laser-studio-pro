@@ -8,8 +8,8 @@ import unittest
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
 ROOT = os.path.join(SRC, "laser_studio")
-ROOTS = (ROOT, os.path.join(SRC, "laser_studio_plugins"))     # l'application et ses plugins
-# Mots qui montrent que l'erreur est journalisée, signalée ou relancée.
+ROOTS = (ROOT, os.path.join(SRC, "laser_studio_plugins"))     # the application and its plugins
+# Words showing that the error is logged, reported or re-raised.
 HANDLED = ("log", "print", "dialogs", "emit", "_say", "status", "warning", "error", "QMessageBox", "raise",
            "traceback", "_log")
 

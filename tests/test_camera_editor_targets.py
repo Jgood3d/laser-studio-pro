@@ -1,20 +1,16 @@
 """Tags et gabarit de pose ajoutés à l'éditeur vectoriel par le contrôleur Caméra (et non plus par les fenêtres,
 qui cherchaient la fenêtre principale pour toucher à son canevas)."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QWidget
     from job_fakes import memory_preferences
     from laser_studio.camera.workspace_alignment import generate_apriltag_targets
     from laser_studio.controllers.camera import CameraController
-except ImportError:  # PyQt6 ou OpenCV absent
+except ImportError:  # PyQt6 or OpenCV absent
     CameraController = None
 
 
@@ -22,7 +18,7 @@ except ImportError:  # PyQt6 ou OpenCV absent
 class EditorTargetsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         memory_preferences(self)
@@ -49,10 +45,10 @@ class EditorTargetsTests(unittest.TestCase):
             return self.editor.add_objects.call_args.args[0][0].world_path().boundingRect().width()
 
         self.assertAlmostEqual(width(False), self.targets[0].size_mm, delta=0.01)
-        self.assertAlmostEqual(width(True), self.targets[0].size_mm * 1.25, delta=0.01)       # tag + anneau
+        self.assertAlmostEqual(width(True), self.targets[0].size_mm * 1.25, delta=0.01)       # tag + ring
         negative_text = self.dialogs.info.call_args.args[1]
         width(False)
-        self.assertNotEqual(self.dialogs.info.call_args.args[1], negative_text)          # message propre au contour
+        self.assertNotEqual(self.dialogs.info.call_args.args[1], negative_text)        # message specific to the outline
 
     def test_nothing_added_without_targets_editor_or_layer(self):
         self.assertFalse(self.controller.add_targets_to_editor([]))
@@ -73,7 +69,7 @@ class OverlayOffsetTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         import numpy as np
@@ -100,7 +96,7 @@ class OverlayOffsetTests(unittest.TestCase):
         self.assertEqual(self.controller.overlay_offset_mm, (0.0, 0.0))
         self.assertEqual(self.refresh(offset_mm=(2.5, -1.0))["offset_mm"], (2.5, -1.0))
         self.assertEqual(self.controller.overlay_offset_mm, (2.5, -1.0))
-        self.assertEqual(self.refresh()["offset_mm"], (2.5, -1.0))               # sans argument : la dernière
+        self.assertEqual(self.refresh()["offset_mm"], (2.5, -1.0))               # without argument: the last one
         self.assertEqual(self.refresh(offset_mm=(0.0, 0.0))["offset_mm"], (0.0, 0.0))
 
     def test_status_tells_when_an_offset_is_corrected(self):
@@ -118,12 +114,14 @@ class RefreshDialogTests(unittest.TestCase):
 
     def window(self, answer=None):
         from contextlib import nullcontext
-        camera = mock.Mock(overlay_thickness_mm=3.0, overlay_offset_mm=(1.0, -2.0))
+        camera = mock.Mock(overlay_thickness_mm=3.0, overlay_offset_mm=(1.0, -2.0),
+                           overlay_offset_presets=lambda: {3: (1.0, -2.0)},
+                           overlay_summary=lambda: "3 mm · X +1 · Y -2", last_overlay_status="Image posée.")
         camera.profile.is_ready = True
         camera.profile.alignment.tag_height_mm = 3.0
         camera.refresh_overlay.return_value = True
         dialogs = mock.Mock()
-        dialogs.ask_values.return_value = answer
+        dialogs.ask_camera_background.return_value = answer
         fake = mock.Mock(dialogs=dialogs, forms=mock.Mock(busy=lambda: nullcontext()))
         fake.camera_controller.return_value = camera
         return fake, camera, dialogs
@@ -132,17 +130,35 @@ class RefreshDialogTests(unittest.TestCase):
         from laser_studio.controllers.window import WindowController
         fake, camera, dialogs = self.window()
         self.assertTrue(WindowController.refresh_camera_background(fake))
-        dialogs.ask_values.assert_not_called()
+        dialogs.ask_camera_background.assert_not_called()
         dialogs.ask_number.assert_not_called()
         camera.refresh_overlay.assert_called_once_with()
 
     def test_settings_offer_the_saved_values_and_apply_the_answer(self):
         from laser_studio.controllers.window import WindowController
-        fake, camera, dialogs = self.window([5.0, 0.5, 1.5])
+        fake, camera, dialogs = self.window([5.0, 0.5, 1.5, {5: (0.5, 1.5)}])
         self.assertTrue(WindowController.camera_background_settings(fake))
-        fields = dialogs.ask_values.call_args.args[1]
-        self.assertEqual([f[1] for f in fields], [3.0, 1.0, -2.0])                # valeurs mémorisées proposées
+        self.assertEqual(dialogs.ask_camera_background.call_args.args,
+                         (3.0, 3.0, (1.0, -2.0), {3: (1.0, -2.0)}))               # remembered values offered
+        camera.set_overlay_offset_presets.assert_called_once_with({5: (0.5, 1.5)})
         camera.refresh_overlay.assert_called_once_with(thickness_mm=5.0, offset_mm=(0.5, 1.5))
+
+    def test_the_applied_settings_are_shown_after_the_background_is_posed(self):
+        """Le menu Affichage montre l'épaisseur et la correction en cours, et la barre d'état le message de la pose."""
+        from laser_studio.controllers.window import WindowController
+        fake, camera, dialogs = self.window([5.0, 0.5, 1.5, {}])
+        fake._camera_background_posted = lambda cam, posted: WindowController._camera_background_posted(fake, cam,
+                                                                                                         posted)
+        WindowController.camera_background_settings(fake)
+        fake.vector.tab.set_camera_correction.assert_called_once_with("3 mm · X +1 · Y -2")
+        dialogs.notify.assert_called_once_with("Image posée.")
+        fake.reset_mock()
+        camera.refresh_overlay.return_value = False                       # image not placed: nothing to announce
+        fake.vector.tab.set_camera_correction.reset_mock()
+        dialogs.notify.reset_mock()
+        WindowController.refresh_camera_background(fake)
+        fake.vector.tab.set_camera_correction.assert_not_called()
+        dialogs.notify.assert_not_called()
 
     def test_cancelled_settings_do_nothing(self):
         from laser_studio.controllers.window import WindowController

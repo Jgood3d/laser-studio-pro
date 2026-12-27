@@ -1,13 +1,12 @@
 """Ressources (images) : rangées dans resources/, retrouvées par find_resource."""
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 from laser_studio.core import paths  # noqa: E402
 
@@ -20,7 +19,7 @@ class ResourcesTests(unittest.TestCase):
         for name in IMAGES:
             self.assertEqual(paths.find_resource(name),
                              os.path.join(ROOT, "resources", name), name)
-            self.assertFalse(os.path.exists(os.path.join(ROOT, name)), name)   # plus à la racine
+            self.assertFalse(os.path.exists(os.path.join(ROOT, name)), name)   # no longer at the root
 
     def test_missing_resource_returns_none(self):
         self.assertIsNone(paths.find_resource("absente.png"))
@@ -36,7 +35,7 @@ class ResourcesTests(unittest.TestCase):
                 embedded = os.path.join(bundle, "resources", "a.png")
                 open(embedded, "w").close()
                 self.assertEqual(paths.find_resource("a.png"), embedded)
-                # Image posée à côté de l'exécutable (ancien emplacement) : prioritaire.
+                # Image placed next to the executable (old location): takes priority.
                 replaced = os.path.join(app_dir, "a.png")
                 open(replaced, "w").close()
                 self.assertEqual(paths.find_resource("a.png"), replaced)

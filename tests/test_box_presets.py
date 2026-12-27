@@ -1,9 +1,8 @@
 import os
-import sys
 import tempfile
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.box import presets as bp
 
@@ -33,7 +32,7 @@ class PresetFileTests(unittest.TestCase):
 
     def test_failed_write_keeps_the_existing_presets(self):
         self.assertTrue(bp.save_user("Gardée", {"width": 90.0}, self.path))
-        self.assertFalse(bp.save_user("Cassée", {"width": object()}, self.path))     # non enregistrable
+        self.assertFalse(bp.save_user("Cassée", {"width": object()}, self.path))     # cannot be saved
         self.assertEqual(list(bp.load_user(self.path)), ["Gardée"])
 
     def test_builtin_presets_build(self):

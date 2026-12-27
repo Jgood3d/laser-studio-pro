@@ -1,4 +1,4 @@
-"""Textes de l'interface : calques et matériaux. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: layers and materials. Key -> {language: text}; see i18n/translations.py."""
 
 TEXTS = {
 
@@ -768,8 +768,8 @@ TEXTS = {
         "de": "Automatisch aus dem Laser-Brennpunkt übernommen (Maschineneinstellungen)",
         "es": "Tomado automáticamente del punto focal del láser (ajustes de la máquina)",
     },
-    # Noms affichés des profils fournis : le nom enregistré (clé des profils machine et des projets) reste en
-    # français, voir models/materials.material_label.
+    # Displayed names of the supplied profiles: the saved name (key of machine profiles and projects) stays in
+    # French, see models/materials.material_label.
     "material.builtin.custom": {"fr": "Personnalisé", "en": "Custom", "de": "Benutzerdefiniert", "es": "Personalizado"},
     "material.builtin.plywood_3mm": {"fr": "Contreplaqué 3mm", "en": "Plywood 3mm", "de": "Sperrholz 3mm",
                                      "es": "Contrachapado 3mm"},

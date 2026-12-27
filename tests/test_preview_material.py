@@ -1,10 +1,8 @@
 """Aperçu 2D : matière à l'intérieur des découpes (contours reconstitués à partir du G-code)."""
 import math
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_studio.gcode.preview import cut_contours
 
@@ -31,10 +29,10 @@ class CutContoursTests(unittest.TestCase):
         xs, ys = segments(outer)
         hx, hy = segments(hole)
         open_line = segments([(0, 0), (10, 0), (10, 5)])
-        # Deux passes : chaque contour figure deux fois.
+        # Two passes: each outline appears twice.
         layer = (xs + hx + xs + hx + open_line[0], ys + hy + ys + hy + open_line[1])
         contours = cut_contours([layer])
-        self.assertEqual(len(contours), 2)                            # contour et trou, une fois chacun
+        self.assertEqual(len(contours), 2)                            # outline and hole, once each
         widths = sorted(round(max(x for x, _ in c) - min(x for x, _ in c)) for c in contours)
         self.assertEqual(widths, [4, 80])
 

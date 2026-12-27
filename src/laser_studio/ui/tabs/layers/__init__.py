@@ -1,6 +1,6 @@
-"""Onglet « Calques » : liste des calques et de leurs réglages laser.
+""""Layers" tab: list of the layers and of their laser settings.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.tabs.layers import LayersTab
 

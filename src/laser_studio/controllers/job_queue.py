@@ -1,8 +1,8 @@
-"""File d'attente de jobs : plusieurs gravures envoyées au laser l'une après
-l'autre, sans reconfigurer ni relancer entre chaque.
+"""Job queue: several engravings sent to the laser one after the other, without reconfiguring nor relaunching
+between each.
 
-La file est sauvegardée sur disque à chaque modification et restaurée au
-démarrage (voir save / load), pour ne pas la perdre à la fermeture.
+The queue is saved to disk at each change and restored at startup (see save / load), so as not to lose it on
+closing.
 """
 
 import datetime
@@ -24,36 +24,36 @@ QUEUE_FILENAME = "laser_studio_pro_queue.json"
 
 @dataclass
 class Engraver:
-    """Ce que la file demande au graveur (voir EngraverController)."""
+    """What the queue asks of the engraver (see EngraverController)."""
 
-    # Le port est-il ouvert ?
+    # Is the port open?
     is_connected: Callable[[], bool]
-    # Dernier état GRBL connu (pour le journal).
+    # Last known GRBL state (for the log).
     last_state: Callable[[], str]
-    # Pas de homing depuis la connexion : avertit ; False si annulé.
+    # No homing since connection: warns; False if cancelled.
     confirm_homed: Callable[[], bool]
-    # Lance l'envoi d'un G-Code ; la fonction reçoit fin_propre à la fin. None : refusé (graveur occupé).
+    # Starts sending a G-Code; the function receives clean_end at the end. None: refused (engraver busy).
     start_stream: Callable[[str, Callable[[bool], None]], None]
-    # Fin d'un envoi : repère dans le suivi, position, aperçu 2D.
+    # End of a send: marker in the follow-up, position, 2D preview.
     stream_ended: Callable[[bool], None]
-    # Interrogation d'état du graveur, suspendue pendant les envois.
+    # Engraver state polling, suspended during sends.
     pause_status_poll: Callable[[], None]
     resume_status_poll: Callable[[], None]
-    # Plus aucun job en cours (notification, état des boutons...).
+    # No more job running (notification, button states...).
     jobs_finished: Callable[[], None]
-    # Un job peut-il partir (connecté, ni job, ni homing, ni alarme) ? Sinon, le dit à l'utilisateur.
+    # Can a job start (connected, no job, no homing, no alarm)? Otherwise, tells the user.
     may_send: Callable[[], bool] = lambda: True
-    # G-Code qui réécrit la configuration de GRBL ou dépasse le S-Max : confirmé ? (voir confirm_safe_gcode)
+    # G-Code that rewrites the GRBL configuration or exceeds S-Max: confirmed? (see confirm_safe_gcode)
     confirm_gcode: Callable[[str], bool] = lambda _gcode: True
-    # Compte à rebours avant le premier job (lunettes de protection) ; False si annulé.
+    # Countdown before the first job (safety glasses); False if cancelled.
     countdown: Callable[[], bool] = lambda: True
-    # Toute la file dans UN onglet de gravure (EngraverController.send_queue) : le suivi, False (refusée) ou
-    # None (pas d'onglets : la file envoie elle-même ses jobs).
+    # The whole queue in ONE engraving tab (EngraverController.send_queue): the follow, False (refused) or
+    # None (no tabs: the queue sends its jobs itself).
     run_in_tab: Callable[[list], object] = lambda _jobs: None
 
 
 class JobQueueController:
-    """Liste des jobs, sauvegarde, et enchaînement des envois.
+    """List of the jobs, saving, and chaining of the sendings.
 
         queue = JobQueueController(
             tab, self, engraver,
@@ -63,18 +63,17 @@ class JobQueueController:
         )
         tab.run_requested.connect(queue.run)
 
-    `tab` : l'onglet File d'attente (JobQueueTab). `parent` : fenêtre des
-    messages. `engraver` : voir Engraver. `current_gcode()` : G-Code
-    affiché dans la console, ajouté par « Ajouter le G-Code actuel ».
-    `log_to_console(text)` : message pour l'utilisateur (barre d'état). `sent_log` : suivi du
-    G-Code envoyé (SentGcodeLog : clear_lines, append_lines).
+    `tab`: the Queue tab (JobQueueTab). `parent`: window of the messages. `engraver`: see Engraver.
+    `current_gcode()`: G-Code shown in the console, added by "Ajouter le G-Code actuel" (add the current G-Code).
+    `log_to_console(text)`: message for the user (status bar). `sent_log`: tracking of the sent G-Code
+    (SentGcodeLog: clear_lines, append_lines).
     """
 
     def __init__(self, tab, parent, engraver, current_gcode, log_to_console, sent_log, dialogs=None):
         self._tab = tab
         self._sent_log = sent_log
-        # Boîtes de dialogue (UserDialogs) : celles de la fenêtre, ou un objet
-        # qui répond à la place de l'utilisateur dans les tests.
+        # Dialogs (UserDialogs): those of the window, or an object
+        # that answers in place of the user in tests.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(parent)
@@ -82,14 +81,15 @@ class JobQueueController:
         self._engraver = engraver
         self._current_gcode = current_gcode
         self._log_to_console = log_to_console
-        # [{"name": ..., "gcode": ...}], dans l'ordre d'envoi.
+        # [{"name": ..., "gcode": ...}], in send order; "confirm": True: the material must be changed before this
+        # job (plate of a drawing larger than the bed), the queue then waits for the user.
         self.jobs = []
         self._running_index = 0
 
-    # -- liste
+    # -- list
 
     def add_current_gcode(self):
-        """Ajoute le G-Code de la console à la file, sous un nom horodaté."""
+        """Add the G-Code of the console to the queue, under a time stamped name."""
         gcode = self._current_gcode()
         if not gcode.strip():
             self._dialogs.warning(tr("queue.empty_title"), tr("queue.no_gcode"))
@@ -104,9 +104,45 @@ class JobQueueController:
         self._update_status()
         self.save()
 
+    def add_plates(self, jobs, replace=False):
+        """Add the plates of a drawing: before each one (except the very first job of the queue), the user is asked
+        to change the material.
+
+        Args:
+            jobs: list of (name, G-Code), already checked (accepts).
+            replace: empty the queue first.
+        """
+        if replace:
+            self.jobs = []
+        for name, gcode in jobs:
+            name = self._unique_name(name)
+            log_gcode_summary(log, f"File : ajout de « {name} »", gcode)
+            self.jobs.append({"name": name, "gcode": gcode, "confirm": True})
+        self._tab.set_jobs([job["name"] for job in self.jobs])
+        self._update_status()
+        self.save()
+
+    def accepts(self, gcode):
+        """Checks before adding a G-Code to the queue (up to date, no GRBL setting…); asks the user if needed.
+
+        Args:
+            gcode: G-Code just computed, while its drawing is displayed.
+
+        Returns:
+            False if it is refused.
+        """
+        return self._engraver.confirm_gcode(gcode)
+
     def _unique_name(self, base_name):
-        """Nom unique dans la file : deux jobs ajoutés dans la même seconde
-        portaient le même nom, et le réordonnancement (par nom) échouait."""
+        """Unique name in the queue: two jobs added within the same second had the same name, and reordering (by
+        name) failed.
+
+        Args:
+            base_name: wanted name of the job.
+
+        Returns:
+            The name, numbered if already taken.
+        """
         existing = {job["name"] for job in self.jobs}
         if base_name not in existing:
             return base_name
@@ -116,6 +152,7 @@ class JobQueueController:
         return f"{base_name} ({n})"
 
     def remove_selected(self):
+        """Remove the selected job from the queue."""
         row = self._tab.selected_row()
         if row < 0:
             return
@@ -125,14 +162,16 @@ class JobQueueController:
         self.save()
 
     def clear(self):
+        """Empty the queue and save it."""
         self.jobs = []
         self._tab.set_jobs([])
         self._update_status()
         self.save()
 
     def on_reordered(self):
-        """Après un glisser-déposer dans la liste : la file suit l'ordre
-        affiché (jobs réappariés par nom, unique)."""
+        """After a drag and drop in the list: the queue follows the displayed order (jobs matched again by their
+        unique name).
+        """
         by_name = {job["name"]: job for job in self.jobs}
         new_order = [
             by_name[name] for name in self._tab.job_names() if name in by_name
@@ -148,11 +187,10 @@ class JobQueueController:
         else:
             self._tab.set_status(tr("queue.status_count").format(count=n))
 
-    # -- sauvegarde
+    # -- saving
 
     def save(self):
-        """Sauvegarde silencieuse : une erreur ici ne doit jamais
-        interrompre l'utilisateur (comme la sauvegarde automatique)."""
+        """Silent save: an error here must never interrupt the user (like the automatic save)."""
         try:
             path = os.path.join(get_autosave_dir(), QUEUE_FILENAME)
             writer = get_background_writer()
@@ -161,15 +199,15 @@ class JobQueueController:
                 self._log_to_console(
                     tr("queue.save_failed").format(error=error)
                 )
-            # Copie légère (les textes G-Code sont partagés) : la
-            # sérialisation et l'écriture se font dans le thread d'écriture.
+            # Shallow copy (the G-Code texts are shared):
+            # serialization and writing happen in the writer thread.
             snapshot = [dict(job) for job in self.jobs]
             writer.submit(path, lambda: json.dumps(snapshot))
         except Exception:
             log.exception("File d'attente : sauvegarde impossible")
 
     def load(self):
-        """Restaure la file de la session précédente (au démarrage)."""
+        """Restore the queue of the previous session (at startup)."""
         path = os.path.join(get_autosave_dir(), QUEUE_FILENAME)
         if not os.path.exists(path):
             return
@@ -181,7 +219,7 @@ class JobQueueController:
             self.jobs = []
             for job in loaded:
                 if isinstance(job, dict) and "name" in job and "gcode" in job:
-                    # Files sauvegardées avant correction : noms dédoublonnés.
+                    # Queues saved before the fix: names deduplicated.
                     job["name"] = self._unique_name(job["name"])
                     self.jobs.append(job)
         except Exception:
@@ -191,12 +229,12 @@ class JobQueueController:
         self._tab.set_jobs([job["name"] for job in self.jobs])
         self._update_status()
 
-    # -- envoi
+    # -- sending
 
     def run(self):
-        """Envoie les jobs l'un après l'autre : dès qu'un job se termine
-        proprement, le suivant démarre. Une erreur ou une interruption
-        arrête la file (pas d'envoi en aveugle du reste)."""
+        """Send the jobs one after the other: as soon as a job ends cleanly, the next one starts. An error or an
+        interruption stops the queue (the rest is not sent blindly).
+        """
         engraver = self._engraver
         log.info(
             "File : clic sur « Lancer la file » (%d job(s), port ouvert=%s)",
@@ -227,9 +265,10 @@ class JobQueueController:
         follow = engraver.run_in_tab([dict(job) for job in self.jobs])
         if follow is False:
             return
-        if follow is not None:                      # l'onglet de gravure enchaîne les jobs
+        if follow is not None:                      # the engraving tab chains the jobs
             self._tab.set_run_enabled(False)
-            follow.state_changed.connect(self._on_tab_state)
+            sent = [dict(job) for job in self.jobs]
+            follow.state_changed.connect(lambda state: self._on_tab_state(state, follow, sent))
             return
         self._running_index = 0
         self._sent_log.clear_lines()
@@ -272,15 +311,31 @@ class JobQueueController:
             ]
         )
         if self._engraver.start_stream(job["gcode"], self._on_job_finished) is None:
-            self._on_job_finished(False)            # graveur occupé : la file s'arrête
+            self._on_job_finished(False)            # engraver busy: the queue stops
 
-    def _on_tab_state(self, state):
-        """État du suivi de la file (onglet de gravure) : à la fin, comme l'envoi par la file elle-même."""
+    def _forget_done(self, done):
+        """Plates already engraved when the queue stops: removed, so as not to be engraved again on the next material.
+        The other jobs (added by hand) stay, as before.
+
+        Args:
+            done: jobs finished cleanly.
+        """
+        names = {job["name"] for job in done if job.get("confirm")}
+        if not names:
+            return
+        self.jobs = [job for job in self.jobs if job["name"] not in names]
+        self._tab.set_jobs([job["name"] for job in self.jobs])
+        self._update_status()
+        self.save()
+
+    def _on_tab_state(self, state, follow, sent):
+        """State of the follow of the queue (engraving tab): at the end, as for sending by the queue itself."""
         if state not in ("finished", "cancelled", "interrupted", "refused"):
             return
         log.info("File : fin dans l'onglet de gravure, état %s", state)
         self._tab.set_run_enabled(True)
         if state != "finished":
+            self._forget_done(sent[:getattr(follow, "index", 0)])
             self._dialogs.warning(tr("queue.stopped_title"), tr("queue.stopped_body"))
             return
         self._log_to_console(tr("queue.finished_log"))
@@ -295,10 +350,30 @@ class JobQueueController:
         )
         self._engraver.stream_ended(clean_finish)
         if not clean_finish:
-            self._tab.set_run_enabled(True)
-            self._engraver.resume_status_poll()
-            self._engraver.jobs_finished()
-            self._dialogs.warning(tr("queue.stopped_title"), tr("queue.stopped_body"))
+            self._stop()
             return
         self._running_index += 1
+        if self._running_index < len(self.jobs) and self.jobs[self._running_index].get("confirm"):
+            # Non blocking: the emergency stop of another engraver stays reachable while the material is changed.
+            self._dialogs.ask_material_change(self.jobs[self._running_index]["name"], self._on_material_changed)
+            return
         self._run_next()
+
+    def _on_material_changed(self, ready):
+        """Answer to "change the material": the next job, after the countdown; otherwise the queue stops.
+
+        Args:
+            ready: True if the material is in place.
+        """
+        if ready and self._engraver.countdown():
+            self._run_next()
+        else:
+            self._stop()
+
+    def _stop(self):
+        """The queue stops before its end; the jobs left stay in it."""
+        self._tab.set_run_enabled(True)
+        self._engraver.resume_status_poll()
+        self._engraver.jobs_finished()
+        self._forget_done(self.jobs[:self._running_index])
+        self._dialogs.warning(tr("queue.stopped_title"), tr("queue.stopped_body"))

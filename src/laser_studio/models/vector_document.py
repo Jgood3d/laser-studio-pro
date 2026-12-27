@@ -1,17 +1,15 @@
-"""Document de l'éditeur vectoriel : la liste des objets, l'historique
-d'annulation et le presse-papiers. Sans widget : le canevas
-(ui/vector_editor/canvas.py) en est une vue, qui crée ou retire ses éléments
-graphiques quand le document le signale.
+"""Document of the vector editor: the list of objects, the undo history and the clipboard. Without widget: the
+canvas (ui/vector_editor/canvas.py) is a view of it, which creates or removes its graphic items when the document
+reports it.
 
     document = VectorDocument()
     document.object_added.connect(view.on_object_added)
-    document.push_snapshot()                 # avant une modification annulable
+    document.push_snapshot()                 # before an undoable change
     document.add(ShapeObject("Rectangle", 30, 20))
     document.undo()
 
-Les opérations de géométrie (grouper, dégrouper, exploser…) sont dans
-vector/path_ops.py : elles fabriquent les nouveaux objets, le document les
-remplace (replace).
+The geometry operations (group, ungroup, explode…) are in vector/path_ops.py: they build the new objects, the
+document replaces them (replace).
 """
 import uuid
 
@@ -23,17 +21,24 @@ from laser_studio.core.debug_log import get_logger
 
 log = get_logger()
 
-# Nombre d'étapes gardées pour Annuler et pour Refaire.
+# Number of steps kept for Undo and for Redo.
 MAX_UNDO = 30
-# Ce qu'un groupe ouvert retrouve tel quel en se refermant (ses ponts de maintien à part : leur place est en mm).
+# What an open group gets back as is when closing (its holding tabs apart: their place is in mm).
 _GROUP_FIELDS = ("id", "name", "hidden", "locked", "construction")
-# Décalage (mm) d'une copie collée ou dupliquée, pour la distinguer de l'original.
+# Offset (mm) of a pasted or duplicated copy, to tell it from the original.
 PASTE_OFFSET_MM = 5
 
 
 def clone_object(obj_or_dict, offset_mm=PASTE_OFFSET_MM):
-    """Copie d'un objet (ou d'un dictionnaire to_dict), avec un nouvel
-    identifiant, décalée de `offset_mm` en X et en Y."""
+    """Copy of an object (or of a to_dict dictionary), with a new identifier, shifted by `offset_mm` in X and in Y.
+
+    Args:
+        obj_or_dict: object or its dictionary.
+        offset_mm: shift in mm.
+
+    Returns:
+        The copy.
+    """
     data = obj_or_dict.to_dict() if isinstance(obj_or_dict, VectorObject) else obj_or_dict
     clone = VectorObject.from_dict(data)
     clone.id = uuid.uuid4().hex[:8]
@@ -43,8 +48,16 @@ def clone_object(obj_or_dict, offset_mm=PASTE_OFFSET_MM):
 
 
 def _regrouped(objects, level):
-    """(objets, groupe) : `objects` une fois refermé le groupe ouvert `level`, à la place du plus bas de ses objets.
-    Moins de deux objets : ils restent libres, groupe None."""
+    """(objects, group): `objects` once the open group `level` is closed again, at the place of the lowest of its
+    objects. Fewer than two objects: they stay free, group None.
+
+    Args:
+        objects: objects of the document.
+        level: description of the open group.
+
+    Returns:
+        (objects, group or None).
+    """
     members = [obj for obj in objects if obj.id not in level["outside"]]
     if len(members) < 2:
         return list(objects), None
@@ -58,31 +71,33 @@ def _regrouped(objects, level):
 
 
 class VectorDocument(QObject):
-    """Objets du dessin, dans l'ordre (l'ordre de la liste est l'ordre de
-    création ; le calque du plus ancien l'emporte quand on groupe).
+    """Objects of the drawing, in order (the order of the list is the creation order; the layer of the oldest wins
+    when grouping).
 
-    Signaux, émis après la modification :
-    - object_added(obj) ;
-    - object_removed(obj) ;
-    - objects_leaving(liste) : plusieurs objets vont être retirés (émis avant, une fois) ;
-    - objects_changed(liste) : ces objets ont changé (position, calque, taille…) :
-      les vues les redessinent ;
-    - objects_reset() : toute la liste a changé (annuler, refaire, charger) ;
-    - order_changed() : l'ordre a changé (monter, descendre) : du dessous (début de
-      la liste) vers le dessus ;
-    - guides_changed() : les guides ont changé ;
-    - open_groups_changed() : un groupe s'est ouvert ou refermé (is_outside a changé).
+    Signals, emitted after the change:
+    - object_added(obj);
+    - object_removed(obj);
+    - objects_leaving(list): several objects are about to be removed (emitted before, once);
+    - objects_changed(list): these objects changed (position, layer, size…): the views redraw them;
+    - objects_reset(): the whole list changed (undo, redo, load);
+    - order_changed(): the order changed (raise, lower): from bottom (start of the list) to top;
+    - guides_changed(): the guides changed;
+    - open_groups_changed(): a group was opened or closed (is_outside changed);
+    - plates_changed(): the number of plates or the displayed plate changed.
 
-    `open_groups` : groupes ouverts, du plus grand au plus imbriqué. Ouvrir un groupe pose ses objets dans la liste ;
-    le document retient les identifiants des objets EXTÉRIEURS. Tous les autres sont donc du groupe, même convertis,
-    dessinés ou collés entre-temps, ou recréés par Annuler. Un groupe ouvert est enregistré et gravé refermé
-    (closed_objects). `direct` : ouvert le temps d'éditer les nœuds d'un de ses objets.
+    `open_groups`: open groups, from the largest to the most nested. Opening a group puts its objects in the
+    list; the document keeps the identifiers of the OUTSIDE objects. All the others are therefore part of the
+    group, even converted, drawn or pasted meanwhile, or recreated by Undo. An open group is saved and engraved
+    closed (closed_objects). `direct`: opened just for editing the nodes of one of its objects.
 
-    `guides` : lignes d'aide tirées des règles du canevas, [("v", x mm) ou ("h", y mm)] ; enregistrées dans le
-    projet, jamais gravées, hors annuler / refaire.
+    `guides`: help lines pulled from the canvas rulers, [("v", x mm) or ("h", y mm)]; saved in the project, never
+    engraved, outside undo / redo.
 
-    `objects` se lit librement ; pour le modifier, passer par add, remove,
-    replace ou load, pour que les vues suivent.
+    `plate`, `plate_count`: a drawing larger than the bed is spread over several plates (beds engraved one after the
+    other). `objects` are those of plate `plate` (from 0), the only one displayed, engraved and exported; the others
+    wait as dictionaries (show_plate). Undo covers all the plates and goes back to the one that changed.
+
+    `objects` is read freely; to modify it, go through add, remove, replace or load, so that the views follow.
     """
 
     object_added = pyqtSignal(object)
@@ -93,6 +108,7 @@ class VectorDocument(QObject):
     order_changed = pyqtSignal()
     guides_changed = pyqtSignal()
     open_groups_changed = pyqtSignal()
+    plates_changed = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -100,27 +116,106 @@ class VectorDocument(QObject):
         self._undo_stack = []
         self._redo_stack = []
         self.max_undo = MAX_UNDO
-        # Objets copiés (Ctrl+C), en dictionnaires : propres à l'éditeur, pas le presse-papiers système.
+        # Copied objects (Ctrl+C), as dictionaries: specific to the editor, not the system clipboard.
         self.clipboard = None
         self.guides = []
         self.open_groups = []
-        self._before_direct = None        # état d'avant une ouverture directe, tant que rien n'a été modifié
-        self._converted = None            # (objet, son tracé, _before_direct pris pour lui ?) : voir convert
-        # Vrai pendant que les nœuds s'ouvrent ou se referment sans rien modifier : le G-Code reste à jour.
+        self._before_direct = None        # state before a direct opening, as long as nothing was modified
+        self._converted = None            # (object, its path, _before_direct taken for it?): see convert
+        # True while nodes open or close without modifying anything: the G-Code stays up to date.
         self.unchanged = False
-        # Paramètres nommés des croquis (vector/sketch.py) : {nom: expression}, enregistrés avec le projet.
-        # shortcut: hors de l'annulation (un paramètre changé reste changé), à y mettre si on le demande.
+        # Named parameters of the sketches (vector/sketch.py): {name: expression}, saved with the project.
+        # shortcut: outside undo (a changed parameter stays changed), to add to it if asked.
         self.parameters = {}
+        # Objects of each plate, as dictionaries; None for the displayed one (its objects are in `objects`).
+        self._plates, self.plate = [None], 0
 
-    # -- liste
+    # -- plates
+
+    @property
+    def plate_count(self):
+        """Number of plates, at least 1."""
+        return len(self._plates)
+
+    def plate_sizes(self):
+        """Number of objects on each plate.
+
+        Returns:
+            One number per plate.
+        """
+        return [len(self.objects) if data is None else len(data) for data in self._plates]
+
+    def show_plate(self, index):
+        """Display plate `index` in place of the current one, whose open groups are closed. Not an undo step.
+
+        Args:
+            index: plate, from 0.
+        """
+        if index == self.plate or not 0 <= index < len(self._plates):
+            return
+        self._park()
+        self._unpark(index)
+        self.objects_reset.emit()
+        self.plates_changed.emit()
+
+    def insert_plates(self, plates):
+        """Add plates after the displayed one, which stays displayed.
+
+        Args:
+            plates: lists of drawing objects, one per plate.
+        """
+        self._plates[self.plate + 1:self.plate + 1] = [[obj.to_dict() for obj in objects] for objects in plates]
+        self.plates_changed.emit()
+
+    def remove_plate(self):
+        """Remove the displayed plate with its objects; the previous one is displayed. The only plate stays."""
+        if len(self._plates) < 2:
+            return
+        index = self.plate
+        del self._plates[index]
+        self._unpark(max(0, index - 1))
+        self.objects_reset.emit()
+        self.plates_changed.emit()
+
+    def clear_plate(self):
+        """Remove all the objects of the displayed plate; the other plates stay."""
+        self._set_objects([])
+        self.objects_reset.emit()
+
+    def _set_objects(self, objects):
+        self.objects, self.open_groups, self._before_direct, self._converted = objects, [], None, None
+
+    def _park(self):
+        self._plates[self.plate] = [obj.to_dict() for obj in self.closed_objects()]
+
+    def _unpark(self, index):
+        self._set_objects([VectorObject.from_dict(d) for d in self._plates[index] or []])
+        self._plates[index], self.plate = None, index
+
+    # -- list
 
     def add(self, obj):
+        """Add `obj` on top and return it.
+
+        Args:
+            obj: drawing object.
+
+        Returns:
+            `obj`.
+        """
         self.objects.append(obj)
         self.object_added.emit(obj)
         return obj
 
     def remove(self, obj):
-        """Retire `obj`. False s'il n'était pas dans le document."""
+        """Remove `obj`. False if it was not in the document.
+
+        Args:
+            obj: drawing object.
+
+        Returns:
+            False if it was not there.
+        """
         try:
             self.objects.remove(obj)
         except ValueError:
@@ -129,7 +224,11 @@ class VectorDocument(QObject):
         return True
 
     def remove_all(self, objects):
-        """Retire `objects`, annoncés d'abord tous ensemble (objects_leaving)."""
+        """Remove `objects`, announced all together first (objects_leaving).
+
+        Args:
+            objects: drawing objects.
+        """
         objects = list(objects)
         if len(objects) > 1:
             self.objects_leaving.emit(objects)
@@ -137,8 +236,12 @@ class VectorDocument(QObject):
             self.remove(obj)
 
     def replace(self, old_objects, new_objects):
-        """Retire `old_objects` puis ajoute `new_objects` (grouper, exploser…). Des objets extérieurs au groupe
-        ouvert le restent."""
+        """Remove `old_objects` then add `new_objects` (group, explode…). Objects outside the open group remain so.
+
+        Args:
+            old_objects: objects to remove.
+            new_objects: objects to add.
+        """
         for level in self.open_groups:
             if old_objects and all(obj.id in level["outside"] for obj in old_objects):
                 level["outside"] |= {obj.id for obj in new_objects}
@@ -147,8 +250,16 @@ class VectorDocument(QObject):
             self.add(obj)
 
     def move(self, objects, step):
-        """Monte (`step` > 0, vers le dessus) ou descend `objects` d'un cran, en gardant leur ordre entre
-        eux ; un objet déjà tout en haut (ou en bas) reste où il est. True si l'ordre a changé."""
+        """Raise (`step` > 0, towards the top) or lower `objects` by one notch, keeping their order among
+        themselves; an object already at the very top (or bottom) stays where it is. True if the order changed.
+
+        Args:
+            objects: drawing objects.
+            step: positive to raise, negative to lower.
+
+        Returns:
+            True if the order changed.
+        """
         moving = {id(o) for o in objects}
         order = list(self.objects)
         indices = range(len(order) - 1, -1, -1) if step > 0 else range(len(order))
@@ -164,14 +275,29 @@ class VectorDocument(QObject):
             self.order_changed.emit()
         return changed
 
-    # -- groupe ouvert
+    # -- open group
 
     def is_outside(self, obj):
-        """Vrai si un groupe est ouvert et que `obj` n'en fait pas partie."""
+        """True if a group is open and `obj` is not part of it.
+
+        Args:
+            obj: drawing object.
+
+        Returns:
+            True if outside the open group.
+        """
         return bool(self.open_groups) and obj.id in self.open_groups[-1]["outside"]
 
     def open_group(self, group, direct=False):
-        """Remplace `group` (de la liste) par ses objets, à sa place, jusqu'à close_group. Renvoie ses objets."""
+        """Replace `group` (of the list) with its objects, at its place, until close_group. Return its objects.
+
+        Args:
+            group: group of the document.
+            direct: opened just to edit nodes.
+
+        Returns:
+            The objects of the group.
+        """
         if direct and self._before_direct is None and not self.in_direct_edit():
             self._before_direct = self._state()
         self.unchanged = direct
@@ -181,7 +307,7 @@ class VectorDocument(QObject):
                  "outside": frozenset(obj.id for obj in self.objects if obj is not group)}
         children = group.released_children()
         for child in children:
-            if child.id in level["outside"]:            # copie d'un groupe : ses objets ont les mêmes identifiants
+            if child.id in level["outside"]:            # copy of a group: its objects have the same identifiers
                 child.id = uuid.uuid4().hex[:8]
         order = self.objects[:index] + children + self.objects[index + 1:]
         self.replace([group], children)
@@ -191,7 +317,11 @@ class VectorDocument(QObject):
         return children
 
     def close_group(self):
-        """Referme le groupe ouvert le plus imbriqué. Renvoie le groupe, ou None (moins de deux objets restants)."""
+        """Close the most nested open group. Return the group, or None (fewer than two objects left).
+
+        Returns:
+            The group, or None.
+        """
         level = self.open_groups.pop()
         order, group = _regrouped(self.objects, level)
         if group is not None:
@@ -205,11 +335,20 @@ class VectorDocument(QObject):
         self.open_groups_changed.emit()
 
     def in_direct_edit(self):
+        """True if the innermost open group was opened just to edit nodes.
+
+        Returns:
+            True for a direct opening.
+        """
         return bool(self.open_groups) and self.open_groups[-1]["direct"]
 
     def cancel_direct_edit(self):
-        """Ouverture directe sans modification : tout revient comme avant (une forme reste une forme). False si
-        quelque chose a été modifié : c'est à refermer."""
+        """Direct opening without change: everything returns as before (a shape remains a shape). False if something
+        was modified: it is to be closed.
+
+        Returns:
+            False if something was modified.
+        """
         if self._before_direct is None:
             return False
         self.unchanged = True
@@ -217,33 +356,38 @@ class VectorDocument(QObject):
         self.unchanged = False
         return True
 
-    # -- objet changé en tracé le temps d'éditer ses nœuds
+    # -- object turned into a path while its nodes are edited
 
     @property
     def converted(self):
-        """L'objet d'origine dont on édite les nœuds, tant que son tracé n'est pas modifié ; sinon None."""
+        """The original object whose nodes are being edited, as long as its path is not modified; otherwise None."""
         if self._converted is None:
             return None
         obj, path, _alone = self._converted
-        if not any(current is path for current in self.objects):        # supprimé, groupé
+        if not any(current is path for current in self.objects):        # deleted, grouped
             return None
-        # Sans étape d'annulation, rien n'a changé. Sinon c'est peut-être un autre objet, ou son calque : le tracé
-        # tranche.
+        # Without an undo step, nothing changed. Otherwise it may be another object, or its layer: the path
+        # decides.
         return obj if self._before_direct is not None or path.local_path() == obj.local_path() else None
 
     def _with_original(self):
-        """Les objets, celui dont on édite les nœuds comme avant l'édition s'il n'est pas modifié."""
+        """The objects, the one whose nodes are being edited as before the edit if it is not modified."""
         original = self.converted
         if original is None:
             return list(self.objects)
         path = self._converted[1]
-        # Son calque, son nom… ont pu changer pendant l'édition.
+        # Its layer, its name… may have changed during editing.
         original.__dict__.update({name: path.__dict__[name] for name in PLACEMENT_FIELDS if name in path.__dict__})
         return [original if obj is path else obj for obj in self.objects]
 
     def convert(self, obj, path):
-        """`obj` laisse sa place à son tracé `path`, pour éditer ses nœuds. La première étape d'annulation garde
-        l'objet d'origine ; sans modification, restore_converted le remet."""
+        """`obj` gives way to its path `path`, to edit its nodes. The first undo step keeps the original object;
+        without change, restore_converted puts it back.
+
+        Args:
+            obj: drawing object.
+            path: path replacing it.
+        """
         alone = self._before_direct is None
         if alone:
             self._before_direct = self._state()
@@ -251,49 +395,86 @@ class VectorDocument(QObject):
         self._swap(obj, path)
 
     def restore_converted(self):
-        """Nœuds quittés : l'objet d'origine reprend sa place si rien n'a été modifié. Le renvoie, ou None."""
+        """Nodes left: the original object takes its place back if nothing was modified. Returns it, or None.
+
+        Returns:
+            The original object, or None.
+        """
         obj = self.converted
         if obj is not None:
             _obj, path, alone = self._converted
-            self._with_original()               # reprend le calque, le nom… changés pendant l'édition
+            self._with_original()               # takes back the layer, the name… changed during editing
             self._swap(path, obj)
             if alone:
                 self._before_direct = None
         self._converted = None
         return obj
 
-    def _swap(self, old, new):
+    def replace_in_place(self, old, new):
+        """Replace `old` with `new` at its rank in the stack (replace puts it on top): a white object above keeps
+        hollowing it, and in an open combined group the bottom object stays at the bottom.
+
+        Args:
+            old: drawing object of the document.
+            new: object taking its place.
+        """
         order = [new if obj is old else obj for obj in self.objects]
-        self.unchanged = True
         self.replace([old], [new])
         self.objects[:] = order
         self.order_changed.emit()
+
+    def _swap(self, old, new):
+        self.unchanged = True
+        self.replace_in_place(old, new)
         self.unchanged = False
 
     def closed_objects(self):
-        """Les objets comme si tout groupe ouvert était refermé : ce qui s'enregistre, se grave et s'exporte."""
+        """The objects as if every open group were closed again: what is saved, engraved and exported.
+
+        Returns:
+            The list of objects.
+        """
         objects = self._with_original()
         for level in reversed(self.open_groups):
             objects, _group = _regrouped(objects, level)
         return objects
 
     def set_parameters(self, parameters):
-        """Remplace les paramètres nommés (projet ouvert) ; une entrée qui n'est pas « nom: texte » est ignorée."""
+        """Replace the named parameters (opened project); an entry that is not "name: text" is ignored.
+
+        Args:
+            parameters: {name: expression}, or None.
+        """
         self.parameters = {str(k): str(v) for k, v in dict(parameters or {}).items() if str(k).isidentifier()}
 
     # -- guides
 
     def set_guides(self, guides):
-        """Remplace les guides (projet ouvert) ; une entrée illisible est ignorée (vector/guide_lines.py)."""
+        """Replace the guides (opened project); an unreadable entry is ignored (vector/guide_lines.py).
+
+        Args:
+            guides: saved guides, or None.
+        """
         self.guides = [guide for guide in map(guide_lines.normalized, guides or []) if guide is not None]
         self.guides_changed.emit()
 
     def add_guide(self, orientation, value_mm):
+        """Add a horizontal ("h") or vertical ("v") guide at `value_mm`.
+
+        Args:
+            orientation: "h" or "v".
+            value_mm: position in mm.
+        """
         self.guides.append((orientation, float(value_mm)))
         self.guides_changed.emit()
 
     def set_guide(self, index, guide):
-        """Remplace le guide `index` (-1 : en ajoute un) par `guide`, ("h", y), ("v", x) ou ("a", x, y, angle)."""
+        """Replace guide `index` (-1: add one) with `guide`, ("h", y), ("v", x) or ("a", x, y, angle).
+
+        Args:
+            index: guide to replace, negative to add.
+            guide: guide tuple.
+        """
         guide = guide_lines.normalized(guide)
         if guide is None:
             return
@@ -304,7 +485,12 @@ class VectorDocument(QObject):
         self.guides_changed.emit()
 
     def move_guide(self, index, value_mm):
-        """Déplace un guide parallèlement : `value_mm` est sa nouvelle position (x ou y), ou un point (x, y)."""
+        """Move a guide parallel to itself: `value_mm` is its new position (x or y), or an (x, y) point.
+
+        Args:
+            index: guide index.
+            value_mm: new position, or an (x, y) point.
+        """
         guide = self.guides[index]
         if isinstance(value_mm, tuple):
             self.guides[index] = guide_lines.moved_to(guide, value_mm)
@@ -313,48 +499,102 @@ class VectorDocument(QObject):
         self.guides_changed.emit()
 
     def remove_guide(self, index):
+        """Remove guide `index`.
+
+        Args:
+            index: guide index.
+        """
         del self.guides[index]
         self.guides_changed.emit()
 
     def notify_changed(self, objects):
-        """Signale que `objects` ont été modifiés (les vues les redessinent)."""
+        """Report that `objects` were modified (the views redraw them).
+
+        Args:
+            objects: modified objects.
+        """
         objects = list(objects)
         if objects:
             self.objects_changed.emit(objects)
 
     def object_by_id(self, obj_id):
+        """Object of identifier `obj_id`, or None.
+
+        Args:
+            obj_id: object identifier.
+
+        Returns:
+            The object, or None.
+        """
         for obj in self.objects:
             if obj.id == obj_id:
                 return obj
         return None
 
-    # -- enregistrement
+    # -- saving
 
     def serialize(self, deferred=False):
-        """Objets à enregistrer ; `deferred` : les longs calculs sont laissés au thread qui écrit
-        (VectorObject.deferred_dict)."""
-        return [o.deferred_dict() if deferred else o.to_dict() for o in self.closed_objects()]
+        """Objects to save; `deferred`: long computations are left to the writing thread
+        (VectorObject.deferred_dict).
+
+        Args:
+            deferred: leave long computations to the writing thread.
+
+        Returns:
+            One dictionary per object of the first plate (the only one, most often).
+        """
+        return self._serialized_plates(deferred)[0]
+
+    def serialize_plates(self, deferred=False):
+        """Following plates to save, in the format of serialize. Every plate is saved in its place, the displayed one
+        included; only which plate is displayed is not: the project opens on the first.
+
+        Args:
+            deferred: leave long computations to the writing thread.
+
+        Returns:
+            One list of dictionaries per plate after the first, empty for an ordinary drawing.
+        """
+        return self._serialized_plates(deferred)[1:]
+
+    def _serialized_plates(self, deferred):
+        return [[o.deferred_dict() if deferred else o.to_dict() for o in self.closed_objects()] if data is None
+                else data for data in self._plates]
 
     def _state(self):
-        """Instantané pour Annuler : les objets et les groupes ouverts."""
-        return [o.to_dict() for o in self._with_original()], [dict(level) for level in self.open_groups]
+        """Snapshot for Undo: the objects, the open groups and the plates."""
+        return ([o.to_dict() for o in self._with_original()], [dict(level) for level in self.open_groups],
+                (list(self._plates), self.plate))
 
     def _take_state(self):
-        """Instantané à ranger dans l'historique : pendant une ouverture directe, la première étape est l'état
-        d'avant l'ouverture."""
+        """Snapshot to store in the history: during a direct opening, the first step is the state before the
+        opening.
+
+        Returns:
+            The snapshot.
+        """
         state, self._before_direct = self._before_direct or self._state(), None
         return state
 
-    def load(self, data):
-        """Remplace tous les objets (projet ouvert, « Tout supprimer »). Un objet
-        illisible : l'erreur remonte, et le dessin en cours n'a pas changé."""
+    def load(self, data, plates=None):
+        """Replace all objects, on every plate (opened project, "Nouveau" (new)). An unreadable object: the error
+        propagates, and the current drawing has not changed.
+
+        Args:
+            data: object dictionaries of the first plate, or None.
+            plates: following plates (serialize_plates), or None.
+        """
         objects = [VectorObject.from_dict(d) for d in (data or [])]
-        self.objects, self.open_groups, self._before_direct, self._converted = objects, [], None, None
+        others = [[VectorObject.from_dict(d).to_dict() for d in plate] for plate in (plates or [])]
+        self._set_objects(objects)
+        self._plates, self.plate = [None, *others], 0
         self.objects_reset.emit()
+        self.plates_changed.emit()
 
     def _restore(self, snapshot):
-        """Remplace tous les objets par un instantané ; un objet illisible est ignoré."""
-        dicts, levels = snapshot
+        """Replace all objects with a snapshot; an unreadable object is ignored."""
+        dicts, levels, (plates, plate) = snapshot
+        self._plates, self.plate = list(plates), plate
         self.objects, self.open_groups, self._before_direct = [], [dict(level) for level in levels], None
         self._converted = None
         for d in dicts:
@@ -364,13 +604,14 @@ class VectorDocument(QObject):
                 log.warning("Annuler / refaire : objet illisible ignoré : %r", d, exc_info=True)
                 continue
         self.objects_reset.emit()
+        self.plates_changed.emit()
 
-    # -- annuler / refaire
+    # -- undo / redo
 
     def push_snapshot(self):
-        """À appeler AVANT toute action qui modifie les objets (ajout,
-        suppression, déplacement, redimensionnement...), pour pouvoir revenir
-        en arrière avec Annuler. Toute nouvelle action vide Refaire."""
+        """To call BEFORE any action that modifies the objects (add, delete, move, resize...), to be able to go back
+        with Undo. Every new action empties Redo.
+        """
         try:
             snapshot = self._take_state()
         except Exception:
@@ -382,23 +623,37 @@ class VectorDocument(QObject):
         self._redo_stack.clear()
 
     def drop_last_snapshot(self):
-        """Oublie la dernière étape d'annulation (action abandonnée, ex. boîte
-        de dialogue annulée après un aperçu)."""
+        """Forget the last undo step (abandoned action, e.g. dialog cancelled after a preview)."""
         if self._undo_stack:
             self._undo_stack.pop()
 
     def clear_history(self):
-        """Autre projet (ouvert, ou « Nouveau ») : Annuler ne ramène pas le dessin du précédent."""
+        """Another project (opened, or "Nouveau" (new)): Undo does not bring back the drawing of the previous one."""
         self._undo_stack.clear()
         self._redo_stack.clear()
 
     def can_undo(self):
+        """True if there is a step to undo.
+
+        Returns:
+            True if possible.
+        """
         return bool(self._undo_stack)
 
     def can_redo(self):
+        """True if there is a step to redo.
+
+        Returns:
+            True if possible.
+        """
         return bool(self._redo_stack)
 
     def undo(self):
+        """Go back one step; False if there is none.
+
+        Returns:
+            False if there was nothing to undo.
+        """
         if not self._undo_stack:
             return False
         current = self._take_state()
@@ -410,6 +665,11 @@ class VectorDocument(QObject):
         return True
 
     def redo(self):
+        """Redo the last undone step; False if there is none.
+
+        Returns:
+            False if there was nothing to redo.
+        """
         if not self._redo_stack:
             return False
         current = self._take_state()
@@ -420,19 +680,35 @@ class VectorDocument(QObject):
         self._restore(snapshot)
         return True
 
-    # -- copier / coller / dupliquer
+    # -- copy / paste / duplicate
 
     def copy(self, objects):
-        """Copie les objets dans le presse-papiers de l'éditeur (rien si vide)."""
+        """Copy the objects to the editor clipboard (nothing if empty).
+
+        Args:
+            objects: drawing objects.
+        """
         if objects:
             self.clipboard = [o.to_dict() for o in objects]
 
     def has_clipboard(self):
+        """True if something was copied.
+
+        Returns:
+            True if the clipboard is filled.
+        """
         return bool(self.clipboard)
 
     def paste(self, offset_mm=PASTE_OFFSET_MM):
-        """Ajoute une copie de chaque objet copié, décalée de `offset_mm` (0 : sur place) ; renvoie les objets
-        ajoutés (un objet illisible est ignoré)."""
+        """Add a copy of each copied object, shifted by `offset_mm` (0: in place); returns the added objects (an
+        unreadable object is ignored).
+
+        Args:
+            offset_mm: shift in mm.
+
+        Returns:
+            The added objects.
+        """
         pasted = []
         for d in self.clipboard or []:
             try:
@@ -444,5 +720,12 @@ class VectorDocument(QObject):
         return pasted
 
     def duplicate(self, objects):
-        """Ajoute une copie décalée de chaque objet ; renvoie les copies."""
+        """Add a shifted copy of each object; returns the copies.
+
+        Args:
+            objects: drawing objects.
+
+        Returns:
+            The copies.
+        """
         return [self.add(clone_object(obj)) for obj in objects]

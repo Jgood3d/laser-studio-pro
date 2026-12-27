@@ -1,2 +1,1 @@
-"""Code partagé par Laser Studio et Stencil Studio, indépendant des deux
-applications : écriture sûre des fichiers de données."""
+"""Code shared by Laser Studio and Stencil Studio, independent of both applications: safe writing of data files."""

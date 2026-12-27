@@ -1,16 +1,16 @@
-"""Publipostage : lire une liste de prénoms dans un fichier CSV (ou texte), sans Qt.
+"""Mail merge: reading a list of first names from a CSV (or text) file, without Qt.
 
-Un fichier par ligne ou en colonnes, avec ou sans ligne d'en-tête, séparé par « ; » « , » tabulation ou « | »,
-enregistré en UTF-8 (avec ou sans BOM) ou en Windows-1252 : ce que produisent Excel, LibreOffice, Google Sheets
-et un simple Bloc-notes. `extract_names` rend la liste des textes, une ligne par exemplaire, que la duplication
-en série et les générateurs (porte-clés, dessous de verre, boules) lisent comme leur zone « un prénom par ligne ».
+A file by line or by columns, with or without a header line, separated by ";" "," tab or "|", saved in UTF-8
+(with or without BOM) or Windows-1252: what Excel, LibreOffice, Google Sheets and a plain Notepad produce.
+`extract_names` returns the list of texts, one line per copy, which the series duplication and the generators
+(keychain, coaster, ornaments) read like their "one first name per line" field.
 """
 import csv
 import io
 import re
 import unicodedata
 
-MAX_NAMES = 500                    # comme serial_duplicate.MAX_COPIES
+MAX_NAMES = 500                    # like serial_duplicate.MAX_COPIES
 _DELIMITERS = ";,\t|"
 HEADER_WORDS = {
     "prenom", "prenoms", "nom", "noms", "name", "names", "firstname", "first name", "given name", "vorname",
@@ -21,7 +21,14 @@ _CONTROL = re.compile(r"[\u0000-\u001f\u007f\u200b\u200c\u200d\u2060\ufeff]")
 
 
 def decode_bytes(raw):
-    """Texte d'un fichier : UTF-8 (BOM compris), sinon Windows-1252, sinon Latin-1 (qui accepte tout)."""
+    """Text of a file: UTF-8 (BOM included), otherwise Windows-1252, otherwise Latin-1 (which accepts everything).
+
+    Args:
+        raw: file content.
+
+    Returns:
+        The text.
+    """
     for encoding in ("utf-8-sig", "cp1252"):
         try:
             return raw.decode(encoding)
@@ -31,14 +38,21 @@ def decode_bytes(raw):
 
 
 def _fold(text):
-    """Minuscules sans accents : « Prénom » -> « prenom »."""
+    """Lowercase without accents: "Prénom" -> "prenom"."""
     text = unicodedata.normalize("NFD", str(text).strip().casefold())
     return "".join(ch for ch in text if not unicodedata.combining(ch))
 
 
 def guess_delimiter(text):
-    """Séparateur du texte : celui du Sniffer de csv, sinon celui qui revient le plus souvent dans la première
-    ligne, sinon None (une seule colonne)."""
+    """Separator of the text: that of the csv Sniffer, otherwise the one that comes up most often in the first line,
+    otherwise None (a single column).
+
+    Args:
+        text: CSV text.
+
+    Returns:
+        The separator, or None.
+    """
     sample = text[:4096]
     try:
         found = csv.Sniffer().sniff(sample, delimiters=_DELIMITERS).delimiter
@@ -53,7 +67,14 @@ def guess_delimiter(text):
 
 
 def parse_table(text):
-    """Lignes du fichier, chacune liste de cellules (espaces retirés). Les lignes entièrement vides sont ignorées."""
+    """Lines of the file, each a list of cells (spaces removed). Entirely empty lines are ignored.
+
+    Args:
+        text: CSV text.
+
+    Returns:
+        List of rows.
+    """
     delimiter = guess_delimiter(text)
     if delimiter is None:
         rows = [[line] for line in text.splitlines()]
@@ -64,19 +85,43 @@ def parse_table(text):
 
 
 def looks_like_header(rows):
-    """Vrai si la première ligne ressemble à un en-tête (« Prénom », « Name »… dans l'une de ses cellules)."""
+    """True if the first line looks like a header ("Prénom", "Name"… in one of its cells).
+
+    Args:
+        rows: table from `parse_table`.
+
+    Returns:
+        True for a header.
+    """
     return bool(rows) and any(_fold(cell) in HEADER_WORDS for cell in rows[0])
 
 
 def column_labels(rows, has_header, count=None):
-    """Libellés des colonnes : l'en-tête s'il y en a un, sinon « 1 », « 2 »…"""
+    """Column labels: the header if there is one, otherwise "1", "2"…
+
+    Args:
+        rows: table.
+        has_header: the first row is a header.
+        count: number of columns, None for the widest row.
+
+    Returns:
+        One label per column.
+    """
     width = count or max((len(row) for row in rows), default=1)
     head = rows[0] if (has_header and rows) else []
     return [head[i] if i < len(head) and head[i] else str(i + 1) for i in range(width)]
 
 
 def default_column(rows, has_header):
-    """Colonne proposée : celle qui s'appelle « Prénom » (ou « First name »…), sinon la première."""
+    """Proposed column: the one called "Prénom" (or "First name"…), otherwise the first one.
+
+    Args:
+        rows: table.
+        has_header: the first row is a header.
+
+    Returns:
+        The column index.
+    """
     if has_header and rows:
         for i, cell in enumerate(rows[0]):
             if _fold(cell) in FIRST_NAME_WORDS:
@@ -85,15 +130,33 @@ def default_column(rows, has_header):
 
 
 def clean_cell(value):
-    """Texte d'une cellule : sans caractères de contrôle ni invisibles, espaces réduits à un."""
+    """Text of a cell: without control or invisible characters, spaces reduced to one.
+
+    Args:
+        value: cell content.
+
+    Returns:
+        The cleaned text.
+    """
     return " ".join(_CONTROL.sub(" ", str(value)).split())
 
 
 def extract_names(rows, column=0, has_header=False, unique=False, limit=MAX_NAMES):
-    """(noms, abandonnés, doublons) : la colonne `column` des lignes, sans l'en-tête ni les cellules vides.
+    """(names, dropped, duplicates): column `column` of the lines, without the header or the empty cells.
 
-    unique : un même nom n'est gardé qu'une fois (casse et accents ignorés). Au-delà de `limit` noms, le reste est
-    abandonné (compté dans le deuxième résultat) ; `doublons` compte les noms retirés par `unique`."""
+    unique: a same name is only kept once (case and accents ignored). Beyond `limit` names, the rest is dropped
+    (counted in the second result); `duplicates` counts the names removed by `unique`.
+
+    Args:
+        rows: table.
+        column: column index.
+        has_header: skip the first row.
+        unique: remove duplicates.
+        limit: maximum number of names.
+
+    Returns:
+        (names, dropped, duplicates).
+    """
     names, seen, duplicates, dropped = [], set(), 0, 0
     for row in rows[1 if has_header else 0:]:
         value = clean_cell(row[column]) if column < len(row) else ""
@@ -109,13 +172,3 @@ def extract_names(rows, column=0, has_header=False, unique=False, limit=MAX_NAME
             continue
         names.append(value)
     return names, dropped, duplicates
-
-
-def read_names_file(path, column=None, has_header=None, unique=False, limit=MAX_NAMES):
-    """Raccourci : lit `path` et rend (noms, abandonnés, doublons) ; colonne et en-tête devinés si on ne les
-    donne pas."""
-    with open(path, "rb") as handle:
-        rows = parse_table(decode_bytes(handle.read()))
-    header = looks_like_header(rows) if has_header is None else has_header
-    col = default_column(rows, header) if column is None else column
-    return extract_names(rows, col, header, unique, limit)

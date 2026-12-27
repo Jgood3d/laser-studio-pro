@@ -1,17 +1,15 @@
 """Aides communes de la zone d'aperçu des outils (ui/widgets/preview_pane.py) : ZoomablePreview et PreviewPane."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QObject, QPointF, pyqtSignal
     from PyQt6.QtGui import QShortcut
-    from PyQt6.QtWidgets import QApplication, QCheckBox, QToolButton, QWidget
+    from PyQt6.QtWidgets import QCheckBox, QToolButton, QWidget
     from laser_studio.ui.widgets import preview_pane
     from laser_studio.ui.widgets.preview_pane import PreviewPane, ZoomablePreview
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     preview_pane = None
 
 
@@ -19,7 +17,7 @@ except ImportError:  # PyQt6 manquant
 class ZoomablePreviewTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.preview = ZoomablePreview()
@@ -29,7 +27,7 @@ class ZoomablePreviewTests(unittest.TestCase):
         self.preview.view_changed.connect(lambda: self.changes.append(1))
 
     def test_zoom_is_bounded_and_fit_comes_back(self):
-        self.preview.zoom_out()                                  # jamais plus petit que la pièce cadrée
+        self.preview.zoom_out()                                  # never smaller than the framed piece
         self.assertEqual(self.preview.zoom, 1.0)
         for _ in range(30):
             self.preview.zoom_in()
@@ -41,9 +39,9 @@ class ZoomablePreviewTests(unittest.TestCase):
         self.assertTrue(self.changes)
 
     def test_the_point_under_the_mouse_stays_in_place(self):
-        anchor = QPointF(150, 50)                                # 50 px à droite du centre
+        anchor = QPointF(150, 50)                                # 50 px to the right of the centre
         self.preview.set_zoom(2.0, anchor)
-        # Le point de la pièce qui était sous la souris (50 px du centre à zoom 1) y est encore : 2 × 50 + pan = 50
+        # The piece point that was under the mouse (50 px from centre at zoom 1) is still there: 2 × 50 + pan = 50
         self.assertAlmostEqual(2.0 * 50 + self.preview.pan.x(), 50)
         self.preview.set_zoom(1.0)
         self.assertTrue(self.preview.pan.isNull())
@@ -57,7 +55,7 @@ class FakeWorker(QObject):
 class PreviewPaneTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self, **kwargs):
         pane = PreviewPane(ZoomablePreview(), **kwargs)
@@ -72,7 +70,7 @@ class PreviewPaneTests(unittest.TestCase):
         pane.add_tool(check)
         head = [pane._head.itemAt(i).widget() for i in range(pane._head.count())]
         self.assertIs(head[0], pane.legend)
-        self.assertIs(head[1], check)                            # entre la légende et le zoom
+        self.assertIs(head[1], check)                            # between the legend and the zoom
         buttons = [w for w in head if isinstance(w, QToolButton)]
         self.assertEqual(len(buttons), 3)
         self.assertEqual(buttons[2].toolTip(), "Cadrer")
@@ -96,14 +94,14 @@ class PreviewPaneTests(unittest.TestCase):
         shown = []
         pane.busy_shown.connect(shown.append)
         worker.busy_changed.emit(True)
-        worker.busy_changed.emit(False)                          # fini avant le délai : « Calcul… » jamais montré
+        worker.busy_changed.emit(False)                          # finished before the delay: "Computing…" never shown
         self.assertEqual(shown, [False])
         self.assertFalse(pane._busy_timer.isActive())
         shown.clear()
         worker.busy_changed.emit(True)
         self.assertTrue(pane._busy_timer.isActive())
         self.assertFalse(pane.busy)
-        pane._busy_timer.timeout.emit()                          # le calcul dure
+        pane._busy_timer.timeout.emit()                          # the computation lasts
         self.assertTrue(pane.busy)
         worker.busy_changed.emit(False)
         self.assertEqual((shown, pane.busy), ([True, False], False))

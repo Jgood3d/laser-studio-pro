@@ -1,14 +1,19 @@
-"""Fenêtre de réglages ouverte depuis la barre de menus (Machine & Profils, Configuration GRBL).
+"""Settings window opened from the menu bar (Machine & Profiles, GRBL configuration).
 
-La fenêtre héberge une page de réglages déjà construite (ses widgets restent les mêmes objets : tout
-le code qui les lit continue de fonctionner) dans une zone défilante. Non modale : on peut garder la
-fenêtre ouverte et continuer à travailler. La fermer la masque seulement ; sa taille et sa position
-sont mémorisées entre deux sessions."""
+The window hosts an already built settings page (its widgets remain the same objects: all the code which reads
+them keeps working) in a scrollable area. Not modal: the window can be kept open while working. Closing it only
+hides it; its size and position are remembered between two sessions.
+"""
+from PyQt6.QtCore import QSize
 from PyQt6.QtWidgets import QDialog, QScrollArea, QVBoxLayout
+
 from laser_studio.core.preferences import ui_preferences
+from laser_studio.ui.widgets.screen_fit import available_size, fit_to_screen
 
 
 class SettingsWindow(QDialog):
+    """Non modal window showing one settings page."""
+
     def __init__(self, parent, title, page, key, default_width=560):
         super().__init__(parent)
         self._key = key
@@ -18,7 +23,7 @@ class SettingsWindow(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(4, 4, 4, 4)
         if isinstance(page, QScrollArea) or getattr(page, "scrolls_itself", False):
-            self.scroll = page                      # déjà défilante : pas de double ascenseur
+            self.scroll = page                      # already scrolling: no double scroll bar
         else:
             self.scroll = QScrollArea()
             self.scroll.setWidgetResizable(True)
@@ -38,15 +43,27 @@ class SettingsWindow(QDialog):
         saved = ui_preferences().get(f"settings_window/{self._key}/geometry")
         if saved:
             self.restoreGeometry(saved)
-            # Taille mémorisée plus étroite que la page (ancienne largeur fixe
-            # de 560 px, police plus grande) : élargie, sinon la page est coupée.
+            # Stored size narrower than the page (old fixed width
+            # of 560 px, larger font): widened, otherwise the page is cut.
             if needed and self.width() < needed:
                 self.resize(needed, self.height())
+        # Small screen (laptop at 125 or 150 %): the page (Settings minimum: 1180 × 720) and the window
+        # stay on screen, buttons included; the pages scroll.
+        try:
+            margins = self.layout().contentsMargins()
+            room = available_size(self) - QSize(margins.left() + margins.right(), margins.top() + margins.bottom())
+            self.page.setMinimumSize(self.page.minimumSize().boundedTo(room))
+            fit_to_screen(self)
+        except (AttributeError, TypeError):     # no known screen: the size computed above stays
+            pass
 
     def _content_width(self):
-        """Largeur qui affiche toute la page sans ascenseur horizontal : sa
-        largeur idéale, plus l'ascenseur vertical, le cadre et les marges. Au plus
-        90 % de l'écran. None si elle ne peut pas être calculée."""
+        """Width which shows the whole page without horizontal scroll bar: its ideal width, plus the vertical scroll
+        bar, the frame and the margins. At most 90 % of the screen. None if it cannot be computed.
+
+        Returns:
+            The width in pixels, at most 90 % of the screen, or None if it cannot be computed.
+        """
         try:
             content = self.scroll.widget()
             content.ensurePolished()
@@ -64,14 +81,25 @@ class SettingsWindow(QDialog):
         ui_preferences().set(f"settings_window/{self._key}/geometry", self.saveGeometry())
 
     def closeEvent(self, event):
+        """Remember the geometry before closing.
+
+        Args:
+            event: Qt close event.
+        """
         self._remember_geometry()
         super().closeEvent(event)
 
     def done(self, result):
+        """Remember the geometry before closing.
+
+        Args:
+            result: Qt dialog result code.
+        """
         self._remember_geometry()
         super().done(result)
 
     def bring_to_front(self):
+        """Show the window in front of the others."""
         self.show()
         self.raise_()
         self.activateWindow()

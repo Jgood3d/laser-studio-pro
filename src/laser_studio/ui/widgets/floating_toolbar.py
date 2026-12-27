@@ -1,10 +1,10 @@
-"""Petite barre d'outils posée par-dessus une zone (aperçu, canevas, table)."""
+"""Small toolbar placed over an area (preview, canvas, table)."""
 
 from PyQt6.QtCore import QEvent, QPoint, QSize, Qt
 from PyQt6.QtWidgets import QSplitter, QToolBar, QWidget
 
-# Espace laissé entre la barre et le bord de la zone. En haut, il laisse
-# visibles le titre du cadre ou la barre d'onglets de la zone.
+# Space left between the bar and the edge of the area. At the top, it leaves
+# the frame title or the tab bar of the area visible.
 DEFAULT_TOP_MARGIN = 26
 DEFAULT_MARGIN = 8
 
@@ -12,23 +12,20 @@ ANCHORS = ("top", "bottom", "left", "right")
 
 
 class FloatingToolBar(QToolBar):
-    """Barre flottante au-dessus du contenu de `host`, qui suit ses
-    déplacements et changements de taille.
+    """Floating bar above the content of `host`, which follows its moves and size changes.
 
-    `anchor` : "top" (centrée en haut, par défaut), "bottom" (centrée en
-    bas), "left" ou "right" (verticale, centrée sur le bord gauche ou
-    droit).
+    `anchor`: "top" (centred at the top, by default), "bottom" (centred at the bottom), "left" or "right"
+    (vertical, centred on the left or right edge).
 
-    `items` : des QAction existantes (même icône, libellé, infobulle et état
-    actif / coché que partout ailleurs), des widgets (cases à cocher…), ou
-    None pour un séparateur :
+    `items`: existing QActions (same icon, label, tooltip and enabled / checked state as everywhere else),
+    widgets (checkboxes…), or None for a separator:
 
         FloatingToolBar([a.image_rotate_left, a.image_rotate_right, None, a.image_delete], preview)
         FloatingToolBar(align_actions, canvas, anchor="right",
                         button_style=Qt.ToolButtonStyle.ToolButtonTextOnly)
 
-    La barre est enfant du premier parent de `host` qui n'est pas un
-    QSplitter : un séparateur l'adopterait comme une zone de plus.
+    The bar is a child of the first parent of `host` which is not a QSplitter: a splitter would adopt it as one
+    more area.
     """
 
     def __init__(
@@ -80,8 +77,7 @@ class FloatingToolBar(QToolBar):
         self.raise_()
 
     def place(self):
-        """Place la barre contre le bord choisi de la zone (coordonnées du
-        parent)."""
+        """Place the bar against the chosen edge of the area (coordinates of the parent)."""
         self.adjustSize()
         origin = self._host.mapTo(self.parentWidget(), QPoint(0, 0))
         width, height = self._host.width(), self._host.height()
@@ -101,6 +97,15 @@ class FloatingToolBar(QToolBar):
         self.raise_()
 
     def eventFilter(self, watched, event):
+        """Follow the moves and size changes of the host.
+
+        Args:
+            watched: the host widget.
+            event: Qt event.
+
+        Returns:
+            The result of the parent filter.
+        """
         if event.type() in (
             QEvent.Type.Resize,
             QEvent.Type.Move,

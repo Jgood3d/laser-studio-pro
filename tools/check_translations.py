@@ -26,12 +26,12 @@ from project_files import display_name, python_files  # noqa: E402
 from laser_studio import i18n  # noqa: E402
 from laser_studio.plugin_loader import tool_plugins  # noqa: E402
 
-tool_plugins()                         # les traductions des plugins rejoignent TRANSLATIONS à leur découverte
+tool_plugins()                         # the plugin translations join TRANSLATIONS when they are discovered
 
 T = i18n.TRANSLATIONS
 LANGS = list(i18n.SUPPORTED_LANGUAGES)
-# Le paquet i18n/ et le texts.py de chaque plugin contiennent les textes eux-mêmes : ils ne comptent pas comme
-# code qui les utilise.
+# The i18n/ package and the texts.py of each plugin contain the texts themselves: they do not count as
+# code that uses them.
 FILES = [f for f in python_files(ROOT)
          if not display_name(f).startswith("i18n" + os.sep)
          and not (display_name(f).startswith("laser_studio_plugins" + os.sep) and os.path.basename(f) == "texts.py")]
@@ -64,10 +64,10 @@ MSGBOX = {"warning", "critical", "information", "question", "about"}
 
 
 def _texty(s):
-    s = re.sub(r"<[^>]*>?|&\w+;", "", s).strip()      # balises HTML : pas du texte à traduire
+    s = re.sub(r"<[^>]*>?|&\w+;", "", s).strip()      # HTML tags: not text to translate
     if not re.search(r"[A-Za-zÀ-ÿ]{3,}", s):
         return False
-    if re.fullmatch(r"[a-z_]+(\.[a-z_{}]*)+|[a-z]+(-[a-z]+)+|[A-Z]{2,4}", s):   # clé, nom d'icône, unité (DPI)
+    if re.fullmatch(r"[a-z_]+(\.[a-z_{}]*)+|[a-z]+(-[a-z]+)+|[A-Z]{2,4}", s):   # key, icon name, unit (DPI)
         return False
     return not s.startswith(("#", "background", "color", "font", "border", "QWidget"))
 
@@ -101,7 +101,7 @@ def section_b():
                     or name == "append" and attribute and "console" in ast.unparse(n.func.value)):
                 args = n.args
             if name in ("addRow", "addItem"):
-                args = n.args[:1]                       # addItem(texte, donnée) : la donnée n'est pas affichée
+                args = n.args[:1]                       # addItem(text, data): the data is not displayed
             for a in args or []:
                 for c in ast.walk(a):
                     if (isinstance(c, ast.Constant) and isinstance(c.value, str) and _texty(c.value)
@@ -123,8 +123,8 @@ def section_c():
         print(f"  {a}={b} : {len(same)}  {same}")
 
 
-# Tutoiement (tu, du, tú) : l'interface vouvoie partout. Les verbes ne comptent qu'en tête de
-# phrase, car une infobulle décrit souvent son bouton à la 3e personne (« Ouvre l'onglet… »).
+# Informal address (tu, du, tú): the interface uses the formal form everywhere. Verbs only count at the start of a
+# sentence, because a tooltip often describes its button in the 3rd person ("Ouvre l'onglet…").
 _START = r"(?:^|[.:;!?—]\s*|,\s*(?:puis|ou|luego|o|y)\s+)"
 INFORMAL = {
     "fr": (r"\b(tu|ton|ta|tes|toi)\b|\bt'\w|-toi\b|\b\w+[^zs\W]-(le|la|les|en)\b"

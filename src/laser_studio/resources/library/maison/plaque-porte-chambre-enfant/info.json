@@ -5,13 +5,6 @@
     "de": "Türschild für das Kinderzimmer",
     "es": "Placa de puerta de habitación infantil"
   },
-  "author": "Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
-  },
   "description": {
     "fr": "Plaque de 160 × 60 mm avec deux trous de fixation, un motif gravé (étoiles, lune, nuage ou cœur) et un prénom en écriture manuscrite, à saisir avant l'import.",
     "en": "160 × 60 mm plaque with two fixing holes, an engraved motif (stars, moon, cloud or heart) and a name in handwriting, to type before import.",
@@ -36,5 +29,16 @@
     "cœur",
     "kinderzimmer",
     "habitación"
-  ]
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "À préciser",
+    "en": "To be specified",
+    "de": "Noch anzugeben",
+    "es": "Por precisar"
+  },
+  "added": "2026-12-13"
 }

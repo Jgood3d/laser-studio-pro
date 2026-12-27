@@ -1,6 +1,7 @@
-"""Trame de points : plaque percée de trous dont la taille suit la clarté.
+"""Dot screen: plate pierced with holes whose size follows the lightness.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import time
 import cv2
@@ -14,7 +15,11 @@ from .render import _sheet_mask
 
 
 def _tone_light(rgb, p, subject, valid, ppm, pitch_mm):
-    """Carte de clarté 0..1 (1 = clair = gros trou / fente large) pour la trame de points et le mode lignes."""
+    """Lightness map 0..1 (1 = light = big hole or wide slot) of the dot screen and line modes.
+
+    Returns:
+        The pair (lightness map, subject mask reduced to its main parts, or None).
+    """
     h, w = rgb.shape[:2]
     if subject is not None and subject.any():
         n, lab, st, _ = cv2.connectedComponentsWithStats(subject.astype(np.uint8), connectivity=8)
@@ -23,14 +28,14 @@ def _tone_light(rgb, p, subject, valid, ppm, pitch_mm):
             keep_lab = [i + 1 for i, a in enumerate(areas) if a >= 0.1 * areas.max()]
             subject = np.isin(lab, keep_lab).astype(np.uint8)
     g = tone_gray(fill_outside(rgb, valid), p.tone_source)
-    # étalement des niveaux : la trame a besoin de toute la plage de tons (noirs vraiment noirs, blancs blancs)
+    # level stretching: the screen needs the full tone range (truly black blacks, white whites)
     roi = valid if subject is None else (subject if valid is None else (subject & valid))
     if roi is not None and not roi.any():
         roi = None
     sample = g[roi > 0] if roi is not None else g
     lo, hi = np.percentile(sample, [2, 98])
     g = np.clip((g.astype(np.float32) - lo) / max(1.0, hi - lo) * 255.0, 0, 255).astype(np.uint8)
-    if p.dot_contrast > 0:  # égalisation d'histogramme sur le sujet : utilise tous les diamètres de trous
+    if p.dot_contrast > 0:  # histogram equalisation on the subject: uses all hole diameters
         ref = g[roi > 0] if roi is not None else g.ravel()
         cdf = np.cumsum(np.bincount(ref.astype(np.uint8).ravel(), minlength=256)).astype(np.float64)
         cdf = (cdf - cdf[0]) / max(1.0, cdf[-1] - cdf[0])
@@ -40,7 +45,7 @@ def _tone_light(rgb, p, subject, valid, ppm, pitch_mm):
     if p.contrast:
         g = cv2.createCLAHE(clipLimit=1.5, tileGridSize=(8, 8)).apply(g)
     pitch_px = pitch_mm * ppm
-    if p.dot_detail > 0:  # masque flou : accentue ce qui varie à l'échelle de quelques points
+    if p.dot_detail > 0:  # unsharp mask: accentuates what varies at the scale of a few dots
         base = cv2.GaussianBlur(g, (0, 0), pitch_px * 1.8).astype(np.float32)
         g = np.clip(g.astype(np.float32) + float(p.dot_detail) * (g.astype(np.float32) - base), 0, 255).astype(np.uint8)
     gf = cv2.GaussianBlur(g, (0, 0), max(0.7, pitch_px * 0.4)).astype(np.float32) / 255.0
@@ -52,15 +57,15 @@ def _tone_light(rgb, p, subject, valid, ppm, pitch_mm):
 
 
 def _fits(p, h, w, ppm, ring, xm, ym, r_mm, X, Y):
-    """Vrai si un trou (centre xm, ym en mm, rayon r_mm) tient dans la plaque : à distance de l'anneau."""
+    """Tell whether a hole (centre xm, ym and radius r_mm, in mm) fits in the plate, away from the ring."""
     web = p.min_web_mm
     W_mm, H_mm = w / ppm, h / ppm
-    if p.shape == "none":  # pas de plaque ni d'anneau : seulement les trous, partout dans l'image
+    if p.shape == "none":  # no plate nor ring: only the holes, everywhere in the image
         return ((xm - r_mm) >= 0) & ((xm + r_mm) <= W_mm) & ((ym - r_mm) >= 0) & ((ym + r_mm) <= H_mm)
     if p.shape == "circle":
         R = min(W_mm, H_mm) / 2
         return (np.hypot(xm - W_mm / 2, ym - H_mm / 2) + r_mm) <= (R - ring - web)
-    if p.shape in GENERIC_SHAPES:  # ovale, cœur, étoile... : distance au bord de la forme
+    if p.shape in GENERIC_SHAPES:  # oval, heart, star...: distance to the edge of the shape
         din = cv2.distanceTransform(shape_inside(p.shape, h, w), cv2.DIST_L2, 5)
         return (din[Y.astype(int), X.astype(int)] / ppm) >= (ring + web + r_mm)
     m_ = ring + web
@@ -68,7 +73,11 @@ def _fits(p, h, w, ppm, ring, xm, ym, r_mm, X, Y):
 
 
 def _line_holes(p, light, subject, valid, h, w, ppm, ring):
-    """Fentes de largeur variable (plus claires = plus larges) le long de lignes parallèles. Retourne des polygones (mm)."""
+    """Slots of variable width (lighter = wider) along parallel lines.
+
+    Returns:
+        The list of polygons, as arrays of (x, y) points in mm.
+    """
     from scipy import ndimage as _ndi
     pitch_px = p.line_pitch_mm * ppm
     ang = np.radians(p.line_angle)
@@ -89,7 +98,7 @@ def _line_holes(p, light, subject, valid, h, w, ppm, ring):
     Xc, Yc = np.clip(X, 0, w - 2).astype(int), np.clip(Y, 0, h - 2).astype(int)
     Le = np.sqrt(light[Yc, Xc])
     t = np.clip((Le - 0.28) / 0.72, 0, 1)
-    wd = dmin + (dmax - dmin) * t                         # largeur de la fente (mm)
+    wd = dmin + (dmax - dmin) * t                         # slot width (mm)
     keep = inb & (Le >= 0.28)
     if subject is not None:
         keep &= subject[Yc, Xc] > 0
@@ -105,16 +114,16 @@ def _line_holes(p, light, subject, valid, h, w, ppm, ring):
         if not row.any():
             continue
         idx = np.nonzero(row)[0]
-        if piece < 10 ** 8:   # coupures (ponts) à des positions décalées d'une ligne à l'autre : pas de « trait » aligné
+        if piece < 10 ** 8:   # cuts (bridges) at positions shifted from one line to the next: no aligned "line"
             per = piece + gap
-            sh = int(((np.sin(i * 12.9898) * 43758.5453) % 1.0) * per)  # décalage pseudo-aléatoire par ligne
+            sh = int(((np.sin(i * 12.9898) * 43758.5453) % 1.0) * per)  # pseudo-random offset per line
             idx = idx[((idx - sh) % per) < piece]
         cuts = np.nonzero(np.diff(idx) > 1)[0] + 1
         for run in np.split(idx, cuts):
             if len(run) < 3:
                 continue
             for seg in (run,):
-                wsm = _ndi.gaussian_filter1d(wd[i, seg], 1.5, mode="nearest") * ppm / 2.0   # demi-largeur en px
+                wsm = _ndi.gaussian_filter1d(wd[i, seg], 1.5, mode="nearest") * ppm / 2.0   # half-width in px
                 P = np.stack([X[i, seg], Y[i, seg]], 1)
                 poly = np.vstack([P + nrm * wsm[:, None], (P - nrm * wsm[:, None])[::-1]])
                 polys.append(poly / ppm)
@@ -122,8 +131,20 @@ def _line_holes(p, light, subject, valid, h, w, ppm, ring):
 
 
 def halftone(rgb, p, subject=None, valid=None):
-    """Photo -> plaque pleine percée de trous ronds. Zones claires = gros trous, zones sombres =
-    petits trous ou rien. Aucun pont nécessaire : la matière entre les trous relie tout."""
+    """Turn a photo into a plain plate pierced with round holes, or with slots in "lines" mode.
+
+    Light areas give big holes, dark areas small holes or none. No bridge is needed: the material between the
+    holes holds everything.
+
+    Args:
+        rgb: Framed image as an RGB uint8 array.
+        p: Settings (`Params`); `output` chooses between dots and lines.
+        subject: Mask of the subject, outside which the plate stays plain, or None.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+
+    Returns:
+        The `Result`.
+    """
     t0 = time.time()
     h, w = rgb.shape[:2]
     ppm = max(h, w) / p.size_mm
@@ -134,10 +155,10 @@ def halftone(rgb, p, subject=None, valid=None):
 
     W_mm, H_mm = w / ppm, h / ppm
     hole_polys = []
-    if lines:  # fentes de largeur variable
+    if lines:  # slots of variable width
         hole_polys = _line_holes(p, light, subject, valid, h, w, ppm, ring)
         xm = ym = r_mm = np.zeros(0)
-    else:      # réseau de points tourné
+    else:      # rotated dot grid
         pitch_px = p.dot_pitch_mm * ppm
         ang = np.radians(p.dot_angle)
         ca, sa = np.cos(ang), np.sin(ang)
@@ -149,23 +170,23 @@ def halftone(rgb, p, subject=None, valid=None):
         ok = (X >= 0) & (X < w - 1) & (Y >= 0) & (Y < h - 1)
         X, Y = X[ok], Y[ok]
         L = light[Y.astype(int), X.astype(int)]
-        dmax = max(0.0, p.dot_pitch_mm - p.min_web_mm)          # plus gros trou possible (mm)
-        dmin = min(p.min_dot_mm, dmax)                           # plus petit trou découpable
-        # tons -> diamètre : en dessous de 8 % de clarté, pas de trou ; sinon de dmin à dmax
-        Le = np.sqrt(L)                                          # surface du trou ~ clarté
+        dmax = max(0.0, p.dot_pitch_mm - p.min_web_mm)          # largest possible hole (mm)
+        dmin = min(p.min_dot_mm, dmax)                           # smallest cuttable hole
+        # tones -> diameter: below 8 % lightness, no hole; otherwise from dmin to dmax
+        Le = np.sqrt(L)                                          # hole area ~ lightness
         t = np.clip((Le - 0.28) / 0.72, 0, 1)
         d_mm = dmin + (dmax - dmin) * t
         r_mm = d_mm / 2.0
         keep = (Le >= 0.28) & (dmax >= dmin) & (dmax > 0)
         if subject is not None:
-            keep &= subject[Y.astype(int), X.astype(int)] > 0   # hors sujet : plaque pleine
+            keep &= subject[Y.astype(int), X.astype(int)] > 0   # outside the subject: solid plate
         if valid is not None:
-            keep &= valid[Y.astype(int), X.astype(int)] > 0     # hors photo (marges) : plaque pleine
+            keep &= valid[Y.astype(int), X.astype(int)] > 0     # outside the photo (margins): solid plate
         xm, ym = X / ppm, Y / ppm
         keep &= _fits(p, h, w, ppm, ring, xm, ym, r_mm, X, Y)
         xm, ym, r_mm = xm[keep], ym[keep], r_mm[keep]
 
-    # plaque : forme + texte dans l'anneau + œillet (le tout peut agrandir le cadre)
+    # plate: shape + text in the ring + eyelet (all this may enlarge the frame)
     if frameless:
         plate = np.zeros((h, w), np.uint8)
     elif p.shape == "circle":
@@ -183,7 +204,7 @@ def halftone(rgb, p, subject=None, valid=None):
     h2, w2 = plate.shape
     Wp_mm, Hp_mm = w2 / ppm, h2 / ppm
 
-    # polygones : contour extérieur + un cercle par trou
+    # polygons: outer outline + one circle per hole
     polys_mm = []
     if frameless:
         pass
@@ -202,7 +223,7 @@ def halftone(rgb, p, subject=None, valid=None):
         polys_mm.append(np.stack([x + r * np.cos(t), y + r * np.sin(t)], 1))
     polys_mm += hole_polys
 
-    # aperçu : noir = matière, blanc = trou
+    # preview: black = material, white = hole
     mat = plate.copy() if not frameless else np.zeros((h2, w2), np.uint8)
     if frameless:
         mat[:] = 1
@@ -218,7 +239,7 @@ def halftone(rgb, p, subject=None, valid=None):
                  w_mm=Wp_mm, h_mm=Hp_mm, px=[w2, h2], seconds=round(time.time() - t0, 2), **dinfo)
     gray = cv2.cvtColor(rgb, cv2.COLOR_RGB2GRAY)
     sheet = _pad_img(_sheet_mask(p.shape, h, w), pad)
-    base_sheet = sheet.copy()      # forme seule, sans la languette de l'œillet (pour le caisson)
+    base_sheet = sheet.copy()      # shape alone, without the eyelet tab (for the lightbox)
     if tab is not None:
         sheet = sheet | tab
     return Result(rgb, gray, subject, mat, mat, np.zeros_like(mat), polys_mm, Wp_mm, Hp_mm, stats, sheet,

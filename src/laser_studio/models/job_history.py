@@ -1,10 +1,10 @@
-"""Historique des gravures : une ligne par job envoyé au graveur (date, durée réelle et estimée, issue,
-statistiques du G-Code, réglages de la machine), dans un fichier JSON Lines du dossier des données.
-Sert à garder des traces utiles et à comparer la durée estimée à la durée réelle.
+"""Engraving history: one line per job sent to the engraver (date, real and estimated duration, outcome, G-Code
+statistics, machine settings), in a JSON Lines file of the data folder. Used to keep useful traces and compare
+the estimated duration with the real one.
 
     history = JobHistory()                 # historique-gravures.jsonl
     history.append({...})
-    history.entries()                      # du plus ancien au plus récent
+    history.entries()                      # from oldest to most recent
 """
 import csv
 import json
@@ -19,17 +19,22 @@ log = get_logger()
 
 FILE_NAME = "historique-gravures.jsonl"
 
-# Colonnes de l'export CSV, dans l'ordre (clés d'une entrée).
+# Columns of the CSV export, in order (keys of an entry).
 CSV_FIELDS = ("started_at", "result", "duration_s", "estimated_s", "lines", "acked_lines", "burn_mm",
               "travel_mm", "max_feed", "max_power", "bounds", "profile", "max_speed", "accel", "s_max", "laser_cmd")
 
 
 def default_path():
+    """Path of the history file.
+
+    Returns:
+        The file path.
+    """
     return os.path.join(get_autosave_dir(), FILE_NAME)
 
 
 class JobHistory(QObject):
-    """`path` : fichier de l'historique. Une ligne illisible (fichier modifié à la main) est ignorée."""
+    """`path`: history file. An unreadable line (file modified by hand) is ignored."""
 
     changed = pyqtSignal()
 
@@ -38,7 +43,14 @@ class JobHistory(QObject):
         self.path = path or default_path()
 
     def append(self, entry):
-        """Ajoute une gravure à la fin du fichier (jamais réécrit en entier : rien ne se perd)."""
+        """Add an engraving at the end of the file (never rewritten entirely: nothing gets lost).
+
+        Args:
+            entry: dictionary describing the engraving.
+
+        Returns:
+            False if writing failed.
+        """
         try:
             with open(self.path, "a", encoding="utf-8") as f:
                 f.write(json.dumps(entry, ensure_ascii=False) + "\n")
@@ -49,7 +61,11 @@ class JobHistory(QObject):
         return True
 
     def entries(self):
-        """Gravures enregistrées, de la plus ancienne à la plus récente."""
+        """Recorded engravings, from the oldest to the most recent.
+
+        Returns:
+            The list of entries, empty if the file cannot be read.
+        """
         try:
             with open(self.path, encoding="utf-8") as f:
                 lines = f.readlines()
@@ -69,6 +85,7 @@ class JobHistory(QObject):
         return out
 
     def clear(self):
+        """Delete the history file."""
         try:
             os.remove(self.path)
         except FileNotFoundError:
@@ -76,7 +93,11 @@ class JobHistory(QObject):
         self.changed.emit()
 
     def export_csv(self, path):
-        """Écrit l'historique en CSV (séparateur « ; », lisible par un tableur français). OSError si échec."""
+        """Write the history as CSV (";" separator, readable by a French spreadsheet). OSError on failure.
+
+        Args:
+            path: CSV file to write.
+        """
         with open(path, "w", encoding="utf-8", newline="") as f:
             writer = csv.DictWriter(f, fieldnames=CSV_FIELDS, delimiter=";", extrasaction="ignore")
             writer.writeheader()

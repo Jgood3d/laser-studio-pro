@@ -1,23 +1,23 @@
-"""Macros de l'utilisateur : quelques lignes de G-Code envoyées d'un clic depuis le panneau des actions de job.
-Lecture et écriture du fichier YAML, contrôle des macros, sans Qt.
+"""User macros: a few lines of G-Code sent in one click from the job actions panel. Reading and writing of the YAML
+file, checking of the macros, without Qt.
 
-Fichier (macros.yaml, dans le dossier des données de l'application) :
+File (macros.yaml, in the application data folder):
 
     macros:
-      - name: Décaler +20 X +10 Y
-        tooltip: Déplace la tête, laser éteint
+      - name: Shift +20 X +10 Y
+        tooltip: Moves the head, laser off
         gcode: |
           G91
           G0 X20 Y10
           G90
-      - name: Pointeur 1 %
+      - name: Pointer 1 %
         confirm: true
         machines: [Atomstack A5]
         gcode: |
           M3 S10
 
-`machines` : profils machine où la macro apparaît (toutes si absent). Une macro qui allume le laser
-(fires_laser) est toujours confirmée avant l'envoi, que `confirm` soit coché ou non.
+`machines`: machine profiles where the macro shows up (all if absent). A macro that turns the laser on
+(fires_laser) is always confirmed before sending, whether `confirm` is checked or not.
 """
 import re
 from dataclasses import dataclass, field
@@ -27,13 +27,13 @@ import yaml
 from laser_common.grbl.streaming import gcode_lines
 
 FILE_NAME = "macros.yaml"
-FILE_HEADER = "# Macros de Laser Studio Pro : voir l'aide (F1), « Les macros ».\n"
+FILE_HEADER = "# Macros de Laser Studio Pro : voir l'aide, https://jgood3d.github.io/laser-studio-pro/aide/macros/\n"
 
 _WORD_RE = re.compile(r"([A-Z])\s*([-+]?\d*\.?\d+)")
 
 
 class MacroError(ValueError):
-    """Fichier ou macro invalide. `code` : clé de traduction `macros.err.<code>`, `info` : ses champs."""
+    """Invalid file or macro. `code`: `macros.err.<code>` translation key, `info`: its fields."""
 
     def __init__(self, code, **info):
         super().__init__(code)
@@ -43,6 +43,7 @@ class MacroError(ValueError):
 
 @dataclass
 class Macro:
+    """User G-Code button. `confirm`: ask before sending; `machines`: profiles where it shows up (empty: all)."""
     name: str
     gcode: tuple = ()
     tooltip: str = ""
@@ -51,10 +52,18 @@ class Macro:
 
     @property
     def fires_laser(self):
+        """True if the macro can turn the laser on (see the fires_laser function)."""
         return fires_laser(self.gcode)
 
     def shown_for(self, profile_name):
-        """Vrai si la macro apparaît pour le profil machine `profile_name` (toujours sans liste de machines)."""
+        """True if the macro shows up for the machine profile `profile_name` (always when there is no machine list).
+
+        Args:
+            profile_name: name of the machine profile.
+
+        Returns:
+            True if the macro is shown for it.
+        """
         return not self.machines or profile_name in self.machines
 
 
@@ -63,8 +72,15 @@ def _strip_comments(line):
 
 
 def fires_laser(lines):
-    """Vrai si ces lignes peuvent allumer le laser : M3 ou M4 actif avec une puissance S > 0 (la puissance
-    peut venir d'une ligne précédente, la commande est modale). M5 éteint."""
+    """True if these lines can turn the laser on: M3 or M4 active with a power S > 0 (the power may come from a
+    previous line, the command is modal). M5 turns off.
+
+    Args:
+        lines: G-Code lines, in order.
+
+    Returns:
+        True if the laser can fire.
+    """
     on, power = False, 0.0
     for line in lines:
         for letter, value in _WORD_RE.findall(_strip_comments(line)):
@@ -93,7 +109,18 @@ def _text(entry, key, index, required=False):
 
 
 def macro_from_dict(entry, index=1):
-    """Macro décrite par un dictionnaire du fichier (`index` : son rang, pour les messages)."""
+    """Macro described by a dictionary of the file (`index`: its rank, for messages).
+
+    Args:
+        entry: one item of the YAML file.
+        index: rank of the item, from 1, for the error messages.
+
+    Returns:
+        The `Macro`.
+
+    Raises:
+        MacroError: the entry is invalid.
+    """
     if not isinstance(entry, dict):
         raise MacroError("not_a_macro", index=index)
     name = _text(entry, "name", index, required=True)
@@ -102,7 +129,7 @@ def macro_from_dict(entry, index=1):
         raw = "\n".join(str(line) for line in raw)
     if not isinstance(raw, str):
         raise MacroError("missing_field", index=index, field="gcode")
-    # Commentaires de fin de ligne « ; … » retirés : GRBL n'en a pas besoin.
+    # End-of-line comments "; …" removed: GRBL does not need them.
     lines = tuple(line.split(";", 1)[0].strip() for line in gcode_lines(raw))
     if not lines:
         raise MacroError("empty_gcode", index=index, name=name)
@@ -116,7 +143,17 @@ def macro_from_dict(entry, index=1):
 
 
 def load_macros(text):
-    """Macros du texte YAML `text` (vide : aucune). Lève MacroError si le fichier ou une macro est invalide."""
+    """Macros of the YAML text `text` (empty: none). Raise MacroError if the file or a macro is invalid.
+
+    Args:
+        text: content of the YAML file.
+
+    Returns:
+        The list of `Macro`.
+
+    Raises:
+        MacroError: the YAML or one macro is invalid.
+    """
     try:
         data = yaml.safe_load(text) if text.strip() else None
     except yaml.YAMLError as error:
@@ -133,7 +170,7 @@ def load_macros(text):
 
 
 class _Dumper(yaml.SafeDumper):
-    """G-Code sur plusieurs lignes écrit en bloc « | », lisible et modifiable à la main."""
+    """Multi-line G-Code written as a "|" block, readable and editable by hand."""
 
 
 def _str_representer(dumper, value):
@@ -145,6 +182,14 @@ _Dumper.add_representer(str, _str_representer)
 
 
 def macro_to_dict(macro):
+    """Macro in the form written to the YAML file, without the fields left at their default.
+
+    Args:
+        macro: the `Macro` to write.
+
+    Returns:
+        A dictionary ready for YAML.
+    """
     entry = {"name": macro.name}
     if macro.tooltip:
         entry["tooltip"] = macro.tooltip
@@ -157,7 +202,14 @@ def macro_to_dict(macro):
 
 
 def dump_macros(macros):
-    """Texte YAML des macros (relu à l'identique par load_macros)."""
+    """YAML text of the macros (read back identically by load_macros).
+
+    Args:
+        macros: the `Macro` objects, in order.
+
+    Returns:
+        The whole file content, header included.
+    """
     body = yaml.dump({"macros": [macro_to_dict(m) for m in macros]}, Dumper=_Dumper, allow_unicode=True,
                      sort_keys=False, default_flow_style=False, width=120)
     return FILE_HEADER + body

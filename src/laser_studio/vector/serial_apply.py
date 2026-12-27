@@ -1,6 +1,7 @@
-"""Objets de l'éditeur vectoriel <-> logique de duplication en série (vector/serial_duplicate.py) : clonage
-des objets, rectangles englobants et placement des exemplaires (grille ou imbrication). Sans canevas : le
-contrôleur (controllers/layout.py) ajoute ensuite les exemplaires, en une seule action annulable (Ctrl+Z)."""
+"""Objects of the vector editor <-> series duplication logic (vector/serial_duplicate.py): cloning of objects,
+bounding rectangles and placement of copies (grid or nesting). Without canvas: the controller
+(controllers/layout.py) then adds the copies, in a single undoable action (Ctrl+Z).
+"""
 import copy
 import uuid
 from dataclasses import dataclass, field
@@ -12,8 +13,16 @@ from laser_studio.models.vector_objects import VectorObject
 
 
 def nested_bounds(obj, parents):
-    """Rectangle monde d'un objet rangé dans les groupes `parents` (du plus haut au plus proche), comme
-    object_bounds."""
+    """World rectangle of an object stored in the `parents` groups (from the highest to the closest), like
+    object_bounds.
+
+    Args:
+        obj: drawing object.
+        parents: groups containing it, highest first.
+
+    Returns:
+        (xmin, ymin, xmax, ymax) in mm, or None.
+    """
     if getattr(obj, "is_ignored", lambda: False)():
         return None
     path = obj.world_path()
@@ -26,8 +35,15 @@ def nested_bounds(obj, parents):
 
 
 def object_bounds(obj):
-    """Rectangle englobant monde (xmin, ymin, xmax, ymax), Y vers le haut ; None si l'objet n'a aucun tracé
-    ou s'il est sur le calque « Ignoré » (ni affiché ni gravé)."""
+    """World bounding rectangle (xmin, ymin, xmax, ymax), Y upwards; None if the object has no path or if it is on
+    the "Ignoré" (ignored) layer (neither displayed nor engraved).
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        (xmin, ymin, xmax, ymax) in mm, or None.
+    """
     if getattr(obj, "is_ignored", lambda: False)():
         return None
     path = obj.world_path()
@@ -38,6 +54,14 @@ def object_bounds(obj):
 
 
 def clone_object(obj):
+    """Independent copy of an object, with a new identifier.
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        The copy.
+    """
     clone = VectorObject.from_dict(copy.deepcopy(obj.to_dict()))
     clone.id = uuid.uuid4().hex[:8]
     return clone
@@ -45,20 +69,32 @@ def clone_object(obj):
 
 @dataclass
 class SerialResult:
-    copies: list = field(default_factory=list)          # exemplaires gardés ; copies[0] = les objets d'origine
-    extent: tuple = (0.0, 0.0)                          # emprise (largeur, hauteur) en mm
-    unplaced: int = 0                                   # exemplaires abandonnés faute de place (mode imbrication)
-    overflow: list = field(default_factory=list)        # indices des exemplaires dont le texte dépasse du motif
+    """Result of a series duplication: the copies, their footprint and those missing."""
+    copies: list = field(default_factory=list)          # copies kept; copies[0] = the original objects
+    extent: tuple = (0.0, 0.0)                          # footprint (width, height) in mm
+    unplaced: int = 0                                   # copies abandoned for lack of room (nesting mode)
+    overflow: list = field(default_factory=list)        # indices of the copies whose text overflows the pattern
 
     @property
     def n_copies(self):
+        """Number of copies, the original included."""
         return len(self.copies)
 
 
 def plan_serial_duplicate(objects, params, obstacles=None, is_cut=None):
-    """Exemplaires de `objects` selon `params` (voir SerialDuplicateDialog.params()), placés : l'original est
-    l'exemplaire 1 (modifié en place : texte, position). `obstacles` : contours à éviter en imbrication.
-    `is_cut(objet)` : vrai pour un objet de découpe (ses contours intérieurs font des creux, voir nesting.nest)."""
+    """Copies of `objects` according to `params` (see SerialDuplicateDialog.params()), placed: the original is copy
+    1 (modified in place: text, position). `obstacles`: contours to avoid in nesting. `is_cut(object)`: true for
+    a cutting object (its inner contours make voids, see nesting.nest).
+
+    Args:
+        objects: drawing objects, the original ones modified in place.
+        params: settings of the dialog.
+        obstacles: contours to avoid, or None.
+        is_cut: function telling if an object is cut, or None.
+
+    Returns:
+        A `SerialResult`.
+    """
     names = params.get("names") or []
     text_index = params.get("text_index")
     copies = sd.build_copies(objects, params["count"], clone=clone_object, bounds=object_bounds,
@@ -79,7 +115,7 @@ def plan_serial_duplicate(objects, params, obstacles=None, is_cut=None):
                               min_void=opts.get("min_void", ng.MIN_VOID_MM),
                               touch=opts.get("touch", False), touch_gap=opts.get("touch_gap", 0.0))
         apply_result(copies, nest_result)
-        dropped = {i for i in nest_result.unplaced if i > 0}            # l'original reste où il est
+        dropped = {i for i in nest_result.unplaced if i > 0}            # the original stays where it is
         result.extent = nest_result.extent
     else:
         result.extent = sd.layout_grid(copies, object_bounds, params["cols"], params["gap_x"],

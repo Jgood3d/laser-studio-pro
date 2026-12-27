@@ -1,11 +1,10 @@
-"""Fenêtres de saisie de l'éditeur vectoriel, vues par les contrôleurs : chaque méthode ouvre une fenêtre
-(texte, médaille, générateurs et bibliothèque, imbrication, série, gabarit) et renvoie ce que l'utilisateur a
-choisi,
-en valeurs simples, ou None s'il a annulé.
+"""Input windows of the vector editor, as seen by the controllers: each method opens a window (text, medal,
+generators and library, nesting, series, jig) and returns what the user chose, as plain values, or None if
+cancelled.
 
-Les contrôleurs (controllers/vector_editor.py, generators.py, layout.py) ne construisent aucune fenêtre :
-ils reçoivent un EditorForms, comme ils reçoivent UserDialogs pour les messages. Dans les tests, on leur
-passe un objet qui a les mêmes méthodes et répond à la place de l'utilisateur.
+The controllers (controllers/vector_editor.py, generators.py, layout.py) build no window: they receive an
+EditorForms, as they receive UserDialogs for messages. In tests, they are given an object which has the same
+methods and answers in place of the user.
 
     forms = EditorForms(window)
     picked = forms.generators("box", {"box": (layers.layers, bed_w, bed_h, saved), ...})
@@ -34,7 +33,7 @@ log = get_logger()
 
 
 def _without_emoji(label):
-    """Libellé sans son emoji de tête (📦, 🧩), qui ferait doublon avec l'icône."""
+    """Label without its leading emoji (📦, 🧩), which would duplicate the icon."""
     return label.split(" ", 1)[-1] if label and not label[0].isalnum() else label
 
 
@@ -43,19 +42,30 @@ def _accepted(dialog):
 
 
 class EditorForms:
-    """Fenêtres modales, centrées sur `parent`."""
+    """Modal windows, centred on `parent`."""
 
     def __init__(self, parent=None):
         self.parent = parent
 
-    # -- objets du canevas
+    # -- canvas objects
 
-    # `before_apply()` : appelé une fois la fenêtre validée, avant que ses réglages soient appliqués à l'objet
-    # (la fenêtre l'a remis dans son état d'origine) : c'est là que l'appelant prend l'étape d'annulation.
+    # `before_apply()`: called once the window is validated, before its settings are applied to the object
+    # (the window put it back in its original state): this is where the caller takes the undo step.
 
     def text(self, layers, obj, on_preview, is_new=False, before_apply=lambda: None):
-        """Réglages du texte `obj`, avec aperçu en direct (`on_preview()`). Validé : les réglages sont
-        appliqués à `obj` et renvoie True ; annulé : `obj` revient à son état d'origine, renvoie False."""
+        """Settings of the text `obj`, with live preview (`on_preview()`). Validated: the settings are applied to
+        `obj` and True is returned; cancelled: `obj` goes back to its original state, False is returned.
+
+        Args:
+            layers: LayersModel of the document.
+            obj: text object being edited.
+            on_preview: called after each change of the live preview.
+            is_new: True for a text that has just been inserted.
+            before_apply: called before the validated settings are applied.
+
+        Returns:
+            True if validated, False if cancelled (the object is then restored).
+        """
         dialog = TextInsertDialog(layers, text_obj=obj, parent=self.parent, is_new=is_new, on_preview=on_preview)
         if not dialog.exec():
             return False
@@ -64,7 +74,17 @@ class EditorForms:
         return True
 
     def svg_properties(self, layers, obj, title, before_apply=lambda: None):
-        """Calque d'un tracé importé : appliqué à `obj` si validé (renvoie True)."""
+        """Layer of an imported path: applied to `obj` if validated (return True).
+
+        Args:
+            layers: LayersModel of the document.
+            obj: imported path object.
+            title: title of the dialog.
+            before_apply: called before the choice is applied.
+
+        Returns:
+            True if validated and applied, False if cancelled.
+        """
         dialog = AssignLayerDialog(layers, svg_obj=obj, title=title, parent=self.parent)
         if not dialog.exec():
             return False
@@ -73,15 +93,31 @@ class EditorForms:
         return True
 
     def medal(self, layers):
-        """Textes de médaille : arguments de text_follow.medal_texts (textes, police, taille, marge, calque),
-        ou None."""
+        """Medal texts: arguments of text_follow.medal_texts (texts, font, size, margin, layer), or None.
+
+        Args:
+            layers: LayersModel of the document.
+
+        Returns:
+            The arguments of `text_follow.medal_texts`, or None if cancelled.
+        """
         dialog = MedalTextDialog(layers, parent=self.parent)
         return dialog.values() if dialog.exec() else None
 
     def crop_image(self, image, box, mm_per_px, on_accept):
-        """Fenêtre de recadrage d'une image du canevas, non modale (GNOME accrocherait une fenêtre
-        modale à la fenêtre principale) ; validée, `on_accept(cadre)` (None : image entière)."""
-        from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog   # import ici : seulement à l'ouverture
+        """Crop window of a canvas image, not modal (GNOME would attach a modal window to the main window);
+        validated, `on_accept(frame)` (None: whole image).
+
+        Args:
+            image: image to crop.
+            box: current crop frame, None for the whole image.
+            mm_per_px: size of one image pixel in mm.
+            on_accept: called with the new frame, None for the whole image.
+
+        Returns:
+            The CropDialog, shown but not modal.
+        """
+        from laser_studio.ui.vector_editor.image.crop_dialog import CropDialog   # import here: only on opening
 
         dialog = CropDialog(image, box, mm_per_px, self.parent)
         dialog.accepted.connect(lambda: on_accept(dialog.box()))
@@ -89,50 +125,75 @@ class EditorForms:
         return dialog
 
     def dither_comparison(self, thumbnails, on_choose):
-        """Vignettes des algorithmes de tramage ; un clic appelle `on_choose(algorithme)`."""
-        from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog   # import ici : à l'ouverture
+        """Thumbnails of the dithering algorithms; a click calls `on_choose(algorithm)`.
+
+        Args:
+            thumbnails: previews of the image with each dithering algorithm.
+            on_choose: called with the clicked algorithm.
+        """
+        from laser_studio.ui.dialogs.dither_comparison import DitherComparisonDialog   # import here: on opening
 
         dialog = DitherComparisonDialog(self.parent, thumbnails)
         dialog.algorithm_chosen.connect(on_choose)
         dialog.exec()
 
     def group_resize(self, width_mm, height_mm):
-        """Nouvelle taille (largeur, hauteur) en mm de la sélection, à partir de sa taille actuelle, ou None."""
+        """New size (width, height) in mm of the selection, from its current size, or None.
+
+        Args:
+            width_mm: current width of the selection in mm.
+            height_mm: current height of the selection in mm.
+
+        Returns:
+            The new size (width, height) in mm, or None if cancelled.
+        """
         dialog = GroupResizeDialog(width_mm, height_mm, self.parent)
         return dialog.size_mm() if _accepted(dialog) else None
 
-    # -- générateurs
+    # -- generators
 
     def generators(self, start, requests, geometry=None, on_close=None, fresh=None):
-        """Fenêtre unique des générateurs, ouverte sur `start` (« library », « box », « puzzle », « ornament »,
-        « keychain »). `requests` : arguments de chaque générateur, par clé (un générateur absent n'a pas de
-        page) :
+        """Single window of the generators, opened on `start` ("library", "box", "puzzle", "ornament", "keychain").
+        `requests`: arguments of each generator, by key (a missing generator has no page):
 
-        - library : (catégories, taille des vignettes, rappel de la taille choisie) ;
-        - box : (layers, bed_w, bed_h, saved) ;
-        - puzzle : (layers, bed_w, bed_h, saved, target_image_rect) ;
-        - ornament : (layers, saved, sheet) ;
-        - keychain : (layers, saved, job_offset : (X, Y) actuels de « Position du job », ou None, feuille de la
-          planche (largeur, hauteur)) ;
-        - garland : (layers, saved).
+        - library: (categories, thumbnail size, callback of the chosen size);
+        - box: (layers, bed_w, bed_h, saved);
+        - puzzle: (layers, bed_w, bed_h, saved, target_image_rect);
+        - ornament: (layers, saved, sheet);
+        - keychain: (layers, saved, job_offset: current (X, Y) of "Position du job" (job position), or None,
+          sheet of the batch (width, height));
+        - garland: (layers, saved).
 
-        Renvoie (clé, choix) pour le générateur validé, ou None si annulé :
+        Return (key, choice) for the validated generator, or None if cancelled:
 
-        - library : (modèle, variantes, textes) ;
-        - box : params, cut_layer, engrave_layer, decors, settings ;
-        - puzzle : params (position comprise), cut_layer, settings ;
-        - ornament : balls (liste de (prénom, params), au moins une), font (famille, gras, italique),
-          sheet (largeur, hauteur), cut_layer, engrave_layer, settings ;
-        - keychain : params, font, cut_layer, engrave_layer, settings, job_offset (X, Y voulus, ou None), sheet_entries
-          (liste de SheetEntry de la planche, ou None : un seul porte-clés), plan (planche de l'aperçu, ou None),
-          gap (mm entre pièces) ;
-        - garland : params, font, cut_layer, engrave_layer, settings.
+        - library: (model, variants, texts);
+        - box: params, cut_layer, engrave_layer, decors, settings;
+        - puzzle: params (position included), cut_layer, settings;
+        - ornament: balls (list of (first name, params), at least one), font (family, bold, italic), sheet
+          (width, height), cut_layer, engrave_layer, settings;
+        - keychain: params, font, cut_layer, engrave_layer, settings, job_offset (wanted X, Y, or None),
+          sheet_entries (list of SheetEntry of the sheet, or None: a single keychain), plan (sheet of the
+          preview, or None), gap (mm between parts);
+        - garland: params, font, cut_layer, engrave_layer, settings.
 
-        `geometry` : taille et position enregistrées de la fenêtre (octets), ou None. `on_close(outil affiché,
-        {clé: réglages des pages construites}, géométrie)` est appelé à chaque fermeture (Importer, Annuler, Échap,
-        croix), avant le retour. `fresh(clé)` : arguments de l'outil sans ses réglages gardés, pour refaire une
-        page qui ne se construit pas avec eux (réglages d'une ancienne version)."""
-        # Importé ici : la fenêtre (et celle du porte-clés, qui charge ses polices) n'est chargée qu'à l'usage.
+        `geometry`: saved size and position of the window (bytes), or None. `on_close(shown tool, {key: settings
+        of the built pages}, geometry)` is called at each closing (Import, Cancel, Esc, cross), before returning.
+        `fresh(key)`: arguments of the tool without its saved settings, to rebuild a page which cannot be built
+        with them (settings of an old version).
+
+        Args:
+            start: key of the generator shown first.
+            requests: arguments of each generator page, by key.
+            geometry: saved size and position of the window as bytes, or None.
+            on_close: called at each closing with the shown tool, the settings of the built pages and the
+                geometry.
+            fresh: returns the arguments of a tool without its saved settings, to rebuild a page that fails
+                to build.
+
+        Returns:
+            The pair (key, choice) of the validated generator, or None if cancelled.
+        """
+        # Imported here: the window (and that of the key ring, which loads its fonts) is only loaded on use.
         from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry
 
         tools = [tool for tool in tool_plugins() if tool.key in requests]
@@ -141,13 +202,13 @@ class EditorForms:
         def build(parent, make, key):
             try:
                 return make(parent, *requests[key])
-            except Exception:  # réglages gardés illisibles pour cet outil : la page repart de ses valeurs par défaut
+            except Exception:  # stored settings unreadable for this tool: the page restarts from its default values
                 if fresh is None:
                     raise
                 log.exception("Page de l'outil %s refaite sans ses réglages gardés", key)
                 return make(parent, *fresh(key))
 
-        # Deux groupes : les points de départ (« pour commencer » : la bibliothèque) puis les outils qui créent.
+        # Two groups: the starting points ("getting started": the library) then the tools that create.
         pages = [PageEntry(tool.key, _without_emoji(tr(tool.short_title or tool.title)),
                            palette_icon(tool.icon, QApplication.palette()),
                            lambda parent, make=tool.dialog, key=tool.key: build(parent, make, key),
@@ -165,7 +226,21 @@ class EditorForms:
         return dialog.chosen, choices[dialog.chosen](dialog.page(dialog.chosen))
 
     def jig(self, layers, obj_w, obj_h, has_selection, bed_w, bed_h, saved):
-        """Gabarit : params, position_mode, position_xy, with_base, cut_layer, settings."""
+        """Jig: params, position_mode, position_xy, with_base, cut_layer, settings.
+
+        Args:
+            layers: LayersModel of the document.
+            obj_w: width of the object to hold in mm.
+            obj_h: height of the object to hold in mm.
+            has_selection: True if objects are selected.
+            bed_w: bed width in mm.
+            bed_h: bed height in mm.
+            saved: settings kept from the previous use.
+
+        Returns:
+            A namespace (params, position_mode, position_xy, with_base, cut_layer, settings), or None if
+            cancelled.
+        """
         dialog = JigDialog(self.parent, layers, obj_w, obj_h, has_selection, bed_w, bed_h, saved)
         if not _accepted(dialog):
             return None
@@ -173,23 +248,54 @@ class EditorForms:
                                position_xy=dialog.position_xy(), with_base=dialog.with_base(),
                                cut_layer=dialog.cut_layer_id(), settings=dialog.settings())
 
-    # -- mise en page
+    # -- layout
 
     def nesting(self, bed_w, bed_h, n_selected, n_candidates, saved):
-        """Imbrication : scope ("selection" ou "all"), options (feuille, marges, angles…), settings."""
+        """Nesting: scope ("selection" or "all"), options (sheet, margins, angles…), settings.
+
+        Args:
+            bed_w: bed width in mm.
+            bed_h: bed height in mm.
+            n_selected: number of selected objects.
+            n_candidates: number of objects that can be nested.
+            saved: settings kept from the previous use.
+
+        Returns:
+            A namespace (scope "selection" or "all", options, settings), or None if cancelled.
+        """
         dialog = NestingDialog(self.parent, bed_w, bed_h, n_selected, n_candidates, saved)
         if not _accepted(dialog):
             return None
         return SimpleNamespace(scope=dialog.scope(), options=dialog.options(), settings=dialog.settings())
 
     def serial(self, texts, n_objects, width, height, bed_w, bed_h, saved):
-        """Duplication en série : params, settings."""
+        """Serial duplication: params, settings.
+
+        Args:
+            texts: texts of the selection that can vary between copies.
+            n_objects: number of objects duplicated.
+            width: width of the selection in mm.
+            height: height of the selection in mm.
+            bed_w: bed width in mm.
+            bed_h: bed height in mm.
+            saved: settings kept from the previous use.
+
+        Returns:
+            A namespace (params, settings), or None if cancelled.
+        """
         dialog = SerialDuplicateDialog(self.parent, texts, n_objects, width, height, bed_w, bed_h, saved)
         if not _accepted(dialog):
             return None
         return SimpleNamespace(params=dialog.params(), settings=dialog.settings())
 
     def circular_array(self, saved):
-        """Réseau circulaire : réglages choisis (count, radius_mm, sweep_deg, rotate_copies), ou None."""
+        """Circular array: chosen settings (count, radius_mm, sweep_deg, rotate_copies), or None.
+
+        Args:
+            saved: settings kept from the previous use.
+
+        Returns:
+            The settings (count, radius_mm, sweep_deg, rotate_copies), or None if cancelled.
+        """
         dialog = CircularArrayDialog(self.parent, saved)
         return dialog.settings() if _accepted(dialog) else None

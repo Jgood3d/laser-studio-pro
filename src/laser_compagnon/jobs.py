@@ -1,30 +1,30 @@
-"""Gravures : lancement, suivi, pause, annulation, arrêt d'urgence, reprise après interruption, historique.
+"""Engravings: start, follow-up, pause, cancellation, emergency stop, resume after interruption, history.
 
-Une gravure à la fois par machine ; plusieurs machines gravent en même temps. Chaque gravure a son propre
-thread qui exécute GcodeStreamer (laser_common, le même envoi que Laser Studio) ; le sondage d'état de la
-machine est en pause pendant ce temps.
+One engraving at a time per machine; several machines engrave at the same time. Each engraving has its own thread
+which runs GcodeStreamer (laser_common, the same sending as Laser Studio); the state polling of the machine is
+paused meanwhile.
 
-Vérifications avant lancement, faites ici pour tout client (Laser Studio, page web, appli mobile) : machine
-connectée, qui répond, au repos (Idle : ni alarme ni mouvement), sans autre gravure ; dimensions du fichier
-dans les courses lues dans GRBL ($130, $131).
+Checks before starting, done here for every client (Laser Studio, web page, mobile app): machine connected,
+answering, idle (Idle: neither alarm nor movement), without another engraving; dimensions of the file within the
+travel read in GRBL ($130, $131).
 
-Arrêts :
-- annulation : pause (feed hold), attente de l'arrêt complet, puis reset (hold_then_reset) : laser coupé et
-  position conservée ;
-- arrêt d'urgence : reset immédiat (0x18) : laser coupé tout de suite, position probablement perdue ; jamais
-  refusé ;
-- arrêt du service pendant une gravure : arrêt d'urgence (jamais un laser laissé allumé).
+Stops:
+- cancellation: pause (feed hold), wait for the complete stop, then reset (hold_then_reset): laser cut off and
+  position kept;
+- emergency stop: immediate reset (0x18): laser cut off at once, position probably lost; never refused;
+- stop of the service during an engraving: emergency stop (never a laser left on).
 
-Statuts : running, finished, cancelled, interrupted (erreur GRBL, port perdu, arrêt d'urgence, coupure de
-courant). Une gravure interrompue peut être reprise (resume_from) : son point de reprise (lignes acquittées,
-position de la tête) est écrit sur disque toutes les RESUME_SAVE_INTERVAL secondes ; au redémarrage, une
-gravure restée « running » est marquée interrompue, jamais relancée seule. Reprise refusée, pour tout client :
-une seconde fois (resumed_by, sous verrou : deux clics simultanés n'en lancent qu'une), et position perdue sans
-nouvelle prise d'origine, sauf sur une machine dont les réglages lus disent qu'elle n'en a pas
-(homing_required : la fin du job serait gravée décalée ; réglages illisibles : origine exigée).
+Statuses: running, finished, cancelled, interrupted (GRBL error, port lost, emergency stop, power cut). An
+interrupted engraving can be resumed (resume_from): its resume point (acknowledged lines, head position) is
+written to disk every RESUME_SAVE_INTERVAL seconds; at restart, an engraving left "running" is marked
+interrupted, never restarted by itself. Resume refused, for every client: a second time (resumed_by, under lock:
+two simultaneous clicks only start one), and position lost without a new homing, except on a machine whose read
+settings say it has none (homing_required: the end of the job would be engraved offset; unreadable settings:
+homing required).
 
-Chaque gravure a son journal (jobs/logs/<id>.log) : les messages de l'envoi, écrits par son thread.
+Each engraving has its log (jobs/logs/<id>.log): the messages of the sending, written by its thread.
 """
+import collections
 import datetime
 import json
 import logging
@@ -47,9 +47,9 @@ log = exchange_logger("laser_compagnon.jobs")
 JOBS_FILE = "jobs.json"
 RUNNING_DIR = os.path.join("jobs", "running")
 LOGS_DIR = os.path.join("jobs", "logs")
-RESUME_SAVE_INTERVAL = 2.0          # secondes entre deux écritures du point de reprise
+RESUME_SAVE_INTERVAL = 2.0          # seconds between two writes of the resume point
 SIZE_TOLERANCE_MM = 0.01
-# Journaux écrits par l'envoi (laser_common) et par le Compagnon pendant une gravure.
+# Logs written by the sending (laser_common) and by the Compagnon during an engraving.
 JOB_LOGGERS = ("laser_studio.gravure", "laser_compagnon")
 
 
@@ -58,7 +58,7 @@ def _now_iso():
 
 
 class JobHistory:
-    """Historique des gravures (data_dir/jobs.json) et points de reprise des gravures en cours."""
+    """History of the engravings (data_dir/jobs.json) and resume points of the running engravings."""
 
     def __init__(self, data_dir):
         self.path = os.path.join(data_dir, JOBS_FILE)
@@ -78,12 +78,23 @@ class JobHistory:
         atomic_write_text(self.path, json.dumps(records, ensure_ascii=False, indent=1))
 
     def add(self, record):
+        """Add an engraving.
+
+        Args:
+            record: dictionary of the engraving.
+        """
         with self._lock:
             records = self._load()
             records.append(record)
             self._save(records)
 
     def update(self, job_id, **fields):
+        """Change fields of an engraving.
+
+        Args:
+            job_id: identifier of the engraving ; ignored if unknown.
+            fields: fields to change.
+        """
         with self._lock:
             records = self._load()
             for record in records:
@@ -92,22 +103,44 @@ class JobHistory:
             self._save(records)
 
     def get(self, job_id):
+        """Record of an engraving.
+
+        Args:
+            job_id: identifier of the engraving.
+
+        Returns:
+            Its record.
+
+        Raises:
+            MachineError: unknown engraving.
+        """
         for record in self._load():
             if record["id"] == job_id:
                 return record
         raise MachineError("job_not_found", f"gravure inconnue : {job_id}", 404)
 
     def all(self, machine_id=None):
-        """Gravures, les plus récentes d'abord."""
+        """Engravings, the most recent first.
+
+        Args:
+            machine_id: only this machine, None for all.
+
+        Returns:
+            The list of records, most recent first.
+        """
         records = [r for r in self._load() if machine_id is None or r["machine_id"] == machine_id]
-        # Heure à la seconde : à égalité, la dernière ajoutée d'abord (tri stable ; les clients reprennent la
-        # plus récente).
+        # Time to the second: on a tie, the last added first (stable sort; clients take the
+        # most recent one).
         records.reverse()
         return sorted(records, key=lambda r: r["started"], reverse=True)
 
     def clear(self):
-        """Efface les gravures terminées, annulées ou interrompues ; renvoie leurs identifiants. Une gravure en
-        cours reste : sa fin doit encore y être notée."""
+        """Delete the finished, cancelled or interrupted engravings; returns their identifiers. A running engraving
+        stays: its end must still be noted there.
+
+        Returns:
+            The identifiers of the deleted engravings.
+        """
         with self._lock:
             records = self._load()
             self._save([r for r in records if r["status"] == "running"])
@@ -117,17 +150,29 @@ class JobHistory:
         return os.path.join(self.running_dir, f"{machine_id}.json")
 
     def save_running(self, machine_id, point):
+        """Write the resume point of a running engraving.
+
+        Args:
+            machine_id: identifier of the machine.
+            point: resume point, JSON serializable.
+        """
         atomic_write_text(self._running_path(machine_id), json.dumps(point))
 
     def clear_running(self, machine_id):
+        """Delete the resume point of a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+        """
         try:
             os.remove(self._running_path(machine_id))
         except FileNotFoundError:
             pass
 
     def _recover(self):
-        """Démarrage : une gravure restée en cours (service arrêté brutalement, coupure de courant) devient
-        interrompue, avec son dernier point de reprise ; elle n'est jamais relancée seule."""
+        """Startup: an engraving left running (service stopped abruptly, power cut) becomes interrupted, with its
+        last resume point; it is never restarted by itself.
+        """
         for name in os.listdir(self.running_dir):
             path = os.path.join(self.running_dir, name)
             try:
@@ -139,7 +184,7 @@ class JobHistory:
             except (OSError, ValueError, KeyError):
                 log.warning("Point de reprise illisible ignoré : %s", path, exc_info=True)
             os.remove(path)
-        # Gravure notée « running » sans point de reprise (arrêt avant la première écriture).
+        # Engraving noted "running" without a resume point (stopped before the first write).
         with self._lock:
             records = self._load()
             stale = [r for r in records if r["status"] == "running"]
@@ -150,12 +195,12 @@ class JobHistory:
 
 
 def _head(status):
-    """Position [x, y] de la tête d'après (état, x, y, z), ou None si elle est inconnue (NaN)."""
+    """Position [x, y] of the head from (state, x, y, z), or None if it is unknown (NaN)."""
     return None if math.isnan(status[1]) else [status[1], status[2]]
 
 
 class ActiveJob:
-    """Gravure en cours sur une machine."""
+    """Engraving running on a machine."""
 
     def __init__(self, machine_id, file_record, total, resumed_from=None, start_line=1):
         self.id = uuid.uuid4().hex[:12]
@@ -172,7 +217,7 @@ class ActiveJob:
         self.emergency = False
         self.connection_lost = False
         self.resumed_from = resumed_from
-        self.start_line = start_line                  # ligne du fichier où commence l'envoi (reprise)
+        self.start_line = start_line                  # line of the file where sending starts (resume)
         self.started = _now_iso()
         self.started_at = time.monotonic()
         self.streamer = None
@@ -180,6 +225,12 @@ class ActiveJob:
         self._last_save = 0.0
 
     def summary(self):
+        """Progress of the engraving, for the API.
+
+        Returns:
+            Dictionary with status "running" or "paused", line counts, percent, elapsed and remaining
+            seconds (None if unknown).
+        """
         elapsed = time.monotonic() - self.started_at
         if self.acked:
             remaining = elapsed / self.acked * (self.total - self.acked)
@@ -196,6 +247,8 @@ class ActiveJob:
 
 
 class JobManager:
+    """Start and follow-up of the engravings of all machines."""
+
     def __init__(self, registry, files, history, data_dir):
         self.registry = registry
         self.files = files
@@ -203,32 +256,69 @@ class JobManager:
         self.logs_dir = os.path.join(data_dir, LOGS_DIR)
         os.makedirs(self.logs_dir, mode=0o700, exist_ok=True)
         self._lock = threading.Lock()
-        self._resume_lock = threading.Lock()      # resume_from : vérifier puis marquer, sans course entre clients
+        self._resume_lock = threading.Lock()      # resume_from: check then mark, without a race between clients
+        # Finished engravings, in order: the event stream publishes their job.finished (even finished between two
+        # readings, without ever having been seen in progress).
+        self.ended = collections.deque(maxlen=100)
         files.in_use = self.file_in_use
         for name in JOB_LOGGERS:
             logger = logging.getLogger(name)
             if logger.level == logging.NOTSET or logger.level > logging.INFO:
-                logger.setLevel(logging.INFO)     # le journal de chaque gravure garde les messages INFO
+                logger.setLevel(logging.INFO)     # the log of each engraving keeps INFO messages
 
-    # --- état
+    # --- state
 
     def file_in_use(self, file_id):
+        """True if a running engraving uses the file.
+
+        Args:
+            file_id: identifier of the file.
+
+        Returns:
+            True if a running engraving uses it.
+        """
         return any(m.job is not None and m.job.file_id == file_id for m in self.registry.all())
 
     def current(self, machine_id):
+        """Running engraving of a machine.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The running `ActiveJob`.
+
+        Raises:
+            MachineError: unknown machine or no engraving running.
+        """
         job = self.registry.get(machine_id).job
         if job is None:
             raise MachineError("no_current_job", "aucune gravure en cours sur cette machine", 404)
         return job
 
     def log_path(self, job_id):
+        """Path of the log of an engraving.
+
+        Args:
+            job_id: identifier of the engraving.
+
+        Returns:
+            The path of the log, which may not exist.
+
+        Raises:
+            MachineError: unknown engraving.
+        """
         self.history.get(job_id)
         return os.path.join(self.logs_dir, f"{job_id}.log")
 
     def clear_history(self):
-        """Efface l'historique et les journaux des gravures effacées (les fichiers G-Code restent). Une gravure
-        interrompue effacée ne peut plus être reprise. Renvoie le nombre de gravures effacées."""
-        with self._resume_lock:                       # pas pendant qu'une reprise lit puis marque sa gravure
+        """Delete the history and the logs of the deleted engravings (the G-Code files stay). A deleted interrupted
+        engraving can no longer be resumed. Returns the number of deleted engravings.
+
+        Returns:
+            The number of deleted engravings.
+        """
+        with self._resume_lock:                       # not while a resume reads then marks its engraving
             removed = self.history.clear()
         for job_id in removed:
             try:
@@ -239,16 +329,40 @@ class JobManager:
                 log.warning("Journal de la gravure %s non supprimé", job_id, exc_info=True)
         return len(removed)
 
-    # --- lancement
+    # --- launch
 
     def start(self, machine_id, file_id):
+        """Engrave a saved file.
+
+        Args:
+            machine_id: identifier of the machine.
+            file_id: identifier of a saved file.
+
+        Returns:
+            The new `ActiveJob`.
+
+        Raises:
+            MachineError: the engraving cannot start.
+        """
         record = self.files.get(file_id)
         return self._launch(machine_id, record, self.files.read_text(file_id))
 
     def resume_from(self, machine_id, job_id):
-        """Reprend une gravure interrompue là où elle s'était arrêtée (resume_gcode : état du G-Code au point
-        de reprise, retour de la tête au trait en cours). Une seule fois ; position perdue : après une nouvelle
-        prise d'origine si la machine la gère ($22), sinon permise (le client avertit, comme en USB)."""
+        """Resume an interrupted engraving where it had stopped (resume_gcode: state of the G-Code at the resume
+        point, return of the head to the current stroke). Only once; position lost: after a new homing if the
+        machine handles it ($22), otherwise allowed (the client warns, as over USB).
+
+        Args:
+            machine_id: identifier of the machine.
+            job_id: identifier of an interrupted engraving.
+
+        Returns:
+            The new `ActiveJob`.
+
+        Raises:
+            MachineError: not resumable, already resumed, homing required, nothing left or the engraving
+                cannot start.
+        """
         with self._resume_lock:
             previous = self.history.get(job_id)
             if previous["status"] != "interrupted":
@@ -256,7 +370,7 @@ class JobManager:
             if previous.get("resumed_by"):
                 raise MachineError("already_resumed", "cette gravure a déjà été reprise")
             machine = self.registry.get(machine_id)
-            # Dans le doute, l'origine : seule une machine dont on a lu qu'elle n'en a pas ($22=0 ou absent) s'en passe.
+            # When in doubt, homing: only a machine that was read to have none ($22=0 or absent) does without it.
             support = homing_support(machine.read_missing_settings())
             no_homing = support is not None and support[0] is False
             if previous.get("position_lost") and not machine.to_dict()["homed"] and not no_homing:
@@ -280,14 +394,14 @@ class JobManager:
             raise MachineError("machine_busy", "une gravure ou une prise d'origine est en cours sur cette machine")
         if status["unresponsive"]:
             raise MachineError("machine_unresponsive", "la machine ne répond plus")
-        state = machine.query_state()                   # demandé à GRBL maintenant (Machine.query_state)
+        state = machine.query_state()                   # asked to GRBL now (Machine.query_state)
         if state is None:
             raise MachineError("machine_unresponsive", "la machine ne répond plus")
         if state == "Alarm":
             raise MachineError("machine_alarm", "machine en alarme : faire une prise d'origine ou la déverrouiller")
         if state != "Idle":
             raise MachineError("machine_not_idle", f"machine pas au repos (état : {state})")
-        machine.read_missing_settings()                 # en pause à la connexion : $$ n'avait pas été lu
+        machine.read_missing_settings()                 # paused at connection: $$ had not been read
         limits, bounds = machine.travel_limits(), record.get("bounds")
         if limits and bounds:
             width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]
@@ -298,7 +412,7 @@ class JobManager:
     def _launch(self, machine_id, record, text, resumed_from=None, start_line=1):
         with self._lock:
             machine = self.registry.get(machine_id)
-            # Relevé avant les vérifications : un arrêt d'urgence pendant le lancement annule la gravure.
+            # Read before the checks: an emergency stop during launch cancels the engraving.
             since = getattr(machine.usb, "last_reset", None)
             self._check(machine, record)
             streamer = GcodeStreamer(machine.usb, text, since=since,
@@ -333,7 +447,7 @@ class JobManager:
             job._last_save = now
             self.history.save_running(job.machine_id, {"job_id": job.id, "acked": acked, "head": job.head})
 
-    # --- déroulement, dans le thread de la gravure
+    # --- progress, in the engraving thread
 
     def _run(self, machine, job):
         handler = logging.FileHandler(os.path.join(self.logs_dir, f"{job.id}.log"), encoding="utf-8")
@@ -341,7 +455,7 @@ class JobManager:
         handler.addFilter(lambda record: record.threadName == job.thread.name)
         for name in JOB_LOGGERS:
             logging.getLogger(name).addHandler(handler)
-        # Pas de mise en veille (ni de capot fermé qui l'endort) pendant la gravure : elle la couperait net.
+        # No sleep (nor closed lid putting it to sleep) during the engraving: it would cut it short.
         inhibitor = inhibit_sleep(f"Gravure {job.name}", keep_display=True, who="Laser Studio Compagnon")
         try:
             clean = job.streamer.run()
@@ -376,13 +490,13 @@ class JobManager:
         if not clean and not job.connection_lost and usb is not None and usb.is_connected():
             stopped = self._stopped_head(usb)
             if stopped:
-                machine.update_status(*stopped)            # état réel après l'arrêt (souvent Alarm)
+                machine.update_status(*stopped)            # actual state after the stop (often Alarm)
                 job.head = _head(stopped)
         self._record_end(machine, job, status, error=error, position_lost=position_lost)
 
     @staticmethod
     def _stopped_head(usb):
-        """État (état, x, y, z) une fois la machine arrêtée : position exacte du point de reprise."""
+        """State (state, x, y, z) once the machine is stopped: exact position of the resume point."""
         for _ in range(5):
             status = usb.query_status()
             if status and status[0] != "Run":
@@ -392,7 +506,7 @@ class JobManager:
 
     def _record_end(self, machine, job, status, error=None, position_lost=False):
         if position_lost:
-            machine.set_status(homed=False)       # erreur GRBL en mouvement aussi : origine à refaire
+            machine.set_status(homed=False)       # GRBL error while moving too: homing to redo
         duration = round(time.monotonic() - job.started_at, 1)
         self.history.update(job.id, status=status, ended=_now_iso(), duration_s=duration, acked=job.acked,
                             head=job.head, error=error, position_lost=position_lost)
@@ -400,6 +514,7 @@ class JobManager:
         if position_lost:
             machine.set_status(homed=False)
         machine.job = None
+        self.ended.append(job.id)
         if job.connection_lost:
             machine.mark_lost()
         else:
@@ -407,9 +522,20 @@ class JobManager:
         log.info("Gravure %s : %s (%s), %d/%d lignes en %.1f s", job.id, status, error or "ok", job.acked,
                  job.total, duration)
 
-    # --- commandes pendant la gravure
+    # --- commands during engraving
 
     def pause(self, machine_id):
+        """Pause the engraving.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The `ActiveJob`.
+
+        Raises:
+            MachineError: no engraving running.
+        """
         job = self.current(machine_id)
         if not job.paused:
             self.registry.get(machine_id).usb.send_raw_byte(FEED_HOLD)
@@ -417,6 +543,17 @@ class JobManager:
         return job
 
     def resume(self, machine_id):
+        """Resume after a pause.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The `ActiveJob`.
+
+        Raises:
+            MachineError: no engraving running.
+        """
         job = self.current(machine_id)
         if job.paused:
             self.registry.get(machine_id).usb.send_raw_byte(CYCLE_START)
@@ -424,7 +561,17 @@ class JobManager:
         return job
 
     def cancel(self, machine_id):
-        """Annulation propre : pause tout de suite, puis (thread de la gravure) arrêt complet et reset."""
+        """Clean cancellation: pause at once, then (engraving thread) complete stop and reset.
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            The `ActiveJob` being cancelled.
+
+        Raises:
+            MachineError: no engraving running.
+        """
         job = self.current(machine_id)
         job.cancel_requested = True
         self.registry.get(machine_id).usb.send_raw_byte(FEED_HOLD)
@@ -432,8 +579,18 @@ class JobManager:
         return job
 
     def emergency_stop(self, machine_id):
-        """Arrêt d'urgence : reset immédiat (laser coupé). Jamais refusé ; renvoie True si le reset a été
-        envoyé (False : machine déconnectée, rien à arrêter)."""
+        """Emergency stop: immediate reset (laser cut off). Never refused; returns True if the reset was sent
+        (False: machine disconnected, nothing to stop).
+
+        Args:
+            machine_id: identifier of the machine.
+
+        Returns:
+            True if the reset was sent, False if the machine is disconnected.
+
+        Raises:
+            MachineError: unknown machine.
+        """
         machine = self.registry.get(machine_id)
         job = machine.job
         if job is not None:
@@ -447,8 +604,8 @@ class JobManager:
         if usb is None or not usb.is_connected():
             return False
         if machine.activity == "homing":
-            # La prise d'origine garde le verrou du port jusqu'à 90 s : écrire sans l'attendre (pyserial accepte
-            # une écriture pendant qu'un autre thread lit).
+            # Homing holds the port lock up to 90 s: write without waiting for it (pyserial accepts
+            # a write while another thread reads).
             usb.send_raw_byte(SOFT_RESET, wait=False)
         else:
             usb.send_raw_byte(SOFT_RESET)
@@ -457,10 +614,19 @@ class JobManager:
         return True
 
     def emergency_stop_all(self):
+        """Emergency stop of all machines.
+
+        Returns:
+            Dictionary of `emergency_stop()` results by machine identifier.
+        """
         return {m.id: self.emergency_stop(m.id) for m in self.registry.all()}
 
     def shutdown(self, timeout=5.0):
-        """Arrêt du service : toute gravure en cours est arrêtée d'urgence (laser coupé), puis attendue."""
+        """Stop of the service: every running engraving is stopped as an emergency (laser cut off), then waited for.
+
+        Args:
+            timeout: seconds to wait for each engraving thread.
+        """
         for machine in self.registry.all():
             job = machine.job
             if job is not None:

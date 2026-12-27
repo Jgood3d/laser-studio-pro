@@ -1,1 +1,1 @@
-"""Géométrie et import vectoriel (boîte, nesting, puzzle, DXF…)."""
+"""Geometry and vector import (box, nesting, puzzle, DXF…)."""

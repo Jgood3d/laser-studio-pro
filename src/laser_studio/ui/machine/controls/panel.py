@@ -1,4 +1,4 @@
-"""Panneau de pilotage de la machine : déplacements et commandes temps réel."""
+"""Control panel of the machine: moves and real time commands."""
 
 from PyQt6.QtCore import QPointF, Qt, pyqtSignal
 from PyQt6.QtGui import QIcon, QPolygonF
@@ -24,8 +24,8 @@ from laser_studio.ui.machine.controls.realtime_commands import RealtimeCommands
 from laser_studio.ui.machine.status import AxisPositionRow
 from laser_studio.ui.utils import painted_icon, themed_icon, tool_button
 
-# Flèches : (ligne, colonne, dx, dy, angle de la flèche en degrés), avec
-# 0 degré vers le haut. Le homing occupe le centre (ligne 1, colonne 1).
+# Arrows: (row, column, dx, dy, angle of the arrow in degrees), with
+# 0 degree pointing up. Homing takes the centre (row 1, column 1).
 ARROWS = (
     (0, 0, -1, 1, -45),
     (0, 1, 0, 1, 0),
@@ -39,36 +39,34 @@ ARROWS = (
 
 
 class JogControlPanel(QGroupBox):
-    """Déplacements manuels (jog), homing, commandes temps réel et envoi.
+    """Manual moves (jog), homing, real time commands and sending.
 
-    Le panneau ne pilote pas la machine : il émet des signaux qui décrivent
-    la demande de l'utilisateur, avec des valeurs métier (mm, mm/min). La
-    fenêtre, et plus tard un contrôleur, s'y abonne :
+    The panel does not drive the machine: it emits signals which describe the request of the user, with business
+    values (mm, mm/min). The window, and later a controller, subscribes to them:
 
         panel = JogControlPanel(max_speed=6000)
         panel.jog_requested.connect(engraver.jog)
         panel.home_requested.connect(engraver.home)
 
-    Il reçoit l'état de la machine par set_allowed() (boutons actifs d'après
-    models/machine_state.py), set_max_speed() et set_position() (X, Y, Z
-    affichés sous les commandes).
+    It receives the machine state through set_allowed() (buttons enabled according to models/machine_state.py),
+    set_max_speed() and set_position() (X, Y, Z shown under the controls).
     """
 
-    # Déplacement relatif demandé : dx et dy en mm, vitesse en mm/min.
+    # Relative move requested: dx and dy in mm, speed in mm/min.
     jog_requested = pyqtSignal(float, float, int)
     home_requested = pyqtSignal()
     pause_requested = pyqtSignal()
     resume_requested = pyqtSignal()
     reset_requested = pyqtSignal()
     emergency_stop_requested = pyqtSignal()
-    # Envoi du G-code généré au graveur.
+    # Sending the generated G-code to the engraver.
     send_job_requested = pyqtSignal()
 
     def __init__(self, max_speed, parent=None):
         super().__init__(tr("ui.jog_box"), parent)
         self.step_slider = self._step_slider()
         self.speed_slider = self._speed_slider(max_speed)
-        # Position de la machine (X, Y, Z) sous les commandes.
+        # Position of the machine (X, Y, Z) under the controls.
         self.position_row = AxisPositionRow()
         commands = QHBoxLayout()
         commands.addLayout(self._arrows())
@@ -87,42 +85,62 @@ class JogControlPanel(QGroupBox):
         layout.addLayout(commands)
         layout.addWidget(self.position_row)
 
-    # -- état reçu de la fenêtre / du contrôleur
+    # -- state received from the window / controller
 
     def set_allowed(self, can):
-        """`can(action)` (MachineConnection.can) : flèches (ms.JOG), homing (ms.HOME), commandes temps réel
-        et envoi. Les curseurs de pas et de vitesse restent réglables."""
+        """`can(action)` (MachineConnection.can): arrows (ms.JOG), homing (ms.HOME), real time commands and sending.
+        The step and speed sliders remain adjustable.
+
+        Args:
+            can: function (machine_state action) returning True if allowed, such as MachineConnection.can.
+        """
         for button in self.jog_buttons:
             button.setEnabled(can(ms.JOG))
         self.home_button.setEnabled(can(ms.HOME))
         self.realtime_commands.set_allowed(can)
 
     def set_position(self, x, y=0.0, z=0.0):
-        """Position de la machine en mm ; `x` à None : inconnue (tirets)."""
+        """Position of the machine in mm; `x` None: unknown (dashes).
+
+        Args:
+            x: machine X in mm, None if unknown.
+            y: machine Y in mm.
+            z: machine Z in mm.
+        """
         self.position_row.set_position(x, y, z)
 
     def set_max_speed(self, max_speed):
-        """Limite le curseur de vitesse à la vitesse maximale du graveur.
+        """Limit the speed slider to the maximum speed of the engraver.
 
-        Si la valeur choisie la dépasse (profil plus lent), elle est ramenée
-        à ce maximum.
+        If the chosen value exceeds it (slower profile), it is brought back to this maximum.
+
+        Args:
+            max_speed: maximum speed of the engraver in mm/min.
         """
         self._limit_speed(self.speed_slider, max_speed)
 
-    # -- valeurs choisies
+    # -- chosen values
 
     def step_mm(self):
-        """Pas de déplacement choisi, en mm."""
+        """Chosen move step, in mm.
+
+        Returns:
+            The move step in mm.
+        """
         return JOG_STEPS_MM[self.step_slider.value()]
 
     def speed(self):
-        """Vitesse de déplacement choisie, en mm/min."""
+        """Chosen move speed, in mm/min.
+
+        Returns:
+            The move speed in mm/min.
+        """
         return self.speed_slider.value()
 
     # -- construction
 
     def _arrows(self):
-        """Croix des 8 flèches, avec le homing au centre."""
+        """Cross of the 8 arrows, with homing in the centre."""
         grid = QGridLayout()
         grid.setSpacing(4)
         self.jog_buttons = []
@@ -149,8 +167,12 @@ class JogControlPanel(QGroupBox):
         return grid
 
     def _realtime_commands(self):
-        """Pause, reprise, reset, arrêt d'urgence et envoi du job (voir
-        RealtimeCommands) : leurs signaux sont relayés par le panneau."""
+        """Pause, resume, reset, emergency stop and job sending (see RealtimeCommands): their signals are relayed by
+        the panel.
+
+        Returns:
+            The RealtimeCommands widget, its signals relayed by the panel.
+        """
         commands = RealtimeCommands()
         commands.pause_requested.connect(self.pause_requested)
         commands.resume_requested.connect(self.resume_requested)
@@ -164,7 +186,7 @@ class JogControlPanel(QGroupBox):
         return commands
 
     def _step_slider(self):
-        """Curseur vertical du pas : un cran par valeur de JOG_STEPS_MM."""
+        """Vertical slider of the step: one notch per value of JOG_STEPS_MM."""
         slider = QSlider(Qt.Orientation.Vertical)
         slider.setRange(0, len(JOG_STEPS_MM) - 1)
         slider.setPageStep(1)
@@ -174,7 +196,7 @@ class JogControlPanel(QGroupBox):
         return slider
 
     def _speed_slider(self, max_speed):
-        """Curseur vertical de la vitesse, borné par `max_speed`."""
+        """Vertical slider of the speed, bounded by `max_speed`."""
         slider = QSlider(Qt.Orientation.Vertical)
         slider.setSingleStep(100)
         slider.setPageStep(500)
@@ -184,7 +206,7 @@ class JogControlPanel(QGroupBox):
 
     @staticmethod
     def _slider_column(slider, title_key, formatter):
-        """Curseur avec son titre au-dessus et sa valeur en dessous."""
+        """Slider with its title above and its value below."""
         column = QVBoxLayout()
         title = QLabel(tr(title_key))
         value = QLabel(formatter(slider.value()))
@@ -198,21 +220,21 @@ class JogControlPanel(QGroupBox):
 
     @staticmethod
     def _limit_speed(slider, max_speed):
-        """Plage du curseur de vitesse : de JOG_SPEED_MIN à `max_speed`."""
+        """Range of the speed slider: from JOG_SPEED_MIN to `max_speed`."""
         top = max(int(max_speed), JOG_SPEED_MIN)
         slider.setRange(JOG_SPEED_MIN, top)
         slider.setToolTip(
             tr("ui.jog_speed_range").format(min=JOG_SPEED_MIN, max=top)
         )
 
-    # -- signaux
+    # -- signals
 
     def _request_jog(self, dx, dy):
-        """Émet jog_requested : direction (dx, dy) multipliée par le pas."""
+        """Emit jog_requested: direction (dx, dy) multiplied by the step."""
         step = self.step_mm()
         self.jog_requested.emit(dx * step, dy * step, self.speed())
 
-    # -- icônes et libellés
+    # -- icons and labels
 
     @staticmethod
     def _step_text(index):
@@ -220,7 +242,7 @@ class JogControlPanel(QGroupBox):
 
     @staticmethod
     def _axes_text(dx, dy):
-        """Infobulle d'une flèche, par exemple « X+ Y- »."""
+        """Tooltip of an arrow, for instance "X+ Y- "."""
         return " ".join(
             f"{axis}{'+' if d > 0 else '-'}"
             for axis, d in (("X", dx), ("Y", dy))
@@ -228,7 +250,7 @@ class JogControlPanel(QGroupBox):
         )
 
     def _arrow_icon(self, angle):
-        """Flèche tournée de `angle` degrés (0 = haut, sens horaire)."""
+        """Arrow rotated by `angle` degrees (0 = up, clockwise)."""
 
         def draw(painter, color):
             painter.translate(16, 16)

@@ -1,7 +1,6 @@
-"""Onglet « Visualisation 2D G-Code » : aperçu du G-Code, ses options, et
-les statistiques du job à droite.
+""""2D G-Code preview" tab: preview of the G-Code, its options, and the job statistics on the right.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.tabs.preview_2d import Preview2DTab
 

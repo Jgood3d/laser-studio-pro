@@ -1,12 +1,10 @@
-"""
-Widget de conversion PNG -> SVG intégré à Laser Studio Pro, affiché dans
-l'onglet « Vectorisation d'image » (Png2SvgTab).
+"""PNG -> SVG conversion widget integrated in Laser Studio Pro, displayed in the "Image vectorization" tab
+(Png2SvgTab).
 
-Adapté de l'outil autonome PNG -> SVG : la traduction et la persistance
-des réglages UI utilisent maintenant les mêmes mécanismes que le reste
-de Laser Studio Pro (paquet i18n commun, QSettings "LaserStudioPro"), et il
-n'y a plus de sélecteur de langue propre au widget — la langue est
-globale à l'application (menu Langue, redémarrage requis).
+Adapted from the standalone PNG -> SVG tool: translation and persistence of the UI settings now use the same
+mechanisms as the rest of Laser Studio Pro (common i18n package, QSettings "LaserStudioPro"), and there is no
+longer a language selector specific to the widget: the language is global to the application (Language menu,
+restart required).
 """
 
 from __future__ import annotations
@@ -32,12 +30,12 @@ from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
 
 class PngToSvgWidget(QWidget):
-    """Widget de conversion PNG -> SVG, intégré comme onglet de Laser Studio Pro."""
+    """PNG -> SVG conversion widget, integrated as a tab of Laser Studio Pro."""
 
-    svgGenerated = pyqtSignal(str)       # émis à chaque régénération réussie du SVG
-    sendToVectorEditor = pyqtSignal(str)  # émis quand l'utilisateur clique "Envoyer vers l'Éditeur Vectoriel"
-    imageChanged = pyqtSignal()           # émis quand une image est chargée ou retirée
-    exportRequested = pyqtSignal(str)     # « Exporter en SVG » : texte du SVG, enregistré par le contrôleur
+    svgGenerated = pyqtSignal(str)       # emitted on each successful regeneration of the SVG
+    sendToVectorEditor = pyqtSignal(str)  # emitted on a click on "Envoyer vers l'Éditeur Vectoriel" (send to editor)
+    imageChanged = pyqtSignal()           # emitted when an image is loaded or removed
+    exportRequested = pyqtSignal(str)     # "Exporter en SVG" (export as SVG): SVG text, saved by the controller
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -53,9 +51,9 @@ class PngToSvgWidget(QWidget):
         self._retranslate()
         self._restore_ui_state()
         self.setAcceptDrops(True)
-        # QShortcut plutôt qu'un simple keyPressEvent : reste actif même si
-        # le focus est sur un des champs de réglage (slider, spinbox...),
-        # pas seulement quand le widget lui-même a le focus.
+        # QShortcut rather than a simple keyPressEvent: stays active even if
+        # the focus is on one of the setting fields (slider, spinbox...),
+        # not only when the widget itself has the focus.
         self._paste_shortcut = QShortcut(QKeySequence.StandardKey.Paste, self)
         self._paste_shortcut.activated.connect(self._paste_from_clipboard)
 
@@ -63,10 +61,10 @@ class PngToSvgWidget(QWidget):
     def _build_ui(self):
         root = QHBoxLayout(self)
 
-        # ---- Panneau de gauche : réglages ----
+        # ---- Left panel: settings ----
         left = QVBoxLayout()
 
-        self.btn_open = import_button("", picture_icon(self.palette()))        # comme Relief et Séparation
+        self.btn_open = import_button("", picture_icon(self.palette()))        # like Relief and Séparation
         self.btn_open.clicked.connect(self._on_open)
         left.addWidget(self.btn_open)
 
@@ -180,7 +178,7 @@ class PngToSvgWidget(QWidget):
         left.addWidget(self.btn_export)
 
         self.btn_send_vector = QPushButton()
-        self.btn_send_vector.setProperty("role", "primary")       # bouton principal, aux couleurs du thème
+        self.btn_send_vector.setProperty("role", "primary")       # main button, in the theme colours
         self.btn_send_vector.clicked.connect(self._on_send_to_vector)
         self.btn_send_vector.setEnabled(False)
         left.addWidget(self.btn_send_vector)
@@ -193,8 +191,8 @@ class PngToSvgWidget(QWidget):
         left_widget.setLayout(left)
         left_widget.setMinimumWidth(380)
 
-        # Défilement pour garantir que TOUS les réglages restent accessibles
-        # même si la fenêtre est redimensionnée en plus petit.
+        # Scrolling to guarantee that ALL settings stay reachable
+        # even if the window is resized smaller.
         left_scroll = QScrollArea()
         left_scroll.setWidget(left_widget)
         left_scroll.setWidgetResizable(True)
@@ -202,7 +200,7 @@ class PngToSvgWidget(QWidget):
         left_scroll.setMinimumWidth(380)
         left_scroll.setMaximumWidth(560)
 
-        # ---- Panneau de droite : aperçu ----
+        # ---- Right panel: preview ----
         right = QVBoxLayout()
         preview_row = QHBoxLayout()
 
@@ -221,7 +219,7 @@ class PngToSvgWidget(QWidget):
         self.btn_zoom_out = QPushButton("−")
         self.btn_zoom_fit = QPushButton()
         self.btn_zoom_in = QPushButton("+")
-        for b in (self.btn_zoom_out, self.btn_zoom_in):         # « Ajuster » garde la largeur de son texte
+        for b in (self.btn_zoom_out, self.btn_zoom_in):         # "Ajuster" (fit) keeps the width of its text
             b.setMaximumWidth(60)
         svg_header.addWidget(self.lbl_svg_title)
         svg_header.addStretch(1)
@@ -308,7 +306,7 @@ class PngToSvgWidget(QWidget):
         if not self.image_path:
             self.status_label.setText(tr("png2svg.no_image"))
 
-    # ------------------------------------------------------- Persistance UI
+    # ------------------------------------------------------- UI persistence
     def _save_splitter_state(self, *_):
         self.settings.set("png2svg_splitter_sizes", self.splitter.sizes())
 
@@ -356,12 +354,13 @@ class PngToSvgWidget(QWidget):
         self._load_image_path(path)
 
     def _load_image_path(self, path):
-        """Charge une image (PNG ou JPEG) depuis un chemin de fichier —
-        factorisé entre l'ouverture manuelle, le glisser-déposer et le
-        collage presse-papiers (qui écrit d'abord dans un fichier
-        temporaire). Le pipeline de conversion (image/vectorize.py, via Pillow)
-        accepte déjà nativement le JPEG, aucun changement nécessaire de ce
-        côté-là."""
+        """Load an image (PNG or JPEG) from a file path: shared by manual opening, drag and drop and clipboard paste
+        (which first writes to a temporary file). The conversion pipeline (image/vectorize.py, through Pillow)
+        already accepts JPEG natively, no change needed there.
+
+        Args:
+            path: PNG or JPEG file.
+        """
         self.image_path = path
         self.original_view.setPixmap(
             QPixmap(path).scaled(
@@ -375,14 +374,18 @@ class PngToSvgWidget(QWidget):
         self.imageChanged.emit()
 
     def rotate_image(self, angle):
-        """Pivote l'image chargée de `angle` degrés (positif = sens horaire) et relance la
-        conversion. L'image pivotée passe par un fichier temporaire, comme un collage."""
+        """Rotate the loaded image by `angle` degrees (positive = clockwise) and restart the conversion. The rotated
+        image goes through a temporary file, like a paste.
+
+        Args:
+            angle: angle in degrees, positive clockwise.
+        """
         if not self.image_path:
             return
         self._load_image_from_qimage(QImage(self.image_path).transformed(QTransform().rotate(angle)))
 
     def clear_image(self):
-        """Retire l'image chargée et l'aperçu SVG."""
+        """Remove the loaded image and the SVG preview."""
         self._debounce.stop()
         self.image_path = None
         self.last_result = None
@@ -394,10 +397,13 @@ class PngToSvgWidget(QWidget):
         self.imageChanged.emit()
 
     def _load_image_from_qimage(self, qimage: QImage):
-        """Reçoit une image déjà en mémoire (glisser-déposer d'une image
-        sans fichier, ou collage presse-papiers) : l'écrit dans un fichier
-        temporaire PNG pour réutiliser tel quel tout le pipeline existant
-        (image/vectorize.py travaille à partir d'un chemin)."""
+        """Receive an image already in memory (drag and drop of an image without a file, or clipboard paste): write
+        it into a temporary PNG file to reuse the whole existing pipeline as is (image/vectorize.py works from a
+        path).
+
+        Args:
+            qimage: image in memory, ignored if null.
+        """
         if qimage.isNull():
             return
         fd, tmp_path = tempfile.mkstemp(suffix=".png")
@@ -415,6 +421,11 @@ class PngToSvgWidget(QWidget):
         self._load_image_from_qimage(image)
 
     def dragEnterEvent(self, event):
+        """Accept a dragged image or PNG / JPEG file.
+
+        Args:
+            event: Qt drag event.
+        """
         mime = event.mimeData()
         if mime.hasImage() or (
             mime.hasUrls()
@@ -423,6 +434,11 @@ class PngToSvgWidget(QWidget):
             event.acceptProposedAction()
 
     def dropEvent(self, event):
+        """Load the dropped image.
+
+        Args:
+            event: Qt drop event.
+        """
         mime = event.mimeData()
         if mime.hasUrls():
             for url in mime.urls():

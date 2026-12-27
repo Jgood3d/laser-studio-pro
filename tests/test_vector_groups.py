@@ -1,17 +1,12 @@
 """Groupes de l'éditeur vectoriel : opérations booléennes (vector/boolean_ops.py), GroupObject
 (models/vector_objects.py), ordre du document, gravure (vector/layer_data.py), canevas, contrôleur et liste
 des objets (ui/vector_editor/objects_panel.py)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtCore import QPointF
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.controllers.vector_editor import VectorEditorController
     from laser_studio.models.layers import LayersModel
     from laser_studio.models.machine import MachineConfig
@@ -23,8 +18,8 @@ try:
         DELETE_COLUMN, EYE_COLUMN, IGNORE_COLUMN, LAYER_COLUMN, NAME_COLUMN, ObjectsPanel, object_label)
     from laser_studio.vector import arrange, boolean_ops
     from laser_studio.vector.layer_data import extract_vector_layer_data
-    from job_fakes import FakeDialogs
-except ImportError:  # PyQt6 manquant
+    from job_fakes import FakeDialogs, memory_preferences
+except ImportError:  # PyQt6 missing
     GroupObject = None
 
 
@@ -38,8 +33,8 @@ def inside(path, x, y):
 
 try:
     from laser_studio.i18n import language
-    language._current_lang = "fr"  # les tests lisent les textes français, quelle que soit la langue du poste
-except ImportError:  # PyQt6 manquant : les tests sont ignorés
+    language._current_lang = "fr"  # the tests read the French texts, whatever the machine's language
+except ImportError:  # PyQt6 missing: the tests are skipped
     pass
 
 
@@ -47,11 +42,11 @@ except ImportError:  # PyQt6 manquant : les tests sont ignorés
 class GroupModelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
-        self.big = square(10, 10, 40, layer="A")       # dessous : 10..50
-        self.small = square(25, 25, 10, layer="B")     # dessus : 25..35
+        self.big = square(10, 10, 40, layer="A")       # below: 10..50
+        self.small = square(25, 25, 10, layer="B")     # above: 25..35
 
     def test_operations(self):
         paths = [self.big.world_path(), self.small.world_path()]
@@ -59,7 +54,7 @@ class GroupModelTests(unittest.TestCase):
         self.assertTrue(inside(union, 30, 30) and inside(union, 15, 15))
         difference = boolean_ops.combine(paths, boolean_ops.DIFFERENCE)
         self.assertTrue(inside(difference, 15, 15))
-        self.assertFalse(inside(difference, 30, 30))     # l'intérieur du dessus n'est pas gravé
+        self.assertFalse(inside(difference, 30, 30))     # the inside of the top one is not engraved
         intersection = boolean_ops.combine(paths, boolean_ops.INTERSECTION)
         self.assertTrue(inside(intersection, 30, 30))
         self.assertFalse(inside(intersection, 15, 15))
@@ -81,9 +76,9 @@ class GroupModelTests(unittest.TestCase):
         self.assertEqual(len(parts), 1)
         self.assertEqual(parts[0][0], "A")
         self.assertFalse(inside(parts[0][1], 30, 30))
-        group.move_child(self.small, -1)                 # le petit carré passe dessous
+        group.move_child(self.small, -1)                 # the small square goes below
         self.assertEqual(group.layer_id, "B")
-        self.assertTrue(group.world_path().isEmpty())    # petit moins grand : rien
+        self.assertTrue(group.world_path().isEmpty())    # small minus big: nothing
 
     def test_moved_rotated_group_roundtrips_and_releases_its_objects(self):
         text = TextObject("AB", "DejaVu Sans", 8.0, layer_id="A", x_mm=60, y_mm=10)
@@ -94,7 +89,7 @@ class GroupModelTests(unittest.TestCase):
         self.assertIsInstance(copy, GroupObject)
         self.assertEqual(copy.world_path().boundingRect(), group.world_path().boundingRect())
         released = copy.released_children()
-        self.assertIsInstance(released[1], TextObject)            # un texte reste un texte
+        self.assertIsInstance(released[1], TextObject)            # a text stays a text
         self.assertEqual(released[0].rotation_deg, 90.0)
         box = released[0].world_path().boundingRect().united(released[1].world_path().boundingRect())
         target = group.world_path().boundingRect()
@@ -122,12 +117,12 @@ class GroupModelTests(unittest.TestCase):
         group.set_ignored(True)
         self.assertTrue(group.is_ignored())
         self.assertEqual((self.big.layer_id, self.small.layer_id), (IGNORED_LAYER_ID, IGNORED_LAYER_ID))
-        group = VectorObject.from_dict(group.to_dict())             # gardé dans le projet
+        group = VectorObject.from_dict(group.to_dict())             # kept in the project
         group.set_ignored(False)
         self.assertEqual([c.layer_id for c in group.children], ["A", "B"])
         self.assertEqual(group.layer_id, "A")
         lone = square(0, 0, 5, layer=None)
-        lone.layer_id = IGNORED_LAYER_ID                            # jamais noté : calque de repli
+        lone.layer_id = IGNORED_LAYER_ID                            # never recorded: fallback layer
         lone.set_ignored(False, "L9")
         self.assertEqual(lone.layer_id, "L9")
 
@@ -135,7 +130,7 @@ class GroupModelTests(unittest.TestCase):
         group = GroupObject([self.big, self.small], operation=boolean_ops.DIFFERENCE)
         self.small.set_ignored(True)
         group.child_ignored_changed()
-        self.assertTrue(inside(group.world_path(), 30, 30))         # le petit carré ne creuse plus
+        self.assertTrue(inside(group.world_path(), 30, 30))         # the small square no longer hollows out
         self.big.set_ignored(True)
         group.child_ignored_changed()
         self.assertTrue(group.is_ignored())
@@ -153,13 +148,13 @@ class GroupModelTests(unittest.TestCase):
         data = extract_vector_layer_data([GroupObject([big, small], operation=boolean_ops.DIFFERENCE)], layers,
                                          optimize_path=False)
         self.assertEqual(len(data[first]["polygon_groups"]), 1)
-        self.assertEqual(len(data[first]["polygon_groups"][0]), 2)      # contour et trou, règle pair-impair
+        self.assertEqual(len(data[first]["polygon_groups"][0]), 2)      # outline and hole, even-odd rule
         self.assertEqual(data[second]["polygon_groups"], [])
         small.set_ignored(True)
         data = extract_vector_layer_data([big, small], layers, optimize_path=False)
-        self.assertEqual(data[second]["polygon_groups"], [])           # ni gravé ni découpé
+        self.assertEqual(data[second]["polygon_groups"], [])           # neither engraved nor cut
         self.assertEqual(len(data[first]["polygon_groups"]), 1)
-        big.hidden = True                                              # masqué : toujours gravé
+        big.hidden = True                                              # hidden: still engraved
         data = extract_vector_layer_data([big], layers, optimize_path=False)
         self.assertEqual(len(data[first]["polygon_groups"]), 1)
 
@@ -168,7 +163,7 @@ class GroupModelTests(unittest.TestCase):
 class DocumentOrderTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_move_up_and_down(self):
         doc = VectorDocument()
@@ -177,11 +172,11 @@ class DocumentOrderTests(unittest.TestCase):
         doc.order_changed.connect(lambda: events.append("order"))
         self.assertTrue(doc.move([a, b], 1))
         self.assertEqual(doc.objects, [c, a, b, d])
-        self.assertFalse(doc.move([b, d], 1))              # d déjà en haut, b juste dessous : rien ne bouge
+        self.assertFalse(doc.move([b, d], 1))              # d already on top, b just below: nothing moves
         self.assertEqual(doc.objects, [c, a, b, d])
         self.assertTrue(doc.move([d], -1))
         self.assertEqual(doc.objects, [c, a, d, b])
-        self.assertFalse(doc.move([c], -1))                # déjà tout en bas
+        self.assertFalse(doc.move([c], -1))                # already at the very bottom
         self.assertEqual(events, ["order", "order"])
 
 
@@ -189,7 +184,7 @@ class DocumentOrderTests(unittest.TestCase):
 class EditorGroupTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.layers = LayersModel()
@@ -227,7 +222,7 @@ class EditorGroupTests(unittest.TestCase):
         self.editor.object_list.move([(None, self.a)], 1)
         self.assertEqual(self.document.objects, [self.b, self.a, self.c])
         self.assertGreater(self.z(self.a), self.z(self.b))
-        self.assertFalse(self.editor.object_list.move([(None, self.c)], 1))    # déjà tout en haut
+        self.assertFalse(self.editor.object_list.move([(None, self.c)], 1))    # already at the very top
         self.canvas.select_objects([self.b, self.a])
         group = self.editor.grouping.group_selection(boolean_ops.DIFFERENCE)
         bottom = group.children[0]
@@ -246,7 +241,7 @@ class EditorGroupTests(unittest.TestCase):
         item = self.canvas.item_for(self.a)
         self.editor.object_list.set_visible(self.a, False)
         self.assertTrue(item.inactive)
-        self.assertTrue(item.shape().isEmpty())               # la souris le traverse
+        self.assertTrue(item.shape().isEmpty())               # the mouse goes through it
         self.assertTrue(self.a.is_hidden())
         self.editor.object_list.set_visible(self.a, True)
         self.assertFalse(item.inactive)
@@ -264,7 +259,7 @@ class EditorGroupTests(unittest.TestCase):
         self.canvas.select_objects([self.a, self.b])
         group = self.editor.grouping.group_selection(boolean_ops.GROUP)
         self.editor.object_list.toggle_ignored(group)
-        self.assertEqual(self.canvas.select_objects([group]), [group])          # choisi dans la liste
+        self.assertEqual(self.canvas.select_objects([group]), [group])          # chosen in the list
         self.assertEqual([i.obj for i in self.canvas.selected_items_vector()], [group])
         from laser_studio.ui.vector_editor.tab import VectorEditorTab
         from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
@@ -272,7 +267,7 @@ class EditorGroupTests(unittest.TestCase):
         self.addCleanup(tab.deleteLater)
         panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)
         panel.refresh()
-        self.assertFalse(tab.properties_widgets.x.isEnabled())                  # pas de position fiable
+        self.assertFalse(tab.properties_widgets.x.isEnabled())                  # no reliable position
         self.assertIn("Ignoré", tab.properties_widgets.label.text())
         self.editor.set_selected_layer(cut)
         self.assertFalse(group.is_ignored())
@@ -287,7 +282,7 @@ class EditorGroupTests(unittest.TestCase):
         panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)  # noqa: F841
         align = tab.properties_widgets.align_row
         self.canvas.select_objects([self.a])
-        self.assertFalse(align.isHidden())                                     # un seul : aligner sur le plateau
+        self.assertFalse(align.isHidden())                                     # a single one: align on the plate
         self.canvas.select_objects([self.a, self.b])
         self.assertFalse(align.isHidden())
         self.canvas.select_objects([])
@@ -296,14 +291,15 @@ class EditorGroupTests(unittest.TestCase):
     def test_size_in_the_properties_with_ratio(self):
         from laser_studio.ui.vector_editor.tab import VectorEditorTab
         from laser_studio.ui.vector_editor.properties_panel import VectorPropertiesPanel
+        memory_preferences(self)                                      # the button remembers its state: nothing written
         tab = VectorEditorTab(self.canvas)
         self.addCleanup(tab.deleteLater)
         panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)  # noqa: F841
         w = tab.properties_widgets
         self.canvas.select_objects([self.a, self.b])
         left, bottom, right, top = arrange.group_bounds([self.a, self.b])
-        self.assertFalse(w.size_row.isHidden())                       # plusieurs objets : taille de l'ensemble
-        self.assertTrue(w.anchor_row.isHidden())                      # l'ancrage reste propre aux formes seules
+        self.assertFalse(w.size_row.isHidden())                       # several objects: size of the whole
+        self.assertTrue(w.anchor_row.isHidden())                      # the anchor stays specific to single shapes
         self.assertAlmostEqual(w.width.value(), right - left, places=2)
         ratio = (right - left) / (top - bottom)
         w.ratio_lock.setChecked(True)
@@ -314,16 +310,44 @@ class EditorGroupTests(unittest.TestCase):
         self.assertAlmostEqual(new_top - new_bottom, 2 * (top - bottom), places=2)
         self.assertAlmostEqual((new_left, new_bottom), (left, bottom))
         w.ratio_lock.setChecked(False)
-        w.height.setValue(10.0)                                       # sans le ratio : la largeur ne bouge pas
+        w.height.setValue(10.0)                                       # without the ratio: the width does not move
         self.assertAlmostEqual(w.width.value(), 2 * (right - left), places=2)
         text = self.canvas.add_object(TextObject("ABC", layer_id="L1")).obj
-        self.canvas.select_objects([text])                            # texte droit : il s'étire, ratio libre
+        self.canvas.select_objects([text])                            # straight text: it stretches, free ratio
         self.assertTrue(w.ratio_lock.isEnabled())
         arc = self.canvas.add_object(TextObject("ABC", arc_radius_mm=30.0, layer_id="L1")).obj
-        self.canvas.select_objects([arc])                             # texte sur un cercle : ratio d'office
+        self.canvas.select_objects([arc])                             # text on a circle: ratio by default
         self.assertTrue(w.ratio_lock.isChecked() and not w.ratio_lock.isEnabled())
-        self.canvas.select_objects([self.a])                          # puis le choix de l'utilisateur revient
+        self.canvas.select_objects([self.a])                          # then the user's choice comes back
         self.assertTrue(w.ratio_lock.isEnabled() and not w.ratio_lock.isChecked())
+
+    def test_ratio_lock_is_on_at_first_and_remembers_the_last_choice(self):
+        from laser_studio.ui.vector_editor.tab import VectorEditorTab
+        from laser_studio.ui.vector_editor.properties_panel import KEEP_RATIO_PREF, VectorPropertiesPanel
+        stored = memory_preferences(self)["UIConfig"].values
+
+        def panel_with_selection():
+            tab = VectorEditorTab(self.canvas)
+            self.addCleanup(tab.deleteLater)
+            panel = VectorPropertiesPanel(tab.properties_widgets, self.layers, self.canvas, self.editor)
+            self.canvas.select_objects([])
+            self.canvas.select_objects([self.a])
+            return tab.properties_widgets, panel
+
+        w, panel = panel_with_selection()
+        self.assertTrue(w.ratio_lock.isChecked())                     # nothing remembered: linked proportions
+        old_width = w.width.value()
+        old_height = w.height.value()
+        w.width.setValue(2 * old_width)
+        self.assertAlmostEqual(w.height.value(), 2 * old_height, places=2)          # from the first selection
+        w.ratio_lock.setChecked(False)                                # the choice is kept
+        self.assertFalse(stored[KEEP_RATIO_PREF])
+        w2, panel2 = panel_with_selection()                           # new session: same choice
+        self.assertFalse(w2.ratio_lock.isChecked())
+        w2.ratio_lock.setChecked(True)
+        w3, panel3 = panel_with_selection()
+        self.assertTrue(w3.ratio_lock.isChecked())
+        self.assertTrue(panel and panel2 and panel3)
 
     def test_node_bar_shows_only_while_editing_nodes(self):
         from laser_studio.ui.vector_editor.tab import NODE_ACTIONS, VectorEditorTab
@@ -354,7 +378,7 @@ class EditorGroupTests(unittest.TestCase):
         image.set_image(np.full((10, 20), 128, np.uint8))
         image = self.canvas.add_object(image).obj
         self.canvas.select_objects([self.a])
-        self.assertTrue(w.image_row.isHidden())                       # pas une image : pas de réglages photo
+        self.assertTrue(w.image_row.isHidden())                       # not an image: no photo settings
         self.canvas.select_objects([image])
         self.assertFalse(w.image_row.isHidden())
         panel = w.image_row
@@ -363,6 +387,9 @@ class EditorGroupTests(unittest.TestCase):
         panel.invert_check.setChecked(True)
         panel.algorithm_combo.setCurrentText("Atkinson")
         self.assertEqual((image.settings, image.algo), ({"contrast": 30, "invert": True}, "Atkinson"))
+        w.ratio_lock.setChecked(True)
+        w.width.setValue(40.0)                                        # the description follows the typed size
+        self.assertIn("40.0 × 20.0 mm", w.label.text())
 
     def test_text_settings_in_the_properties(self):
         from laser_studio.ui.vector_editor.tab import VectorEditorTab
@@ -373,7 +400,7 @@ class EditorGroupTests(unittest.TestCase):
         w = tab.properties_widgets
         text = self.canvas.add_object(TextObject("ABC", size_mm=8.0, layer_id="L1")).obj
         self.canvas.select_objects([self.a])
-        self.assertTrue(w.text_row.isHidden())                        # pas un texte : pas de réglages de texte
+        self.assertTrue(w.text_row.isHidden())                        # not a text: no text settings
         self.canvas.select_objects([text])
         self.assertFalse(w.text_row.isHidden())
         self.assertEqual((w.text.text(), w.font_size.value()), ("ABC", 8.0))
@@ -381,30 +408,30 @@ class EditorGroupTests(unittest.TestCase):
         w.font_size.setValue(16.0)
         w.bold.setChecked(True)
         self.assertEqual((text.size_mm, text.bold), (16.0, True))
-        self.assertGreater(w.width.value(), width_before)              # la taille affichée suit le texte
+        self.assertGreater(w.width.value(), width_before)              # the displayed size follows the text
         steps = len(self.document._undo_stack)
-        for typed in ("ABCD", "ABCDE"):                               # lettre par lettre : le canevas suit
+        for typed in ("ABCD", "ABCDE"):                               # letter by letter: the canvas follows
             w.text.setText(typed)
             w.text.textEdited.emit(typed)
             self.assertEqual(text.text, typed)
         w.text.editingFinished.emit()
-        self.assertEqual(len(self.document._undo_stack), steps + 1)   # toute la saisie : une étape
+        self.assertEqual(len(self.document._undo_stack), steps + 1)   # the whole typing: one step
         w.text.setText("")
         w.text.textEdited.emit("")
-        w.text.editingFinished.emit()                                 # texte vidé : refusé, le champ le rend
+        w.text.editingFinished.emit()                                 # text emptied: refused, the field restores it
         self.assertEqual((text.text, w.text.text()), ("ABCDE", "ABCDE"))
         w.ratio_lock.setChecked(True)
-        w.width.setValue(w.width.value() * 2)                         # largeur doublée : la police aussi
+        w.width.setValue(w.width.value() * 2)                         # width doubled: the font too
         self.assertAlmostEqual(w.font_size.value(), 32.0, places=1)
         self.assertAlmostEqual(text.size_mm, 32.0, places=1)
         w.ratio_lock.setChecked(False)
         width, height = w.width.value(), w.height.value()
-        w.width.setValue(width * 1.5)                                 # sans le ratio : le texte s'étire
+        w.width.setValue(width * 1.5)                                 # without the ratio: the text stretches
         self.assertAlmostEqual(text.size_mm, 32.0, places=1)
         self.assertAlmostEqual(text.stretch_x, 1.5, places=2)
         self.assertAlmostEqual(w.stretch.value(), 150.0, places=0)
         self.assertAlmostEqual(w.height.value(), height, places=2)
-        w.stretch.setValue(100.0)                                     # étirement saisi : largeur d'origine
+        w.stretch.setValue(100.0)                                     # typed stretch: original width
         self.assertAlmostEqual(w.width.value(), width, places=1)
 
     def test_trash(self):
@@ -415,10 +442,10 @@ class EditorGroupTests(unittest.TestCase):
         self.canvas.add_object(outer)
         self.editor.object_list.delete(inner, inner.children[0])
         self.assertEqual(len(inner.children), 1)
-        self.assertEqual(outer.world_path().boundingRect().left(), 20.0)       # recalculé jusqu'en haut
-        self.editor.object_list.delete(inner, inner.children[0])                    # groupe vidé : retiré
+        self.assertEqual(outer.world_path().boundingRect().left(), 20.0)       # recomputed up to the top
+        self.editor.object_list.delete(inner, inner.children[0])                    # group emptied: removed
         self.assertEqual(len(outer.children), 1)
-        self.editor.object_list.delete(outer, outer.children[0])                    # tout s'est vidé
+        self.editor.object_list.delete(outer, outer.children[0])                    # everything got emptied
         self.assertEqual(self.document.objects, [self.a, self.b])
         self.document.undo()
         self.assertEqual(len(self.document.objects), 3)
@@ -427,12 +454,12 @@ class EditorGroupTests(unittest.TestCase):
         self.canvas.select_objects([self.a, self.b])
         group = self.editor.grouping.group_selection(boolean_ops.GROUP)
         self.editor.object_list.set_visible(self.b, False)
-        self.assertEqual(len(group.local_parts()), 1)                           # affiché sans lui
+        self.assertEqual(len(group.local_parts()), 1)                           # displayed without it
         self.assertEqual(group.display_local_path().boundingRect().width(), 20.0)
-        self.assertEqual(len(group.engraving_parts()), 2)                       # toujours gravé
+        self.assertEqual(len(group.engraving_parts()), 2)                       # still engraved
         self.assertFalse(self.canvas.item_for(group).inactive)
         group.set_operation(boolean_ops.UNION)
-        self.assertEqual(group.world_path().boundingRect().width(), 50.0)       # gravure : les deux carrés
+        self.assertEqual(group.world_path().boundingRect().width(), 50.0)       # engraving: both squares
         self.assertEqual(group.display_world_path().boundingRect().width(), 20.0)
 
     def test_nested_groups(self):
@@ -442,13 +469,13 @@ class EditorGroupTests(unittest.TestCase):
         deep = inner.children[1]
         self.editor.object_list.toggle_ignored(deep)
         self.assertTrue(deep.is_ignored())
-        self.assertEqual(outer.world_path().boundingRect().width(), 50.0)       # recalculé jusqu'en haut
+        self.assertEqual(outer.world_path().boundingRect().width(), 50.0)       # recomputed up to the top
         self.editor.object_list.move([(inner, inner.children[0])], 1)
         self.assertIs(inner.children[1].is_ignored(), False)
         panel = ObjectsPanel()
         self.addCleanup(panel.deleteLater)
         panel.show_objects(self.document.objects, lambda _id: None)
-        row = panel.tree.topLevelItem(0).child(1).child(0)                       # objet de « inner »
+        row = panel.tree.topLevelItem(0).child(1).child(0)                       # object of "inner"
         row.setSelected(True)
         self.assertEqual(panel.selected_objects(), [outer])
 
@@ -463,7 +490,7 @@ class EditorGroupTests(unittest.TestCase):
 class ObjectsPanelTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.panel = ObjectsPanel()
@@ -503,7 +530,7 @@ class ObjectsPanelTests(unittest.TestCase):
         tree.itemClicked.emit(text_row, EYE_COLUMN)
         self.assertEqual(shown, [(self.text, False)])
         child = tree.topLevelItem(0).child(0)
-        tree.itemClicked.emit(child, EYE_COLUMN)                   # œil aussi dans un groupe
+        tree.itemClicked.emit(child, EYE_COLUMN)                   # eye inside a group too
         self.assertEqual(shown[-1], (self.b, False))
         tree.itemClicked.emit(child, IGNORE_COLUMN)
         self.assertEqual(ignored, [self.b])
@@ -521,7 +548,7 @@ class ObjectsPanelTests(unittest.TestCase):
         groups = []
         self.panel.group_requested.connect(groups.append)
         self.panel.show_selection([self.text])
-        self.assertIsNone(self.panel.context_menu())                         # un seul objet : rien à combiner
+        self.assertIsNone(self.panel.context_menu())                         # a single object: nothing to combine
         tree = self.panel.tree
         tree.topLevelItem(0).setSelected(True)
         tree.topLevelItem(1).setSelected(True)

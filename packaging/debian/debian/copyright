@@ -14,10 +14,22 @@ Files: src/laser_studio/resources/fonts/* src/stencil_studio/resources/fonts/*
 Copyright: Rubik, Dancing Script and DejaVu font authors
 License: OFL-1.1
 
-Files: src/laser_studio/resources/library/*/*-modele-1/* src/laser_studio/resources/library/*/*-modele-2/*
-Copyright: Antoine Le Morvan ; Google (Material Symbols, modèles 1) ; OpenMoji, HfG Schwäbisch Gmünd (modèles 2)
+Files: src/laser_studio/resources/library/*
+Copyright: Laser Studio Pro contributors ; Antoine Le Morvan ; OpenMoji, HfG Schwäbisch Gmünd (pictogrammes des modèles 2)
+License: CC-BY-SA-4.0
+Comment: Bibliothèque de modèles : CC-BY-SA-4.0 par défaut, licence de chaque modèle dans son info.json
+ (vérifiée par tests/test_library_metadata.py). Exceptions ci-dessous.
+
+Files: src/laser_studio/resources/library/*/*-modele-1/* src/laser_studio/resources/library/LICENCE-material-symbols.txt
+Copyright: Antoine Le Morvan ; Google (pictogrammes Material Symbols)
 License: CC-BY-SA-4.0 AND Apache-2.0
-Comment: Pictogrammes Material Symbols (modèles 1) sous Apache-2.0, texte dans LICENCE-material-symbols.txt.
+Comment: Pictogrammes Material Symbols sous Apache-2.0, texte dans LICENCE-material-symbols.txt, à la racine de la
+ bibliothèque.
+
+Files: src/laser_studio/resources/library/maison/horloge-personnalisable/*
+Copyright: Laser Studio Pro contributors ; Rubik Project Authors (chiffres)
+License: CC-BY-SA-4.0 AND OFL-1.1
+Comment: Chiffres du cadran dessinés d'après la police Rubik (OFL-1.1).
 
 License: GPL-3.0-or-later
  On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.

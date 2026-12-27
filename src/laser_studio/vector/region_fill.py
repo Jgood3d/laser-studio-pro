@@ -1,22 +1,21 @@
-"""Remplissage par région (outil Modifier, mode « Région ») : la zone fermée par des traits qui se croisent, autour
-d'un point cliqué, devient une forme, même si aucun objet ne la dessine seul (comme le seau de peinture
-d'Inkscape). Les traits sont dessinés sur une image, la zone est remplie depuis le point (OpenCV), puis son contour
-est relu en polygones. Sans Qt ; coordonnées en mm.
+"""Region fill (Modify tool, "Region" mode): the area closed by crossing strokes, around a clicked point, becomes a
+shape, even if no object draws it alone (like the Inkscape paint bucket). The strokes are drawn on an image, the
+area is filled from the point (OpenCV), then its contour is read back as polygons. Without Qt; coordinates in mm.
 
-    regions = RegionMap(polylignes)          # une fois par état du dessin
-    contours = regions.region_at(x, y)       # [extérieur, trous…] en mm, ou None (zone ouverte)
+    regions = RegionMap(polylines)          # once per state of the drawing
+    contours = regions.region_at(x, y)       # [outer, holes…] in mm, or None (open area)
 """
 import cv2
 import numpy as np
 
-MAX_PX = 2000            # plus grand côté de l'image des traits
-MAX_PX_PER_MM = 20.0     # précision au mieux : 0,05 mm
+MAX_PX = 2000            # largest side of the line image
+MAX_PX_PER_MM = 20.0     # precision at best: 0.05 mm
 MARGIN_MM = 1.0
-SIMPLIFY_PX = 0.7        # écart toléré en relisant le contour (pixels)
+SIMPLIFY_PX = 0.7        # tolerated gap when reading back the contour (pixels)
 
 
 class RegionMap:
-    """Image des `polylines` [[(x, y)…]…] (mm), gardée pour remplir plusieurs points sans la redessiner."""
+    """Image of the `polylines` `[[(x, y)…]…]` (mm), kept to fill several points without redrawing it."""
 
     def __init__(self, polylines):
         points = [p for line in polylines for p in line]
@@ -40,8 +39,16 @@ class RegionMap:
         return self.left + px / self.scale, self.top - py / self.scale
 
     def region_at(self, x, y):
-        """[contour extérieur, trous…] (listes de (x, y) mm) de la zone fermée autour de (x, y) ; None hors des
-        traits, sur un trait, ou si la zone n'est pas fermée (elle atteint le bord de l'image)."""
+        """[outer contour, holes…] (lists of (x, y) mm) of the closed area around (x, y); None outside the strokes,
+        on a stroke, or if the area is not closed (it reaches the edge of the image).
+
+        Args:
+            x: X in mm.
+            y: Y in mm.
+
+        Returns:
+            [outer contour, holes…], or None.
+        """
         if self.image is None:
             return None
         px, py = self._to_px(x, y)
@@ -53,7 +60,7 @@ class RegionMap:
         region = mask[1:-1, 1:-1]
         if region[0, :].any() or region[-1, :].any() or region[:, 0].any() or region[:, -1].any():
             return None
-        # Un pixel de plus : le bord de la zone revient au milieu des traits qui la ferment.
+        # One more pixel: the edge of the area comes back to the middle of the lines that close it.
         region = cv2.dilate(region, np.ones((3, 3), np.uint8))
         contours, hierarchy = cv2.findContours(region, cv2.RETR_CCOMP, cv2.CHAIN_APPROX_SIMPLE)
         if not contours:

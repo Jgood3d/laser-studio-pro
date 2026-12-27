@@ -1,24 +1,24 @@
-"""Axe rotatif : conversion du G-Code « à plat » vers les commandes de la machine, sans Qt.
+"""Rotary axis: conversion of the "flat" G-Code into the commands of the machine, without Qt.
 
-Le G-Code du job, l'aperçu, les contrôles et la durée estimée parlent en millimètres SUR LA SURFACE de
-l'objet : X le long de l'objet, Y autour. Seul ce qui part vers la machine (envoi, fichier enregistré,
-cadrage) est converti : chaque déplacement en Y devient un déplacement de l'axe rotatif.
+The G-Code of the job, the preview, the checks and the estimated duration speak in millimetres ON THE SURFACE of
+the object: X along the object, Y around it. Only what goes to the machine (sending, saved file, framing) is
+converted: each Y move becomes a move of the rotary axis.
 
-Deux familles de machines :
-  * rotatif branché sur Y (axe « Y ») : le rotatif remplace le moteur de Y. Pour tourner l'objet de
-    1 mm de surface, il faut commander `facteur` mm de Y, avec
-        facteur = mm_par_tour / (π × diamètre)
-    où `mm_par_tour` est la course de Y qui fait faire un tour complet au rotatif (réglée dans le
-    firmware, $101), et `diamètre` celui de l'objet (mandrin) ou du rouleau (rouleaux : l'objet est
-    entraîné par la surface des rouleaux, son diamètre n'intervient pas) ;
-  * axe dédié (« A » : degrés) : le mot Y devient un mot A, et
-        facteur = 360 / (π × diamètre)   (degrés par mm de surface).
+Two families of machines:
+  * rotary plugged into Y ("Y" axis): the rotary replaces the Y motor. To turn the object by 1 mm of surface,
+    `factor` mm of Y must be commanded, with
+        factor = mm_per_turn / (π × diameter)
+    where `mm_per_turn` is the Y travel that makes the rotary do a full turn (set in the firmware, $101), and
+    `diameter` that of the object (chuck) or of the roller (rollers: the object is driven by the surface of the
+    rollers, its diameter does not come into play);
+  * dedicated axis ("A": degrees): the Y word becomes an A word, and
+        factor = 360 / (π × diameter)   (degrees per mm of surface).
 
-La vitesse est corrigée : GRBL règle F sur le déplacement de la machine, dont la composante rotative est
-étirée du `facteur`. Pour que la surface avance à la vitesse demandée, F est recalculé à chaque
-déplacement : F_machine = F × √(dx² + (facteur·dy)²) / √(dx² + dy²).
+The speed is corrected: GRBL applies F to the machine move, whose rotary component is stretched by `factor`. For
+the surface to move at the requested speed, F is recomputed at each move: F_machine = F × √(dx² + (factor·dy)²) /
+√(dx² + dy²).
 
-Pas pris en charge (RotaryError) : les arcs G2/G3 avec X, Y, I ou J, et les pouces (G20).
+Not supported (RotaryError): G2/G3 arcs with X, Y, I or J, and inches (G20).
 """
 import math
 import re
@@ -29,32 +29,39 @@ AXES = (AXIS_Y, AXIS_A)
 DRIVE_CHUCK, DRIVE_ROLLER = "chuck", "roller"
 DRIVES = (DRIVE_CHUCK, DRIVE_ROLLER)
 
-# Déplacements de moins d'un micromètre : ni pente ni correction de vitesse.
+# Moves of less than a micrometer: neither slope nor speed correction.
 _MIN_MOVE_MM = 1e-6
-# Écart de vitesse (mm/min) en dessous duquel F n'est pas réécrit.
+# Speed difference (mm/min) below which F is not rewritten.
 _FEED_TOLERANCE = 0.05
 
 _TOKEN = re.compile(r"\([^)]*\)|([A-Za-z])\s*([-+]?(?:\d+\.?\d*|\.\d+))")
 
 
 class RotaryError(ValueError):
-    """G-Code que la conversion ne sait pas traiter (arc, pouces) : l'envoi doit être refusé."""
+    """G-Code the conversion cannot handle (arc, inches): sending must be refused."""
 
 
 @dataclass(frozen=True)
 class RotaryConfig:
-    """Réglages de l'axe rotatif (GrblConfig : rotary_*)."""
+    """Settings of the rotary axis (GrblConfig: rotary_*)."""
 
     enabled: bool = False
     axis: str = AXIS_Y
     drive: str = DRIVE_CHUCK
-    object_mm: float = 60.0        # diamètre de l'objet
-    roller_mm: float = 20.0        # diamètre des rouleaux (entraînement par rouleaux)
-    mm_per_turn: float = 360.0     # course de Y pour un tour du rotatif (axe Y seulement)
+    object_mm: float = 60.0        # diameter of the object
+    roller_mm: float = 20.0        # diameter of the rollers (roller drive)
+    mm_per_turn: float = 360.0     # Y travel for one turn of the rotary (Y axis only)
 
     @classmethod
     def from_settings(cls, settings):
-        """Depuis un objet qui porte les réglages `rotary_*` (GrblConfig)."""
+        """From an object holding the `rotary_*` settings (GrblConfig).
+
+        Args:
+            settings: object with the `rotary_*` attributes.
+
+        Returns:
+            A new `RotaryConfig`.
+        """
         return cls(enabled=bool(settings.rotary_enabled), axis=settings.rotary_axis,
                    drive=settings.rotary_drive, object_mm=float(settings.rotary_object_mm),
                    roller_mm=float(settings.rotary_roller_mm),
@@ -62,29 +69,33 @@ class RotaryConfig:
 
     @property
     def driven_diameter(self):
-        """Diamètre dont dépend le facteur : l'objet (mandrin) ou le rouleau."""
+        """Diameter the factor depends on: the object (chuck) or the roller."""
         return self.object_mm if self.drive == DRIVE_CHUCK else self.roller_mm
 
     @property
     def active(self):
-        """Activé et réglé de façon utilisable (diamètres et course positifs)."""
+        """Enabled and set in a usable way (positive diameters and travel)."""
         if not self.enabled or self.driven_diameter <= 0 or self.object_mm <= 0:
             return False
         return self.axis == AXIS_A or self.mm_per_turn > 0
 
     @property
     def factor(self):
-        """Unités de l'axe (mm de Y, ou degrés de A) par mm de surface."""
+        """Axis units (mm of Y, or degrees of A) per mm of surface."""
         turn = 360.0 if self.axis == AXIS_A else self.mm_per_turn
         return turn / (math.pi * self.driven_diameter)
 
     @property
     def circumference_mm(self):
-        """Tour de l'objet : la hauteur maximale d'un motif qui ne se recouvre pas."""
+        """Circumference of the object: the maximum height of a pattern that does not overlap itself."""
         return math.pi * self.object_mm
 
     def describe(self):
-        """Ligne de commentaire du G-Code converti."""
+        """Comment line of the converted G-Code.
+
+        Returns:
+            The comment line.
+        """
         drive = "mandrin" if self.drive == DRIVE_CHUCK else "rouleaux"
         unit = "°/mm" if self.axis == AXIS_A else "mm/mm"
         return (f"; Axe rotatif : axe {self.axis}, {drive}, objet Ø {self.object_mm:g} mm"
@@ -93,8 +104,16 @@ class RotaryConfig:
 
 
 def surface_y(machine_y, config):
-    """Position en Y sur la surface, d'après la position Y rapportée par la machine (axe Y seulement :
-    un axe A n'est pas rapporté dans Y, la valeur est rendue telle quelle)."""
+    """Y position on the surface, from the Y position reported by the machine (Y axis only: an A axis is not reported
+    in Y, the value is returned as is).
+
+    Args:
+        machine_y: Y reported by the machine in mm.
+        config: `RotaryConfig`, or None.
+
+    Returns:
+        The Y on the surface in mm.
+    """
     if config is None or not config.active or config.axis != AXIS_Y or config.factor == 0:
         return machine_y
     return machine_y / config.factor
@@ -106,12 +125,24 @@ def _fmt(value, decimals=4):
 
 
 def machine_gcode(text, config, header=True):
-    """G-Code du job (mm de surface) -> G-Code de la machine. Sans effet (texte rendu tel quel) si
-    `config` est None ou inactif. Lève RotaryError pour un arc ou des pouces.
+    """G-Code of the job (surface mm) -> G-Code of the machine. No effect (text returned as is) if `config` is None or
+    inactive. Raise RotaryError for an arc or inches.
 
-    `header` : ajoute en tête une ligne de commentaire qui décrit la conversion (fichier enregistré). Pour
-    l'envoi il est omis : le texte envoyé garde exactement les lignes du G-Code à plat, ce qui permet à la
-    reprise d'un job interrompu (grbl.streaming.resume_gcode) de s'y repérer par numéro de ligne."""
+    `header`: adds at the top a comment line describing the conversion (saved file). For sending it is omitted: the
+    text sent keeps exactly the lines of the flat G-Code, which lets the resume of an interrupted job
+    (grbl.streaming.resume_gcode) find its way by line number.
+
+    Args:
+        text: G-Code in surface millimetres.
+        config: `RotaryConfig`, or None.
+        header: add the description comment.
+
+    Returns:
+        The converted G-Code.
+
+    Raises:
+        RotaryError: arc (G2 / G3) or inches (G20).
+    """
     if config is None or not config.active:
         return text
     factor = config.factor
@@ -119,8 +150,8 @@ def machine_gcode(text, config, header=True):
     relative = False
     motion = None
     x = y = 0.0
-    wanted_feed = None          # vitesse demandée, sur la surface
-    emitted_feed = None         # dernière vitesse envoyée à la machine
+    wanted_feed = None          # requested speed, on the surface
+    emitted_feed = None         # last speed sent to the machine
 
     for raw in text.splitlines():
         stripped = raw.strip()
@@ -166,14 +197,14 @@ def machine_gcode(text, config, header=True):
                 desired_feed = wanted_feed * ratio
         elif "F" in value_of:
             wanted_feed = value_of["F"]
-            emitted_feed = value_of["F"]          # cette ligne règle F telle quelle sur la machine
+            emitted_feed = value_of["F"]          # this line sets F as is on the machine
 
         feed_done = False
 
         def replace(match):
             nonlocal feed_done
             if not match.group(1):
-                return match.group(0)             # commentaire entre parenthèses
+                return match.group(0)             # comment in parentheses
             letter, value = match.group(1).upper(), float(match.group(2))
             if letter == "Y":
                 return f"{config.axis}{_fmt(value * factor)}"
@@ -194,7 +225,15 @@ def machine_gcode(text, config, header=True):
 
 
 def machine_lines(lines, config):
-    """Même conversion pour une liste de commandes (cadrage)."""
+    """Same conversion for a list of commands (framing).
+
+    Args:
+        lines: commands in surface millimetres.
+        config: `RotaryConfig`, or None.
+
+    Returns:
+        The converted commands.
+    """
     if config is None or not config.active:
         return list(lines)
     return machine_gcode("\n".join(lines), config, header=False).splitlines()

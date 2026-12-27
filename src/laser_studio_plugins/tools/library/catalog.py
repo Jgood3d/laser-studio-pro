@@ -1,37 +1,62 @@
-"""Catalogue de la bibliothèque de modèles : catégories et modèles trouvés
-dans les dossiers resources/library/, sans Qt.
+"""Catalogue of the model library: categories and models found in the resources/library/ folders, without Qt.
 
-Organisation (voir resources/library/README.md) :
+Organisation (see resources/library/README.md):
 
     resources/library/
-        trophees/                      <- une catégorie par dossier
-            _category.json             <- facultatif : nom dans chaque langue
-            totem-sportif-modele-1/    <- un modèle par dossier
-                totem.svg              <- le modèle (le premier .svg du dossier)
-                totem_photo.jpg        <- facultatif : photo de la pièce réalisée
-                                          (nom contenant « photo » ou « preview ») ;
-                                          l'aperçu, lui, est calculé à partir du SVG
-                readme.txt             <- facultatif : texte de la fiche détail
-                info.json              <- facultatif : titre, auteur, licence, description
+        _labels.json                   <- optional: translations of the names read in the SVGs
+        trophees/                      <- one category per folder
+            _category.json             <- optional: name in each language
+            totem-sportif-modele-1/    <- one model per folder
+                totem.svg              <- the model (the first .svg of the folder)
+                totem_photo.jpg        <- optional: photo of the made part
+                                          (name containing "photo" or "preview");
+                                          the preview itself is computed from the SVG
+                readme.txt             <- optional: notice (readme.en.txt…: notice in one language)
+                info.json              <- title, authors, licence (SPDX), source, credits, description…
 
-Les dossiers resources/library/ à côté de l'exécutable et dans le bundle
-sont tous lus : on peut ajouter des modèles sans recompiler.
+The resources/library/ folders beside the executable and in the bundle are all read: models can be added without
+recompiling.
+
+Search and sort of the grid: `filter_items`, `category_counts`, `sort_items` (pure functions, tested without
+window).
 """
 import json
 import os
+import re
 from dataclasses import dataclass, field
 
 LIBRARY_DIRNAME = "library"
 CATEGORY_FILE = "_category.json"
+LABELS_FILE = "_labels.json"
 INFO_FILE = "info.json"
 README_NAMES = ("readme.txt", "README.txt", "readme.md", "README.md", "LISEZMOI.txt", "lisezmoi.txt")
 PREVIEW_EXTENSIONS = (".png", ".jpg", ".jpeg", ".webp")
 
+# Licenses allowed for a model or a credited element (SPDX identifier -> short name, address of the text). The
+# sentence explaining it is translated by the application ("library.license_text.<identifier>" key).
+LICENSES = {
+    "CC0-1.0": ("CC0 1.0", "https://creativecommons.org/publicdomain/zero/1.0/"),
+    "CC-BY-4.0": ("CC BY 4.0", "https://creativecommons.org/licenses/by/4.0/"),
+    "CC-BY-SA-4.0": ("CC BY-SA 4.0", "https://creativecommons.org/licenses/by-sa/4.0/"),
+    "GPL-3.0-or-later": ("GPL 3.0+", "https://www.gnu.org/licenses/gpl-3.0.html"),
+    "Apache-2.0": ("Apache 2.0", "https://www.apache.org/licenses/LICENSE-2.0"),
+    "OFL-1.1": ("OFL 1.1", "https://openfontlicense.org"),
+}
+DEFAULT_LICENSE = "CC-BY-SA-4.0"
+
+# Sections of the sheet where the settings of a parametric model go ("section" field of info.json).
+SECTIONS = ("material", "dimensions", "decor", "names")
+SORT_RECENT = "recent"
+SORT_NAME = "name"
+
 
 @dataclass
 class LibraryParameter:
-    """Une dimension réglable d'un modèle paramétrique (bloc `parametric` de info.json) : `key`, `label` (dans la
-    langue demandée), valeur par défaut, bornes, pas du réglage et unité affichée (mm ; vide : aucune)."""
+    """One setting of a parametric model (`parametric` block of info.json): `key`, `label` (in the requested
+    language), default value, bounds, step of the setting and displayed unit (mm; empty: none). `choices`: only
+    allowed values, with their name (`choice_labels`, same order; empty: the value and the unit). `section`:
+    section of the sheet (SECTIONS).
+    """
     key: str
     label: str
     default: float
@@ -39,58 +64,149 @@ class LibraryParameter:
     maximum: float
     step: float = 0.5
     unit: str = "mm"
-    choices: tuple = ()      # seules valeurs permises (liste déroulante dans la fiche) ; vide : réglage libre
+    choices: tuple = ()
+    choice_labels: tuple = ()
+    section: str = "dimensions"
+
+    @property
+    def integer(self):
+        """True for a setting in whole numbers (whole step, whole bounds and default): field without decimals."""
+        return not self.choices and self.step >= 1 and all(
+            float(v).is_integer() for v in (self.step, self.minimum, self.maximum, self.default))
 
 
 @dataclass
 class LibraryItem:
-    """Un modèle : `key` (« catégorie/dossier »), `title`, `svg_path`,
-    `preview_path` (photo fournie avec le modèle, ou None ; l'aperçu, lui,
-    est toujours calculé à partir du SVG),
-    `readme` (texte, ou ""), et les informations de info.json. Un modèle paramétrique a de plus `builder`
-    (générateur de builders.py) et `parameters` ([LibraryParameter]) ; son `svg_path` est le dessin aux
-    dimensions par défaut."""
+    """A model: `key` ("category/folder"), `title`, `svg_path`, `preview_path` (photo provided with the model, or
+    None; the preview itself is always computed from the SVG), `readme` (notice in the requested language, else
+    in French, or ""), and the information of info.json: `authors`, `license` (SPDX identifier of LICENSES, or
+    the text of an old info.json), `source`, `credits` ([{what, author, license, url}]), `thumbnail` ("photo":
+    the photo is used as thumbnail), `added` (date added, YYYY-MM-DD), `labels` ({name read in the SVG: displayed
+    name}). A parametric model also has `builder` (generator of builders.py) and `parameters`
+    ([LibraryParameter]); its `svg_path` is the drawing at the default dimensions.
+    """
     key: str
     category: str
     title: str
     svg_path: str
     preview_path: str = None
     readme: str = ""
-    author: str = ""
+    authors: list = field(default_factory=list)
     license: str = ""
+    source: str = ""
+    credits: list = field(default_factory=list)
     description: str = ""
     tags: list = field(default_factory=list)
     builder: str = ""
     parameters: list = field(default_factory=list)
+    thumbnail: str = ""
+    added: str = ""
+    labels: dict = field(default_factory=dict)
+    texts: dict = field(default_factory=dict)         # {content of a text in the SVG: content offered in this language}
+    category_title: str = ""
+
+    @property
+    def author(self):
+        """Authors, joined by commas."""
+        return ", ".join(self.authors)
+
+    def label(self, text):
+        """Displayed name of a name read in the SVG (option group, option, replaceable text): translated by the
+        `labels` table, word by word failing that, otherwise as is.
+
+        Args:
+            text: name read in the SVG.
+
+        Returns:
+            The displayed name.
+        """
+        return translate_label(text, self.labels)
 
     def matches(self, text):
-        """Vrai si `text` apparaît dans le titre, la description ou les mots-clés."""
-        needle = _plain(text)
-        haystack = " ".join([self.title, self.description, " ".join(self.tags)])
-        return needle in _plain(haystack)
+        """True if each word of `text` appears in the title, the description, the keywords or the category (ignoring
+        accents, case, and "œ" / "oe").
+
+        Args:
+            text: searched words.
+
+        Returns:
+            True if all are found; also True for an empty search.
+        """
+        haystack = _plain(" ".join([self.title, self.description, " ".join(self.tags), self.category_title]))
+        return all(word in haystack for word in _plain(text).split())
+
+    def has_photo_thumbnail(self):
+        """True if the photo is used as thumbnail.
+
+        Returns:
+            True if `thumbnail` is "photo" and a photo exists.
+        """
+        return self.thumbnail == "photo" and bool(self.preview_path)
 
 
 @dataclass
 class LibraryCategory:
+    """A category of the library and its models."""
+
     key: str
     title: str
     items: list = field(default_factory=list)
 
 
+_PLAIN = str.maketrans("àâäáéèêëíîïóôöúùûüçñ’'-", "aaaaeeeeiiiooouuuucn   ")
+
+
 def _plain(text):
-    table = str.maketrans("àâäéèêëîïôöùûüçÀÂÄÉÈÊËÎÏÔÖÙÛÜÇ", "aaaeeeeiioouuucAAAEEEEIIOOUUUC")
-    return (text or "").lower().translate(table)
+    return (text or "").lower().replace("œ", "oe").replace("æ", "ae").replace("ß", "ss").translate(_PLAIN)
+
+
+def translate_label(text, labels):
+    """`text` according to the `labels` table ({name: displayed name}, already in the wanted language): the whole
+    name if it is there, otherwise each name of the table found as a whole word in `text` ("10 × 15 cm paysage,
+    bois 3 mm").
+
+    Args:
+        text: name to translate.
+        labels: {name: displayed name}, or empty.
+
+    Returns:
+        The translated text.
+    """
+    if not labels or not text:
+        return text
+    if text in labels:
+        return labels[text]
+    words = sorted((k for k in labels if k and not k.isdigit()), key=len, reverse=True)
+    if not words:
+        return text
+    pattern = re.compile(r"(?<!\w)(" + "|".join(re.escape(k) for k in words) + r")(?!\w)")
+    return pattern.sub(lambda m: labels[m.group(1)], text)
 
 
 def pretty_name(name):
-    """« totem-brevet_aviron » -> « Totem brevet aviron »."""
+    """"totem-brevet_aviron" -> "Totem brevet aviron".
+
+    Args:
+        name: folder or setting name.
+
+    Returns:
+        The readable name.
+    """
     text = name.replace("_", " ").replace("-", " ").strip()
     return text[:1].upper() + text[1:] if text else name
 
 
 def _localized(value, language):
-    """Texte d'un champ JSON : chaîne, ou {"fr": ..., "en": ...} (langue
-    demandée, sinon français, sinon anglais, sinon la première)."""
+    """Text of a JSON field: string, or {"fr": ..., "en": ...} (requested language, else French, else English, else
+    the first).
+
+    Args:
+        value: string, {language: text} dictionary or None.
+        language: wanted language code.
+
+    Returns:
+        The text, "" for None.
+    """
     if isinstance(value, dict):
         for lang in (language, "fr", "en"):
             if value.get(lang):
@@ -121,8 +237,7 @@ def _read_text(path):
 
 
 def _find_preview(folder, files):
-    """Photo : une image dont le nom contient « photo », « preview » ou
-    « apercu », sinon None."""
+    """Photo: an image whose name contains "photo", "preview" or "apercu", otherwise None."""
     images = sorted(f for f in files if f.lower().endswith(PREVIEW_EXTENSIONS))
     for name in images:
         lower = name.lower()
@@ -131,16 +246,64 @@ def _find_preview(folder, files):
     return None
 
 
+def _find_readme(folder, files, language):
+    """Notice in the requested language (readme.<language>.txt), otherwise the default notice (readme.txt…)."""
+    for name in (f"readme.{language}.txt", f"readme.{language}.md"):
+        if name in files:
+            return _read_text(os.path.join(folder, name))
+    for name in README_NAMES:
+        if name in files:
+            return _read_text(os.path.join(folder, name))
+    return ""
+
+
 def _unit(value):
-    """Unité affichée d'une dimension : « mm » si le champ manque, aucune pour une chaîne vide (un motif 0 à 8, par
-    exemple)."""
+    """Displayed unit of a dimension: "mm" if the field is missing, none for an empty string (a number of names, for
+    instance).
+
+    Args:
+        value: `unit` field of info.json, or None.
+
+    Returns:
+        The unit.
+    """
     return "mm" if value is None else str(value)
 
 
+def _read_choices(entry, language):
+    """(values, names) of the choices of a setting: list of numbers, or of {"value": number, "label": translated
+    name}.
+
+    Args:
+        entry: setting entry of info.json.
+        language: wanted language code.
+
+    Returns:
+        The pair (tuple of values, tuple of names or empty).
+    """
+    values, labels = [], []
+    for choice in entry.get("choices") or ():
+        if isinstance(choice, dict):
+            values.append(float(choice["value"]))
+            labels.append(_localized(choice.get("label"), language))
+        else:
+            values.append(float(choice))
+            labels.append("")
+    return tuple(values), (tuple(labels) if any(labels) else ())
+
+
 def _read_parameters(info, language):
-    """(générateur, [LibraryParameter]) du bloc `parametric` de info.json. Sans générateur connu ou sans
-    dimension valable, le modèle reste un SVG ordinaire : ("", [])."""
-    from .builders import BUILDERS   # à la lecture seulement : le catalogue ne dépend de rien d'autre
+    """(generator, [LibraryParameter]) of the `parametric` block of info.json. Without a known generator or a valid
+    dimension, the model stays an ordinary SVG: ("", []).
+
+    Args:
+        info: content of info.json.
+        language: wanted language code.
+
+    Returns:
+        The pair (builder name, list of `LibraryParameter`).
+    """
+    from .builders import BUILDERS   # on read only: the catalog depends on nothing else
     block = info.get("parametric")
     if not isinstance(block, dict) or block.get("builder") not in BUILDERS:
         return "", []
@@ -150,18 +313,70 @@ def _read_parameters(info, language):
             key = str(entry["key"])
             default, minimum, maximum = (float(entry[name]) for name in ("default", "min", "max"))
             step = float(entry.get("step", 0.5))
-            choices = tuple(float(value) for value in entry.get("choices") or ())
+            choices, choice_labels = _read_choices(entry, language)
         except (KeyError, TypeError, ValueError):
             continue
         if not key or minimum > maximum or not minimum <= default <= maximum or step <= 0:
             continue
+        section = entry.get("section")
+        if section not in SECTIONS:
+            section = "material" if key in ("thickness", "clearance") else "dimensions"
         parameters.append(LibraryParameter(key, _localized(entry.get("label"), language) or pretty_name(key),
-                                           default, minimum, maximum, step, _unit(entry.get("unit")), choices))
+                                           default, minimum, maximum, step, _unit(entry.get("unit")), choices,
+                                           choice_labels, section))
     return (block["builder"], parameters) if parameters else ("", [])
 
 
-def load_item(folder, category, language="fr"):
-    """Modèle du dossier `folder`, ou None s'il n'y a pas de SVG."""
+def _read_authors(info, language):
+    """Authors: `authors` (list), otherwise the old `author` field (text)."""
+    authors = info.get("authors")
+    if isinstance(authors, list):
+        return [str(a) for a in authors if a]
+    author = _localized(info.get("author"), language)
+    return [author] if author else []
+
+
+def _read_credits(info, language):
+    found = []
+    for credit in info.get("credits") or ():
+        if isinstance(credit, dict):
+            found.append({"what": _localized(credit.get("what"), language), "author": str(credit.get("author", "")),
+                          "license": str(credit.get("license", "")), "url": str(credit.get("url", ""))})
+    return found
+
+
+def _read_labels(table, language):
+    """{name read in the SVG: name in `language`} from a table {name: {language: name}}; a name without translation
+    in the requested language is left as is (the French of the SVG).
+
+    Args:
+        table: {name: {language: name}}, or None.
+        language: wanted language code.
+
+    Returns:
+        The dictionary {name: translated name}.
+    """
+    labels = {}
+    for name, value in (table or {}).items():
+        if isinstance(value, dict) and value.get(language):
+            labels[str(name)] = str(value[language])
+    return labels
+
+
+def load_item(folder, category, language="fr", labels=None, category_title=""):
+    """Model of the folder `folder`, or None if there is no SVG. `labels`: common table {name: {language: name}} of
+    the library, completed by that of the model.
+
+    Args:
+        folder: folder of the model.
+        category: category key.
+        language: wanted language code.
+        labels: common translation table, or None.
+        category_title: displayed name of the category.
+
+    Returns:
+        The `LibraryItem`, or None.
+    """
     try:
         files = sorted(os.listdir(folder))
     except OSError:
@@ -170,37 +385,48 @@ def load_item(folder, category, language="fr"):
     if not svgs:
         return None
     info = _read_json(os.path.join(folder, INFO_FILE)) if INFO_FILE in files else {}
-    readme = ""
-    for name in README_NAMES:
-        if name in files:
-            readme = _read_text(os.path.join(folder, name))
-            break
     svg = info.get("svg") if info.get("svg") in svgs else svgs[0]
     name = os.path.basename(folder)
     tags = info.get("tags") or []
     builder, parameters = _read_parameters(info, language)
+    table = dict(labels or {})
+    if isinstance(info.get("labels"), dict):
+        table.update(info["labels"])
     return LibraryItem(
         key=f"{category}/{name}",
         category=category,
         title=_localized(info.get("title"), language) or pretty_name(name),
         svg_path=os.path.join(folder, svg),
         preview_path=_find_preview(folder, files),
-        readme=_localized(info.get("readme"), language) or readme,
-        author=_localized(info.get("author"), language),
+        readme=_localized(info.get("readme"), language) or _find_readme(folder, files, language),
+        authors=_read_authors(info, language),
         license=_localized(info.get("license"), language),
+        source=_localized(info.get("source"), language),
+        credits=_read_credits(info, language),
         description=_localized(info.get("description"), language),
         tags=[str(t) for t in tags] if isinstance(tags, list) else [],
         builder=builder,
         parameters=parameters,
+        thumbnail=str(info.get("thumbnail") or ""),
+        added=str(info.get("added") or ""),
+        labels=_read_labels(table, language),
+        texts=_read_labels(info.get("texts"), language),
+        category_title=category_title,
     )
 
 
 def load_catalog(roots, language="fr"):
-    """Catégories (triées par nom, modèles triés par titre) des dossiers
-    `roots` : chaque sous-dossier est une catégorie, chacun de ses
-    sous-dossiers un modèle. Une même catégorie présente dans plusieurs
-    racines regroupe leurs modèles ; un même modèle n'est lu qu'une fois (la
-    première racine l'emporte). Les catégories vides sont omises."""
+    """Categories (sorted by name, models sorted by title) of the `roots` folders: each subfolder is a category,
+    each of its subfolders a model. A same category present in several roots gathers their models; a same model
+    is only read once (the first root wins). Empty categories are omitted.
+
+    Args:
+        roots: folders of the library.
+        language: wanted language code.
+
+    Returns:
+        The list of categories.
+    """
     categories = {}
     seen = set()
     for root in roots:
@@ -208,6 +434,7 @@ def load_catalog(roots, language="fr"):
             names = sorted(os.listdir(root))
         except OSError:
             continue
+        labels = _read_json(os.path.join(root, LABELS_FILE))
         for cat_name in names:
             cat_dir = os.path.join(root, cat_name)
             if cat_name.startswith((".", "_")) or not os.path.isdir(cat_dir):
@@ -223,7 +450,7 @@ def load_catalog(roots, language="fr"):
                 key = f"{cat_name}/{item_name}"
                 if key in seen or item_name.startswith((".", "_")) or not os.path.isdir(item_dir):
                     continue
-                item = load_item(item_dir, cat_name, language)
+                item = load_item(item_dir, cat_name, language, labels, category.title)
                 if item is not None:
                     seen.add(key)
                     category.items.append(item)
@@ -233,14 +460,76 @@ def load_catalog(roots, language="fr"):
     return sorted(result, key=lambda c: _plain(c.title))
 
 
+def filter_items(categories, category_key=None, query=""):
+    """Models of the category `category_key` (None: all) which answer the search `query`.
+
+    Args:
+        categories: list of categories.
+        category_key: key of a category, None for all.
+        query: searched words.
+
+    Returns:
+        The list of `LibraryItem`.
+    """
+    return [item for c in categories for item in c.items
+            if category_key in (None, c.key) and item.matches(query)]
+
+
+def category_counts(categories, query=""):
+    """{category key: number of models which answer the search}, and None: the total.
+
+    Args:
+        categories: list of categories.
+        query: searched words.
+
+    Returns:
+        A dictionary {category key: count, None: total}.
+    """
+    counts = {c.key: sum(1 for item in c.items if item.matches(query)) for c in categories}
+    counts[None] = sum(counts.values())
+    return counts
+
+
+def sort_items(items, order=SORT_RECENT):
+    """Models by title (SORT_NAME), or the last added first (SORT_RECENT; same date: by title).
+
+    Args:
+        items: list of `LibraryItem`.
+        order: `SORT_RECENT` or `SORT_NAME`.
+
+    Returns:
+        A new sorted list.
+    """
+    by_name = sorted(items, key=lambda i: _plain(i.title))
+    if order == SORT_RECENT:
+        return sorted(by_name, key=lambda i: i.added, reverse=True)
+    return by_name
+
+
+def license_name(identifier):
+    """(short name, address) of a known licence, or (the text as is, "") for an old info.json.
+
+    Args:
+        identifier: SPDX identifier, or free text.
+
+    Returns:
+        The pair (short name, address).
+    """
+    return LICENSES.get(identifier, (identifier, ""))
+
+
 def library_roots():
-    """Dossiers resources/library/ existants : à côté de l'exécutable, puis
-    dans le bundle (ou à la racine du projet, sans PyInstaller)."""
-    from laser_studio.plugin_api import paths   # à la première ouverture
+    """Existing resources/library/ folders: beside the executable, then in the bundle (or at the root of the
+    project, without PyInstaller).
+
+    Returns:
+        The list of real paths, possibly empty.
+    """
+    from laser_studio.plugin_api import paths   # on first opening
     roots = []
     for path in paths.resource_candidates(LIBRARY_DIRNAME):
-        # Seulement les dossiers resources/library (pas un dossier « library »
-        # quelconque à côté de l'exécutable, ni le dossier de ce plugin).
+        # Only the resources/library folders (not any "library" folder
+        # next to the executable, nor the folder of this plugin).
         if os.path.basename(os.path.dirname(path)) != paths.RESOURCES_DIRNAME:
             continue
         real = os.path.realpath(path)

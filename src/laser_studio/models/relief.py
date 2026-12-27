@@ -1,6 +1,6 @@
-"""Réglages de l'onglet « Gravure en relief » : taille et résolution de la gravure, couches, passes, vitesse et
-puissance du laser, courbe de profondeur. Les champs de l'onglet y sont liés (ui/binding.py) ; la génération et
-la carte des couches les lisent ici, jamais dans les widgets.
+"""Settings of the "Gravure en relief" (relief engraving) tab: size and resolution of the engraving, layers, passes,
+speed and power of the laser, depth curve. The fields of the tab are bound to them (ui/binding.py); the
+generation and the layer map read them here, never from the widgets.
 
     settings = ReliefSettings()
     settings.update(levels=12, power=70)
@@ -14,29 +14,29 @@ from laser_studio.models.settings import SettingsModel
 
 
 class ReliefSettings(SettingsModel):
-    """- width_mm, height_mm : taille du relief sur la matière (mm) ;
-    - lines_mm : résolution de la gravure (lignes/mm) ;
-    - levels : nombre de couches (la profondeur maximale en compte autant) ;
-    - passes_per_level : fois où chaque couche est gravée de suite ;
-    - speed (mm/min), power (%) : réglages du laser, les mêmes à chaque passe ;
-    - pass_depth_mm : épaisseur retirée par une passe, mesurée avec la matrice de test (sert à estimer la
-      profondeur maximale ; 0 : inconnue) ;
-    - gamma : courbe de profondeur (1 = linéaire) ;
-    - smoothing_mm : lissage qui adoucit les marches entre couches (mm) ;
-    - invert : le clair est le plus profond (carte de hauteur d'un creux, d'un moule) ;
-    - auto_levels, black_point, white_point : étirer le contraste de l'image : les gris ≤ black_point deviennent le
-      plus profond, ceux ≥ white_point la surface (automatiques : 1 % et 99 % des points de l'image) ;
-    - ignore_background, background_margin_mm : ne graver que le sujet de l'image (image.relief.subject_mask) et une
-      marge autour (mm) ; le fond reste à la surface ;
-    - measured_depths : profondeurs (mm) mesurées sur la matrice de test en relief pour 1, 2, 3… passes (texte, voir
-      image.relief.parse_depths) ; si elles sont valides, la carte des couches suit cette courbe, avec autant de
-      couches que de mesures et une passe par couche (levels, passes_per_level et gamma n'ont plus d'effet) ;
-    - hatch : sens des lignes de chaque passe (gcode.relief.HATCH_MODES) : par défaut, les mêmes lignes parcourues
-      dans l'autre sens à chaque passe ;
-    - cut : découper autour du relief après la gravure (vitesse, puissance, passes… : ceux du calque de découpe) ;
-    - cut_shape : forme de la découpe, « rect » (rectangle), « ellipse » (cercle si la taille est carrée) ou
-      « silhouette » (contour du sujet de l'image) ;
-    - cut_margin_mm : marge entre le bord du relief et la découpe (mm).
+    """- width_mm, height_mm: size of the relief on the material (mm);
+    - lines_mm: engraving resolution (lines/mm);
+    - levels: number of layers (the maximum depth counts as many);
+    - passes_per_level: times each layer is engraved in a row;
+    - speed (mm/min), power (%): laser settings, the same at each pass;
+    - pass_depth_mm: thickness removed by one pass, measured with the test matrix (used to estimate the maximum
+      depth; 0: unknown);
+    - gamma: depth curve (1 = linear);
+    - smoothing_mm: smoothing that softens the steps between layers (mm);
+    - invert: light is the deepest (height map of a hollow, of a mould);
+    - auto_levels, black_point, white_point: stretch the contrast of the image: grays ≤ black_point become the
+      deepest, those ≥ white_point the surface (automatic: 1 % and 99 % of the points of the image);
+    - ignore_background, background_margin_mm: only engrave the subject of the image (image.relief.subject_mask)
+      and a margin around (mm); the background stays at the surface;
+    - measured_depths: depths (mm) measured on the relief test matrix for 1, 2, 3… passes (text, see
+      image.relief.parse_depths); if they are valid, the layer map follows this curve, with as many layers as
+      measures and one pass per layer (levels, passes_per_level and gamma have no more effect);
+    - hatch: direction of the lines of each pass (gcode.relief.HATCH_MODES): by default, the same lines travelled
+      in the other direction at each pass;
+    - cut: cut around the relief after engraving (speed, power, passes…: those of the cutting layer);
+    - cut_shape: shape of the cut, "rect" (rectangle), "ellipse" (circle if the size is square) or "silhouette"
+      (contour of the subject of the image);
+    - cut_margin_mm: margin between the edge of the relief and the cut (mm).
     """
 
     LABEL = "Gravure en relief"
@@ -67,8 +67,15 @@ class ReliefSettings(SettingsModel):
     TYPED_FIELDS = ("measured_depths",)
 
     def update(self, **fields):
-        """Comme SettingsModel.update, avec les bornes de la gravure en relief : couches, passes par couche et
-        courbe de profondeur sont ramenées dans leurs plages, vitesse et puissance restent positives."""
+        """Like SettingsModel.update, with the bounds of relief engraving: layers, passes per layer and depth curve
+        are brought into their ranges, speed and power remain positive.
+
+        Args:
+            **fields: settings to change.
+
+        Returns:
+            The changed settings.
+        """
         bounds = {"levels": LEVELS_RANGE, "passes_per_level": PASSES_PER_LEVEL_RANGE, "gamma": GAMMA_RANGE,
                   "power": (0.0, 100.0), "speed": (1.0, 100000.0), "lines_mm": (0.5, 50.0),
                   "smoothing_mm": (0.0, 5.0), "pass_depth_mm": (0.0, 10.0),
@@ -79,37 +86,48 @@ class ReliefSettings(SettingsModel):
                 try:
                     fields[name] = min(max(float(fields[name]), low), high)
                 except (TypeError, ValueError):
-                    del fields[name]          # valeur illisible : SettingsModel la signalerait de la même façon
+                    del fields[name]          # unreadable value: SettingsModel would report it the same way
         for name in ("black_point", "white_point"):
             if name in fields:
                 fields[name] = int(round(fields[name]))
         changes = super().update(**fields)
-        if self.white_point <= self.black_point:            # le point blanc reste au-dessus du point noir
+        if self.white_point <= self.black_point:            # the white point stays above the black point
             if "white_point" in fields and "black_point" not in fields:
                 changes.update(super().update(black_point=self.white_point - 1))
             else:
                 changes.update(super().update(white_point=self.black_point + 1))
         depths = self.depth_values
         if depths and (self.levels != len(depths) or self.passes_per_level != 1):
-            # Une courbe mesurée donne elle-même les couches : une par mesure, une passe chacune.
+            # A measured curve gives the layers itself: one per measure, one pass each.
             changes.update(super().update(levels=len(depths), passes_per_level=1))
         return changes
 
-    # Clé du projet enregistré : tous les réglages du relief sont rangés sous elle, pour ne jamais se mêler à ceux
-    # des autres modèles (vitesse, puissance, taille…).
+    # Saved project key: all the relief settings are stored under it, so as never to mix with those
+    # of the other models (speed, power, size…).
     PROJECT_KEY = "relief"
-    # Réglage non enregistré : les lignes/mm sont celles du placement du job (reprises à chaque changement).
+    # Unsaved setting: the lines/mm are those of the job placement (taken again at each change).
     NOT_SAVED = ("lines_mm",)
 
     def to_project(self):
-        """Réglages au format d'un projet enregistré : {\"relief\": {nom: valeur}}. L'image source n'est pas
-        enregistrée ; les lignes/mm non plus, elles suivent celles du placement."""
+        """Settings in the format of a saved project: `{"relief": {name: value}}`. The source image is not saved;
+        neither are the lines/mm, they follow those of the placement.
+
+        Returns:
+            {"relief": {name: value}}.
+        """
         return {self.PROJECT_KEY: {name: value for name, value in self._values.items()
                                    if name not in self.NOT_SAVED}}
 
     def load_project(self, data):
-        """Réapplique un projet ; sans clé « relief » (ancien projet) ou pour un réglage absent, la valeur par
-        défaut. Un réglage illisible est ignoré (SettingsModel.update). Renvoie ce qui a changé."""
+        """Reapply a project; without "relief" key (old project) or for an absent setting, the default value. An
+        unreadable setting is ignored (SettingsModel.update). Return what changed.
+
+        Args:
+            data: project dictionary.
+
+        Returns:
+            The changed settings.
+        """
         saved = data.get(self.PROJECT_KEY) if isinstance(data, dict) else None
         saved = saved if isinstance(saved, dict) else {}
         fields = {name: saved.get(name, default) for name, (_cast, default) in self.FIELDS.items()
@@ -118,19 +136,21 @@ class ReliefSettings(SettingsModel):
 
     @property
     def depth_values(self):
-        """Profondeurs mesurées valides (mm, croissantes), ou None s'il n'y en a pas (champ vide ou illisible)."""
+        """Valid measured depths (mm, increasing), or None if there are none (empty or unreadable field)."""
         return parse_depths(self.measured_depths)
 
     @property
     def total_passes(self):
-        """Passes au plus pour ces réglages : une par couche, répétée passes_per_level fois (le relief réel en
-        a moins si l'image n'atteint pas la couche la plus profonde)."""
+        """Passes at most for these settings: one per layer, repeated passes_per_level times (the real relief has
+        fewer if the image does not reach the deepest layer).
+        """
         return self.levels * self.passes_per_level
 
     @property
     def max_depth_mm(self):
-        """Profondeur maximale estimée (mm) : la dernière mesure si la courbe est mesurée, sinon épaisseur par passe
-        x passes ; 0 si l'épaisseur n'est pas connue."""
+        """Estimated maximum depth (mm): the last measure if the curve is measured, otherwise thickness per pass x
+        passes; 0 if the thickness is unknown.
+        """
         if self.depth_values:
             return self.depth_values[-1]
         return self.pass_depth_mm * self.total_passes

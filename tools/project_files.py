@@ -10,12 +10,12 @@ import glob
 import os
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-# Code de l'application (disposition src/, voir pyproject.toml).
+# Application code (src/ layout, see pyproject.toml).
 ROOT = os.path.join(REPO, "src", "laser_studio")
-# Plugins : du code de l'application, rangé à part (voir laser_studio/plugin_loader.py).
+# Plugins: application code, kept apart (see laser_studio/plugin_loader.py).
 PLUGINS_ROOT = os.path.join(REPO, "src", "laser_studio_plugins")
 
-# Paquets de l'application, parcourus avec leurs sous-dossiers.
+# Application packages, walked with their subfolders.
 PACKAGES = ("ui", "grbl", "i18n", "image", "controllers", "core", "vector")
 
 
@@ -25,7 +25,7 @@ def python_files(root=ROOT):
     for package in PACKAGES:
         pattern = os.path.join(root, package, "**", "*.py")
         files += glob.glob(pattern, recursive=True)
-    if os.path.abspath(root) == os.path.abspath(ROOT):      # l'application, pas un dossier de test
+    if os.path.abspath(root) == os.path.abspath(ROOT):      # the application, not a test folder
         files += glob.glob(os.path.join(PLUGINS_ROOT, "**", "*.py"), recursive=True)
     return sorted(files)
 
@@ -33,7 +33,7 @@ def python_files(root=ROOT):
 def display_name(path, root=ROOT):
     """Nom à afficher dans un rapport : chemin relatif à la racine.
 
-    ui/about/dialog.py et ui/help/dialog.py restent ainsi distincts.
+    ui/about/dialog.py et ui/dialogs/…/dialog.py restent ainsi distincts.
     """
     path = os.path.abspath(path)
     if path.startswith(os.path.abspath(root) + os.sep):

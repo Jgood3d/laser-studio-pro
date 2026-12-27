@@ -7,15 +7,15 @@ import sys
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 sys.path.insert(0, REPO)
 
 try:
     import numpy as np
-    from PyQt6.QtWidgets import QApplication, QGraphicsPixmapItem
+    from PyQt6.QtWidgets import QGraphicsPixmapItem
     from laser_studio.models.layers import LayersModel
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-except ImportError:  # PyQt6 ou numpy manquant
+except ImportError:  # PyQt6 or numpy missing
     VectorCanvasView = None
 
 
@@ -23,7 +23,7 @@ except ImportError:  # PyQt6 ou numpy manquant
 class CameraBackgroundTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         canvas = VectorCanvasView(LayersModel())
@@ -41,7 +41,7 @@ class CameraBackgroundTests(unittest.TestCase):
         rect = items[0].sceneBoundingRect()
         self.assertAlmostEqual(rect.width(), 400 * canvas.px_per_mm, places=3)
         self.assertAlmostEqual(rect.height(), 300 * canvas.px_per_mm, places=3)
-        self.assertLess(items[0].zValue(), -95)          # sous la grille
+        self.assertLess(items[0].zValue(), -95)          # under the grid
 
     def test_new_image_replaces_the_previous_one_and_clear_removes_it(self):
         canvas = self.make()

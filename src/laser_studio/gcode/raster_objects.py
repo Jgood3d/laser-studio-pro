@@ -1,17 +1,17 @@
-"""Images raster liées à leurs pièces : gravure de chaque image à sa place (position, rotation, miroir), sans Qt.
+"""Raster images bound to their parts: engraving of each image in its place (position, rotation, mirror), without Qt.
 
-Un objet raster (models/vector_objects.RasterObject) garde une image en niveaux de gris (255 = blanc, intact) et un
-masque (la pièce : hors masque, rien n'est gravé). Au moment du job, `RasterItem` en donne la place sur le plateau
-sous forme d'une transformation affine ; `render_item` rééchantillonne l'image sur la grille du plateau (à la
-résolution de gravure), la tramera, et `raster_objects_gcode` en écrit le G-Code avec le moteur de gravure d'image
-(gcode.raster.raster_image_gcode : balayage, surbalayage, aller/retour).
+A raster object (models/vector_objects.RasterObject) holds a grayscale image (255 = white, intact) and a mask (the
+part: outside the mask, nothing is engraved). At job time, `RasterItem` gives its place on the bed as an affine
+transformation; `render_item` resamples the image on the grid of the bed (at the engraving resolution), dithers it,
+and `raster_objects_gcode` writes its G-Code with the image engraving engine (gcode.raster.raster_image_gcode:
+scanning, overscan, back and forth).
 
     item = RasterItem(gray, alpha, w_mm, h_mm, affine=(m11, m12, m21, m22, dx, dy))
     arr, x_mm, y_mm, w_mm, h_mm = render_item(item, lines_mm=10.0, algo="Floyd-Steinberg")
 
-Repère : mm, origine en bas à gauche, Y vers le haut. `affine` mène un point du repère LOCAL de l'objet
-(x vers la droite, y vers le BAS, l'image occupant x de 0 à w et y de -h à 0, comme une forme du dessin) au repère
-du plateau : x' = m11 x + m21 y + dx ; y' = m12 x + m22 y + dy (QTransform).
+Coordinates: mm, origin at the bottom left, Y upwards. `affine` takes a point from the LOCAL coordinates of the
+object (x to the right, y DOWNWARDS, the image spanning x from 0 to w and y from -h to 0, like a shape of the
+drawing) to the coordinates of the bed: x' = m11 x + m21 y + dx; y' = m12 x + m22 y + dy (QTransform).
 """
 import base64
 import dataclasses
@@ -29,19 +29,30 @@ from laser_studio.gcode.raster import GRAYSCALE_ALGO, image_overscan_margin, ima
 from laser_studio.gcode.scan_frame import rotate_to_scan
 from laser_studio.image.dithering import THRESHOLD, apply_error_diffusion, apply_settings
 
-MASK_LEVEL = 128            # alpha au moins égal : dans la pièce
+MASK_LEVEL = 128            # alpha at least equal: inside the part
 MAX_OUTPUT_PIXELS = 40_000_000
 EPSILON = 1e-6
 
 
 class RasterObjectError(ValueError):
-    """Image d'objet raster illisible ou trop grande."""
+    """Raster object image unreadable or too large."""
 
 
-# -- image <-> texte (enregistrement du projet)
+# -- image <-> text (project saving)
 
 def encode_image(gray: np.ndarray, alpha: np.ndarray | None = None) -> str:
-    """PNG (mode « LA ») en base64 de l'image `gray` (uint8) et de son masque `alpha` (255 = dans la pièce)."""
+    """Base64 PNG ("LA" mode) of the image `gray` (uint8) and its mask `alpha` (255 = inside the part).
+
+    Args:
+        gray: 2D uint8 image.
+        alpha: mask of the same size, None for fully opaque.
+
+    Returns:
+        The Base64 text.
+
+    Raises:
+        RasterObjectError: empty or non 2D image, or sizes differ.
+    """
     gray = np.asarray(gray, dtype=np.uint8)
     if gray.ndim != 2 or gray.size == 0:
         raise RasterObjectError("image vide ou non plane")
@@ -52,13 +63,23 @@ def encode_image(gray: np.ndarray, alpha: np.ndarray | None = None) -> str:
         raise RasterObjectError("masque et image de tailles différentes")
     image = Image.fromarray(np.dstack([gray, alpha]), "LA")
     buffer = io.BytesIO()
-    # Peu compressé : 5 fois plus rapide, pour un projet à peine plus gros (photo de 12 Mpx : 9,8 Mo au lieu de 8,8).
+    # Lightly compressed: 5 times faster, for a project hardly bigger (12 Mpx photo: 9.8 MB instead of 8.8).
     image.save(buffer, format="PNG", compress_level=2)
     return base64.b64encode(buffer.getvalue()).decode("ascii")
 
 
 def decode_image(text: str) -> tuple[np.ndarray, np.ndarray]:
-    """(gris, masque) uint8 d'une image enregistrée par encode_image."""
+    """uint8 (gray, mask) of an image saved by encode_image.
+
+    Args:
+        text: Base64 PNG.
+
+    Returns:
+        (gray, mask) arrays.
+
+    Raises:
+        RasterObjectError: the image is unreadable.
+    """
     try:
         image = Image.open(io.BytesIO(base64.b64decode(text))).convert("LA")
     except Exception as e:
@@ -67,20 +88,20 @@ def decode_image(text: str) -> tuple[np.ndarray, np.ndarray]:
     return both[:, :, 0].copy(), both[:, :, 1].copy()
 
 
-# -- un objet raster, à sa place
+# -- a raster object, in its place
 
 @dataclass
 class RasterItem:
-    """Image à graver : pixels, taille (mm) avant placement et transformation vers le plateau."""
+    """Image to engrave: pixels, size (mm) before placement and transformation to the bed."""
     gray: np.ndarray
     alpha: np.ndarray
     w_mm: float
     h_mm: float
     affine: tuple[float, float, float, float, float, float] = (1.0, 0.0, 0.0, -1.0, 0.0, 0.0)
-    algo: str = ""                  # tramage propre à l'objet ; "" : le dernier choisi
+    algo: str = ""                  # dithering specific to the object; "": the last one chosen
     name: str = ""
-    lines_mm: float = 0.0           # résolution propre à l'objet (lignes/mm) ; 0 : celle du job
-    as_is: bool = False             # image déjà tramée : rééchantillonnée sans lissage, pour garder chaque point
+    lines_mm: float = 0.0           # resolution specific to the object (lines/mm); 0: that of the job
+    as_is: bool = False             # image already dithered: resampled without smoothing, to keep each dot
 
 
 def _corners(item: RasterItem):
@@ -92,17 +113,36 @@ def _corners(item: RasterItem):
 
 
 def item_bounds(item: RasterItem) -> tuple[float, float, float, float]:
-    """(x0, y0, x1, y1) en mm sur le plateau, cadre de l'image (une fois pivotée)."""
+    """(x0, y0, x1, y1) in mm on the bed, bounding box of the image (once rotated).
+
+    Args:
+        item: the image object.
+
+    Returns:
+        (x0, y0, x1, y1) in mm.
+    """
     pts = _corners(item)
     xs, ys = [p[0] for p in pts], [p[1] for p in pts]
     return min(xs), min(ys), max(xs), max(ys)
 
 
 def resample(item: RasterItem, pitch_mm: float, smooth: bool = True):
-    """Image et masque rééchantillonnés sur une grille alignée sur les axes du plateau, au pas `pitch_mm`.
+    """Image and mask resampled on a grid aligned with the axes of the bed, at pitch `pitch_mm`.
 
-    Renvoie (gris, masque, x0, y0, largeur mm, hauteur mm) : (x0, y0) est le coin bas-gauche de la grille. Hors de
-    l'image : blanc (255) et masque 0."""
+    Return (gray, mask, x0, y0, width mm, height mm): (x0, y0) is the bottom left corner of the grid. Outside the
+    image: white (255) and mask 0.
+
+    Args:
+        item: the image object.
+        pitch_mm: grid pitch in mm.
+        smooth: interpolate, otherwise keep the pixels as they are.
+
+    Returns:
+        (gray, mask, x0, y0, width mm, height mm).
+
+    Raises:
+        RasterObjectError: null pitch or image too large.
+    """
     if pitch_mm <= 0:
         raise RasterObjectError("pas de gravure nul")
     h_px, w_px = item.gray.shape
@@ -113,30 +153,30 @@ def resample(item: RasterItem, pitch_mm: float, smooth: bool = True):
         raise RasterObjectError(f"image trop grande : {out_w} x {out_h} points")
     m11, m12, m21, m22, dx, dy = item.affine
     sx, sy = item.w_mm / w_px, item.h_mm / h_px
-    # pixel (c, r) de l'image (r vers le bas) -> plateau : x = a00 c + a01 r + bx, y = a10 c + a11 r + by
+    # pixel (c, r) of the image (r downwards) -> bed: x = a00 c + a01 r + bx, y = a10 c + a11 r + by
     a00, a01 = m11 * sx, m21 * sy
     a10, a11 = m12 * sx, m22 * sy
     bx, by = m21 * -item.h_mm + dx, m22 * -item.h_mm + dy
-    # grille de sortie : coin haut-gauche (x_min, y_top), lignes vers le bas ; on aligne le BAS de la grille sur
-    # y_min pour qu'elle contienne tout l'objet.
+    # output grid: top-left corner (x_min, y_top), lines downwards; the BOTTOM of the grid is aligned on
+    # y_min so that it contains the whole object.
     y_top = y_min + out_h * pitch_mm
     lin = np.array([[a00, a01], [-a10, -a11]], dtype=np.float64) / pitch_mm
     shift = np.array([(bx - x_min) / pitch_mm, (y_top - by) / pitch_mm], dtype=np.float64)
-    # indices de pixels = coordonnées de coin moins 0,5
+    # pixel indices = corner coordinates minus 0.5
     t = lin @ np.array([0.5, 0.5]) + shift - 0.5
     matrix = np.hstack([lin, t.reshape(2, 1)])
     interp = cv2.INTER_LINEAR if smooth else cv2.INTER_NEAREST
     src = item.gray
-    # Réduction forte : lisser d'abord pour ne pas faire de crénelage (pas de sortie plus grand que le pixel).
+    # Strong reduction: smooth first to avoid aliasing (no output step larger than the pixel).
     scale_down = min(pitch_mm / max(sx, 1e-9), pitch_mm / max(sy, 1e-9))
     if smooth and scale_down > 1.5:
         factor = 1.0 / scale_down
         small_w, small_h = max(1, int(round(w_px * factor))), max(1, int(round(h_px * factor)))
         src = cv2.resize(src, (small_w, small_h), interpolation=cv2.INTER_AREA)
         alpha_src = cv2.resize(item.alpha, (small_w, small_h), interpolation=cv2.INTER_AREA)
-        # la matrice est exprimée en pixels de l'image d'origine : on la recompose avec la mise à l'échelle
+        # the matrix is expressed in pixels of the original image: we recompose it with the scaling
         full = np.vstack([matrix, [0.0, 0.0, 1.0]])
-        # pixel_centres petits -> grands : x_big = (x_small + 0.5) / s - 0.5
+        # pixel_centres small -> large: x_big = (x_small + 0.5) / s - 0.5
         to_big = np.array([[w_px / small_w, 0.0, 0.5 * w_px / small_w - 0.5],
                            [0.0, h_px / small_h, 0.5 * h_px / small_h - 0.5], [0.0, 0.0, 1.0]])
         matrix = (full @ to_big)[:2]
@@ -150,20 +190,40 @@ def resample(item: RasterItem, pitch_mm: float, smooth: bool = True):
 
 
 def render_item(item: RasterItem, lines_mm: float, algo: str, scan_angle: float = 0.0):
-    """Image prête à graver (0 = brûlé), à la résolution `lines_mm` lignes/mm et au tramage `algo`.
+    """Image ready to engrave (0 = burnt), at a resolution of `lines_mm` lines/mm and with the `algo` dithering.
 
-    Renvoie (tableau uint8, x_mm, y_mm, largeur mm, hauteur mm) : (x_mm, y_mm) est le coin bas-gauche.
+    Return (uint8 array, x_mm, y_mm, width mm, height mm): (x_mm, y_mm) is the bottom left corner.
 
-    `scan_angle` (degrés, balayage incliné) : l'image et son masque sont d'abord mis sur la toile du repère de
-    balayage (gcode.scan_frame.rotate_to_scan), PUIS tramés : tramer avant de tourner ferait du moiré. Le
-    tableau est alors celui de la toile, et (x_mm, y_mm, largeur, hauteur) son rectangle dans ce repère ;
-    render_item_canvas donne en plus le repère qui la ramène à la machine."""
+    `scan_angle` (degrees, inclined scan): the image and its mask are first put on the canvas of the scan
+    coordinates (gcode.scan_frame.rotate_to_scan), THEN dithered: dithering before rotating would cause moiré. The
+    array is then that of the canvas, and (x_mm, y_mm, width, height) its rectangle in these coordinates;
+    render_item_canvas also gives the frame that brings it back to the machine.
+
+    Args:
+        item: the image object.
+        lines_mm: lines per mm, unless the object has its own.
+        algo: dithering, unless the object has its own.
+        scan_angle: scan angle in degrees.
+
+    Returns:
+        (array, x_mm, y_mm, width mm, height mm).
+    """
     return render_item_canvas(item, lines_mm, algo, scan_angle)[0]
 
 
 def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle: float = 0.0):
-    """Comme render_item, mais renvoie (le même 5-uplet, frame) ; frame est le ScanFrame de la toile
-    (None sans balayage incliné), dans le repère des objets."""
+    """Like render_item, but returns (the same 5-tuple, frame); frame is the ScanFrame of the canvas (None without
+    inclined scan), in the coordinates of the objects.
+
+    Args:
+        item: the image object.
+        lines_mm: lines per mm, unless the object has its own.
+        algo: dithering, unless the object has its own.
+        scan_angle: scan angle in degrees.
+
+    Returns:
+        ((array, x_mm, y_mm, width mm, height mm), `ScanFrame` or None).
+    """
     pitch = 1.0 / max(item.lines_mm or lines_mm, 0.1)
     use = item.algo or algo
     gray, alpha, x0, y0, w_mm, h_mm = resample(item, pitch, smooth=not item.as_is)
@@ -180,13 +240,21 @@ def render_item_canvas(item: RasterItem, lines_mm: float, algo: str, scan_angle:
         out = np.where(gray > 128, 255, 0).astype(np.uint8)
     else:
         out = apply_error_diffusion(gray, use or "Floyd-Steinberg")
-    out[~inside] = 255                      # la tramée ne déborde pas de la pièce
+    out[~inside] = 255                      # the dithered one does not spill out of the part
     return (out, x0, y0, w_mm, h_mm), frame
 
 
 def swept_row_lengths(arr: np.ndarray, w_mm: float) -> np.ndarray:
-    """Longueur (mm) balayée par chaque ligne de `arr` (0 = brûlé) large de `w_mm`, comme à la génération : du
-    premier au dernier pixel gravé ; les lignes vides sont sautées (absentes du résultat)."""
+    """Length (mm) swept by each line of `arr` (0 = burnt) of width `w_mm`, as during generation: from the first to
+    the last engraved pixel; empty lines are skipped (absent from the result).
+
+    Args:
+        arr: dithered image, 0 = burnt.
+        w_mm: its width in mm.
+
+    Returns:
+        One length per non empty line.
+    """
     burned = np.asarray(arr) < 255
     swept = burned.any(axis=1)
     first = burned.argmax(axis=1)
@@ -197,10 +265,19 @@ def swept_row_lengths(arr: np.ndarray, w_mm: float) -> np.ndarray:
 # -- G-Code
 
 def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
-    """G-Code de la gravure de chaque image. `params` : JobParams du job (réglages de gravure d'image, origine) ;
-    les coordonnées des objets sont relatives à l'origine des calques vectoriels (params.vector_origin()).
+    """G-Code of the engraving of each image. `params`: JobParams of the job (image engraving settings, origin); the
+    coordinates of the objects are relative to the origin of the vector layers (params.vector_origin()).
 
-    Renvoie (lignes, durée en secondes, puissances % des tracés gravés)."""
+    Return (lines, duration in seconds, powers % of the engraved paths).
+
+    Args:
+        items: image objects, in engraving order.
+        params: `JobParams` of the job.
+        progress: progress callback, or None.
+
+    Returns:
+        (lines, duration in seconds, powers %).
+    """
     lines: list[str] = []
     seconds = 0.0
     samples: list[float] = []
@@ -216,12 +293,12 @@ def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
         own = dataclasses.replace(
             params, width_mm=w_mm, height_mm=h_mm, origin_pos=ORIGIN_BOTTOM_LEFT, offset_x=0.0, offset_y=0.0,
             algo=GRAYSCALE_ALGO if gray_mode else "")
-        # image_origin ajoute la distance de surbalayage à offset_x : on la retire pour que le premier point
-        # tombe pile sur x0.
+        # image_origin adds the overscan distance to offset_x: we remove it so that the first dot
+        # falls right on x0.
         margin_x, margin_y = image_overscan_margin(own)
         own = dataclasses.replace(own, offset_x=base_x + x0 - margin_x, offset_y=base_y + y0 - margin_y)
-        # Balayage incliné : la toile (déjà tramée dans le repère de balayage) et son repère, en coordonnées
-        # du plateau ; raster_image_gcode ne tourne pas l'image une seconde fois.
+        # Tilted scan: the canvas (already dithered in the scan frame) and its frame, in bed
+        # coordinates; raster_image_gcode does not rotate the image a second time.
         canvas = None
         if frame is not None:
             canvas = (dataclasses.replace(frame, cx=base_x + frame.cx, cy=base_y + frame.cy),
@@ -241,8 +318,16 @@ def raster_objects_gcode(items: Sequence[RasterItem], params, progress=None):
 
 
 def raster_extent(items: Sequence[RasterItem], params):
-    """(x_min, y_min, x_max, y_max) sur le plateau de toutes les images, ou None s'il n'y en a pas : sert aux
-    contrôles de débordement."""
+    """(x_min, y_min, x_max, y_max) on the bed of all the images, or None if there are none: used by the overflow
+    checks.
+
+    Args:
+        items: image objects.
+        params: `JobParams` of the job.
+
+    Returns:
+        (x_min, y_min, x_max, y_max) in mm, or None.
+    """
     if not items:
         return None
     base_x, base_y = params.vector_origin()
@@ -253,13 +338,27 @@ def raster_extent(items: Sequence[RasterItem], params):
 
 def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), max_side: int = 700,
                  settings=None, px_per_mm: float = 10.0, algo: str = "", material=None) -> np.ndarray:
-    """Aperçu de l'image sur le canevas : tableau uint8 (hauteur, largeur, 4) en B, G, R, A (QImage ARGB32), où ce
-    qui brûle (sombre, dans la pièce) a la couleur `color_rgb` et le reste est transparent, quel que soit le fond.
-    Réduit à `max_side` points au plus, puis avec ses réglages photo `settings` (image.dithering.apply_settings ;
-    `px_per_mm` : résolution de `gray`) et tramé à cette taille par `algo` ("" : tons seulement).
-    `material` (preset de gcode.preview.PREVIEW_MATERIALS : `material_rgb`, `burn_rgb`) : l'image est alors
-    dessinée comme la matière gravée (fond de la matière, trait de brûlure par-dessus), opaque là où l'image l'est ;
-    sans lui, seul ce qui brûle est dessiné, dans `color_rgb`."""
+    """Preview of the image on the canvas: uint8 array (height, width, 4) in B, G, R, A (QImage ARGB32), where what
+    burns (dark, inside the part) has the color `color_rgb` and the rest is transparent, whatever the background.
+    Reduced to `max_side` points at most, then with its `settings` photo adjustments
+    (image.dithering.apply_settings; `px_per_mm`: resolution of `gray`) and dithered at that size by `algo` ("":
+    tones only). `material` (preset of gcode.preview.PREVIEW_MATERIALS: `material_rgb`, `burn_rgb`): the image is
+    then drawn like the engraved material (material background, burn stroke on top), opaque where the image is;
+    without it, only what burns is drawn, in `color_rgb`.
+
+    Args:
+        gray: 2D uint8 image.
+        alpha: its mask.
+        color_rgb: color of the burn without `material`.
+        max_side: largest side of the preview.
+        settings: photo adjustments, or None.
+        px_per_mm: resolution of `gray`.
+        algo: dithering, "" for tones only.
+        material: material preset, or None.
+
+    Returns:
+        The B, G, R, A array.
+    """
     h, w = gray.shape
     scale = min(1.0, max_side / float(max(h, w)))
     if scale < 1.0:
@@ -278,7 +377,7 @@ def preview_bgra(gray: np.ndarray, alpha: np.ndarray, color_rgb=(217, 140, 63), 
     if material is not None:
         base = np.array(material["material_rgb"], np.float32)
         burnt = np.array(material["burn_rgb"], np.float32)
-        tone = (255.0 - gray.astype(np.float32)) / 255.0                          # 1 : brûlé à fond
+        tone = (255.0 - gray.astype(np.float32)) / 255.0                          # 1: fully burnt
         rgb = base + (burnt - base) * np.clip(tone, 0.0, 1.0)[..., None]          # R, G, B
         out[..., :3] = np.clip(rgb[..., ::-1], 0, 255).astype(np.uint8)       # B, G, R
         out[..., 3] = alpha

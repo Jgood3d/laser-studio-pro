@@ -1,6 +1,7 @@
-"""Sujet de la photo : détourage GrabCut, réseau de neurones (subject_ai), visage, choix automatique.
+"""Subject of the photo: GrabCut cut-out, neural network (`subject_ai`), face, automatic choice.
 
-Partie du calcul de Stencil Studio (voir core/__init__.py)."""
+Part of the Stencil Studio computation (see `core/__init__.py`).
+"""
 
 import cv2
 import numpy as np
@@ -10,8 +11,11 @@ from .tones import otsu_value
 
 
 def _grabcut_input(small):
-    """GrabCut modélise des couleurs. Sur une image grise (R=G=B) les statistiques sont dégénérées
-    et il ne trouve aucun sujet : on lui donne alors 3 canaux utiles (gris, gris flou, texture)."""
+    """Image given to GrabCut.
+
+    GrabCut models colours. On a grey image (R=G=B) the statistics are degenerate and it finds no subject, so it
+    is given 3 useful channels instead (grey, blurred grey, texture).
+    """
     ch = small.astype(np.int16)
     spread = np.abs(ch[..., 0] - ch[..., 1]).mean() + np.abs(ch[..., 1] - ch[..., 2]).mean()
     if spread > 6:
@@ -25,8 +29,18 @@ def _grabcut_input(small):
 
 
 def remove_background(rgb, rect, codes=None, iters=5, size=500):
-    """Isole le sujet. rect=(x,y,w,h) fractions 0-1 ; codes = repères (0/1/2) même cadrage.
-    Retourne un masque 0/1 (tout à 1 si GrabCut échoue)."""
+    """Cut the subject out with GrabCut.
+
+    Args:
+        rgb: Image as an RGB uint8 array.
+        rect: Rectangle (x, y, w, h) around the subject, in fractions 0..1 of the image.
+        codes: Painted marks on the same framing (0 = none, 1 = subject, 2 = background), or None.
+        iters: Number of GrabCut iterations.
+        size: Long side in px of the reduced image GrabCut works on.
+
+    Returns:
+        A 0/1 mask of the size of `rgb`, all 1 if GrabCut fails.
+    """
     h, w = rgb.shape[:2]
     scale = float(size) / max(h, w)
     sw, sh = max(16, round(w * scale)), max(16, round(h * scale))
@@ -57,8 +71,16 @@ def remove_background(rgb, rect, codes=None, iters=5, size=500):
 
 
 def detect_face(rgb):
-    """Cherche le visage principal. Retourne (x, y, w, h) en fraction de l'image, ou None.
-    1) détecteur en cascade d'OpenCV s'il est installé avec ses données ; 2) sinon, zone de teinte chair (photos en couleur)."""
+    """Look for the main face.
+
+    Uses the OpenCV cascade detector if installed with its data, else the skin coloured area (colour photos).
+
+    Args:
+        rgb: Image as an RGB uint8 array.
+
+    Returns:
+        The tuple (x, y, w, h) in fractions of the image, or None.
+    """
     h, w = rgb.shape[:2]
     sc = 640.0 / max(h, w)
     small = cv2.resize(rgb, (max(1, int(w * sc)), max(1, int(h * sc))), interpolation=cv2.INTER_AREA) if sc < 1 else rgb
@@ -77,7 +99,7 @@ def detect_face(rgb):
         pass
     ycc = cv2.cvtColor(small, cv2.COLOR_RGB2YCrCb)
     skin = ((ycc[..., 1] >= 135) & (ycc[..., 1] <= 175) & (ycc[..., 2] >= 80) & (ycc[..., 2] <= 125)).astype(np.uint8)
-    if skin.mean() < 0.01:      # image en niveaux de gris ou sans teinte chair
+    if skin.mean() < 0.01:      # greyscale image or without skin tone
         return None
     k = max(3, sw // 80) | 1
     skin = cv2.morphologyEx(skin, cv2.MORPH_OPEN, np.ones((k, k), np.uint8))
@@ -95,12 +117,20 @@ def detect_face(rgb):
     if best is None:
         return None
     x, y, bw, bh = best
-    bh = min(bh, int(bw * 1.3))        # le cou et les épaules sont aussi de la peau : on garde un rectangle de visage
+    bh = min(bh, int(bw * 1.3))        # neck and shoulders are skin too: a face rectangle is kept
     return (x / sw, y / sh, bw / sw, bh / sh)
 
 
 def ai_mask(rgb, valid=None):
-    """Masque du sujet par IA (subject_ai), ou None si indisponible."""
+    """Mask of the subject found by the neural network (`subject_ai`).
+
+    Args:
+        rgb: Image as an RGB uint8 array.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+
+    Returns:
+        The mask, or None if the model is unavailable or fails.
+    """
     try:
         try:
             from .. import subject_ai
@@ -112,8 +142,15 @@ def ai_mask(rgb, valid=None):
 
 
 def auto_subject(rgb, valid=None):
-    """Sujet sur fond uni : pixels éloignés de la couleur du bord de l'image, silhouette pleine (trous comblés).
-    Retourne un masque uint8 (1 = sujet) ou None si le fond n'est pas uni / le résultat n'est pas plausible."""
+    """Subject on a plain background: pixels far from the colour of the image border, holes filled.
+
+    Args:
+        rgb: Image as an RGB uint8 array.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+
+    Returns:
+        A uint8 mask (1 = subject), or None if the background is not plain or the result is implausible.
+    """
     h, w = rgb.shape[:2]
     k = 640.0 / max(h, w)
     small = cv2.resize(rgb, (max(8, int(w * k)), max(8, int(h * k))), interpolation=cv2.INTER_AREA) if k < 1 else rgb
@@ -126,7 +163,7 @@ def auto_subject(rgb, valid=None):
     bg = np.median(lab[bm], axis=0)
     dist = np.linalg.norm(lab - bg, axis=2)
     if np.percentile(dist[bm], 90) > 18:
-        return None                                        # fond non uni
+        return None                                        # background not uniform
     d8 = np.clip(dist * 2.5, 0, 255).astype(np.uint8)
     thr = max(30.0, otsu_value(d8.ravel()) * 0.8)
     m = (d8 > thr).astype(np.uint8)
@@ -140,8 +177,8 @@ def auto_subject(rgb, valid=None):
             seed = (x, y)
             break
     if seed is not None:
-        cv2.floodFill(inv, ff, seed, 2)                     # fond relié au bord
-        m = (inv != 2).astype(np.uint8)                     # tout le reste = sujet (trous comblés)
+        cv2.floodFill(inv, ff, seed, 2)                     # background connected to the edge
+        m = (inv != 2).astype(np.uint8)                     # all the rest = subject (holes filled)
     n, lbl, st, _ = cv2.connectedComponentsWithStats(m, 8)
     if n <= 1:
         return None

@@ -1,9 +1,9 @@
-"""Compte à rebours avant la gravure : quelques secondes pour mettre ses lunettes de protection. Un anneau se
-vide en continu autour du nombre de secondes, un « tic » doux marque chaque seconde et un accord le départ
-(core/sounds.py). Annuler (ou Échap) arrête tout : la gravure ne part pas.
+"""Countdown before engraving: a few seconds to put on one's safety goggles. A ring empties continuously around the
+number of seconds, a soft "tick" marks each second and a chord the start (core/sounds.py). Cancel (or Esc) stops
+everything: the engraving does not start.
 
     if CountdownDialog(5, parent).exec() == QDialog.DialogCode.Accepted:
-        ...   # la gravure peut démarrer
+        ...   # the engraving can start
 """
 import math
 
@@ -14,13 +14,14 @@ from PyQt6.QtWidgets import QApplication, QDialog, QDialogButtonBox, QLabel, QVB
 from laser_studio.core import sounds
 from laser_studio.i18n import tr
 
-FRAME_MS = 16                        # rafraîchissement de l'anneau (~60 images par seconde)
-LAST_SECOND = QColor("#f39c12")      # dernière seconde : l'anneau passe à l'orange
+FRAME_MS = 16                        # ring refresh (~60 frames per second)
+LAST_SECOND = QColor("#f39c12")      # last second: the ring turns orange
 
 
 class CountdownRing(QWidget):
-    """Anneau de progression et nombre de secondes restantes. `remaining` : secondes restantes (décimales),
-    `total` : durée du compte à rebours."""
+    """Progress ring and number of remaining seconds. `remaining`: remaining seconds (decimal), `total`: duration of
+    the countdown.
+    """
 
     def __init__(self, total, parent=None):
         super().__init__(parent)
@@ -29,10 +30,20 @@ class CountdownRing(QWidget):
         self.setMinimumSize(220, 220)
 
     def set_remaining(self, remaining):
+        """Set the remaining seconds and redraw.
+
+        Args:
+            remaining: seconds left, negative values counting as 0.
+        """
         self.remaining = max(0.0, remaining)
         self.update()
 
     def paintEvent(self, _event):
+        """Draw the ring and the number of seconds.
+
+        Args:
+            _event: Qt paint event.
+        """
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.Antialiasing)
         side = min(self.width(), self.height()) - 24
@@ -44,7 +55,7 @@ class CountdownRing(QWidget):
         painter.drawEllipse(rect)
         color = LAST_SECOND if self.remaining <= 1.0 else self.palette().color(QPalette.ColorRole.Highlight)
         painter.setPen(QPen(color, width, cap=Qt.PenCapStyle.RoundCap))
-        # Part restante, depuis midi dans le sens des aiguilles d'une montre (angles Qt : 1/16 de degré).
+        # Remaining part, clockwise from noon (Qt angles: 1/16 of a degree).
         span = int(-360 * 16 * self.remaining / self.total) if self.total else 0
         painter.drawArc(rect, 90 * 16, span)
         font = QFont(self.font())
@@ -56,8 +67,9 @@ class CountdownRing(QWidget):
 
 
 class CountdownDialog(QDialog):
-    """Accepted à la fin du compte à rebours, Rejected si l'utilisateur annule. `play` : joue un son (TICK ou
-    GO), renvoie False s'il n'a pas pu (un bip système le remplace)."""
+    """Accepted at the end of the countdown, Rejected if the user cancels. `play`: plays a sound (TICK or GO),
+    returns False if it could not (a system beep replaces it).
+    """
 
     def __init__(self, seconds, parent=None, play=sounds.play):
         super().__init__(parent)
@@ -92,6 +104,11 @@ class CountdownDialog(QDialog):
         self._last_whole = None
 
     def showEvent(self, event):
+        """Start the countdown when shown.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         if not self._timer.isActive():
             self._clock.start()
@@ -99,12 +116,17 @@ class CountdownDialog(QDialog):
             self._tick()
 
     def done(self, result):
+        """Stop the timer and close.
+
+        Args:
+            result: Qt dialog result code.
+        """
         self._timer.stop()
         super().done(result)
 
     def _sound(self, name):
         if not self._play(name):
-            QApplication.beep()                         # pas de lecteur audio : bip système
+            QApplication.beep()                         # no audio player: system beep
 
     def _tick(self):
         remaining = self.seconds - self._clock.elapsed() / 1000.0
@@ -113,7 +135,7 @@ class CountdownDialog(QDialog):
             self.accept()
             return
         self.ring.set_remaining(remaining)
-        whole = math.ceil(remaining)                # 5, 4, 3, 2, 1 : un « tic » à chaque nouvelle seconde
+        whole = math.ceil(remaining)                # 5, 4, 3, 2, 1: a "tick" on each new second
         if whole != self._last_whole:
             self._last_whole = whole
             self._sound(sounds.TICK)

@@ -1,10 +1,10 @@
-"""Sons de l'application, fabriqués à la volée : une note douce de carillon (attaque rapide, extinction
-progressive, légère harmonique d'octave) plutôt qu'un bip strident. Aucun fichier livré, aucune dépendance :
-le son est joué par le système (winsound sous Windows, pw-play / paplay / aplay sous Linux, afplay sous macOS).
+"""Sounds of the application, made on the fly: a soft chime note (quick attack, gradual fade, slight octave harmonic)
+rather than a shrill beep. No file shipped, no dependency: the sound is played by the system (winsound on Windows,
+pw-play / paplay / aplay on Linux, afplay on macOS).
 
-    play(TICK)          # « tic » du compte à rebours avant la gravure
-    play(GO)            # la gravure démarre
-    if not play(TICK):  # aucun lecteur audio : à l'appelant de faire un bip système
+    play(TICK)          # "tick" of the countdown before engraving
+    play(GO)            # the engraving starts
+    if not play(TICK):  # no audio player: up to the caller to make a system beep
         ...
 """
 import io
@@ -18,13 +18,22 @@ import tempfile
 import wave
 
 RATE = 44100
-# Lecteurs audio essayés dans l'ordre (Linux : PipeWire, PulseAudio, ALSA ; macOS).
+# Audio players tried in order (Linux: PipeWire, PulseAudio, ALSA; macOS).
 PLAYERS = (("pw-play",), ("paplay",), ("aplay", "-q"), ("afplay",))
 
 
 def chime(notes, duration, volume=0.35):
-    """WAV (octets, mono 16 bits) : les fréquences `notes` (Hz) jouées ensemble pendant `duration` secondes,
-    attaque de 5 ms (pas de clic) puis extinction exponentielle, chaque note avec son octave à 25 %."""
+    """WAV (bytes, 16 bit mono): the `notes` frequencies (Hz) played together during `duration` seconds, 5 ms attack
+    (no click) then exponential fade, each note with its octave at 25 %.
+
+    Args:
+        notes: frequencies in Hz.
+        duration: in seconds.
+        volume: from 0 to 1.
+
+    Returns:
+        The content of the WAV file.
+    """
     frames = bytearray()
     for i in range(int(RATE * duration)):
         t = i / RATE
@@ -40,13 +49,20 @@ def chime(notes, duration, volume=0.35):
     return buffer.getvalue()
 
 
-TICK = "tick"       # La 5, court : une seconde de moins
-GO = "go"           # Mi 5 + Si 5 (une quinte), plus long : la gravure démarre
+TICK = "tick"       # A 5, short: one second less
+GO = "go"           # E 5 + B 5 (a fifth), longer: the engraving starts
 SOUNDS = {TICK: lambda: chime((880.0,), 0.18), GO: lambda: chime((659.25, 987.77), 0.7)}
 
 
 def sound_file(name):
-    """Fichier WAV du son `name`, écrit une fois dans le dossier temporaire (les lecteurs lisent un fichier)."""
+    """WAV file of the sound `name`, written once in the temporary folder (players read a file).
+
+    Args:
+        name: key of `SOUNDS`.
+
+    Returns:
+        The path of the file.
+    """
     path = os.path.join(tempfile.gettempdir(), f"laser-studio-pro-{name}.wav")
     if not os.path.isfile(path):
         with open(path, "wb") as f:
@@ -55,12 +71,19 @@ def sound_file(name):
 
 
 def play(name):
-    """Joue le son `name` sans attendre la fin. False si aucun lecteur audio n'est disponible ou si la lecture
-    échoue (le son n'est qu'un confort : jamais d'exception)."""
+    """Play the sound `name` without waiting for the end. False if no audio player is available or if playback fails
+    (the sound is only a comfort: never an exception).
+
+    Args:
+        name: key of `SOUNDS`.
+
+    Returns:
+        True if playback was started.
+    """
     try:
         path = sound_file(name)
         if sys.platform == "win32":
-            import winsound      # module standard, Windows seulement
+            import winsound      # standard module, Windows only
             winsound.PlaySound(path, winsound.SND_FILENAME | winsound.SND_ASYNC)
             return True
         for player in PLAYERS:

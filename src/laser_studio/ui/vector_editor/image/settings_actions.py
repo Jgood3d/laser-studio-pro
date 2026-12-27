@@ -1,18 +1,30 @@
-"""Matières et filtre du panneau de réglages d'une image (ImageSettingsPanel), reliés à son modèle.
+"""Materials and filter of the settings panel of an image (ImageSettingsPanel), connected to its model.
 
-    connect_settings_actions(panel, image_settings, library, dialogs, parent)
+connect_settings_actions(panel, image_settings, library, dialogs, parent)
 """
 from laser_studio.i18n import tr
 from laser_studio.ui.vector_editor.image.cartoon_dialog import CartoonFilterDialog
-from laser_studio.ui.vector_editor.image.settings_panel import FILTER_CARTOON
+from laser_studio.ui.vector_editor.image.charcoal_dialog import CharcoalFilterDialog
+from laser_studio.ui.vector_editor.image.settings_panel import FILTER_CARTOON, FILTER_CHARCOAL
+
+# Filter of the list -> its settings window. One filter at a time: the window sets the other to 0.
+FILTER_DIALOGS = {FILTER_CARTOON: CartoonFilterDialog, FILTER_CHARCOAL: CharcoalFilterDialog}
 
 
 def connect_settings_actions(settings, image_settings, library, dialogs, parent):
-    """Matières et filtre du panneau `settings` (ImageSettingsPanel) lié à `image_settings` (ImageSettings) :
-    liste des matières (`library` : ImageMaterials), boutons « + » / « − », « Appliquer un filtre ». Servent aux
-    images de l'éditeur vectoriel (`parent` : parent des fenêtres)."""
-    # Matière choisie par l'utilisateur (pas par programme) : pose ses réglages de correction de l'image
-    # (fond, négatif, tons, netteté, algorithme).
+    """Materials and filter of the panel `settings` (ImageSettingsPanel) bound to `image_settings` (ImageSettings):
+    list of materials (`library`: ImageMaterials), "+" / "−" buttons, "Apply a filter". Used for the images of
+    the vector editor (`parent`: parent of the windows).
+
+    Args:
+        settings: ImageSettingsPanel.
+        image_settings: ImageSettings model.
+        library: ImageMaterials holding the materials of the user.
+        dialogs: UserDialogs used to ask the user.
+        parent: parent widget of the dialogs.
+    """
+    # Material chosen by the user (not by the program): applies its image correction settings
+    # (background, negative, tones, sharpness, algorithm).
     settings.set_user_materials(library.user_names())
 
     def choose_material(_index):
@@ -20,8 +32,9 @@ def connect_settings_actions(settings, image_settings, library, dialogs, parent)
         image_settings.choose_material(key, library.get(key))
 
     def save_material():
-        """« + » : les réglages actuels deviennent une matière de l'utilisateur (une matière fournie n'est
-        jamais modifiée : le même nom crée une matière à soi)."""
+        """"+": the current settings become a material of the user (a supplied material is never modified: the same
+        name creates one of one's own).
+        """
         title = tr("img.mat_save_title")
         name = dialogs.ask_text(title, tr("img.mat_save_label"), library.user_name(image_settings.material))
         name = (name or "").strip()
@@ -37,7 +50,7 @@ def connect_settings_actions(settings, image_settings, library, dialogs, parent)
         image_settings.update(material=key)
 
     def delete_material():
-        """« − » : supprime la matière de l'utilisateur affichée ; les réglages actuels restent tels quels."""
+        """"−": delete the displayed user material; the current settings stay as they are."""
         key = image_settings.material
         if not library.is_user(key):
             return
@@ -53,24 +66,24 @@ def connect_settings_actions(settings, image_settings, library, dialogs, parent)
     settings.material_combo.activated.connect(choose_material)
     settings.material_save_requested.connect(save_material)
     settings.material_delete_requested.connect(delete_material)
-    # « Appliquer un filtre » : Effet BD ouvre sa fenêtre (aperçu en direct, Annuler remet l'image) ;
-    # « Aucun » retire l'effet. Fenêtre NON modale : un bureau comme GNOME accroche une fenêtre modale à
-    # la fenêtre principale (la déplacer entraînait et redimensionnait la fenêtre principale).
-    open_dialog = []
+    # "Appliquer un filtre" (apply a filter): Comic effect and Charcoal open their window (live preview, Cancel restores
+    # the image); "Aucun" (none) removes the effect. NON modal window: a desktop like GNOME attaches a modal window to
+    # the main window (moving it dragged and resized the main window).
+    open_dialog = []                                    # [(filter name, window)]: at most one
 
     def choose_filter(name):
-        if name == FILTER_CARTOON:
-            if open_dialog:                              # déjà ouverte : ramenée devant
-                open_dialog[0].raise_()
-                open_dialog[0].activateWindow()
-                return
-            dialog = CartoonFilterDialog(image_settings, parent)
+        if open_dialog and open_dialog[0][0] == name:    # already open: brought to the front
+            open_dialog[0][1].raise_()
+            open_dialog[0][1].activateWindow()
+            return
+        if open_dialog:
+            open_dialog[0][1].accept()                   # closed without restoring the old setting
+        if name in FILTER_DIALOGS:
+            dialog = FILTER_DIALOGS[name](image_settings, parent)
             dialog.finished.connect(lambda _result: open_dialog.clear())
-            open_dialog.append(dialog)
+            open_dialog.append((name, dialog))
             dialog.show()
         else:
-            if open_dialog:
-                open_dialog[0].accept()                  # fermée sans remettre l'ancien réglage
-            image_settings.update(cartoon_radius=0)
+            image_settings.update(cartoon_radius=0, charcoal_radius=0)
 
     settings.filter_requested.connect(choose_filter)

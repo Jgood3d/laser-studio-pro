@@ -1,6 +1,6 @@
-"""Tableau des calques (LayerManagerWidget) : vue du modèle LayersModel,
-dans l'onglet Configurer. La liste garde l'essentiel ; le volet de droite montre
-les autres réglages du calque choisi, ceux de son mode seulement."""
+"""Table of the layers (LayerManagerWidget): view of the LayersModel model, in the Configure tab. The list keeps the
+essential; the pane on the right shows the other settings of the chosen layer, those of its mode only.
+"""
 from PyQt6.QtCore import QEvent, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QAction
 from PyQt6.QtWidgets import (
@@ -18,22 +18,36 @@ from laser_studio.models.layers import (
 )
 
 
-class LayerManagerWidget(QWidget):
-    """Liste des calques : Couleur | Nom | Mode | Puissance | Vitesse | Passes | Actif. À droite, le volet
-    `details` montre les autres réglages du calque choisi (une page par calque), en mots, et seulement ceux
-    qui servent dans son mode (DETAIL_MODES).
+class _LayerTable(QTableWidget):
+    """Hovering a cell does not choose its layer. When the mouse is tracked (the theme style does so for hovering),
+    Qt passes each move to edit(): it gave the focus to the field of the hovered cell (mode list, power…), and
+    this focus chose the layer.
+    """
 
-    Vue du modèle des calques (LayersModel) : chaque saisie appelle
-    `mgr.update(...)`, et la table se met à jour à partir des signaux du
-    modèle, quelle que soit l'origine du changement (saisie, matériau,
-    profil machine, projet). `layers_changed` relaie `mgr.changed`."""
+    def edit(self, index, trigger=None, event=None):
+        if trigger is None:                                          # edit(index): opening requested by the code
+            return super().edit(index)
+        if event is not None and event.type() == QEvent.Type.MouseMove:
+            return False
+        return super().edit(index, trigger, event)
+
+
+class LayerManagerWidget(QWidget):
+    """List of the layers: Colour | Name | Mode | Power | Speed | Passes | Active. On the right, the `details` pane
+    shows the other settings of the chosen layer (one page per layer), in words, and only those which are useful
+    in its mode (DETAIL_MODES).
+
+    View of the layers model (LayersModel): each input calls `mgr.update(...)`, and the table updates from the
+    signals of the model, whatever the origin of the change (input, material, machine profile, project).
+    `layers_changed` relays `mgr.changed`.
+    """
 
     layers_changed = pyqtSignal()
 
     COLUMN_KEYS = ["layers.col.color", "layers.col.name", "layers.col.mode",
                    "layers.col.power", "layers.col.speed", "layers.col.passes", "layers.col.active"]
 
-    # Réglages du volet, dans l'ordre : (clé de l'éditeur, libellé, modes où il sert ; None = tous).
+    # Settings of the side panel, in order: (editor key, label, modes where it is used; None = all).
     DETAIL_ROWS = (
         ("line_interval", "layers.detail.fill_step", (ENGRAVE_MODE,)),
         ("scan_angle", "layers.detail.scan_angle", (ENGRAVE_MODE,)),
@@ -53,12 +67,12 @@ class LayerManagerWidget(QWidget):
     def __init__(self, layer_manager: LayersModel, parent=None, focal_getter=None):
         super().__init__(parent)
         self.mgr = layer_manager
-        # Callable optionnel (ex. lambda: self.machine.focal)
-        # renvoyant la taille du spot laser (mm) réglée dans Paramètres
-        # Machine — même logique de lien que l'onglet Image & Filtres
-        # (mode "Focale laser" pour l'intervalle de lignes du tramage).
+        # Optional callable (e.g. lambda: self.machine.focal)
+        # returning the laser spot size (mm) set in "Paramètres
+        # Machine" (machine settings) — same link logic as the "Image & Filtres" tab
+        # ("Focale laser" (laser focal) mode for the dithering line interval).
         self.focal_getter = focal_getter
-        # Éditeurs de chaque ligne, par identifiant de calque : {réglage: widget}.
+        # Editors of each row, by layer identifier: {setting: widget}.
         self._editors = {}
 
         self.COLUMNS = [tr(k) for k in self.COLUMN_KEYS]
@@ -66,8 +80,8 @@ class LayerManagerWidget(QWidget):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
 
-        # Ajouter / supprimer / monter / descendre : des actions, affichées par
-        # l'onglet Calques dans une barre flottante sur la table (LayersTab).
+        # Add / delete / move up / move down: actions, displayed by
+        # the layers tab in a floating bar on the table (LayersTab).
         self.layer_actions = []
         for key, tip_key, slot in (
             ("layers.add", None, self.on_add),
@@ -81,12 +95,12 @@ class LayerManagerWidget(QWidget):
             action.triggered.connect(lambda _checked=False, s=slot: s())
             self.layer_actions.append(action)
 
-        self.table = QTableWidget(0, len(self.COLUMNS))
+        self.table = _LayerTable(0, len(self.COLUMNS))
         self.table.setHorizontalHeaderLabels(self.COLUMNS)
-        # Chaque cellule contient un composant (setCellWidget) : sans réglage, les colonnes
-        # gardent la largeur par défaut de Qt (100 px), plus étroite que leur contenu (en-têtes
-        # coupés, champs qui débordent sur la colonne voisine). Chaque colonne prend donc la
-        # largeur de son contenu, en-tête compris ; le nom prend la place restante.
+        # Each cell contains a component (setCellWidget): without a setting, the columns
+        # keep Qt's default width (100 px), narrower than their content (headers
+        # cut, fields overflowing into the next column). So each column takes the
+        # width of its content, header included; the name takes the remaining room.
         header = self.table.horizontalHeader()
         for col in range(len(self.COLUMNS)):
             header.setSectionResizeMode(
@@ -95,13 +109,13 @@ class LayerManagerWidget(QWidget):
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setSelectionMode(QAbstractItemView.SelectionMode.SingleSelection)
         layout.addWidget(self.table, 1)
-        # Volet des réglages du calque choisi : une page par ligne, dans le même ordre.
+        # Side panel of the chosen layer's settings: one page per row, in the same order.
         self.details = QStackedWidget()
         self.details.setMinimumWidth(340)
         layout.addWidget(self.details)
         self.table.currentCellChanged.connect(lambda row, *_: self._show_details(row))
 
-        # Abonnement au modèle.
+        # Subscription to the model.
         for signal in (self.mgr.layers_reset, self.mgr.layer_added,
                        self.mgr.layer_removed, self.mgr.layers_reordered):
             signal.connect(self.refresh)
@@ -110,10 +124,14 @@ class LayerManagerWidget(QWidget):
 
         self.refresh()
 
-    # -- construction des lignes -------------------------------------------------
+    # -- row construction ------------------------------------------------------
     def refresh(self, *_args):
-        """Reconstruit toutes les lignes à partir du modèle ; le calque choisi le reste s'il existe encore."""
-        chosen = self.table.property(f"row_layer_{self.table.currentRow()}")   # avant un déplacement éventuel
+        """Rebuild all rows from the model; the chosen layer stays chosen if it still exists.
+
+        Args:
+            _args: ignored arguments of the connected signals.
+        """
+        chosen = self.table.property(f"row_layer_{self.table.currentRow()}")   # before a possible move
         self.table.blockSignals(True)
         self.table.setRowCount(0)
         while self.details.count():
@@ -136,7 +154,7 @@ class LayerManagerWidget(QWidget):
         lid = layer.id
         editors = {}
 
-        # Couleur (bouton pastille)
+        # Colour (swatch button)
         btn_color = QToolButton()
         btn_color.setFixedSize(28, 22)
         self._style_color_button(btn_color, layer.color)
@@ -146,7 +164,7 @@ class LayerManagerWidget(QWidget):
 
         name_edit = QLineEdit(layer.name)
         if self.mgr.is_base_layer(layer):
-            # Calque de base : nom fixe (voir LayersModel.ensure_base_layers).
+            # Base layer: fixed name (see LayersModel.ensure_base_layers).
             name_edit.setReadOnly(True)
             name_edit.setToolTip(tr("layers.base_name_tip"))
         else:
@@ -195,7 +213,7 @@ class LayerManagerWidget(QWidget):
         btn_focal = QToolButton()
         btn_focal.setCheckable(True)
         btn_focal.setChecked(layer.line_interval_linked)
-        btn_focal.setFixedSize(24, 22)
+        btn_focal.setFixedSize(30, 22)          # 🔗 / 🎯 and the theme margins: 29 px, cut at 24
         btn_focal.setEnabled(self.focal_getter is not None)
         self._style_link_button(btn_focal, layer.line_interval_linked)
         btn_focal.toggled.connect(lambda checked, i=lid: self._on_link_toggled(checked, i))
@@ -205,8 +223,8 @@ class LayerManagerWidget(QWidget):
 
         self._update_fill_quality(spin_fill)
 
-        # Surbalayage : propre à la gravure remplie (grisé pour les autres modes), et seulement si l'option
-        # est activée dans Configuration GRBL, qui en donne le mode et la distance.
+        # Overscan: specific to filled engraving (greyed out for other modes), and only if the option
+        # is enabled in "Configuration GRBL", which gives its mode and distance.
         chk_overscan = QCheckBox()
         chk_overscan.setChecked(layer.overscan)
         chk_overscan.setToolTip(tr("layers.overscan_tip"))
@@ -214,7 +232,7 @@ class LayerManagerWidget(QWidget):
         chk_overscan.stateChanged.connect(lambda v, i=lid: self._set(i, "overscan", bool(v)))
         editors["overscan"] = chk_overscan
 
-        # Commande laser du calque : celle de Configuration GRBL, ou M4 / M3 pour ce calque seulement.
+        # Laser command of the layer: that of "Configuration GRBL", or M4 / M3 for this layer only.
         combo_laser = QComboBox()
         for cmd, key in (("", "layers.laser_auto"), ("M4", "layers.laser_m4"), ("M3", "layers.laser_m3")):
             combo_laser.addItem(tr(key), cmd)
@@ -225,8 +243,8 @@ class LayerManagerWidget(QWidget):
         )
         editors["laser_cmd"] = combo_laser
 
-        # Ponts de maintien : propres à la découpe (grisés pour les autres modes) ; la largeur ne sert que si
-        # le calque a au moins un pont.
+        # Holding tabs: specific to cutting (greyed out for other modes); the width only matters if
+        # the layer has at least one tab.
         chk_tabs = QCheckBox()
         chk_tabs.setChecked(layer.tabs)
         chk_tabs.setToolTip(tr("layers.tabs_tip"))
@@ -245,7 +263,7 @@ class LayerManagerWidget(QWidget):
         spin_tab_width.valueChanged.connect(lambda v, i=lid: self._set(i, "tab_width", v))
         editors["tab_width"] = spin_tab_width
 
-        # Compensation du kerf : case + largeur de la saignée, propres à la découpe.
+        # Kerf compensation: checkbox + kerf width, specific to cutting.
         chk_kerf = QCheckBox()
         chk_kerf.setChecked(layer.kerf)
         chk_kerf.setToolTip(tr("layers.kerf_tip"))
@@ -258,7 +276,7 @@ class LayerManagerWidget(QWidget):
         editors["kerf"] = chk_kerf
         editors["kerf_width"] = spin_kerf
 
-        # Arcs d'entrée et de sortie : case + rayon, propres à la découpe.
+        # Lead-in and lead-out arcs: checkbox + radius, specific to cutting.
         chk_lead = QCheckBox()
         chk_lead.setChecked(layer.lead)
         chk_lead.setToolTip(tr("layers.lead_tip"))
@@ -271,7 +289,7 @@ class LayerManagerWidget(QWidget):
         editors["lead"] = chk_lead
         editors["lead_radius"] = spin_lead
 
-        # Perforation (mode Perforation seulement) : longueur d'un trait | longueur d'un vide, en mm.
+        # Perforation ("Perforation" mode only): length of a dash | length of a gap, in mm.
         for field, editor_key in (("perf_dash", "perf_dash"), ("perf_gap", "perf_gap")):
             spin_perf = double_spin(PERF_LENGTH_MIN_MM, PERF_LENGTH_MAX_MM, getattr(layer, field), decimals=1, step=0.1)
             spin_perf.setToolTip(tr("layers.perf_tip"))
@@ -279,7 +297,7 @@ class LayerManagerWidget(QWidget):
             spin_perf.valueChanged.connect(lambda v, i=lid, f=field: self._set(i, f, v))
             editors[editor_key] = spin_perf
 
-        # Rampe de puissance : case + puissance de la dernière passe (%), pour les modes de contour.
+        # Power ramp: checkbox + power of the last pass (%), for the outline modes.
         chk_ramp = QCheckBox()
         chk_ramp.setChecked(layer.ramp)
         chk_ramp.setToolTip(tr("layers.ramp_tip"))
@@ -292,7 +310,7 @@ class LayerManagerWidget(QWidget):
         editors["ramp"] = chk_ramp
         editors["ramp_power"] = spin_ramp
 
-        # Sens de balayage (gravure remplie) : angles prédéfinis, ou n'importe quel angle tapé dans le champ.
+        # Scan direction (filled engraving): predefined angles, or any angle typed in the field.
         combo_scan = QComboBox()
         combo_scan.setEditable(True)
         combo_scan.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)
@@ -306,14 +324,14 @@ class LayerManagerWidget(QWidget):
         combo_scan.lineEdit().editingFinished.connect(lambda i=lid, c=combo_scan: self._commit_scan_angle(i, c))
         editors["scan_angle"] = combo_scan
 
-        # Air assist : soufflage pendant ce calque (M8 / M9), quel que soit le mode.
+        # Air assist: blowing during this layer (M8 / M9), whatever the mode.
         chk_air = QCheckBox()
         chk_air.setChecked(layer.air)
         chk_air.setToolTip(tr("layers.air_tip"))
         chk_air.stateChanged.connect(lambda v, i=lid: self._set(i, "air", bool(v)))
         editors["air"] = chk_air
 
-        # Gravure objet par objet (gravure remplie seulement).
+        # Object by object engraving (filled engraving only).
         chk_by_object = QCheckBox()
         chk_by_object.setChecked(layer.by_object)
         chk_by_object.setToolTip(tr("layers.by_object_tip"))
@@ -327,13 +345,13 @@ class LayerManagerWidget(QWidget):
         self.table.setCellWidget(row, 6, self._centered(chk_enabled))
         editors["enabled"] = chk_enabled
 
-        # Volet : un champ seul, ou la cellule qui le groupe avec sa case (ponts, kerf, arc, rampe, pas).
-        # Interrupteur + valeur (ponts, saignée, arc, rampe) : l'interrupteur porte le libellé, à gauche, pour que
-        # toutes les valeurs du volet s'alignent dans la même colonne.
+        # Side panel: a lone field, or the cell that groups it with its checkbox (tabs, kerf, arc, ramp, step).
+        # Switch + value (tabs, kerf, arc, ramp): the switch carries the label, on the left, so that
+        # all the values of the side panel line up in the same column.
         switched = {"tabs": "tab_count", "kerf": "kerf_width", "lead": "lead_radius", "ramp": "ramp_power"}
         page = QWidget()
-        # Réglages en haut, le vide en dessous : sans le ressort, le titre à plusieurs lignes et l'écart entre les
-        # lignes prenaient toute la hauteur libre (titre au milieu, réglages poussés en bas).
+        # Settings at the top, empty space below: without the stretch, the multi-line title and the spacing between
+        # rows took all the free height (title in the middle, settings pushed to the bottom).
         column = QVBoxLayout(page)
         form = QFormLayout()
         column.addLayout(form)
@@ -354,7 +372,7 @@ class LayerManagerWidget(QWidget):
         self.details.addWidget(page)
         self._editors[lid] = editors
         self._update_details(lid)
-        # Un clic dans un champ de la ligne choisit le calque (le volet suit) : les champs prennent le clic.
+        # A click in a field of the row chooses the layer (the side panel follows): the fields take the click.
         for key in ("color", "name", "mode", "power", "speed", "passes", "enabled"):
             editors[key].installEventFilter(self)
             editors[key].setProperty("layer_id", lid)
@@ -362,9 +380,18 @@ class LayerManagerWidget(QWidget):
         self.table.setProperty(f"row_layer_{row}", lid)
 
     def eventFilter(self, obj, event):
-        # Clic, ou Tab au clavier : le focus rendu par Qt sans geste (fenêtre réactivée en y revenant à la souris,
-        # champ voisin d'un champ disparu, menu refermé) changeait le calque choisi au simple survol. Le clic dans un
-        # champ numérique arrive à son champ de saisie intérieur : il compte par la raison du focus.
+        """Choose the layer only on a user gesture: click or keyboard focus.
+
+        Args:
+            obj: field that receives the event, with its "layer_id" property.
+            event: Qt event.
+
+        Returns:
+            The result of the parent filter.
+        """
+        # Click, or keyboard Tab: focus given back by Qt without a gesture (window reactivated by coming back with
+        # the mouse, field next to a vanished field, menu closed) changed the chosen layer on mere hover. The click in a
+        # number field reaches its inner input field: it counts through the focus reason.
         chosen = event.type() == QEvent.Type.FocusIn and event.reason() in (
             Qt.FocusReason.MouseFocusReason, Qt.FocusReason.TabFocusReason, Qt.FocusReason.BacktabFocusReason,
             Qt.FocusReason.ShortcutFocusReason)
@@ -380,7 +407,7 @@ class LayerManagerWidget(QWidget):
             self.details.setCurrentIndex(row)
 
     def _update_details(self, layer_id):
-        """Titre du volet, et seulement les réglages qui servent dans le mode du calque."""
+        """Title of the pane, and only the settings which are useful in the mode of the layer."""
         editors, layer = self._editors.get(layer_id), self.mgr.get(layer_id)
         if editors is None or layer is None:
             return
@@ -390,7 +417,7 @@ class LayerManagerWidget(QWidget):
 
     @staticmethod
     def _centered(widget):
-        """Cellule qui centre `widget` (pastille de couleur, case « Actif »)."""
+        """Cell which centres `widget` (colour swatch, "Active" box)."""
         cell = QWidget()
         layout = QHBoxLayout(cell)
         layout.setContentsMargins(4, 0, 4, 0)
@@ -401,11 +428,15 @@ class LayerManagerWidget(QWidget):
     def _style_color_button(button, color):
         button.setStyleSheet(f"background-color:{color}; border:1px solid #222;")
 
-    # -- modèle -> vue -----------------------------------------------------------
+    # -- model -> view -----------------------------------------------------------
     def _sync_row(self, layer_id, changes):
-        """Un calque a changé dans le modèle : met à jour sa ligne, sans
-        réémettre de saisie (signaux bloqués) et sans toucher à un champ qui
-        affiche déjà la bonne valeur (une saisie en cours n'est pas perturbée)."""
+        """A layer has changed in the model: update its row, without emitting input again (signals blocked) and
+        without touching a field which already shows the right value (an input in progress is not disturbed).
+
+        Args:
+            layer_id: identifier of the changed layer.
+            changes: names of the changed attributes.
+        """
         editors = self._editors.get(layer_id)
         layer = self.mgr.get(layer_id)
         if editors is None or layer is None:
@@ -472,18 +503,23 @@ class LayerManagerWidget(QWidget):
         if "mode" in changes or "name" in changes:
             self._update_details(layer_id)
 
-    # -- vue -> modèle -----------------------------------------------------------
+    # -- view -> model -----------------------------------------------------------
     def _set(self, layer_id, attr, value):
         self.mgr.update(layer_id, **{attr: value})
 
     @staticmethod
     def _scan_angle_text(angle):
-        """Angle de balayage tel qu'affiché : « 45° », « 22.5° »."""
+        """Scan angle as displayed: "45°", "22.5°"."""
         return f"{float(angle):g}°"
 
     def _commit_scan_angle(self, layer_id, combo):
-        """Valide l'angle choisi dans la liste ou tapé : nombre en degrés (virgule ou point, « ° » facultatif),
-        ramené dans [0, 180[ par le modèle. Une saisie inutilisable rend l'angle du calque."""
+        """Validate the angle chosen in the list or typed: number in degrees (comma or point, "°" optional), brought
+        back into [0, 180[ by the model. An unusable input gives back the angle of the layer.
+
+        Args:
+            layer_id: identifier of the layer.
+            combo: editable list holding the typed angle.
+        """
         text = combo.currentText().strip().replace("°", "").replace(",", ".").strip()
         try:
             self.mgr.update(layer_id, scan_angle=float(text))
@@ -502,8 +538,15 @@ class LayerManagerWidget(QWidget):
             self.mgr.update(layer_id, color=color.name())
 
     def _focal_interval(self, spin_fill=None):
-        """Taille du spot laser (mm), ramenée dans les bornes du champ du pas
-        de remplissage ; None si elle n'est pas connue."""
+        """Size of the laser dot (mm), brought back within the bounds of the fill interval field; None if it is not
+        known.
+
+        Args:
+            spin_fill: fill interval field whose bounds apply, or None.
+
+        Returns:
+            The laser dot size in mm, or None if unknown.
+        """
         if self.focal_getter is None:
             return None
         focal = self.focal_getter()
@@ -533,29 +576,31 @@ class LayerManagerWidget(QWidget):
         self.mgr.update(layer_id, **fields)
 
     def _update_fill_quality(self, spin_fill):
-        """Colore la bordure du champ selon l'adéquation du pas choisi avec
-        la taille du spot laser — mêmes seuils que la pastille de qualité de
-        l'onglet Image & Filtres (ratio pas/focale)."""
+        """Colour the border of the field according to how well the chosen interval suits the size of the laser dot:
+        same thresholds as the quality dot of the Image & Filters tab (interval/focal ratio).
+
+        Args:
+            spin_fill: fill interval field to colour.
+        """
         focal = self._focal_interval()
         if focal is None:
             spin_fill.setStyleSheet("")
             return
         ratio = spin_fill.value() / focal
         if ratio < 0.6:
-            color = "#e05656"      # trop fin
+            color = "#e05656"      # too fine
         elif ratio < 0.9:
-            color = "#e0a656"      # fin
+            color = "#e0a656"      # fine
         elif ratio <= 2.25:
-            color = "#56c271"      # correct / recommandé
+            color = "#56c271"      # correct / recommended
         else:
-            color = "#999999"      # grossier mais correct
+            color = "#999999"      # coarse but correct
         spin_fill.setStyleSheet(f"border: 1px solid {color};")
 
     def refresh_focal_quality(self):
-        """À appeler quand la taille du spot change dans Paramètres Machine.
-        Les calques 'liés' voient leur pas remplissage recalculé
-        automatiquement ; les autres n'ont que leur pastille de qualité
-        rafraîchie."""
+        """To call when the size of the dot changes in Machine Settings. The "linked" layers have their fill
+        interval recomputed automatically; the others only have their quality dot refreshed.
+        """
         for layer_id, editors in list(self._editors.items()):
             layer = self.mgr.get(layer_id)
             spin_fill = editors["line_interval"]
@@ -565,14 +610,13 @@ class LayerManagerWidget(QWidget):
             self._update_fill_quality(spin_fill)
 
     def link_all_to_focal(self):
-        """Lie tous les calques à la taille du spot en une fois ET applique
-        immédiatement la valeur de la focale à chacun — appelé
-        automatiquement au démarrage et à la validation des Paramètres
-        Machine, pour éviter d'avoir à cocher le 🔗 sur chaque calque un par
-        un.
+        """Link all layers to the size of the dot at once AND apply the value of the focal to each at once: called
+        automatically at startup and on validation of the Machine Settings, to avoid having to tick the 🔗 on each
+        layer one by one.
 
-        Les calques de contour (Découpe, Marquage) ne sont pas liés : ils
-        gardent leur propre pas (ex. 0,06 mm pour le calque Marquage)."""
+        The contour layers (Cut, Mark) are not linked: they keep their own interval (for instance 0.06 mm for the
+        Mark layer).
+        """
         if self.focal_getter is None:
             return
         focal = self._focal_interval()
@@ -586,12 +630,14 @@ class LayerManagerWidget(QWidget):
             self.mgr.update(layer.id, **fields)
 
     def on_add(self):
+        """Add a layer and select it."""
         linked = self.focal_getter is not None
         default_interval = self.focal_getter() if linked else None
         self.mgr.add_layer(line_interval=default_interval, line_interval_linked=linked)
-        self.table.setCurrentCell(self.table.rowCount() - 1, 1)          # le nouveau calque, prêt à régler
+        self.table.setCurrentCell(self.table.rowCount() - 1, 1)          # the new layer, ready to be set
 
     def on_remove(self):
+        """Remove the selected layer, after confirmation if it is used."""
         row = self.table.currentRow()
         if row < 0 or row >= len(self.mgr.layers):
             return
@@ -603,8 +649,12 @@ class LayerManagerWidget(QWidget):
         self.mgr.remove_layer(layer.id)
 
     def on_move(self, delta):
-        """Monte (-1) ou descend (+1) le calque sélectionné, puis garde la
-        ligne déplacée sélectionnée pour pouvoir enchaîner les clics."""
+        """Move the selected layer up (-1) or down (+1), then keep the moved row selected to be able to chain
+        clicks.
+
+        Args:
+            delta: -1 to move the layer up, +1 down.
+        """
         row = self.table.currentRow()
         if row < 0 or row >= len(self.mgr.layers):
             return
@@ -615,6 +665,11 @@ class LayerManagerWidget(QWidget):
         self.table.selectRow(new_row)
 
     def current_layer_id(self):
+        """Identifier of the selected layer, else of the first one, else None.
+
+        Returns:
+            The identifier of the selected or first layer, or None without layer.
+        """
         row = self.table.currentRow()
         if 0 <= row < len(self.mgr.layers):
             return self.mgr.layers[row].id

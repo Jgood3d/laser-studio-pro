@@ -1,12 +1,13 @@
-"""Préréglages du texte (police, taille, disposition sur un cercle ou un contour) : des jeux de réglages
-nommés, enregistrés dans un fichier JSON du dossier de données de l'utilisateur. Sans Qt. Le texte lui-même,
-sa position, son calque et son contour ne sont pas mémorisés (ils dépendent du projet)."""
+"""Text presets (font, size, layout on a circle or contour): named sets of settings, saved in a JSON file of the
+user data folder. Without Qt. The text itself, its position, its layer and its contour are not remembered (they
+depend on the project).
+"""
 import json
 import os
 
 PRESET_FILE = "text_presets.json"
 
-# Réglages mémorisés : nom de l'attribut de TextObject -> type attendu (contrôle à la lecture).
+# Memorized settings: TextObject attribute name -> expected type (checked at reading).
 KEYS = {
     "font_family": str, "bold": bool, "italic": bool, "size_mm": float, "letter_spacing_mm": float,
     "text_anchor": str, "arc_radius_mm": float, "arc_inside": bool,
@@ -15,12 +16,24 @@ KEYS = {
 
 
 def default_path():
+    """Path of the text presets file.
+
+    Returns:
+        The file path.
+    """
     from laser_studio.core.paths import get_autosave_dir
     return os.path.join(get_autosave_dir(), PRESET_FILE)
 
 
 def clean(settings):
-    """Seulement les réglages connus, convertis dans leur type ; le reste est ignoré."""
+    """Only the known settings, converted into their type; the rest is ignored.
+
+    Args:
+        settings: settings dictionary.
+
+    Returns:
+        The known settings, converted.
+    """
     out = {}
     for key, kind in KEYS.items():
         if key in settings:
@@ -32,7 +45,14 @@ def clean(settings):
 
 
 def load_user(path=None):
-    """{nom: réglages} lu dans le fichier ; vide si le fichier manque ou est abîmé."""
+    """{name: settings} read from the file; empty if the file is missing or damaged.
+
+    Args:
+        path: presets file, None for the default.
+
+    Returns:
+        {name: settings}.
+    """
     path = path or default_path()
     try:
         with open(path, encoding="utf-8") as fh:
@@ -57,7 +77,16 @@ def _write(path, data):
 
 
 def save_user(name, settings, path=None):
-    """Enregistre (ou remplace) le préréglage `name` ; renvoie False si le nom est vide ou l'écriture échoue."""
+    """Save (or replace) the preset `name`; returns False if the name is empty or writing fails.
+
+    Args:
+        name: preset name.
+        settings: settings dictionary.
+        path: presets file, or None.
+
+    Returns:
+        True if saved.
+    """
     name = name.strip()
     if not name:
         return False
@@ -68,6 +97,15 @@ def save_user(name, settings, path=None):
 
 
 def delete_user(name, path=None):
+    """Delete a user preset; False if it does not exist or if writing fails.
+
+    Args:
+        name: preset name.
+        path: presets file, or None.
+
+    Returns:
+        True if deleted.
+    """
     path = path or default_path()
     data = load_user(path)
     if name not in data:

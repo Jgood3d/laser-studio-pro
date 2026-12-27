@@ -1,14 +1,14 @@
-"""Génération du G-Code, sans Qt : fonctions pures, testables sans fenêtre ni
-machine. Les threads de controllers/workers.py ne font que les appeler.
+"""G-Code generation, without Qt: pure functions, testable without window or machine. The threads of
+controllers/workers.py only call them.
 
-- job.build_job_gcode : un job complet (image, calques vectoriels), d'après params.JobParams ;
-- raster : gravure d'une image tramée ;
-- vector : calques vectoriels (gravure remplie, découpe, marquage) ;
-- test_matrix.build_test_matrix_gcode : matrice de test vitesse x puissance / passes (gravure, relief, découpe) ;
-- relief.relief_gcode : gravure en relief, couche par couche (une passe par couche) ;
-- calibration.bidir_test_gcode : motif de calibrage du décalage aller/retour.
+- job.build_job_gcode: a complete job (image, vector layers), according to params.JobParams;
+- raster: engraving of a dithered image;
+- vector: vector layers (filled engraving, cutting, marking);
+- test_matrix.build_test_matrix_gcode: speed x power / passes test matrix (engraving, relief, cutting);
+- relief.relief_gcode: relief engraving, layer by layer (one pass per layer);
+- calibration.bidir_test_gcode: calibration pattern for the back and forth shift.
 
-Aucun module de ce paquet n'importe PyQt6 (vérifié par tests/test_gcode_package.py).
+No module of this package imports PyQt6 (checked by tests/test_gcode_package.py).
 """
 from laser_studio.gcode.calibration import BIDIR_TEST_DEFAULT_OFFSETS, bidir_test_gcode
 from laser_studio.gcode.common import GcodeResult

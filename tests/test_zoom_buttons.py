@@ -1,16 +1,14 @@
 """Loupes « + » et « − » de la « Visualisation 2D G-Code » (boutons et Ctrl++ / Ctrl+-), icônes des
 actions d'image."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.machine.job_position import JobPositionBox
     from laser_studio.ui.tabs.preview_2d import Preview2DTab
-except ImportError:  # PyQt6 / pyqtgraph manquants
+except ImportError:  # PyQt6 / pyqtgraph missing
     Preview2DTab = None
 
 
@@ -18,7 +16,7 @@ except ImportError:  # PyQt6 / pyqtgraph manquants
 class ZoomButtonsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_preview_zooms_the_plot(self):
         tab = Preview2DTab(JobPositionBox())
@@ -26,7 +24,7 @@ class ZoomButtonsTests(unittest.TestCase):
         box = tab.plot_widget.getViewBox()
         box.setRange(xRange=(0, 100), yRange=(0, 100), padding=0)
         width = box.viewRange()[0][1] - box.viewRange()[0][0]
-        # Loupes dans la barre verticale contre la colonne de droite, puis « Simuler » après un séparateur.
+        # Magnifiers in the vertical bar against the right column, then "Simulate" after a separator.
         actions = tab.options_toolbar.actions()
         self.assertEqual(actions[:2], [tab.zoom_in_action, tab.zoom_out_action])
         self.assertTrue(actions[2].isSeparator())
@@ -43,7 +41,7 @@ class ImageActionIconsTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     @staticmethod
     def _pixels(icon):

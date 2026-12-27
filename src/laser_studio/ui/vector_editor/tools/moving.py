@@ -1,6 +1,7 @@
-"""Déplacement de la vue et des objets : panoramique au bouton du milieu ou avec Espace maintenu, déplacement
-groupé de la sélection à la souris (Maj ou Ctrl + clic ajoute ou retire un objet ; Maj : sur un axe ; Alt : laisse
-une copie ; Ctrl : sans la grille), calé sur la grille magnétique si elle est active."""
+"""Moving the view and the objects: panning with the middle button or with Space held, grouped move of the selection
+with the mouse (Shift or Ctrl + click adds or removes an object; Shift: along one axis; Alt: leaves a copy; Ctrl:
+without the grid), fitted on the magnetic grid if it is active.
+"""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QPixmapCache
 
@@ -9,13 +10,13 @@ from laser_studio.ui.vector_editor.item import VectorGraphicsItem
 from laser_studio.ui.vector_editor.tools import modifiers
 from laser_studio.vector import group_transform, snap_targets
 
-# Place pour les images des dessins lourds pendant un glisser (Ko) : les 10 Mo de Qt ne suffisent pas à une fenêtre
-# en plein écran sur un écran à forte densité.
+# Room for the images of heavy drawings during a drag (KB): Qt's 10 MB are not enough for a full screen
+# window on a high density screen.
 DRAG_CACHE_KB = 128 * 1024
 
 
 class MoveTool:
-    """`canvas` : VectorCanvasView (grille : canvas.snap_enabled, canvas.snap_step_mm)."""
+    """`canvas`: VectorCanvasView (grid: canvas.snap_enabled, canvas.snap_step_mm)."""
 
     def __init__(self, canvas):
         self.canvas = canvas
@@ -25,18 +26,26 @@ class MoveTool:
         self.drag_last_scene_pos = None
         self.drag_anchor_item = None
         self.drag_origin = None
-        self.drag_start = {}            # {élément : (x_mm, y_mm) au début du glisser}
-        self.pending_toggle = None      # Maj/Ctrl + clic sur un objet choisi : retiré si pas déplacé
-        self.alt_current = False        # Alt + clic : l'objet choisi sous le pointeur avant le clic (None : aucun)
+        self.drag_start = {}            # {item: (x_mm, y_mm) at the start of the drag}
+        self.pending_toggle = None      # Shift/Ctrl + click on a chosen object: removed if not moved
+        self.alt_current = False        # Alt + click: the chosen object under the pointer before the click (None: none)
         self.duplicated = False
         self.moved = False
-        self.cache_limit = None         # limite de QPixmapCache avant le glisser, à rendre ensuite
-        self.start_box = None           # encombrement (mm) de la sélection au début du glisser
-        self.other_boxes = []           # ceux des autres objets : lignes d'alignement
+        self.cache_limit = None         # limit of QPixmapCache before the drag, to restore afterwards
+        self.start_box = None           # bounding box (mm) of the selection at the start of the drag
+        self.other_boxes = []           # those of the other objects: alignment lines
 
-    # -- panoramique (bouton du milieu)
+    # -- panning (middle button)
 
     def press_pan(self, event):
+        """Start panning with the middle button; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if event.button() != Qt.MouseButton.MiddleButton:
             return False
         self.pan_last_pos = event.position().toPoint()
@@ -45,7 +54,11 @@ class MoveTool:
         return True
 
     def space_pan(self, held):
-        """Espace maintenu : la vue suit la souris, sans bouton et sans lâcher le geste en cours."""
+        """Space held: the view follows the mouse, without button and without dropping the gesture in progress.
+
+        Args:
+            held: True while Space is held.
+        """
         self.space_held = held
         self.pan_last_pos = None
         if held:
@@ -54,6 +67,14 @@ class MoveTool:
             self.canvas.setCursor(Qt.CursorShape.CrossCursor if self.canvas.draw_tool else Qt.CursorShape.ArrowCursor)
 
     def move_pan(self, event):
+        """Pan the view; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.space_held:
             if self.pan_last_pos is None:
                 self.pan_last_pos = event.position().toPoint()
@@ -69,6 +90,14 @@ class MoveTool:
         return True
 
     def release_pan(self, event):
+        """End the panning of the middle button; True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if event.button() != Qt.MouseButton.MiddleButton:
             return False
         self.pan_last_pos = None
@@ -76,19 +105,28 @@ class MoveTool:
         event.accept()
         return True
 
-    # -- déplacement de la sélection
+    # -- moving the selection
 
     def press_select(self, event):
-        """Clic gauche sans outil : sélection de l'objet cliqué et début du déplacement groupé. Renvoie
-        True si l'événement est traité (sinon : cadre de sélection de Qt). Maj ou Ctrl + clic ajoute l'objet à la
-        sélection ; sur un objet déjà choisi, il est retiré au relâchement, s'il n'a pas été déplacé (Maj + glisser
-        déplace alors toute la sélection sur un axe)."""
+        """Left click without tool: selection of the clicked object and start of the grouped move. Return True if
+        the event is handled (otherwise: Qt rubber band). Shift or Ctrl + click adds the object to the selection;
+        on an already chosen object, it is removed on release, if it was not moved (Shift + drag then moves the
+        whole selection along one axis).
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled, False to let Qt draw a rubber band.
+        """
         canvas = self.canvas
         item_at = canvas.object_at(event.position().toPoint())
+        if item_at is None:
+            item_at = canvas.object_enclosing(event.position().toPoint())   # grabbed from the inside of its outline
         if not isinstance(item_at, VectorGraphicsItem):
             return False
         self.pending_toggle = None
-        # Alt + clic sans déplacement : l'objet du dessous de celui choisi avant le clic (release_drag).
+        # Alt + click without moving: the object under the one chosen before the click (release_drag).
         self.alt_current = canvas.selecting.current_below(event.position().toPoint()) \
             if modifiers.alt(event) else False
         if modifiers.shift(event) or modifiers.ctrl(event):
@@ -118,8 +156,15 @@ class MoveTool:
         return True
 
     def move_drag(self, event):
-        """Déplacement groupé des objets sélectionnés, depuis leur place de départ : Maj sur un seul axe, Alt laisse
-        une copie à la place de départ, Ctrl sans la grille magnétique. Renvoie True si l'événement est traité."""
+        """Grouped move of the selected objects, from their starting place: Shift along one axis, Alt leaves a copy
+        at the starting place, Ctrl without the magnetic grid. Return True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if not (self.drag_items and event.buttons() & Qt.MouseButton.LeftButton
                 and self.drag_last_scene_pos is not None):
             return False
@@ -139,8 +184,8 @@ class MoveTool:
         dy_mm = -(current_scene_pos.y() - self.drag_origin.y()) / canvas.px_per_mm
         if modifiers.shift(event):
             dx_mm, dy_mm = modifiers.along_axis(dx_mm, dy_mm)
-        # Accroche à la grille : on ne recale QUE l'objet réellement cliqué (l'ancre) sur le pas de grille, puis
-        # le même correctif s'applique au reste de la sélection, pour garder l'agencement relatif.
+        # Snap to grid: we ONLY realign the object actually clicked (the anchor) on the grid step, then
+        # the same correction applies to the rest of the selection, to keep the relative layout.
         step = canvas.snap_step_mm
         anchor = self.drag_anchor_item
         if canvas.snap_enabled and step > 0 and anchor in self.drag_start and not modifiers.ctrl(event):
@@ -158,8 +203,17 @@ class MoveTool:
         return True
 
     def _align(self, dx_mm, dy_mm, event):
-        """Lignes d'alignement : la sélection déplacée se cale sur les bords et centres des autres objets (pas
-        avec Ctrl, ni si « Alignement » est décoché dans l'accroche). Renvoie le déplacement recalé."""
+        """Alignment lines: the moved selection is fitted on the edges and centres of the other objects (not with
+        Ctrl, nor if "Alignment" is unticked in the snapping menu). Return the fitted move.
+
+        Args:
+            dx_mm: move along X in mm.
+            dy_mm: move along Y in mm.
+            event: Qt mouse event, for the keys held.
+
+        Returns:
+            The fitted move (dx, dy) in mm.
+        """
         snap = self.canvas.snap
         if modifiers.ctrl(event) or snap_targets.ALIGN not in snap.kinds or not self.other_boxes:
             snap.hide()
@@ -167,7 +221,7 @@ class MoveTool:
         x, y, w, h = self.start_box
         moved = (x + dx_mm, y + dy_mm, w, h)
         ddx, ddy, at_x, at_y = snap_targets.align_box(moved, self.other_boxes, snap.radius_mm())
-        if modifiers.shift(event):                      # sur un axe : l'autre reste fixe
+        if modifiers.shift(event):                      # on one axis: the other stays fixed
             if dy_mm == 0:
                 ddy, at_y = 0.0, None
             else:
@@ -175,7 +229,7 @@ class MoveTool:
         plate_w, plate_h = self.canvas.work_w_mm, self.canvas.work_h_mm
         lines = ([((at_x, 0.0), (at_x, plate_h))] if at_x is not None else []) + \
                 ([((0.0, at_y), (plate_w, at_y))] if at_y is not None else [])
-        # Espacements égaux, sur l'axe que l'alignement n'a pas recalé.
+        # Equal spacings, on the axis that alignment did not realign.
         placed = (x + dx_mm + ddx, y + dy_mm + ddy, w, h)
         gaps = snap_targets.equal_gap(placed, self.other_boxes, snap.radius_mm())
         if gaps[0] is not None and at_x is None and not (modifiers.shift(event) and dx_mm == 0):
@@ -188,8 +242,9 @@ class MoveTool:
         return dx_mm + ddx, dy_mm + ddy
 
     def _leave_copies(self):
-        """Alt + glisser : une copie de chaque objet reste à sa place de départ, les objets choisis se déplacent
-        (même étape d'annulation que le déplacement)."""
+        """Alt + drag: a copy of each object stays at its starting place, the chosen objects move (same undo step as
+        the move).
+        """
         self.duplicated = True
         for item in self.drag_items:
             copy = clone_object(item.obj, offset_mm=0.0)
@@ -197,7 +252,7 @@ class MoveTool:
             self.canvas.document.add(copy)
 
     def _keep_drawings(self, keep):
-        """Images des dessins lourds gardées pendant le glisser : ceux déplacés, et ceux qu'ils survolent."""
+        """Images of heavy drawings kept during the drag: those moved, and those they fly over."""
         if keep and self.cache_limit is None:
             self.cache_limit = QPixmapCache.cacheLimit()
             QPixmapCache.setCacheLimit(max(DRAG_CACHE_KB, self.cache_limit))
@@ -208,8 +263,15 @@ class MoveTool:
             self.cache_limit = None
 
     def release_drag(self, event):
-        """Fin du déplacement : chaque objet déplacé est annoncé (canvas.object_moved). Un Maj/Ctrl + clic sans
-        déplacement sur un objet déjà choisi le retire de la sélection."""
+        """End of the move: each moved object is announced (canvas.object_moved). A Shift/Ctrl + click without move
+        on an already chosen object removes it from the selection.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if event.button() != Qt.MouseButton.LeftButton or not self.drag_items:
             return False
         moved_items = list(self.drag_items) if self.moved else []
@@ -226,7 +288,7 @@ class MoveTool:
         if toggled is not None and not self.moved:
             toggled.setSelected(False)
         if not self.moved:
-            self.canvas.document.drop_last_snapshot()       # un simple clic n'ajoute pas d'étape d'annulation
+            self.canvas.document.drop_last_snapshot()       # a simple click adds no undo step
             if self.alt_current is not False:
                 self.canvas.selecting.pick_below(event.position().toPoint(), self.alt_current)
         for item in moved_items:

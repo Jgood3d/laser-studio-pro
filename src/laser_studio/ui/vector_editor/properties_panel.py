@@ -1,11 +1,9 @@
-"""Panneau des propriétés de la sélection, sous le canevas de l'éditeur
-vectoriel : description, position X / Y, rotation, calque, largeur / hauteur
-(avec « conserver le ratio » ; point d'ancrage pour une forme seule), réglages
-d'un texte ou d'une image seuls, et pour plusieurs objets aligner et répartir.
+"""Properties panel of the selection, under the canvas of the vector editor: description, X / Y position, rotation,
+layer, width / height (with "keep the ratio"; anchor point for a lone shape), settings of a lone text or image,
+and for several objects align and distribute.
 
-Les widgets sont construits par la fenêtre ; ce panneau les remplit d'après
-la sélection (refresh) et transmet les saisies au contrôleur de l'éditeur
-(VectorEditorController), qui modifie le document.
+The widgets are built by the window; this panel fills them according to the selection (refresh) and passes the
+inputs to the controller of the editor (VectorEditorController), which modifies the document.
 
     panel = VectorPropertiesPanel(widgets, layers, canvas, editor)
     canvas.selection_changed.connect(panel.refresh)
@@ -17,6 +15,7 @@ from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QCheckBox, QComboBox, QDoubleSpinBox, QLabel, QLineEdit,
                              QSpinBox, QToolButton, QWidget)
 
+from laser_studio.core.preferences import ui_preferences
 from laser_studio.i18n import tr
 from laser_studio.models.image_settings import ImageSettings
 from laser_studio.ui.vector_editor.image.resolution_box import RESOLUTION_FOCAL, RESOLUTION_LMM
@@ -25,23 +24,25 @@ from laser_studio.models.vector_objects import (IGNORED_LAYER_ID, GroupObject, R
                                                SvgPathObject, TextObject)
 from laser_studio.vector import arrange, group_transform
 from laser_studio.ui.widgets.font_combo import FontComboBox
+from laser_studio.ui.vector_editor.objects_panel import shape_label
 
 
-# Nœuds choisis dont X (ou Y) diffère de plus que l'affichage (2 décimales) : valeur du premier, en rouge.
+# Chosen nodes whose X (or Y) differs by more than the display (2 decimals): value of the first, in red.
 MIXED_TOLERANCE_MM = 0.005
 MIXED_COLOR = "#e74c3c"
+KEEP_RATIO_PREF = "vector_keep_ratio"      # "conserver le ratio" (keep ratio): last choice, stored
 
 
 @dataclass
 class PropertiesWidgets:
-    """Widgets du panneau, construits par la fenêtre."""
-    label: QLabel                 # description de la sélection
-    box: QWidget                  # cadre « Position », masqué sans sélection
+    """Widgets of the panel, built by the window."""
+    label: QLabel                 # description of the selection
+    box: QWidget                  # "Position" frame, hidden without selection
     x: QDoubleSpinBox
     y: QDoubleSpinBox
     rotation: QDoubleSpinBox
     layer: QComboBox
-    text_row: QWidget             # réglages d'un texte seul
+    text_row: QWidget             # settings of a text alone
     text: QLineEdit
     font: FontComboBox
     bold: QCheckBox
@@ -49,35 +50,42 @@ class PropertiesWidgets:
     font_size: QDoubleSpinBox
     letter_spacing: QDoubleSpinBox
     stretch: QDoubleSpinBox
-    image_row: QWidget            # réglages d'une image seule : ImageSettingsPanel
-    size_row: QWidget             # largeur / hauteur (toute sélection qui peut bouger)
+    image_row: QWidget            # settings of an image alone: ImageSettingsPanel
+    size_row: QWidget             # width / height (any selection that can move)
     width: QDoubleSpinBox
     height: QDoubleSpinBox
-    ratio_lock: QToolButton       # coché : la largeur et la hauteur changent ensemble
-    anchor_row: QWidget           # ancrage (forme seule)
+    ratio_lock: QToolButton       # ticked: width and height change together
+    anchor_row: QWidget           # anchor (shape alone)
     anchor_lock: QCheckBox
     anchor: QComboBox
-    sides_row: QWidget            # forme seule : côtés ou branches, rayon intérieur, rayon des coins
+    sides_row: QWidget            # shape alone: sides or points, inner radius, corner radius
     sides: QSpinBox
     sides_label: QLabel
-    inner_ratio: QSpinBox         # étoile : rayon intérieur (% du rayon extérieur)
+    inner_ratio: QSpinBox         # star: inner radius (% of the outer radius)
     inner_label: QLabel
     corner_radius: QDoubleSpinBox
     corner_label: QLabel
-    align_row: QWidget            # aligner / répartir (plusieurs objets)
+    align_row: QWidget            # align / distribute (several objects)
 
 
 def _has_curved_text(objects):
-    """Vrai si un texte sur un cercle ou le long d'un tracé est dans `objects`, ou dans l'un de leurs groupes :
-    lui ne s'étire pas en largeur (un texte droit, si : group_transform.scale_group)."""
+    """True if a text on a circle or along a path is in `objects`, or in one of their groups: it does not stretch in
+    width (a straight text does: group_transform.scale_group).
+
+    Args:
+        objects: objects of the document.
+
+    Returns:
+        True if one of them, or of their group children, is a text on a circle or along a path.
+    """
     return any((isinstance(obj, TextObject) and not group_transform.is_straight_text(obj))
                or (isinstance(obj, GroupObject) and _has_curved_text(obj.children)) for obj in objects)
 
 
 class VectorPropertiesPanel(QObject):
-    """Remplit le panneau d'après la sélection du canevas et transmet les
-    saisies au contrôleur de l'éditeur. Signal image_selected(image ou None) : l'image sélectionnée seule (la
-    barre de l'image suit)."""
+    """Fill the panel according to the canvas selection and pass the inputs to the controller of the editor. Signal
+    image_selected(image or None): the image selected alone (the image bar follows).
+    """
 
     image_selected = pyqtSignal(object)
 
@@ -89,19 +97,21 @@ class VectorPropertiesPanel(QObject):
         self.editor = editor
         widgets.x.valueChanged.connect(lambda value: self._on_coordinate(0, value))
         widgets.y.valueChanged.connect(lambda value: self._on_coordinate(1, value))
-        self._nodes_shown = False         # X / Y montrent les nœuds choisis (édition des nœuds)
+        self._nodes_shown = False         # X / Y show the chosen nodes (node editing)
         widgets.rotation.valueChanged.connect(self.on_position_changed)
         widgets.layer.currentIndexChanged.connect(self.on_layer_changed)
-        self._ratio = None                # largeur / hauteur gardée par « conserver le ratio »
-        self._keep_ratio = False          # choix de l'utilisateur, rendu après une sélection avec du texte
+        self._ratio = None                # width / height kept by "conserver le ratio"
+        # User's choice, given back after a selection with text; stored from one session to the next, and
+        # kept (linked proportions) the very first time.
+        self._keep_ratio = ui_preferences().get_bool(KEEP_RATIO_PREF, True)
         widgets.width.valueChanged.connect(self.on_width_changed)
         widgets.height.valueChanged.connect(self.on_height_changed)
         widgets.ratio_lock.toggled.connect(self.on_ratio_lock_toggled)
         widgets.sides.valueChanged.connect(editor.set_selected_sides)
         widgets.inner_ratio.valueChanged.connect(lambda v: editor.set_selected_shape_value("inner_ratio", v / 100))
         widgets.corner_radius.valueChanged.connect(lambda v: editor.set_selected_shape_value("corner_radius_mm", v))
-        # Texte : appliqué lettre par lettre ; toute la saisie (jusqu'à Entrée ou la sortie du champ) est une seule
-        # étape d'annulation.
+        # Text: applied letter by letter; the whole entry (until Enter or leaving the field) is a single
+        # undo step.
         self._typing = False
         widgets.text.textEdited.connect(self._on_text_typed)
         widgets.text.editingFinished.connect(self._on_text_finished)
@@ -111,8 +121,8 @@ class VectorPropertiesPanel(QObject):
         widgets.font_size.valueChanged.connect(lambda v: self._set_text(size_mm=v))
         widgets.letter_spacing.valueChanged.connect(lambda v: self._set_text(letter_spacing_mm=v))
         widgets.stretch.valueChanged.connect(lambda v: self._set_text(stretch_x=v / 100.0))
-        # Image : les champs d'ImageSettingsPanel liés à un modèle de réglages qui reflète l'image choisie ;
-        # ce que l'utilisateur y change va à l'image (editor.images).
+        # Image: the fields of ImageSettingsPanel bound to a settings model that reflects the chosen image;
+        # what the user changes there goes to the image (editor.images).
         self.image_settings = ImageSettings(self)
         self._showing_image = False
         widgets.image_row.bind_settings(self.image_settings)
@@ -131,7 +141,11 @@ class VectorPropertiesPanel(QObject):
         spin.blockSignals(False)
 
     def refresh(self, _obj=None):
-        """Remet le panneau d'accord avec la sélection du canevas (ou les nœuds choisis, en édition des nœuds)."""
+        """Bring the panel in line with the canvas selection (or the chosen nodes, in node editing).
+
+        Args:
+            _obj: argument of the connected signal, not used.
+        """
         w = self.w
         if self._show_nodes():
             return
@@ -148,59 +162,26 @@ class VectorPropertiesPanel(QObject):
             return
 
         group_left, group_bottom, group_right, group_top = arrange.group_bounds(objects)
-        if len(objects) > 1:
-            desc = (
-                f"{len(objects)} objets sélectionnés — "
-                f"Zone : {group_right - group_left:.2f} × "
-                f"{group_top - group_bottom:.2f} mm"
-            )
-        else:
-            obj = objects[0]
-            layer = self.layers.get(obj.layer_id)
-            layer_name = tr("objects.ignored_layer") if obj.is_ignored() else layer.name if layer else "?"
-            if isinstance(obj, TextObject):
-                desc = (
-                    f"Texte : « {obj.text} » — "
-                    f"police {obj.font_family}, {obj.size_mm:.1f} mm — "
-                    f"Calque : {layer_name}"
-                )
-            elif isinstance(obj, GroupObject):
-                key = "objects.group_desc_one" if len(obj.children) == 1 else "objects.group_desc"
-                desc = tr(key).format(operation=(getattr(obj, "name", "") or "").strip()
-                                      or tr(f"objects.op.{obj.operation}"), n=len(obj.children), layer=layer_name)
-            elif isinstance(obj, SvgPathObject):
-                desc = f"Élément SVG importé ({obj.source_tag}) — Calque : {layer_name}"
-            elif isinstance(obj, RasterObject):
-                desc = tr("objects.raster_desc").format(w=obj.width_mm, h=obj.height_mm, layer=layer_name)
-            elif obj.kind == "sketch":
-                desc = tr("sketch.desc").format(lines=len(obj.sketch["lines"]), circles=len(obj.sketch["circles"]),
-                                                constraints=len(obj.sketch["constraints"]), layer=layer_name)
-            else:
-                desc = (
-                    f"Forme : {obj.shape_type} "
-                    f"({obj.width_mm:.1f} × {obj.height_mm:.1f} mm) — "
-                    f"Calque : {layer_name}"
-                )
-        w.label.setText(desc)
+        w.label.setText(self._describe(objects))
         w.box.setEnabled(True)
         w.box.setVisible(True)
-        # Objet ignoré : plus de tracé actif, donc pas de position fiable ; seul son calque se change (le
-        # remettre sur un calque le fait réapparaître).
+        # Ignored object: no more active path, so no reliable position; only its layer can be changed (putting
+        # it back on a layer makes it reappear).
         movable = not any(obj.is_ignored() for obj in objects)
         for spin in (w.x, w.y, w.rotation):
             spin.setEnabled(movable)
         w.layer.setEnabled(True)
-        w.align_row.setVisible(movable)       # un seul objet : aligner sur le plateau (menu « ⋯ »)
+        w.align_row.setVisible(movable)       # a single object: align on the bed ("⋯" menu)
 
         spins = (w.x, w.y, w.rotation, w.width, w.height)
         for spin in spins:
             spin.blockSignals(True)
-        # X/Y : coin inférieur gauche du groupe
+        # X/Y: bottom left corner of the group
         w.x.setValue(group_left)
         w.y.setValue(group_bottom)
         w.rotation.setValue(objects[0].rotation_deg)
-        # Largeur / hauteur : celles d'une forme seule (son ancrage s'applique), sinon l'encombrement de la
-        # sélection.
+        # Width / height: those of a shape alone (its anchor applies), otherwise the bounding box of the
+        # selection.
         w.size_row.setVisible(movable)
         w.anchor_row.setVisible(len(objects) == 1 and getattr(objects[0], "kind", None) == "shape")
         shape_type = getattr(objects[0], "shape_type", None) if len(objects) == 1 else None
@@ -243,7 +224,7 @@ class VectorPropertiesPanel(QObject):
         w.layer.clear()
         for layer in self.layers.layers:
             w.layer.addItem(layer_label(layer), layer.id)
-        # Calque « Ignoré » : l'objet disparaît (ni gravé ni découpé) ; le bouton X de la liste le rend.
+        # "Ignoré" layer: the object disappears (neither engraved nor cut); the X button of the list gives it back.
         w.layer.addItem(tr("objects.ignored_layer"), IGNORED_LAYER_ID)
         if len(objects) == 1:
             idx = w.layer.findData(objects[0].layer_id)
@@ -256,11 +237,11 @@ class VectorPropertiesPanel(QObject):
         return (w.text, w.font, w.bold, w.italic, w.font_size, w.letter_spacing, w.stretch)
 
     def _show_text(self, obj):
-        """Réglages du texte `obj` dans les champs, sans les renvoyer au contrôleur."""
+        """Settings of the text `obj` in the fields, without sending them back to the controller."""
         w = self.w
         for widget in self._text_widgets():
             widget.blockSignals(True)
-        if w.text.text() != obj.text:                 # garde le curseur d'une saisie en cours
+        if w.text.text() != obj.text:                 # keeps the cursor of an entry in progress
             w.text.setText(obj.text)
         w.font.setCurrentFont(QFont(obj.font_family))
         w.bold.setChecked(bool(obj.bold))
@@ -273,7 +254,7 @@ class VectorPropertiesPanel(QObject):
             widget.blockSignals(False)
 
     def _show_image(self, obj):
-        """Réglages de l'image `obj` dans les champs, sans les renvoyer au contrôleur."""
+        """Settings of the image `obj` in the fields, without sending them back to the controller."""
         values = self.editor.images.values(obj)
         box = self.w.image_row.resolution_box
         self._showing_image = True
@@ -281,7 +262,7 @@ class VectorPropertiesPanel(QObject):
             self.image_settings.update(**{k: v for k, v in values.items() if k in ImageSettings.FIELDS})
             if values["lines_mm"] > 0:
                 box.restore_state(RESOLUTION_LMM, None, values["lines_mm"])
-            else:                                        # pas encore choisie : celle de la focale, comme l'onglet
+            else:                                        # not chosen yet: that of the focal, like the tab
                 box.restore_state(RESOLUTION_FOCAL, None, None)
         finally:
             self._showing_image = False
@@ -296,21 +277,25 @@ class VectorPropertiesPanel(QObject):
 
     def _set_text(self, keep_step=False, **values):
         if self.editor.set_text_properties(keep_step=keep_step, **values) is not None:
-            self.refresh()                            # description, largeur et hauteur suivent le texte
+            self.refresh()                            # description, width and height follow the text
 
     def _on_text_typed(self, text):
-        if text:                                      # vide : le canevas garde le dernier texte
+        if text:                                      # empty: the canvas keeps the last text
             self._set_text(keep_step=self._typing, text=text)
             self._typing = True
 
     def _on_text_finished(self):
         self._typing = False
-        if not self.w.text.text():                    # texte vidé : refusé, le champ le rend
+        if not self.w.text.text():                    # emptied text: refused, the field restores it
             self.refresh()
 
     def _show_nodes(self):
-        """En édition des nœuds, avec des nœuds choisis : X / Y sont les leurs (les autres réglages se retirent).
-        Des valeurs différentes : la première, en rouge ; en taper une les aligne tous. Faux sinon."""
+        """In node editing, with chosen nodes: X / Y are theirs (the other settings are withdrawn). Different
+        values: the first one, in red; typing one aligns them all. False otherwise.
+
+        Returns:
+            True if the panel now shows the chosen nodes, False otherwise.
+        """
         w, nodes = self.w, self.canvas.nodes
         self._nodes_shown = nodes.active and bool(nodes.selected)
         for spin in (w.x, w.y):
@@ -329,7 +314,7 @@ class VectorPropertiesPanel(QObject):
         for axis, spin in ((0, w.x), (1, w.y)):
             values = [position[axis] for position in positions]
             spin.setEnabled(True)
-            if not spin.hasFocus():         # en cours de frappe : la valeur tapée reste telle quelle
+            if not spin.hasFocus():         # while typing: the typed value stays as is
                 self._set_quietly(spin, values[0])
             if max(values) - min(values) > MIXED_TOLERANCE_MM:
                 spin.setStyleSheet(f"color: {MIXED_COLOR};")
@@ -343,17 +328,29 @@ class VectorPropertiesPanel(QObject):
             self.on_position_changed(value)
 
     def on_layer_changed(self, _index):
+        """Layer chosen in the list: give it to the selection.
+
+        Args:
+            _index: index in the list, not used.
+        """
         self.editor.set_selected_layer(self.w.layer.currentData())
 
     def on_object_moved(self, obj):
-        """Objet déplacé à la souris : X / Y mis à jour sans redéclencher
-        on_position_changed (boucle de signaux)."""
+        """Object moved with the mouse: X / Y updated without triggering on_position_changed again (signal loop).
+
+        Args:
+            obj: object that has just been moved.
+        """
         if self.w.box.isEnabled():
             self._set_quietly(self.w.x, obj.x_mm)
             self._set_quietly(self.w.y, obj.y_mm)
 
     def on_position_changed(self, _value):
-        """Déplace l'objet ou le groupe sélectionné vers la position saisie."""
+        """Move the selected object or group to the entered position.
+
+        Args:
+            _value: value of the spin box, not used.
+        """
         self.editor.move_selection_to(self.w.x.value(), self.w.y.value(), self.w.rotation.value())
 
     @staticmethod
@@ -363,8 +360,13 @@ class VectorPropertiesPanel(QObject):
         return right - left, top - bottom
 
     def _force_ratio(self, forced):
-        """Un texte sur un cercle ou un tracé ne s'étire pas en largeur (seul son espacement suivrait) : avec un tel
-        texte dans la sélection, le ratio est conservé d'office ; sinon le bouton reprend le choix de l'utilisateur."""
+        """A text on a circle or a path does not stretch in width (only its spacing would follow): with such a text
+        in the selection, the ratio is kept automatically; otherwise the button takes back the choice of the
+        user.
+
+        Args:
+            forced: True locks the ratio and disables the button.
+        """
         lock = self.w.ratio_lock
         lock.blockSignals(True)
         lock.setChecked(forced or self._keep_ratio)
@@ -373,7 +375,13 @@ class VectorPropertiesPanel(QObject):
         lock.setToolTip(tr("ui.vector_keep_ratio_text_tip") if forced else tr("ui.vector_keep_ratio_tip"))
 
     def on_ratio_lock_toggled(self, checked):
+        """Remember the "keep the ratio" choice.
+
+        Args:
+            checked: state of the "keep the ratio" button.
+        """
         self._keep_ratio = checked
+        ui_preferences().set(KEEP_RATIO_PREF, checked)
         self._remember_ratio()
 
     def _remember_ratio(self):
@@ -381,18 +389,58 @@ class VectorPropertiesPanel(QObject):
         self._ratio = self.w.width.value() / height if height > 0 else None
 
     def on_width_changed(self, width):
+        """Width entered: the height follows if the ratio is locked, then apply the size.
+
+        Args:
+            width: width entered in mm.
+        """
         if self.w.ratio_lock.isChecked() and self._ratio:
             self._set_quietly(self.w.height, width / self._ratio)
         self._apply_size()
 
     def on_height_changed(self, height):
+        """Height entered: the width follows if the ratio is locked, then apply the size.
+
+        Args:
+            height: height entered in mm.
+        """
         if self.w.ratio_lock.isChecked() and self._ratio:
             self._set_quietly(self.w.width, height * self._ratio)
         self._apply_size()
 
+    def _describe(self, objects):
+        """Description line of the selection (nature, size, layer)."""
+        group_left, group_bottom, group_right, group_top = arrange.group_bounds(objects)
+        if len(objects) > 1:
+            desc = tr("objects.selection_desc").format(n=len(objects), w=group_right - group_left,
+                                                         h=group_top - group_bottom)
+        else:
+            obj = objects[0]
+            layer = self.layers.get(obj.layer_id)
+            layer_name = tr("objects.ignored_layer") if obj.is_ignored() else layer.name if layer else "?"
+            if isinstance(obj, TextObject):
+                desc = tr("objects.text_desc").format(text=tr("objects.quoted_text").format(text=obj.text),
+                                                      font=obj.font_family, size=obj.size_mm, layer=layer_name)
+            elif isinstance(obj, GroupObject):
+                key = "objects.group_desc_one" if len(obj.children) == 1 else "objects.group_desc"
+                desc = tr(key).format(operation=(getattr(obj, "name", "") or "").strip()
+                                      or tr(f"objects.op.{obj.operation}"), n=len(obj.children), layer=layer_name)
+            elif isinstance(obj, SvgPathObject):
+                desc = tr("objects.svg_desc").format(tag=obj.source_tag, layer=layer_name)
+            elif isinstance(obj, RasterObject):
+                desc = tr("objects.raster_desc").format(w=obj.width_mm, h=obj.height_mm, layer=layer_name)
+            elif obj.kind == "sketch":
+                desc = tr("sketch.desc").format(lines=len(obj.sketch["lines"]), circles=len(obj.sketch["circles"]),
+                                                constraints=len(obj.sketch["constraints"]), layer=layer_name)
+            else:
+                desc = tr("objects.shape_desc").format(shape=shape_label(obj.shape_type), w=obj.width_mm,
+                                                       h=obj.height_mm, layer=layer_name)
+        return desc
+
     def _apply_size(self):
-        """Largeur / hauteur saisies ; pour une forme avec l'ancrage verrouillé,
-        le coin choisi (ou l'origine = 1er point) reste fixe."""
+        """Entered width / height; for a shape with locked anchor, the chosen corner (or the origin = 1st point)
+        stays fixed.
+        """
         w = self.w
         anchor_id = None
         if w.anchor_lock.isChecked():
@@ -400,14 +448,15 @@ class VectorPropertiesPanel(QObject):
         objects = self.editor.resize_selection(w.width.value(), w.height.value(), anchor_id)
         if not objects:
             return
-        # X / Y (et la taille, arrondie par les bornes des champs) affichés sans reboucler sur les champs.
+        # X / Y (and size, rounded by field bounds) displayed without looping back on the fields.
         left, bottom, right, top = arrange.group_bounds(objects)
         self._set_quietly(w.x, left)
         self._set_quietly(w.y, bottom)
         width, height = self._size_of(objects, left, bottom, right, top)
         self._set_quietly(w.width, width)
         self._set_quietly(w.height, height)
+        w.label.setText(self._describe(objects))      # the size quoted in the description follows
         if len(objects) == 1 and isinstance(objects[0], TextObject):
-            self._show_text(objects[0])               # la taille de police a suivi la largeur / hauteur
+            self._show_text(objects[0])               # the font size followed the width / height
         if not w.ratio_lock.isChecked():
             self._remember_ratio()

@@ -1,25 +1,33 @@
-"""Règle de remplissage d'un tracé. L'éditeur remplit chaque objet en pair-impair : un contour tracé deux fois
-au même endroit s'annule. Les parties d'un même objet qui se recouvrent (lettres serrées, tracé à la plume qui se
-recoupe, morceaux joints) laisseraient donc un trou à la gravure ; souder l'objet le remplace par le contour de la
-surface qu'il couvre en « nonzero », lisible en pair-impair. Géométrie Qt (QtGui) seulement, sans widget."""
+"""Fill rule of a path. The editor fills each object even-odd: a contour drawn twice at the same place cancels out.
+The overlapping parts of a same object (tight letters, pen path crossing itself, joined pieces) would therefore
+leave a hole in the engraving; welding the object replaces it with the contour of the area it covers with
+"nonzero", readable even-odd. Qt geometry (QtGui) only, without widget.
+"""
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor, QImage, QPainter, QTransform
 
-# Échelle des conversions de règle de remplissage (Qt aplatit les courbes à environ une unité près).
+# Scale of fill rule conversions (Qt flattens curves to about one unit).
 FILL_RULE_SCALE = 100.0
-# Côté (pixels) de l'image qui compare les deux règles de remplissage d'un tracé.
+# Side (pixels) of the image that compares the two fill rules of a path.
 FILL_RULE_PROBE_PX = 1024
 
 
 def even_odd_equivalent(path, fill_rule):
-    """Tracé à remplir en pair-impair qui couvre la même surface que `path` rempli avec `fill_rule`
-    (« nonzero » ou « evenodd »)."""
+    """Path to fill even-odd that covers the same area as `path` filled with `fill_rule` ("nonzero" or "evenodd").
+
+    Args:
+        path: the `QPainterPath`.
+        fill_rule: "nonzero" (default) or "evenodd".
+
+    Returns:
+        A new path with the even-odd rule.
+    """
     if (fill_rule or "nonzero").strip().lower() == "evenodd" or not rules_differ(path):
-        # Les deux règles remplissent pareil (cas courant : trous tracés en sens inverse) : courbes gardées.
+        # Both rules fill the same way (common case: holes drawn in the opposite direction): curves kept.
         result = type(path)(path)
         result.setFillRule(Qt.FillRule.OddEvenFill)
         return result
-    # simplified() aplatit les courbes en petites droites : seulement quand la surface change vraiment.
+    # simplified() flattens curves into small lines: only when the area really changes.
     up = QTransform.fromScale(FILL_RULE_SCALE, FILL_RULE_SCALE)
     scaled = up.map(path)
     scaled.setFillRule(Qt.FillRule.WindingFill)
@@ -29,8 +37,15 @@ def even_odd_equivalent(path, fill_rule):
 
 
 def rules_differ(path):
-    """Vrai si `path` ne couvre pas la même surface en « nonzero » qu'en pair-impair (des contours qui se
-    recouvrent dans le même sens), comparé sur une image de FILL_RULE_PROBE_PX de côté."""
+    """True if `path` does not cover the same area with "nonzero" as even-odd (contours overlapping in the same
+    direction), compared on an image of FILL_RULE_PROBE_PX on a side.
+
+    Args:
+        path: the `QPainterPath`.
+
+    Returns:
+        True if the two rules fill differently.
+    """
     box = path.boundingRect()
     if box.isEmpty():
         return False
@@ -39,8 +54,8 @@ def rules_differ(path):
                                                                               -box.top() * scale)
     pictures = []
     for rule in (Qt.FillRule.WindingFill, Qt.FillRule.OddEvenFill):
-        # Largeur multiple de 4 : pas d'octets de bourrage en fin de ligne (jamais effacés, ils fausseraient
-        # la comparaison).
+        # Width multiple of 4: no padding bytes at the end of a line (never cleared, they would distort
+        # the comparison).
         image = QImage(FILL_RULE_PROBE_PX + 4, FILL_RULE_PROBE_PX + 4, QImage.Format.Format_Grayscale8)
         image.fill(0)
         filled = to_image.map(path)
@@ -53,6 +68,13 @@ def rules_differ(path):
 
 
 def welded(path):
-    """`path` soudé : ses parties qui se recouvrent forment une seule surface (le même tracé, courbes gardées,
-    quand il n'y a rien à souder)."""
+    """`path` welded: its overlapping parts form a single area (the same path, curves kept, when there is nothing to
+    weld).
+
+    Args:
+        path: the `QPainterPath`.
+
+    Returns:
+        The welded path.
+    """
     return even_odd_equivalent(path, "nonzero")

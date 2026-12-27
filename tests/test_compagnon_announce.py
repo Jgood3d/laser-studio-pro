@@ -1,16 +1,14 @@
 """Laser Studio Compagnon, découverte (lot 2d) : annonce mDNS « _laserstudio._tcp » avec seulement des
 informations publiques, renommage en cas de doublon, retrait à l'arrêt. Faux Zeroconf : rien n'est émis."""
 import ipaddress
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     import zeroconf  # noqa: F401
     from laser_compagnon.announce import SERVICE_TYPE, Announcer, local_addresses, service_info
-except ImportError:  # zeroconf absent : pip install -r requirements-compagnon.txt
+except ImportError:  # zeroconf absent: pip install -r requirements-compagnon.txt
     Announcer = None
 
 
@@ -46,7 +44,7 @@ class AnnounceTests(unittest.TestCase):
         self.assertTrue(announcer.start())
         self.assertEqual(announcer.announced_name, "Atelier._laserstudio._tcp.local.")
         announcer.stop()
-        announcer.stop()                                   # deuxième arrêt sans effet
+        announcer.stop()                                   # second stop has no effect
         self.assertEqual(fake.calls, [("register", "Atelier._laserstudio._tcp.local.", True),
                                       ("unregister", "Atelier._laserstudio._tcp.local."), ("close",)])
 

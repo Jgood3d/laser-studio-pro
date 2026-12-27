@@ -1,15 +1,11 @@
 """Point rouge de position de la tête sur l'aperçu 2D G-Code (Preview2DTab.position_marker)."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.app import main_window
-except ImportError:  # PyQt6, pyqtgraph... manquants
+except ImportError:  # PyQt6, pyqtgraph... missing
     main_window = None
 
 
@@ -17,9 +13,9 @@ except ImportError:  # PyQt6, pyqtgraph... manquants
 class PositionMarkerTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
         from job_fakes import start_memory_preferences
-        start_memory_preferences(cls)           # rien d'écrit dans les réglages de l'utilisateur
+        start_memory_preferences(cls)           # nothing written to the user's settings
         cls.win = main_window.FullLaserStudio()
 
     def marker(self):
@@ -31,10 +27,10 @@ class PositionMarkerTests(unittest.TestCase):
     def test_marker_survives_a_new_preview(self):
         self.win.job_display.plot("G21\nG90\nG0 X0 Y0\nG1 X50 Y20 F1000 S500\nM5\n")
         self.assertTrue(self.marker_shown())
-        self.win.job_display.status_updated("Run", 12.5, 7.0, 0.0)          # rapport d'état GRBL pendant le job
+        self.win.job_display.status_updated("Run", 12.5, 7.0, 0.0)          # GRBL status report during the job
         xs, ys = self.marker().getData()
         self.assertEqual((list(xs), list(ys)), ([12.5], [7.0]))
-        self.win.job_display.plot("G21\nG1 X5 Y5 F1000 S100\n")    # nouvel aperçu : toujours là
+        self.win.job_display.plot("G21\nG1 X5 Y5 F1000 S100\n")    # new preview: still there
         self.assertTrue(self.marker_shown())
 
     def test_disconnect_hides_the_marker(self):

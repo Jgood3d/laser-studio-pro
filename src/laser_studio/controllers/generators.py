@@ -1,17 +1,16 @@
-"""Outils de l'éditeur vectoriel (boîte, puzzle, boules de Noël, porte-clés, dessous de verre, guirlande…) et
-gabarit de placement. Les outils sont des plugins (laser_studio_plugins/tools/, voir plugin_api.py) : ils
-partagent une fenêtre (EditorForms.generators), la bibliothèque comprise ; le gabarit a la sienne.
-Le contrôleur prépare le ToolContext, demande à l'outil les arguments de sa fenêtre puis lui fait fabriquer
-ses pièces. Il garde, d'un lancement à l'autre (préférences de l'interface), les réglages de chaque outil, le
-dernier outil affiché et la taille de la fenêtre, quelle que soit la façon de la fermer (Importer, Annuler,
-Échap, croix) :
+"""Tools of the vector editor (box, puzzle, Christmas ornaments, keychain, coaster, garland…) and placement jig. The
+tools are plugins (laser_studio_plugins/tools/, see plugin_api.py): they share one window
+(EditorForms.generators), the library included; the jig has its own. The controller prepares the ToolContext,
+asks the tool for the arguments of its window then has it make its parts. It keeps, from one launch to the next
+(interface preferences), the settings of each tool, the last tool shown and the size of the window, however it is
+closed (Import, Cancel, Esc, cross):
 
-    generators/settings/<clé de l'outil>   réglages de l'outil (JSON) ; illisibles : ignorés
-    generators/last                        dernier outil affiché
-    generators/geometry                    taille, position et plein écran de la fenêtre
+    generators/settings/<tool key>   settings of the tool (JSON); unreadable: ignored
+    generators/last                        last tool shown
+    generators/geometry                    size, position and full screen of the window
 
     generators = GeneratorsController(editor, layout, forms, image_frame=..., busy=busy_cursor)
-    actions.generator_requested.connect(generators.open_generators)        # « box », « puzzle »…
+    actions.generator_requested.connect(generators.open_generators)        # `box`, `puzzle`…
 """
 import json
 import threading
@@ -32,14 +31,14 @@ from laser_studio.vector.serial_apply import object_bounds
 
 
 log = get_logger()
-_preloaded = False                   # préchargement déjà lancé (une fois par lancement)
+_preloaded = False                   # preloading already started (once per launch)
 SETTINGS_KEY = "generators/settings/{key}"
 LAST_KEY = "generators/last"
 GEOMETRY_KEY = "generators/geometry"
 
 
 def _load_settings(key):
-    """Réglages enregistrés de l'outil `key` (dict), ou None : absents, illisibles ou d'un autre format."""
+    """Saved settings of tool `key` (dict), or None: absent, unreadable or of another format."""
     raw = ui_preferences().get(SETTINGS_KEY.format(key=key))
     if not isinstance(raw, str) or not raw:
         return None
@@ -52,11 +51,12 @@ def _load_settings(key):
 
 
 class GeneratorsController:
-    """`editor` : VectorEditorController (calques, machine, messages, sélection, ajout des objets) ;
-    `layout` : LayoutController (taille de feuille, imbrication) ; `forms` : EditorForms. État de l'interface lu
-    à chaque usage : `image_frame()` (x, y, largeur, hauteur) en mm de l'image à graver, pour caler le puzzle, ou
-    None ; `busy()` : curseur d'attente pendant un calcul long ; `job_offset()` / `set_job_offset(x, y)` :
-    « Position du job » (porte-clés, dessous de verre)."""
+    """`editor`: VectorEditorController (layers, machine, messages, selection, adding objects); `layout`:
+    LayoutController (sheet size, nesting); `forms`: EditorForms. State of the interface read at each use:
+    `image_frame()` (x, y, width, height) in mm of the image to engrave, to fit the puzzle, or None; `busy()`:
+    wait cursor during a long computation; `job_offset()` / `set_job_offset(x, y)`: "Position du job" (job
+    position) (keychain, coaster).
+    """
 
     def __init__(self, editor, layout, forms, image_frame=lambda: None, busy=nullcontext,
                  job_offset=None, set_job_offset=None):
@@ -67,24 +67,32 @@ class GeneratorsController:
         self.layout = layout
         self.forms = forms
         self._image_frame = image_frame
-        self._job_offset = job_offset        # () -> (X, Y) de « Position du job », en mm
-        self._set_job_offset = set_job_offset  # (X, Y) -> change « Position du job »
+        self._job_offset = job_offset        # () -> (X, Y) of "Position du job" (job position), in mm
+        self._set_job_offset = set_job_offset  # (X, Y) -> changes "Position du job" (job position)
         self._busy = busy
-        self.settings = {}                   # derniers réglages de chaque outil, par clé (lus à la première demande)
+        self.settings = {}                   # last settings of each tool, by key (read on first request)
         self.jig_settings = None
         last = ui_preferences().get(LAST_KEY)
-        self.last_generator = last if isinstance(last, str) and last else None   # outil affiché à la fermeture
+        self.last_generator = last if isinstance(last, str) and last else None   # tool displayed at closing
 
     def commands(self):
-        """Commandes de l'onglet (VectorEditorTab.command) que ce contrôleur traite."""
+        """Commands of the tab (VectorEditorTab.command) handled by this controller.
+
+        Returns:
+            Functions by command name.
+        """
         return {"generators": self.open_generators, "jig": self.open_jig_generator,
                 **{kind: (lambda kind=kind: self.open_generators(kind))
                    for kind in (tool.key for tool in tool_plugins())}}
 
     def preload(self):
-        """Lance, dans un fil d'exécution à part, le travail que les outils font d'avance (ToolPlugin.preload :
-        vignettes de la bibliothèque), une seule fois par lancement de l'application. Une erreur est notée au
-        journal : l'outil la refera à l'ouverture. Renvoie le fil lancé, ou None."""
+        """Launch, in a separate thread, the work the tools do in advance (ToolPlugin.preload: library thumbnails),
+        only once per application launch. An error is noted in the log: the tool will redo it at opening. Return
+        the launched thread, or None.
+
+        Returns:
+            The thread started, or None.
+        """
         global _preloaded
         if _preloaded:
             return None
@@ -96,11 +104,11 @@ class GeneratorsController:
                     continue
                 try:
                     tool.preload()
-                except Exception:  # préchargement facultatif : jamais d'arrêt pour lui
+                except Exception:  # optional preloading: never a stop because of it
                     log.exception("Préchargement de l'outil %s", tool.key)
-        # Pas de fil « daemon » : Python le tuerait à la sortie en plein calcul Qt (police, tracé), ce qui fait
-        # avorter le programme. On l'attend avant que QApplication disparaisse (fermeture dans les premières
-        # secondes), et Python l'attend aussi à la fin de l'interpréteur (tests).
+        # No "daemon" thread: Python would kill it at exit in the middle of a Qt computation (font, path), which
+        # aborts the program. We wait for it before QApplication disappears (closing in the first
+        # seconds), and Python also waits for it at the end of the interpreter (tests).
         thread = threading.Thread(target=run, name="preload-tools")
         thread.start()
         app = QCoreApplication.instance()
@@ -109,14 +117,23 @@ class GeneratorsController:
         return thread
 
     def context(self):
-        """Ce que l'application prête aux outils (plugin_api.ToolContext), avec l'état actuel de l'interface."""
+        """What the application lends to the tools (plugin_api.ToolContext), with the current state of the
+        interface.
+
+        Returns:
+            A new tool context.
+        """
         return ToolContext(self.editor, self.layout, busy=self._busy, image_frame=self._image_frame,
                            job_offset=self._job_offset, set_job_offset=self._set_job_offset)
 
     def open_generators(self, kind=None):
-        """Fenêtre des générateurs, ouverte sur `kind` (la clé d'un outil ; par défaut le dernier utilisé) ;
-        l'outil validé fabrique ses pièces et les ajoute à l'éditeur. Un outil dont `request` renvoie None n'a pas
-        de page ; demandé directement, il affiche son message `unavailable`."""
+        """Generators window, opened on `kind` (the key of a tool; by default the last used); the accepted tool
+        makes its parts and adds them to the editor. A tool whose `request` returns None has no page; asked
+        directly, it shows its `unavailable` message.
+
+        Args:
+            kind: key of a tool, None for the last used.
+        """
         if not self.editor.require_layers():
             return
         ctx = self.context()
@@ -127,13 +144,13 @@ class GeneratorsController:
             if tool is not None and tool.unavailable:
                 self.dialogs.info(tr(tool.title), tr(tool.unavailable))
             return
-        # Première ouverture : le premier générateur, pas une page « pour commencer » (bibliothèque).
+        # First opening: the first generator, not a "getting started" page (library).
         last = self.last_generator if self.last_generator in requests else None
         start = kind or last or next((key for key in requests if not tool_plugin(key).start),
                                      next(iter(requests), None))
 
         def fresh(key):
-            self.settings[key] = None            # réglages refusés par l'outil : remplacés à la fermeture
+            self.settings[key] = None            # settings refused by the tool: replaced at closing
             return tool_plugin(key).request(ctx, None)
 
         picked = self.forms.generators(start, requests, geometry=ui_preferences().get(GEOMETRY_KEY),
@@ -146,14 +163,26 @@ class GeneratorsController:
         tool_plugin(kind).build(ctx, choice)
 
     def saved_settings(self, key):
-        """Derniers réglages de l'outil `key` : ceux de cette session, sinon ceux enregistrés, sinon None."""
+        """Last settings of tool `key`: those of this session, otherwise the saved ones, otherwise None.
+
+        Args:
+            key: key of the tool.
+
+        Returns:
+            The settings, or None.
+        """
         if key not in self.settings:
             self.settings[key] = _load_settings(key)
         return self.settings[key]
 
     def remember_settings(self, key, settings):
-        """Garde les réglages de l'outil `key` pour la prochaine ouverture, et pour le prochain lancement s'ils
-        s'écrivent en JSON (sinon : cette session seulement)."""
+        """Keep the settings of tool `key` for the next opening, and for the next launch if they can be written as
+        JSON (otherwise: this session only).
+
+        Args:
+            key: key of the tool.
+            settings: settings of the tool, None is ignored.
+        """
         if settings is None:
             return
         self.settings[key] = settings
@@ -163,7 +192,7 @@ class GeneratorsController:
             log.warning("Réglages de l'outil %s non enregistrables : gardés pour cette session", key)
 
     def _closed(self, current, page_settings, geometry):
-        """Fenêtre fermée, de quelque façon que ce soit : rien de ce qui a été réglé n'est perdu."""
+        """Window closed, in whatever way: nothing of what was set is lost."""
         for key, settings in page_settings.items():
             self.remember_settings(key, settings)
         self.last_generator = current
@@ -172,9 +201,10 @@ class GeneratorsController:
             ui_preferences().set(GEOMETRY_KEY, geometry)
 
     def open_jig_generator(self):
-        """Gabarit de placement : une plaque à découper avec une poche par objet (dimensions de la sélection, plus
-        un jeu), pour poser les porte-clés, décapsuleurs, stylos... toujours au même endroit avant de les graver.
-        Avec les mêmes colonnes et espacements que « Dupliquer en série », chaque exemplaire tombe dans sa poche."""
+        """Placement jig: a plate to cut with one pocket per object (dimensions of the selection, plus a clearance),
+        to lay keychains, bottle openers, pens... always at the same place before engraving them. With the same
+        columns and spacings as "Dupliquer en série" (duplicate in series), each copy falls into its pocket.
+        """
         if not self.editor.require_layers():
             return
         objects = self.editor.selected_objects()

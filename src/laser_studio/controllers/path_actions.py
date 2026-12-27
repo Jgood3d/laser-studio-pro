@@ -1,8 +1,7 @@
-"""Retouches d'un tracé entier, depuis le clic droit > Tracé (et Ctrl+L) : simplifier, lisser, inverser le sens,
-fermer les trous, contour du trait, décalage en plusieurs copies, contour agrandi ou rétréci au clavier (Ctrl+) et
-Ctrl+(), ponts de pochoir. Calcul dans
-vector/path_cleanup.py, vector/path_ops.py et vector/boolean_ops.py ; chaque retouche est une étape d'annulation
-et remplace l'objet retouché par un tracé.
+"""Retouching of a whole path, from right click > Path (and Ctrl+L): simplify, smooth, reverse the direction, close
+the gaps, stroke outline, offset in several copies, outline grown or shrunk from the keyboard (Ctrl+) and
+Ctrl+(), stencil bridges. Computation in vector/path_cleanup.py, vector/path_ops.py and vector/boolean_ops.py;
+each retouch is an undo step and replaces the retouched object with a path.
 
     paths = PathActions(editor)                # editor.paths
     paths.simplify_selection()
@@ -12,21 +11,21 @@ import time
 from PyQt6.QtGui import QPainterPath
 
 from laser_studio.i18n import tr
-from laser_studio.models.vector_objects import RasterObject, ShapeObject, TextObject
+from laser_studio.models.vector_objects import RasterObject, TextObject
 from laser_studio.vector import boolean_ops, image_outline, path_cleanup, path_ops
 from laser_studio.vector.nudge import NUDGE_UNDO_WINDOW_S
 
 STROKE_WIDTH_MM = 1.0
 STENCIL_BRIDGE_MM = 1.5
-# Pas de Ctrl+) et Ctrl+( : le contour grandit ou rétrécit d'autant à chaque appui.
+# Step of Ctrl+) and Ctrl+(: the contour grows or shrinks by this much at each press.
 OUTLINE_STEP_MM = 1.0
-# « Découper autour… » : marge de départ (mm) et forme choisie pour une image.
+# "Découper autour…" (cut around): starting margin (mm) and shape chosen for an image.
 CUT_AROUND_MARGIN_MM = 2.0
 CUT_SILHOUETTE, CUT_RECTANGLE = "silhouette", "rectangle"
 
 
 class PathActions:
-    """`editor` : VectorEditorController (sélection, document, canevas, boîtes de dialogue, signal status)."""
+    """`editor`: VectorEditorController (selection, document, canvas, dialog boxes, status signal)."""
 
     def __init__(self, editor):
         self.editor = editor
@@ -36,19 +35,20 @@ class PathActions:
         self._bridge_mm = STENCIL_BRIDGE_MM
         self._cut_margin = CUT_AROUND_MARGIN_MM
         self._cut_shape = CUT_SILHOUETTE
-        self._last_outline_time = -1e9        # appuis rapprochés sur Ctrl+) : une seule étape d'annulation
+        self._last_outline_time = -1e9        # close presses on Ctrl+): a single undo step
 
     def _targets(self):
         return [obj for obj in self.editor.selected_objects() if path_ops.can_retouch(obj)]
 
     def _replace(self, pairs):
-        """Remplace chaque objet par son tracé retouché, en une étape d'annulation, et sélectionne les tracés."""
+        """Replace each object with its retouched path at its rank in the stack, in one undo step, and select the
+        paths."""
         pairs = [(old, new) for old, new in pairs if new is not None]
         if not pairs:
             return []
         self.editor.canvas.push_undo_snapshot()
         for old, new in pairs:
-            self.editor.document.replace([old], [new])
+            self.editor.document.replace_in_place(old, new)
         created = [new for _old, new in pairs]
         self.editor.canvas.select_objects(created)
         return created
@@ -58,18 +58,36 @@ class PathActions:
                                                              obj)) for obj in self._targets()])
 
     def simplify_selection(self):
-        """Moins de nœuds, à path_cleanup.SIMPLIFY_MM près (Ctrl+L, comme dans Inkscape ; à répéter)."""
+        """Fewer nodes, within path_cleanup.SIMPLIFY_MM (Ctrl+L, as in Inkscape; to be repeated).
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         return self._each_subpath(path_cleanup.simplify)
 
     def smooth_selection(self):
+        """Smooth the chosen paths.
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         return self._each_subpath(path_cleanup.smooth)
 
     def reverse_selection(self):
+        """Reverse the direction of the chosen paths.
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         return self._each_subpath(path_cleanup.reverse)
 
     def close_gaps_selection(self):
-        """Relie les bouts presque joints des tracés choisis (même s'ils sont des objets séparés, comme un DXF
-        importé trait par trait) : un seul tracé, sur le calque du premier. Dit combien de trous sont fermés."""
+        """Join the almost joined ends of the chosen paths (even if they are separate objects, like a DXF imported
+        stroke by stroke): a single path, on the layer of the first one. Says how many gaps are closed.
+
+        Returns:
+            A list with the new path, empty if nothing was done.
+        """
         objects = self._targets()
         if not objects:
             return []
@@ -91,7 +109,11 @@ class PathActions:
         return [new]
 
     def stroke_outline_selection(self):
-        """« Contour du trait » : un trait (ouvert ou fermé) devient la surface de sa largeur."""
+        """"Contour du trait" (stroke outline): a stroke (open or closed) becomes the surface of its width.
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         objects = self._targets()
         if not objects:
             return []
@@ -103,8 +125,13 @@ class PathActions:
         return self._replace([(obj, path_ops.stroke_outline(obj, width)) for obj in objects])
 
     def stencil_bridges_selection(self):
-        """« Ponts de pochoir » : l'intérieur des lettres fermées (O, A, B…) et de toute forme à trou reste relié
-        au pochoir par une barre de matière. Un texte devient un tracé ; un objet sans îlot ne change pas."""
+        """"Ponts de pochoir" (stencil bridges): the inside of closed letters (O, A, B…) and of any shape with a
+        hole stays linked to the stencil by a bar of material. A text becomes a path; an object without island
+        does not change.
+
+        Returns:
+            The resulting objects, empty if nothing was done.
+        """
         objects = [obj for obj in self.editor.selected_objects() if path_ops.can_offset(obj)]
         if not objects:
             return []
@@ -123,9 +150,13 @@ class PathActions:
         return self._replace(pairs)
 
     def offset_selection(self):
-        """« Décaler le contour… » : chaque contour choisi reçoit `copies` contours décalés, à `distance`,
-        2 × `distance`… (positif : vers l'extérieur, négatif : vers l'intérieur), sur le même calque. L'original
-        reste ; une seule étape d'annulation ; les nouveaux contours sont sélectionnés."""
+        """"Décaler le contour…" (offset the outline): each chosen outline receives `copies` offset outlines, at
+        `distance`, 2 × `distance`… (positive: outwards, negative: inwards), on the same layer. The original
+        remains; a single undo step; the new outlines are selected.
+
+        Returns:
+            The outlines created, empty if nothing was done.
+        """
         objects = [obj for obj in self.editor.selected_objects() if path_ops.can_offset(obj)]
         if not objects:
             self.editor.dialogs.info(tr("vector.selection_title"), tr("vector.offset_nothing"))
@@ -139,7 +170,7 @@ class PathActions:
         self._offset = (distance, copies)
         created = []
         for obj in objects:
-            # Un texte reçoit une base, comme un porte-clés : un seul contour autour des lettres, trous bouchés.
+            # A text gets a base, like a keychain: a single contour around the letters, holes filled.
             outer = isinstance(obj, TextObject) and distance > 0
             for k in range(1, copies + 1):
                 shifted = path_ops.offset_object(obj, distance * k, outer)
@@ -152,10 +183,14 @@ class PathActions:
         return created
 
     def cut_around_selection(self):
-        """« Découper autour… » : pour chaque objet choisi, un contour fermé à `marge` mm de son pourtour, sur le
-        calque de découpe (l'objet reste, sur son calque). Un objet vectoriel est entouré de sa forme, trous bouchés
-        (comme la base d'un porte-clés) ; une image, de sa silhouette ou d'un rectangle aux coins francs. Une seule
-        étape d'annulation ; les contours créés sont sélectionnés."""
+        """"Découper autour…" (cut around): for each chosen object, a closed outline at `marge` mm from its edge, on
+        the cutting layer (the object remains, on its layer). A vector object is surrounded by its shape, holes
+        filled (like the base of a keychain); an image, by its silhouette or a rectangle with square corners. A
+        single undo step; the created outlines are selected.
+
+        Returns:
+            The outlines created, empty if nothing was done.
+        """
         editor = self.editor
         objects = [obj for obj in editor.selected_objects() if path_ops.can_cut_around(obj)]
         if not objects:
@@ -170,7 +205,7 @@ class PathActions:
         if any(isinstance(obj, RasterObject) for obj in objects):
             choices = [(CUT_SILHOUETTE, tr("vector.cut_around_silhouette")),
                        (CUT_RECTANGLE, tr("vector.cut_around_rectangle"))]
-            choices.sort(key=lambda choice: choice[0] != self._cut_shape)        # la dernière forme en premier
+            choices.sort(key=lambda choice: choice[0] != self._cut_shape)        # the last shape first
             shape = editor.dialogs.choose(tr("vector.cut_around_title"), tr("vector.cut_around_shape"), choices)
             if shape is None:
                 return []
@@ -194,32 +229,53 @@ class PathActions:
 
     @staticmethod
     def _surrounding_path(obj, margin, shape):
-        """(contour monde à `margin` mm autour de `obj`, True) ; pour une image sans sujet repéré, le rectangle et
-        False."""
+        """(world outline at `margin` mm around `obj`, True); for an image with no spotted subject, the rectangle
+        and False.
+
+        Args:
+            obj: object to surround.
+            margin: distance in mm.
+            shape: chosen shape for images.
+
+        Returns:
+            The pair (outline, False only for a silhouette that was not found).
+        """
         if not isinstance(obj, RasterObject):
             return path_ops.offset_path(obj.world_path(), margin, outer=True), True
         silhouette = image_outline.silhouette_local(obj) if shape == CUT_SILHOUETTE else None
         if silhouette is not None:
             return path_ops.offset_path(obj.world_transform().map(silhouette), margin, outer=True), True
-        frame = obj.local_path().boundingRect().adjusted(-margin, -margin, margin, margin)       # coins francs
+        frame = obj.local_path().boundingRect().adjusted(-margin, -margin, margin, margin)       # sharp corners
         rectangle = QPainterPath()
         rectangle.addRect(frame)
         return obj.world_transform().map(rectangle), shape != CUT_SILHOUETTE
 
     def to_path_selection(self):
-        """« Convertir en tracé » : chaque texte ou forme choisi devient un tracé aux nœuds modifiables, à la même place
-        (position, rotation, miroirs, calque, nom) ; les trous des lettres restent des trous. Une étape
-        d'annulation."""
+        """"Convertir en tracé" (convert to path, Ctrl+Shift+C): each chosen text, shape or sketch becomes a path
+        with editable nodes, at the same place (position, rotation, mirrors, layer, name); the holes of the letters
+        remain holes. In a group, its objects are converted and the group stays. Paths and images are skipped.
+        One undo step.
+
+        Returns:
+            The converted objects, empty if nothing was converted.
+        """
         self.editor.canvas.nodes.exit()
-        return self._replace([(obj, path_ops.as_path(obj)) for obj in self.editor.selected_objects()
-                              if isinstance(obj, (TextObject, ShapeObject))])
+        self.editor.canvas.sketch.exit()                  # a sketch converted while open would stay edited
+        return self._replace([(obj, path_ops.converted_to_path(obj)) for obj in self.editor.selected_objects()])
 
     def outline_step(self, step):
-        """Ctrl+) (`step` > 0) et Ctrl+( : le contour de chaque objet choisi grandit ou rétrécit de `step` mm. Le
-        premier appui le crée sous l'objet, comme la base d'un porte-clés (`outline_of` : l'objet d'origine,
-        `outline_mm` : le décalage total) ; les suivants, l'objet ou son contour choisi, le recalculent depuis l'objet
-        d'origine, sans cumuler les arrondis. À 0, le contour disparaît ; un retrait qui ne laisse rien est refusé.
-        Les appuis rapprochés ne font qu'une étape d'annulation."""
+        """Ctrl+) (`step` > 0) and Ctrl+(: the outline of each chosen object grows or shrinks by `step` mm. The
+        first press creates it under the object, like the base of a keychain (`outline_of`: the original object,
+        `outline_mm`: the total offset); the next ones, the object or its outline chosen, recompute it from the
+        original object, without accumulating roundings. At 0, the outline disappears; a shrink which leaves
+        nothing is refused. Presses close together make only one undo step.
+
+        Args:
+            step: growth of the outline in mm, negative to shrink.
+
+        Returns:
+            The outlines shown.
+        """
         editor, document = self.editor, self.editor.document
         pairs, seen = [], set()
         for obj in editor.selected_objects():
@@ -254,9 +310,9 @@ class PathActions:
             if contour is None:
                 document.add(shape)
                 while document.objects.index(shape) > document.objects.index(source) and document.move([shape], -1):
-                    pass                                  # sous l'objet : il reste cliquable
+                    pass                                  # under the object: it stays clickable
                 contour = shape
-            else:                                         # même objet : son nom, son calque, ses réglages restent
+            else:                                         # same object: its name, layer, settings remain
                 contour.__dict__.update({name: value for name, value in shape.__dict__.items()
                                          if name not in ("id", "name", "layer_id")})
                 changed.append(contour)

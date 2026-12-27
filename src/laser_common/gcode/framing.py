@@ -1,22 +1,29 @@
-"""Parcours du cadrage, sans Qt : le rectangle qui contient tout le job, ou le tour au plus près de ce qui
-sera vraiment gravé ou découpé. Les deux partent des traits gravés du G-Code (gcode.preview, burn_segments :
-segments où le laser est allumé), image et calques vectoriels confondus.
+"""Framing path, without Qt: the rectangle containing the whole job, or the closest outline of what will really be
+engraved or cut. Both start from the burnt strokes of the G-Code (gcode.preview, burn_segments: segments where the
+laser is on), image and vector layers alike.
 
-    paths = [box_path(burn_extent(segments))]     # X max, Y max, retour à X0, puis Y0
-    paths = contour_paths(segments)               # le tour de chaque pièce, creux compris
+    paths = [box_path(burn_extent(segments))]     # X max, Y max, back to X0, then Y0
+    paths = contour_paths(segments)               # the outline of each part, hollows included
 """
 import numpy as np
 
-# Écart (mm) en dessous duquel deux parties gravées sont cadrées ensemble (lettres d'un texte, lignes d'une
-# image) ; c'est aussi la précision du tour.
+# Gap (mm) below which two engraved parts are framed together (letters of a text, lines of an
+# image); it is also the precision of the outline.
 FRAME_STEP_MM = 2.0
-# Taille d'une case de la grille du contour (mm), agrandie pour un très grand job (au plus 4 000 cases de côté).
+# Size of a contour grid cell (mm), enlarged for a very large job (at most 4,000 cells per side).
 CONTOUR_CELL_MM = 0.5
 CONTOUR_MAX_CELLS = 4000
 
 
 def burn_extent(segments):
-    """(x min, y min, x max, y max) des traits gravés, ou None s'il n'y en a pas."""
+    """(x min, y min, x max, y max) of the burnt strokes, or None if there are none.
+
+    Args:
+        segments: burnt strokes, one (x0, y0, x1, y1) row each, in mm.
+
+    Returns:
+        (x min, y min, x max, y max) in mm, None without any stroke.
+    """
     seg = np.asarray(segments, dtype=np.float64).reshape(-1, 4)
     if not seg.size:
         return None
@@ -25,14 +32,21 @@ def burn_extent(segments):
 
 
 def box_path(extent):
-    """Tour du rectangle `extent` (x min, y min, x max, y max) depuis son coin bas-gauche : jusqu'à X max,
-    monte à Y max, revient à X min, redescend à Y min."""
+    """Outline of the `extent` rectangle (x min, y min, x max, y max) from its bottom left corner: to X max, up to Y
+    max, back to X min, down to Y min.
+
+    Args:
+        extent: (x min, y min, x max, y max) in mm.
+
+    Returns:
+        The five points (x, y) of the closed rectangle.
+    """
     x0, y0, x1, y1 = extent
     return [(x0, y0), (x1, y0), (x1, y1), (x0, y1), (x0, y0)]
 
 
 def _densify(seg, spacing):
-    """Points le long des segments (N, 4), au plus `spacing` mm l'un de l'autre, extrémités comprises."""
+    """Points along the segments (N, 4), at most `spacing` mm apart, ends included."""
     lengths = np.hypot(seg[:, 2] - seg[:, 0], seg[:, 3] - seg[:, 1])
     parts = np.maximum(1, np.ceil(lengths / spacing).astype(np.int64))
     counts = parts + 1
@@ -45,18 +59,25 @@ def _densify(seg, spacing):
 
 
 def contour_paths(segments, step=FRAME_STEP_MM):
-    """Tour au plus près des traits gravés : une grille fine est remplie là où le laser grave, les écarts de
-    moins de `step` mm sont refermés (lignes d'une image, lettres d'un texte), puis le bord extérieur de chaque
-    pièce est suivi (les trous intérieurs ne comptent pas) et simplifié à `step` / 2 près. Suit les creux
-    (pièce en L, étoile). Liste de tracés fermés [(x, y)…] en mm, du plus grand au plus petit ; None sans
-    trait gravé."""
-    import cv2   # ici : chargé au premier cadrage du contour, pas au démarrage
+    """Closest outline of the burnt strokes: a fine grid is filled where the laser engraves, gaps smaller than `step`
+    mm are closed (lines of an image, letters of a text), then the outer edge of each part is followed (inner holes
+    do not count) and simplified to within `step` / 2. Follows the hollows (L-shaped part, star). List of closed
+    paths [(x, y)…] in mm, from the largest to the smallest; None if there is no burnt stroke.
+
+    Args:
+        segments: burnt strokes, one (x0, y0, x1, y1) row each, in mm.
+        step: width in mm of the gaps to close; also sets the simplification tolerance.
+
+    Returns:
+        Closed paths [(x, y), …] in mm, largest first; None without any stroke.
+    """
+    import cv2   # here: loaded at the first contour framing, not at startup
     seg = np.asarray(segments, dtype=np.float64).reshape(-1, 4)
     if not seg.size:
         return None
     x0, y0, x1, y1 = burn_extent(seg)
     cell = max(CONTOUR_CELL_MM, (x1 - x0) / CONTOUR_MAX_CELLS, (y1 - y0) / CONTOUR_MAX_CELLS)
-    margin = int(np.ceil(step / cell)) + 1                   # place pour refermer sans toucher le bord
+    margin = int(np.ceil(step / cell)) + 1                   # room to close without touching the edge
     width = int((x1 - x0) / cell) + 1 + 2 * margin
     height = int((y1 - y0) / cell) + 1 + 2 * margin
     grid = np.zeros((height, width), dtype=np.uint8)

@@ -1,9 +1,9 @@
-"""Page web du Compagnon : ses fichiers (laser_compagnon/web/, servis à la racine) et ses points d'entrée de session.
+"""Web page of the Compagnon: its files (laser_compagnon/web/, served at the root) and its session entry points.
 
-La page n'utilise que l'API publique (premier client complet, avant une appli mobile). Connexion par le mot de
-passe administrateur (laser-compagnon set-password) ou par un code d'appairage (rôle donné par le code) : le token
-de session est rangé dans un cookie Secure, HttpOnly, SameSite=Strict (voir auth.py pour la protection contre les
-requêtes forgées). Se déconnecter révoque ce token.
+The page only uses the public API (first complete client, before a mobile app). Login by the administrator
+password (laser-compagnon set-password) or by a pairing code (role given by the code): the session token is kept
+in a Secure, HttpOnly, SameSite=Strict cookie (see auth.py for the protection against forged requests). Logging
+out revokes this token.
 """
 import os
 
@@ -18,7 +18,7 @@ from laser_compagnon.auth_store import PairingRefused
 
 WEB_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "web")
 SESSION_DAYS = 30
-# Seulement les scripts, styles et images du Compagnon ; jamais dans un cadre d'un autre site.
+# Only the Compagnon's scripts, styles and images; never inside a frame of another site.
 SECURITY_HEADERS = {
     "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; object-src 'none'; "
                                "base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
@@ -39,20 +39,40 @@ def _security_headers(response):
 
 @page.get("/")
 def index():
+    """Serve the web page.
+
+    Returns:
+        The response sending `index.html`.
+    """
     return send_from_directory(WEB_DIR, "index.html")
 
 
 @page.get("/web/<path:name>")
 def asset(name):
+    """Serve a file of the web page.
+
+    Args:
+        name: path of the file, relative to the web folder.
+
+    Returns:
+        The response sending the file.
+
+    Raises:
+        HTTPError: no such file.
+    """
     return send_from_directory(WEB_DIR, name)
 
 
 class LoginIn(Schema):
+    """Login request."""
+
     password = String(metadata={"description": "Mot de passe administrateur (laser-compagnon set-password)"})
     code = String(validate=Length(equal=6), metadata={"description": "Code d'appairage (laser-compagnon pair)"})
 
 
 class SessionOut(Schema):
+    """Connected client."""
+
     id = String(required=True)
     name = String(required=True)
     role = String(required=True)
@@ -70,6 +90,17 @@ def _cookie(token, max_age):
              description=f"Mot de passe administrateur, ou code d'appairage. En-tête « {CSRF_HEADER}: 1 » exigé.",
              responses={403: "Mot de passe ou code refusé", 429: "Trop d'essais : connexion bloquée une minute"})
 def login(json_data):
+    """Open a session of the web page.
+
+    Args:
+        json_data: validated request body, "password" (administrator) or "code" (pairing).
+
+    Returns:
+        The record of the client, status 200 and the session cookie.
+
+    Raises:
+        HTTPError: missing header, refused password or code, or login blocked.
+    """
     if request.headers.get(CSRF_HEADER) != "1":
         abort(403, "en-tête manquant", extra_data={"code": "csrf"})
     store, password = auth_store(), current_app.extensions["compagnon_password"]
@@ -97,6 +128,11 @@ def login(json_data):
 @web_api.output(SessionOut)
 @web_api.doc(summary="Client connecté (page web, ou tout porteur d'un token)")
 def session():
+    """Return the connected client.
+
+    Returns:
+        The record of the connected client.
+    """
     return auth.current_user
 
 
@@ -105,5 +141,10 @@ def session():
 @web_api.output({}, status_code=204)
 @web_api.doc(summary="Ferme la session : son token est révoqué et le cookie effacé")
 def logout():
+    """Close the session.
+
+    Returns:
+        An empty 204 response which clears the cookie.
+    """
     auth_store().revoke(auth.current_user["id"])
     return "", 204, {"Set-Cookie": _cookie("", 0)}

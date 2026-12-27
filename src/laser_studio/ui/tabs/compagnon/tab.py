@@ -1,8 +1,8 @@
-"""Onglet « Compagnon » du panneau du bas : choix du Compagnon, fichiers présents (miniature, nom, date,
-dimensions, lignes, durée estimée) avec « Envoyer le G-Code actuel », « Graver sur » une de ses machines,
-« Renommer » (ou double-clic) et « Supprimer », puis l'historique de
-ses gravures avec « Reprendre » pour une gravure interrompue. C'est une vue : elle émet des signaux, le
-contrôleur (controllers/compagnon_files.py) fait le travail et lui renvoie les résultats."""
+""""Compagnon" tab of the bottom panel: choice of the Compagnon, files present (thumbnail, name, date, dimensions,
+lines, estimated duration) with "Send the current G-Code", "Engrave on" one of its machines, "Rename" (or double
+click) and "Delete", then the history of its engravings with "Resume" for an interrupted engraving. It is a view:
+it emits signals, the controller (controllers/compagnon_files.py) does the work and sends it back the results.
+"""
 import datetime
 
 from PyQt6.QtCore import QBuffer, QByteArray, QIODevice, QSize, Qt, pyqtSignal
@@ -20,11 +20,18 @@ FILE_COLUMNS = ("compagnon.tab.col_preview", "compagnon.tab.col_name", "compagno
                 "compagnon.tab.col_lines", "compagnon.tab.col_duration")
 JOB_COLUMNS = ("compagnon.tab.col_date", "compagnon.tab.col_name", "compagnon.tab.col_machine",
                "compagnon.tab.col_status", "compagnon.tab.col_duration")
-THUMBNAIL_SIZE = QSize(96, 72)        # colonne « Aperçu » : miniature de l'aperçu 2D envoyée avec le fichier
+THUMBNAIL_SIZE = QSize(96, 72)        # "Aperçu" (preview) column: thumbnail of the 2D preview sent with the file
 
 
 def local_time(iso):
-    """Date ISO 8601 du Compagnon (UTC) -> « 01/12/2026 21:05 » à l'heure locale."""
+    """ISO 8601 date of the Compagnon (UTC) -> "01/12/2026 21:05" in local time.
+
+    Args:
+        iso: ISO 8601 date sent by the Compagnon.
+
+    Returns:
+        "dd/mm/yyyy HH:MM" in local time, "" if unreadable.
+    """
     try:
         return datetime.datetime.fromisoformat(iso).astimezone().strftime("%d/%m/%Y %H:%M")
     except (TypeError, ValueError):
@@ -32,7 +39,14 @@ def local_time(iso):
 
 
 def size_text(bounds):
-    """Dimensions lues dans le G-Code : « 40,0 × 20,0 mm »."""
+    """Dimensions read in the G-Code: "40,0 × 20,0 mm".
+
+    Args:
+        bounds: dictionary with xmin, xmax, ymin, ymax in mm, or None.
+
+    Returns:
+        The size such as "40,0 × 20,0 mm", "" without bounds.
+    """
     if not bounds:
         return ""
     width, height = bounds["xmax"] - bounds["xmin"], bounds["ymax"] - bounds["ymin"]
@@ -40,7 +54,15 @@ def size_text(bounds):
 
 
 def preview_thumbnail(preview_tab, size=256):
-    """Miniature PNG de l'aperçu 2D (Preview2DTab) quand il montre un G-Code, sinon None."""
+    """PNG thumbnail of the 2D preview (Preview2DTab) when it shows a G-Code, otherwise None.
+
+    Args:
+        preview_tab: Preview2DTab to capture.
+        size: largest side in pixels.
+
+    Returns:
+        The PNG bytes, or None if no G-Code is shown.
+    """
     widget = getattr(preview_tab, "plot_widget", None)
     if widget is None or not getattr(preview_tab, "_showing_gcode", False):
         return None
@@ -73,13 +95,15 @@ def _table(columns):
 
 
 class CompagnonTab(QWidget):
-    compagnon_selected = pyqtSignal(str)                   # id du Compagnon (relu aussitôt)
-    start_requested = pyqtSignal(str, dict, dict)          # Compagnon, machine, fichier
-    delete_requested = pyqtSignal(str, dict)               # Compagnon, fichier
-    rename_requested = pyqtSignal(str, dict)               # Compagnon, fichier
-    resume_requested = pyqtSignal(str, dict, dict)         # Compagnon, machine, gravure interrompue
-    thumbnail_needed = pyqtSignal(str, str)                # Compagnon, fichier
-    upload_requested = pyqtSignal(str)                     # Compagnon : y envoyer le G-Code actuel
+    """Tab of the files and engravings of a Compagnon."""
+
+    compagnon_selected = pyqtSignal(str)                   # Compagnon id (read again right away)
+    start_requested = pyqtSignal(str, dict, dict)          # Compagnon, machine, file
+    delete_requested = pyqtSignal(str, dict)               # Compagnon, file
+    rename_requested = pyqtSignal(str, dict)               # Compagnon, file
+    resume_requested = pyqtSignal(str, dict, dict)         # Compagnon, machine, interrupted engraving
+    thumbnail_needed = pyqtSignal(str, str)                # Compagnon, file
+    upload_requested = pyqtSignal(str)                     # Compagnon: send the current G-Code to it
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -151,9 +175,14 @@ class CompagnonTab(QWidget):
         layout.addWidget(self.message_label)
         self.set_compagnons([])
 
-    # --- ce que le contrôleur affiche
+    # --- what the controller displays
 
     def set_compagnons(self, compagnons):
+        """Fill the list of Compagnons, keeping the selection.
+
+        Args:
+            compagnons: paired Compagnons, dictionaries with "id" and "name".
+        """
         current = self._compagnon_id
         self.compagnon_combo.blockSignals(True)
         self.compagnon_combo.clear()
@@ -172,14 +201,22 @@ class CompagnonTab(QWidget):
             self._compagnon_changed()
 
     def set_content(self, compagnon_id, files, machines, jobs):
+        """Show the files, machines and engravings of the displayed Compagnon.
+
+        Args:
+            compagnon_id: identifier of the Compagnon that answered, ignored if not displayed.
+            files: file records.
+            machines: machine records.
+            jobs: engraving records.
+        """
         if compagnon_id != self._compagnon_id:
-            return                                        # réponse pour un Compagnon qui n'est plus affiché
+            return                                        # reply for a Compagnon that is no longer shown
         self._files, self._machines, self._jobs = files, machines, jobs
         self.files_table.setRowCount(0)
         for row, record in enumerate(files):
             self.files_table.insertRow(row)
             duration = record.get("estimated_seconds")
-            self.files_table.setItem(row, 0, _item("", record["id"]))          # miniature, posée à son arrivée
+            self.files_table.setItem(row, 0, _item("", record["id"]))          # thumbnail, set when it arrives
             for column, text in enumerate((record["name"], local_time(record["created"]), size_text(record["bounds"]),
                                            str(record["lines"]), duration_text(duration) if duration else ""), 1):
                 self.files_table.setItem(row, column, _item(text))
@@ -204,6 +241,13 @@ class CompagnonTab(QWidget):
         self._update_buttons()
 
     def set_thumbnail(self, compagnon_id, file_id, png):
+        """Show the thumbnail of a file.
+
+        Args:
+            compagnon_id: identifier of the Compagnon, ignored if not displayed.
+            file_id: identifier of the file.
+            png: PNG bytes.
+        """
         if compagnon_id != self._compagnon_id:
             return
         pixmap = QPixmap()
@@ -216,9 +260,14 @@ class CompagnonTab(QWidget):
                 self.files_table.setRowHeight(row, THUMBNAIL_SIZE.height() + 4)
 
     def show_message(self, text):
+        """Show a message.
+
+        Args:
+            text: translated message.
+        """
         self.message_label.setText(text)
 
-    # --- actions de l'utilisateur
+    # --- user actions
 
     def _compagnon_changed(self, *_args):
         self._compagnon_id = self.compagnon_combo.currentData()

@@ -1,20 +1,16 @@
 """Document de l'éditeur vectoriel (models/vector_document.py) et opérations de
 géométrie (vector/path_ops.py), sans canevas ; puis le canevas comme vue du
 document (éléments graphiques créés et retirés d'après ses signaux)."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QPainterPath
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.models.vector_document import MAX_UNDO, VectorDocument, clone_object
     from laser_studio.models.vector_objects import ShapeObject, SvgPathObject, TextObject
     from laser_studio.vector import path_ops
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     VectorDocument = None
 
 
@@ -33,7 +29,7 @@ def two_squares(layer="L2"):
 class DocumentTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         doc = VectorDocument()
@@ -49,7 +45,7 @@ class DocumentTests(unittest.TestCase):
         doc.add(a)
         doc.add(b)
         self.assertTrue(doc.remove(a))
-        self.assertFalse(doc.remove(a))                    # déjà retiré : pas de signal
+        self.assertFalse(doc.remove(a))                    # already removed: no signal
         doc.replace([b], [c])
         self.assertEqual(doc.objects, [c])
         self.assertEqual(events, [("added", a), ("added", b), ("removed", a), ("removed", b), ("added", c)])
@@ -67,7 +63,7 @@ class DocumentTests(unittest.TestCase):
         self.assertTrue(doc.redo())
         self.assertEqual(len(doc.objects), 2)
         self.assertEqual(events[-1], ("reset",))
-        doc.push_snapshot()                                # une nouvelle action vide Refaire
+        doc.push_snapshot()                                # a new action clears Redo
         self.assertFalse(doc.can_redo())
         while doc.undo():
             pass
@@ -84,9 +80,9 @@ class DocumentTests(unittest.TestCase):
         doc, _ = self.make()
         doc.push_snapshot()
         doc.add(rect())
-        doc.drop_last_snapshot()                           # aperçu annulé : plus d'étape
+        doc.drop_last_snapshot()                           # preview cancelled: no more step
         self.assertFalse(doc.can_undo())
-        doc.drop_last_snapshot()                           # sans étape : rien
+        doc.drop_last_snapshot()                           # without a step: nothing
 
     def test_copy_paste_duplicate(self):
         doc, _ = self.make()
@@ -118,27 +114,27 @@ class DocumentTests(unittest.TestCase):
         doc, _ = self.make()
         with self.assertRaises(ValueError):
             doc.load([{"kind": "shape"}, {"kind": "inconnu", "x": object()}, None])
-        doc._undo_stack.append(([{"kind": "shape", "x_mm": 1.0}, None], []))   # instantané abîmé
-        doc.undo()                                          # l'objet illisible est ignoré
+        doc._undo_stack.append(([{"kind": "shape", "x_mm": 1.0}, None], [], ([None], 0)))   # damaged snapshot
+        doc.undo()                                          # the unreadable object is ignored
 
 
 @unittest.skipIf(VectorDocument is None, "PyQt6 non importable ici")
 class PathOpsTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_ungroup(self):
         children = path_ops.ungroup_object(two_squares())
         self.assertEqual(len(children), 2)
         self.assertTrue(all(c.layer_id == "L2" for c in children))
         self.assertFalse(path_ops.can_ungroup(rect()))
-        self.assertEqual(path_ops.ungroup_object(children[0]), [])   # un seul morceau
+        self.assertEqual(path_ops.ungroup_object(children[0]), [])   # a single piece
 
     def test_explode_and_bake(self):
         self.assertTrue(path_ops.can_explode(rect()))
         segments = path_ops.explode_object(rect())
-        self.assertEqual(len(segments), 4)                 # les 4 côtés du rectangle
+        self.assertEqual(len(segments), 4)                 # the 4 sides of the rectangle
         baked = path_ops.bake_object(rect())
         self.assertIsInstance(baked, SvgPathObject)
         self.assertEqual(baked.source_tag, "shape")
@@ -157,7 +153,7 @@ class CanvasViewTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def items(self, canvas):
         from laser_studio.ui.vector_editor.item import VectorGraphicsItem
@@ -168,7 +164,7 @@ class CanvasViewTests(unittest.TestCase):
         canvas = VectorCanvasView(LayersModel(), document=doc)
         self.addCleanup(canvas.deleteLater)
         a = doc.add(rect())
-        b = canvas.add_object(rect(60)).obj                 # par le canevas : même document
+        b = canvas.add_object(rect(60)).obj                 # through the canvas: same document
         self.assertIs(canvas.objects, doc.objects)
         self.assertEqual({it.obj.id for it in self.items(canvas)}, {a.id, b.id})
         self.assertIs(canvas.item_for(a).obj, a)

@@ -25,13 +25,13 @@ from html import escape
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROOT = os.path.join(REPO, "src", "laser_studio")
 OUTPUT = os.path.join(REPO, "docs", "architecture", "signaux")
-# Fichiers où la fenêtre branche les signaux.
+# Files where the window connects the signals.
 WIRING_FILES = (
     os.path.join("ui", "app", "main_window.py"),
     os.path.join("controllers", "window.py"),
 ) + tuple(sorted(os.path.relpath(p, ROOT) for p in glob.glob(os.path.join(ROOT, "ui", "**", "builder.py"),
                                                                  recursive=True)))
-# Paramètres de méthode (fenêtre, builders) dont le type ne se lit pas dans le code.
+# Method parameters (window, builders) whose type cannot be read in the code.
 PARAMETER_CLASSES = {
     "actions": "AppActions", "engraver": "EngraverController", "machines": "MachineProfilesController",
     "job": "JobController", "layers": "LayersModel", "image_actions": "ImageToolbarActions",
@@ -63,11 +63,11 @@ class Index:
     """Classes, méthodes, fonctions et attributs `self.x = Classe(...)`."""
 
     def __init__(self):
-        self.classes = {}  # classe -> fichier
-        self.docs = {}  # fichier -> docstring du module
-        self.methods = {}  # méthode -> [(classe, fichier)]
-        self.functions = {}  # fonction de module -> fichier
-        self.attributes = {}  # attribut -> (classe, fichier où il est créé)
+        self.classes = {}  # class -> file
+        self.docs = {}  # file -> module docstring
+        self.methods = {}  # method -> [(class, file)]
+        self.functions = {}  # module function -> file
+        self.attributes = {}  # attribute -> (class, file where it is created)
         trees = {}
         for path in source_files():
             try:
@@ -170,13 +170,13 @@ def describe_target(node, owner_names, index, window_aliases=(), local=None):
             if cls:
                 return f"{cls}(…).{node.attr}()", index.classes[cls]
         if owner.startswith("self.") and owner.count(".") == 1:
-            # Méthode d'un objet de la fenêtre (contrôleur...) : self.x.f
+            # Method of an object of the window (controller...): self.x.f
             cls = index.attributes.get(owner[5:], (None, None))[0]
             if cls:
                 return f"{owner[5:]}.{node.attr}", index.classes[cls]
-        if local and owner in local and local[owner] in index.classes:  # x = Classe(...), paramètre connu
+        if local and owner in local and local[owner] in index.classes:  # x = Class(...), known parameter
             return f"{local[owner]}.{node.attr}", index.classes[local[owner]]
-        if owner in owner_names:  # variable locale : x = self.a.b
+        if owner in owner_names:  # local variable: x = self.a.b
             source = owner_names[owner]
             attr = source.split(".")[-1]
             path = index.attributes.get(attr, (None, "?"))[1]
@@ -193,7 +193,7 @@ def connections(index):
         for m in ast.walk(ast.parse(read(path)))
         if isinstance(m, ast.FunctionDef)
     ]
-    # Première passe : `self.page = page` dans une méthode sert dans une autre.
+    # First pass: `self.page = page` in one method is used in another.
     for method in methods:
         local_classes(method, index)
     for method in methods:
@@ -241,7 +241,7 @@ def title_of(cls, index):
     return doc.splitlines()[0].rstrip(".") if doc else ""
 
 
-# -- dessin
+# -- drawing
 
 PALETTE = {
     "controllers/engraver.py": "#d9534f",
@@ -262,7 +262,7 @@ PALETTE = {
     "ui/app/image_actions.py": "#117a65",
 }
 OTHER = "#95a5a6"
-SECTIONS = (  # (colonne, titre, préfixe du fichier de la classe)
+SECTIONS = (  # (column, title, prefix of the class file)
     ("left", "Pages de réglages (menu Paramètres)", "ui/settings/"),
     ("left", "Onglets", "ui/tabs/"),
     ("right", "Panneau machine (sous les onglets)", "ui/machine/"),
@@ -447,7 +447,7 @@ def save_png(svg_path, png_path, scale=1.5):
     renderer.render(painter, QRectF(0, 0, image.width(), image.height()))
     painter.end()
     image.save(png_path)
-    del app  # gardée en vie jusqu'à la fin du rendu
+    del app  # kept alive until the end of the rendering
 
 
 def main():

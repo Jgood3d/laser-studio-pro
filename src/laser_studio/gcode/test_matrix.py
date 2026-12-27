@@ -1,6 +1,7 @@
-"""Matrice de test : une grille de carrés gravés (vitesse x puissance), gravés en relief (vitesse x puissance,
-chaque carré est un escalier de profondeur) ou découpés (vitesse x nombre de passes), avec leurs étiquettes, pour
-trouver les bons réglages d'un matériau."""
+"""Test matrix: a grid of engraved squares (speed x power), relief engraved ones (speed x power, each square is a
+depth staircase) or cut ones (speed x number of passes), with their labels, to find the right settings of a
+material.
+"""
 import math
 
 import numpy as np
@@ -12,28 +13,40 @@ from laser_studio.image.matrix import tile_raster_gcode
 from laser_studio.image.relief import pass_mask, staircase_levels
 from laser_studio.vector.font import VectorFont
 
-# Mode de la matrice de test (params['mode']) : codes indépendants de la langue.
+# Test matrix mode (params['mode']): language-independent codes.
 MATRIX_ENGRAVE, MATRIX_CUT, MATRIX_RELIEF = "engrave", "cut", "relief"
 
-# Paliers de l'escalier de chaque case en mode relief (params['relief_steps']) : défaut et bornes.
+# Steps of the staircase of each cell in relief mode (params['relief_steps']): default and bounds.
 RELIEF_STEPS_DEFAULT = 5
 RELIEF_STEPS_RANGE = (2, 12)
 
-# Place laissée aux étiquettes à gauche (vitesses) et en bas (puissances / passes) de la grille, en mm.
+# Room left for the labels on the left (speeds) and at the bottom (powers / passes) of the grid, in mm.
 LABELS_OFFSET_X, LABELS_OFFSET_Y = 22.0, 14.0
 
 
 def _round_half_up(value):
-    """Arrondi arithmétique standard (.5 arrondit toujours vers le haut),
-    contrairement à round() de Python qui arrondit .5 vers le nombre pair
-    le plus proche (ex: round(62.5) donne 62, pas 63). Utilisé pour les
-    étiquettes % puissance / vitesse de la matrice de test, afin qu'une
-    valeur S625 s'affiche bien comme 63% (et S275 comme 28%)."""
+    """Standard arithmetic rounding (.5 always rounds up), unlike Python's round() which rounds .5 to the nearest even
+    number (e.g. round(62.5) gives 62, not 63). Used for the power % / speed labels of the test matrix, so that an
+    S625 value is indeed displayed as 63% (and S275 as 28%).
+
+    Args:
+        value: number to round.
+
+    Returns:
+        The rounded integer.
+    """
     return math.floor(value + 0.5)
 
 def relief_steps(params):
-    """Nombre de paliers de l'escalier d'une case en mode relief, d'après params['relief_steps'] ramené dans
-    RELIEF_STEPS_RANGE."""
+    """Number of steps of the staircase of a cell in relief mode, from params['relief_steps'] brought back into
+    RELIEF_STEPS_RANGE.
+
+    Args:
+        params: parameters of the matrix.
+
+    Returns:
+        The number of steps.
+    """
     low, high = RELIEF_STEPS_RANGE
     try:
         return min(max(int(params.get('relief_steps', RELIEF_STEPS_DEFAULT)), low), high)
@@ -43,11 +56,28 @@ def relief_steps(params):
 
 def _relief_cell_gcode(x0, y0, width, height, lines_mm, steps, speed, power_pct, s_max, laser_cmd, overscan_dist,
                        scan_offset):
-    """G-Code d'une case en relief (`width` x `height` mm) : un escalier de `steps` bandes verticales de même
-    largeur, la bande k étant
-    gravée k fois (passe p : toutes les bandes de p à `steps`). Sur la matière, la profondeur de chaque bande
-    donne l'épaisseur retirée par 1, 2, ... `steps` passages à cette vitesse et cette puissance.
-    Renvoie (lignes, durée en secondes, puissances en % des segments gravés)."""
+    """G-Code of a relief cell (`width` x `height` mm): a staircase of `steps` vertical bands of the same width, band
+    k being engraved k times (pass p: all the bands from p to `steps`). On the material, the depth of each band
+    gives the thickness removed by 1, 2, ... `steps` passes at this speed and this power. Return (lines, duration
+    in seconds, powers in % of the engraved segments).
+
+    Args:
+        x0: left of the cell in mm.
+        y0: bottom of the cell in mm.
+        width: cell width in mm.
+        height: cell height in mm.
+        lines_mm: lines per mm.
+        steps: number of bands.
+        speed: speed in mm/min.
+        power_pct: power in %.
+        s_max: S value of 100 %.
+        laser_cmd: "M3" or "M4".
+        overscan_dist: overscan in mm.
+        scan_offset: shift of the return lines in mm.
+
+    Returns:
+        (lines, duration in seconds, powers %).
+    """
     cols = max(steps, int(round(width * lines_mm)))
     rows = max(1, int(round(height * lines_mm)))
     level_map = staircase_levels(cols, rows, steps)
@@ -64,18 +94,23 @@ def _relief_cell_gcode(x0, y0, width, height, lines_mm, steps, speed, power_pct,
 
 
 def build_test_matrix_gcode(params):
-    """G-Code de la matrice de test.
+    """G-Code of the test matrix.
 
-    params : mode (MATRIX_ENGRAVE, MATRIX_RELIEF ou MATRIX_CUT), vitesses (min_speed,
-    max_speed, steps_speed), puissances (min_power, max_power, steps_power)
-    ou passes (single_power, min_passes, max_passes, steps_passes),
-    size_square, gap, lines_mm, matrix_offset_x / _y, laser_cmd, homing,
-    s_max, surbalayage (enable_overscan, overscan_mode, overscan_dist,
-    overscan_pct), scan_offset_mm ; en option image_tile, cell_w, cell_h
-    pour un test à partir d'une image (voir MatrixImageController.build_tile) ; relief_steps (paliers de
-    l'escalier de chaque case) en mode MATRIX_RELIEF, qui se règle comme la gravure (vitesse x puissance).
+    params: mode (MATRIX_ENGRAVE, MATRIX_RELIEF or MATRIX_CUT), speeds (min_speed, max_speed, steps_speed), powers
+    (min_power, max_power, steps_power) or passes (single_power, min_passes, max_passes, steps_passes),
+    size_square, gap, lines_mm, matrix_offset_x / _y, laser_cmd, homing, s_max, overscan (enable_overscan,
+    overscan_mode, overscan_dist, overscan_pct), scan_offset_mm; optionally image_tile, cell_w, cell_h for a test
+    from an image (see MatrixImageController.build_tile); relief_steps (steps of the staircase of each cell) in
+    MATRIX_RELIEF mode, which is set like engraving (speed x power).
 
-    Renvoie un GcodeResult."""
+    Return a GcodeResult.
+
+    Args:
+        params: dictionary with the keys listed above.
+
+    Returns:
+        A `GcodeResult`.
+    """
     mode = params.get('mode', MATRIX_ENGRAVE)
     gcode = [f"; --- MATRICE DE TEST LASER ({mode.upper()}) ---"]
 
@@ -91,8 +126,8 @@ def build_test_matrix_gcode(params):
     min_s, max_s, steps_s = params['min_speed'], params['max_speed'], params['steps_speed']
     sq_size = params['size_square']
     gap = params['gap']
-    # Case de la matrice : carré de `sq_size`, ou, pour un test à partir d'une image
-    # (params['image_tile']), la zone d'image gravée (largeur x hauteur en mm).
+    # Matrix cell: square of `sq_size`, or, for a test from an image
+    # (params['image_tile']), the engraved image area (width x height in mm).
     cell_w = float(params.get('cell_w') or sq_size)
     cell_h = float(params.get('cell_h') or sq_size)
     tile = params.get('image_tile')
@@ -144,9 +179,9 @@ def build_test_matrix_gcode(params):
         ))
 
         for i, s in enumerate(speeds):
-            # La zone d'étiquettes ne descend jamais sous X=0, même avec
-            # un décalage matrice négatif — et laisse la place au titre
-            # "VITESSE" (tracé verticalement, ~2.3 mm de large) à sa gauche.
+            # The label area never goes below X=0, even with
+            # a negative matrix offset, and leaves room for the "VITESSE" (speed)
+            # title (drawn vertically, ~2.3 mm wide) to its left.
             label_zone_x = max(0.0, mat_off_x)
             lbl_x = label_zone_x + 5.0
             lbl_y = start_y + i * (cell_h + gap) + (cell_h / 3.0)
@@ -186,7 +221,7 @@ def build_test_matrix_gcode(params):
                 gcode.append(f"\n; --- Carré Speed={int(s)} mm/min | Power={p:.1f}% (Gravure) ---")
 
                 if tile is not None:
-                    # Test à partir d'une image : la zone tramée remplace le carré plein.
+                    # Test from an image: the dithered area replaces the solid square.
                     tile_lines, tile_sec, _tile_samples = tile_raster_gcode(
                         tile['arr'], x0, y0, cell_w, cell_h, s, p, s_max, laser_cmd,
                         overscan_dist=overscan_dist, grayscale=bool(tile.get('grayscale')),
@@ -202,7 +237,7 @@ def build_test_matrix_gcode(params):
 
                 for line in range(lines):
                     ly = y0 + line * step_y
-                    # Aller sur les lignes paires, retour sur les impaires.
+                    # Forward on even lines, back on odd ones.
                     first, last = (x0, x0 + cell_w) if line % 2 == 0 else (x0 + cell_w, x0)
                     direction = 1.0 if line % 2 == 0 else -1.0
                     if overscan_dist > 0:
@@ -286,13 +321,21 @@ def build_test_matrix_gcode(params):
 
 
 def matrix_cell_at(params, x_mm, y_mm):
-    """Case de la matrice `params` (ceux de build_test_matrix_gcode) au point
-    (x_mm, y_mm) du plateau : (vitesse mm/min, puissance %) en gravure et en relief,
-    (vitesse mm/min, passes) en découpe, valeurs arrondies. None hors des
-    cases (marges, étiquettes, espace entre deux cases)."""
+    """Cell of the `params` matrix (those of build_test_matrix_gcode) at point (x_mm, y_mm) of the bed: (speed mm/min,
+    power %) in engraving and relief, (speed mm/min, passes) in cutting, rounded values. None outside the cells
+    (margins, labels, space between two cells).
+
+    Args:
+        params: parameters given to `build_test_matrix_gcode`.
+        x_mm: X on the bed in mm.
+        y_mm: Y on the bed in mm.
+
+    Returns:
+        (speed, power %) or (speed, passes), None outside the cells.
+    """
     start_x = params.get('matrix_offset_x', 0.0) + LABELS_OFFSET_X
     start_y = params.get('matrix_offset_y', 0.0) + LABELS_OFFSET_Y
-    # Case : carré, ou zone d'image (largeur x hauteur) pour un test à partir d'une image.
+    # Cell: square, or image area (width x height) for a test from an image.
     cell_w = float(params.get('cell_w') or params['size_square'])
     cell_h = float(params.get('cell_h') or params['size_square'])
     gap = params['gap']
@@ -312,7 +355,7 @@ def matrix_cell_at(params, x_mm, y_mm):
     cell_x0 = start_x + col * (cell_w + gap)
     cell_y0 = start_y + row * (cell_h + gap)
     if not (cell_x0 <= x_mm <= cell_x0 + cell_w and cell_y0 <= y_mm <= cell_y0 + cell_h):
-        return None  # clic dans l'espace entre les cases, pas dans une case
+        return None  # click in the space between cells, not in a cell
 
     speed = round(float(speeds[row]))
     if mode in (MATRIX_ENGRAVE, MATRIX_RELIEF):

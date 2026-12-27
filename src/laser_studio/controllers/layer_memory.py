@@ -1,12 +1,12 @@
-"""Mémoire des calques par machine : réglages (vitesse, puissance,
-passes...) enregistrés dans chaque profil machine et réappliqués au modèle
-des calques (models/layers.py)."""
+"""Memory of the layers per machine: settings (speed, power, passes...) saved in each machine profile and applied
+again to the layers model (models/layers.py).
+"""
 
 from laser_studio.models.layers import validated_settings
 
-# Réglages repris d'un profil machine quand on CHANGE de machine en cours de
-# session (le nom, la couleur et l'identité des calques ne bougent pas : les
-# objets du canevas y sont rattachés par identifiant), avec leur type.
+# Settings taken from a machine profile when the machine is CHANGED during
+# a session (the name, color and identity of layers do not move: the
+# canvas objects are attached to them by identifier), with their type.
 LAYER_SETTING_CASTS = (
     ("mode", str),
     ("power", float),
@@ -34,40 +34,37 @@ LAYER_SETTING_CASTS = (
 )
 
 
-def coerce_layer_settings(layer, source, reset_invalid=False):
-    """Copie les réglages de `source` (dictionnaire) vers `layer` en forçant
-    le bon type, SANS passer par le modèle (aucun signal) : réservé à un
-    calque isolé. Pour un calque du modèle, utiliser
-    `layers.update(layer.id, **settings_from(source))`.
-
-    Une valeur inutilisable est ignorée (le calque garde sa valeur) ; avec
-    reset_invalid=True, elle est remplacée par la valeur par défaut d'un
-    calque neuf.
-    """
-    defaults = type(layer)() if reset_invalid else None
-    for key, value in settings_from(source, defaults).items():
-        setattr(layer, key, value)
-
-
 def settings_from(source, defaults=None):
-    """Réglages de LAYER_SETTING_CASTS présents dans `source`, convertis dans
-    leur type (voir models.layers.validated_settings)."""
+    """Settings of LAYER_SETTING_CASTS present in `source`, converted to their type (see
+    models.layers.validated_settings).
+
+    Args:
+        source: dictionary that may hold layer settings.
+        defaults: values used for the missing or invalid ones.
+
+    Returns:
+        The validated settings.
+    """
     keys = {key for key, _cast in LAYER_SETTING_CASTS}
     return validated_settings({k: v for k, v in source.items() if k in keys}, defaults)
 
 
 def apply_saved_layers(layer_manager, saved_layers, full=False):
-    """Applique les calques mémorisés dans un profil machine. Renvoie True
-    s'il y en avait (False : rien n'a changé).
+    """Apply the layers remembered in a machine profile. Return True if there were any (False: nothing changed).
 
-    full=True (démarrage) : remplace entièrement la liste des calques
-    (LayersModel.load_list, qui remplace les valeurs corrompues).
-    full=False (changement de machine en cours de session) : ne reprend que
-    les réglages, appliqués aux calques existants, retrouvés par
-    identifiant puis, à défaut, par position. Les calques ne sont ni
-    ajoutés, ni supprimés, ni renommés : sinon des objets du canevas
-    perdraient leur calque et ne seraient plus gravés. Un profil sans
-    calques mémorisés (ancien profil) ne change rien.
+    full=True (startup): replaces the list of layers entirely (LayersModel.load_list, which replaces corrupted
+    values). full=False (machine change during the session): only takes the settings back, applied to the
+    existing layers, found by identifier then, failing that, by position. Layers are neither added, removed nor
+    renamed: otherwise canvas objects would lose their layer and would no longer be engraved. A profile without
+    remembered layers (old profile) changes nothing.
+
+    Args:
+        layer_manager: layers of the application.
+        saved_layers: layer dictionaries of the machine profile.
+        full: True to replace the whole list.
+
+    Returns:
+        True if there were remembered layers.
     """
     if not saved_layers or not isinstance(saved_layers, list):
         return False

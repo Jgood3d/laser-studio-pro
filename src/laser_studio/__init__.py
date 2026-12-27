@@ -1,1 +1,1 @@
-"""Laser Studio Pro : préparation et pilotage de gravures laser GRBL."""
+"""Laser Studio Pro: preparation and control of GRBL laser engravings."""

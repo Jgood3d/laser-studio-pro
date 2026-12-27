@@ -1,10 +1,10 @@
-"""Fenêtre « Macros » : liste des macros de l'utilisateur et leur détail.
+""""Macros" window: list of the macros of the user and their detail.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.dialogs.macros import MacroEditorDialog
 
-    macros = MacroEditorDialog(macros, profiles, read_file, write_file, parent).run()   # liste, ou None
+    macros = MacroEditorDialog(macros, profiles, read_file, write_file, parent).run()   # list, or None
 """
 
 from laser_studio.ui.dialogs.macros.dialog import MacroEditorDialog

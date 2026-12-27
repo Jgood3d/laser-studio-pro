@@ -1,4 +1,4 @@
-"""Vue graphique zoomable/déplaçable utilisée pour l'aperçu image et le raster."""
+"""Zoomable/movable graphics view used for the image preview and the raster."""
 from PyQt6.QtWidgets import QGraphicsView, QGraphicsScene, QGraphicsPixmapItem, QMenu
 from PyQt6.QtCore import Qt, QEvent, QRectF
 from PyQt6.QtGui import QPainter, QPixmap, QWheelEvent, QAction
@@ -8,15 +8,14 @@ from laser_studio.ui.app.theme import theme_color
 
 
 class ZoomableGraphicsView(QGraphicsView):
-    """Vue graphique personnalisée permettant un zoom fluide à la molette, un déplacement (pan) fluide et un menu
-    contextuel."""
+    """Custom graphics view allowing smooth wheel zoom, smooth panning and a context menu."""
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._autofit = True                   # image cadrée dans la vue tant qu'on n'a pas zoomé (voir set_image)
+        self._autofit = True                   # image framed in the view as long as we have not zoomed (see set_image)
         self.scene_obj = QGraphicsScene(self)
         self.setScene(self.scene_obj)
         self.pixmap_item = QGraphicsPixmapItem()
-        # Activation du lissage pour un rendu visuel net et sans artéfacts de moiré sur le tramage
+        # Smoothing enabled for a sharp rendering without moiré artefacts on dithering
         self.pixmap_item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         self.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
         self.setRenderHint(QPainter.RenderHint.Antialiasing, True)
@@ -31,36 +30,50 @@ class ZoomableGraphicsView(QGraphicsView):
 
         self._dragging = False
         self._last_mouse_pos = None
-        self._is_move_mode = False  # État du mode Déplacer activé via le clic droit
+        self._is_move_mode = False  # State of the Move mode enabled by right click
 
-        # Activation du menu contextuel personnalisé
+        # Custom context menu enabled
         self.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.customContextMenuRequested.connect(self.show_context_menu)
 
     def set_image(self, qimg):
+        """Show an image.
+
+        Args:
+            qimg: QImage to show.
+        """
         pixmap = QPixmap.fromImage(qimg)
         self.pixmap_item.setPixmap(pixmap)
-        # Image entière dans la vue, à chaque nouvelle image (le tramage arrive en deux temps : aperçu réduit,
-        # puis pleine résolution) et à chaque redimensionnement, tant que l'utilisateur n'a pas zoomé lui-même.
-        # L'échelle de l'image (aperçu réduit remis à la taille de l'originale) est posée avant l'appel.
+        # Whole image in the view, on each new image (dithering arrives in two stages: reduced preview,
+        # then full resolution) and on each resize, as long as the user has not zoomed themselves.
+        # The image scale (reduced preview brought back to the size of the original) is set before the call.
         if self._autofit:
             self.setSceneRect(self.pixmap_item.sceneBoundingRect())
             self.fitInView(self.pixmap_item, Qt.AspectRatioMode.KeepAspectRatio)
 
     def clear_image(self):
-        """Vide la vue ; la prochaine image sera cadrée (nouvelle image)."""
+        """Empty the view; the next image will be framed (new image)."""
         self.pixmap_item.setPixmap(QPixmap())
         self.setSceneRect(QRectF())
         self._autofit = True
 
     def resizeEvent(self, event):
+        """Keep the image framed while the user has not zoomed.
+
+        Args:
+            event: Qt resize event.
+        """
         super().resizeEvent(event)
         if self._autofit and not self.pixmap_item.pixmap().isNull():
             self.fitInView(self.pixmap_item, Qt.AspectRatioMode.KeepAspectRatio)
         self.viewport().update()
 
     def show_context_menu(self, pos):
-        """Affiche le menu contextuel au clic droit avec l'option Déplacer."""
+        """Show the context menu on right click with the Move option.
+
+        Args:
+            pos: click position in widget coordinates.
+        """
         menu = QMenu(self)
 
         move_action = QAction(tr("view.move"), self)
@@ -78,7 +91,11 @@ class ZoomableGraphicsView(QGraphicsView):
         menu.exec(self.mapToGlobal(pos))
 
     def toggle_move_mode(self, enabled):
-        """Active ou désactive le mode Déplacer (Pan) de la vue."""
+        """Enable or disable the Move (pan) mode of the view.
+
+        Args:
+            enabled: True to pan with the left button.
+        """
         self._is_move_mode = enabled
         if enabled:
             self.setDragMode(QGraphicsView.DragMode.ScrollHandDrag)
@@ -87,17 +104,19 @@ class ZoomableGraphicsView(QGraphicsView):
             self.setDragMode(QGraphicsView.DragMode.NoDrag)
             self.unsetCursor()
 
-    # Facteur d'un clic sur les loupes (ou Ctrl++ / Ctrl+-), comme dans l'éditeur vectoriel.
+    # Factor of a click on the magnifiers (or Ctrl++ / Ctrl+-), as in the vector editor.
     BUTTON_ZOOM_STEP = 1.25
 
     def zoom_in(self):
+        """Zoom in."""
         self._zoom_centered(self.BUTTON_ZOOM_STEP)
 
     def zoom_out(self):
+        """Zoom out."""
         self._zoom_centered(1.0 / self.BUTTON_ZOOM_STEP)
 
     def _zoom_centered(self, factor):
-        """Zoom autour du milieu de la vue (la molette, elle, zoome sous la souris)."""
+        """Zoom around the middle of the view (the wheel zooms under the mouse)."""
         self._autofit = False
         anchor = self.transformationAnchor()
         self.setTransformationAnchor(QGraphicsView.ViewportAnchor.AnchorViewCenter)
@@ -105,11 +124,21 @@ class ZoomableGraphicsView(QGraphicsView):
         self.setTransformationAnchor(anchor)
 
     def changeEvent(self, event):
-        if event.type() == QEvent.Type.PaletteChange:      # thème changé à la volée
+        """Follow a theme change.
+
+        Args:
+            event: Qt change event.
+        """
+        if event.type() == QEvent.Type.PaletteChange:      # theme changed on the fly
             self.setBackgroundBrush(theme_color("canvas", "#808080"))
         super().changeEvent(event)
 
     def wheelEvent(self, event: QWheelEvent):
+        """Zoom with the mouse wheel.
+
+        Args:
+            event: Qt wheel event.
+        """
         self._autofit = False
         if event.angleDelta().y() > 0:
             self.scale(self.zoom_factor, self.zoom_factor)
@@ -117,6 +146,11 @@ class ZoomableGraphicsView(QGraphicsView):
             self.scale(1.0 / self.zoom_factor, 1.0 / self.zoom_factor)
 
     def mousePressEvent(self, event):
+        """Start panning in Move mode or with the middle button.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._is_move_mode or event.button() == Qt.MouseButton.MiddleButton:
             self._dragging = True
             self._last_mouse_pos = event.position().toPoint()
@@ -126,6 +160,11 @@ class ZoomableGraphicsView(QGraphicsView):
             super().mousePressEvent(event)
 
     def mouseMoveEvent(self, event):
+        """Pan while dragging.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._dragging and self._last_mouse_pos is not None:
             delta = event.position().toPoint() - self._last_mouse_pos
             self._last_mouse_pos = event.position().toPoint()
@@ -139,6 +178,11 @@ class ZoomableGraphicsView(QGraphicsView):
             super().mouseMoveEvent(event)
 
     def mouseReleaseEvent(self, event):
+        """Stop panning.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._dragging and event.button() in (Qt.MouseButton.LeftButton, Qt.MouseButton.MiddleButton):
             self._dragging = False
             self._last_mouse_pos = None
@@ -151,7 +195,11 @@ class ZoomableGraphicsView(QGraphicsView):
             super().mouseReleaseEvent(event)
 
     def keyPressEvent(self, event):
-        """Permet de déplacer la vue (Pan) avec les flèches du clavier (plus rapide avec Shift)."""
+        """Allow moving the view (pan) with the keyboard arrows (faster with Shift).
+
+        Args:
+            event: Qt key event.
+        """
         step = 20 if (event.modifiers() & Qt.KeyboardModifier.ShiftModifier) else 5
 
         h_bar = self.horizontalScrollBar()

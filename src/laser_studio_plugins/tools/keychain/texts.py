@@ -1,4 +1,4 @@
-"""Traductions du porte-clés : clé -> {langue: texte}, ajoutées à celles de l'application par plugin_loader."""
+"""Translations of the keychain: key -> {language: text}, added to those of the application by plugin_loader."""
 
 TEXTS = {
     "keychain.title": {
@@ -617,18 +617,6 @@ TEXTS = {
         "de": "Zum Aufkleben",
         "es": "Letras para pegar",
     },
-    "keychain.bold_short": {
-        "fr": "G",
-        "en": "B",
-        "de": "F",
-        "es": "N",
-    },
-    "keychain.italic_short": {
-        "fr": "I",
-        "en": "I",
-        "de": "K",
-        "es": "C",
-    },
     "keychain.err.image_missing": {
         "fr": "Image introuvable : {name}",
         "en": "Image not found: {name}",
@@ -677,7 +665,7 @@ TEXTS = {
         "de": "Teil einpassen",
         "es": "Encuadrar la pieza",
     },
-    # Liste des porte-clés (tableau) : une ligne par prénom ou par image, avec ses exemplaires
+    # List of keychains (table): one line per name or per image, with its copies
     "keychain.list.name": {
         "fr": "Prénom",
         "en": "Name",
@@ -731,5 +719,11 @@ TEXTS = {
         "en": "Sheet: the 3D preview shows the selected row ({name}).",
         "de": "Platte: Die 3D-Vorschau zeigt die gewählte Zeile ({name}).",
         "es": "Plancha: la vista previa 3D muestra la fila elegida ({name}).",
+    },
+    "keychain.text_height_tip": {
+        "fr": "Hauteur des majuscules (la lettre « H »), la même règle dans le dessous de verre, la boule de Noël, la guirlande et le porte-clés.",
+        "en": "Height of capital letters (the letter “H”), the same rule in the coaster, the Christmas ornament, the garland and the keychain.",
+        "de": "Höhe der Großbuchstaben (das „H“), dieselbe Regel beim Untersetzer, der Weihnachtskugel, der Girlande und dem Schlüsselanhänger.",
+        "es": "Altura de las mayúsculas (la letra «H»), la misma regla en el posavasos, la bola de Navidad, la guirnalda y el llavero.",
     },
 }

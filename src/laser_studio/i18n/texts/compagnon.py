@@ -1,5 +1,6 @@
-"""Textes de l'interface : Laser Studio Compagnon (appairage, Compagnons connus). Clé -> {langue: texte} ; voir
-i18n/translations.py."""
+"""Interface texts: Laser Studio Compagnon (pairing, known Compagnons). Key -> {language: text}; see
+i18n/translations.py.
+"""
 
 TEXTS = {
     "compagnon.title": {
@@ -11,7 +12,7 @@ TEXTS = {
               "et les fait lui-même, même quand ce poste est éteint. Appairez-le une fois pour l'utiliser.",
         "en": "The Compagnon is a small computer (Raspberry Pi…) plugged into the engraver: it receives the jobs "
               "and engraves them itself, even when this computer is off. Pair it once to use it.",
-        "de": "Der Compagnon ist ein kleiner Rechner (Raspberry Pi…) am Gravierer: Er empfängt die Aufträge und "
+        "de": "Der Compagnon ist ein kleiner Rechner (Raspberry Pi…) am Lasergravierer: Er empfängt die Aufträge und "
               "graviert sie selbst, auch wenn dieser Rechner aus ist. Einmal koppeln, dann nutzen.",
         "es": "El Compagnon es un pequeño ordenador (Raspberry Pi…) conectado al grabador: recibe los trabajos y "
               "los graba él mismo, incluso con este ordenador apagado. Emparéjelo una vez para usarlo.",
@@ -179,7 +180,7 @@ TEXTS = {
         "fr": "Le Compagnon a refusé : {message}", "en": "The Compagnon refused: {message}",
         "de": "Der Compagnon hat abgelehnt: {message}", "es": "El Compagnon ha rechazado: {message}",
     },
-    # --- Machine d'un Compagnon utilisée comme graveur
+    # --- A Compagnon's machine used as engraver
     "remote.port_label": {
         "fr": "Compagnon {compagnon} / {machine}", "en": "Compagnon {compagnon} / {machine}",
         "de": "Compagnon {compagnon} / {machine}", "es": "Compagnon {compagnon} / {machine}",
@@ -191,6 +192,16 @@ TEXTS = {
     "remote.connect_failed": {
         "fr": "Connexion au Compagnon impossible : {message}", "en": "Cannot connect to the Compagnon: {message}",
         "de": "Verbindung zum Compagnon nicht möglich: {message}", "es": "No se puede conectar al Compagnon: {message}",
+    },
+    "remote.power_low": {
+        "fr": "⚠ Le Raspberry du Compagnon manque d'alimentation (sous-tension ou bridage) : sa liaison avec le "
+              "graveur peut se couper en pleine gravure. Changez son chargeur (5 V, 3 A minimum) ou son câble.",
+        "en": "⚠ The Compagnon's Raspberry has a weak power supply (under-voltage or throttling): its link to the "
+              "engraver may drop in the middle of an engraving. Replace its charger (5 V, 3 A minimum) or cable.",
+        "de": "⚠ Der Raspberry des Compagnons ist unterversorgt (Unterspannung oder Drosselung): Die Verbindung zum "
+              "Lasergravierer kann mitten in der Gravur abreißen. Netzteil (5 V, mind. 3 A) oder Kabel ersetzen.",
+        "es": "⚠ La Raspberry del Compagnon tiene poca alimentación (subtensión o limitación): su enlace con el "
+              "grabador puede cortarse en plena grabación. Cambie el cargador (5 V, 3 A mínimo) o el cable.",
     },
     "remote.refused": {
         "fr": "Le Compagnon a refusé : {message}", "en": "The Compagnon refused: {message}",
@@ -269,7 +280,7 @@ TEXTS = {
         "de": "Gravur „{name}“ läuft auf {port}: wird von diesem Rechner verfolgt.",
         "es": "Grabado «{name}» en curso en {port}: seguido desde este ordenador.",
     },
-    # --- Onglets de suivi des gravures en parallèle (controllers/job_follow.py)
+    # --- Follow-up tabs of parallel engravings (controllers/job_follow.py)
     "follow.started_log": {
         "fr": 'Gravure lancée sur {machine} : elle se suit dans son onglet.',
         "en": 'Job started on {machine}: follow it in its tab.',
@@ -297,7 +308,7 @@ TEXTS = {
     "follow.port_busy": {
         "fr": 'Graveuse occupée : fermez son onglet de suivi pour la choisir à nouveau.',
         "en": 'Engraver busy: close its job tab to choose it again.',
-        "de": 'Graviergerät belegt: Schließen Sie seinen Verfolgungs-Tab, um es wieder zu wählen.',
+        "de": 'Lasergravierer belegt: Schließen Sie seinen Verfolgungs-Tab, um ihn wieder zu wählen.',
         "es": 'Grabadora ocupada: cierre su pestaña de seguimiento para volver a elegirla.',
     },
     "follow.state_starting": {
@@ -323,6 +334,18 @@ TEXTS = {
         "en": 'Finished',
         "de": 'Beendet',
         "es": 'Terminado',
+    },
+    "follow.done_title": {
+        "fr": 'Gravure terminée',
+        "en": 'Engraving finished',
+        "de": 'Gravur beendet',
+        "es": 'Grabado terminado',
+    },
+    "follow.done_text": {
+        "fr": "La gravure s'est terminée avec succès.",
+        "en": 'The engraving finished successfully.',
+        "de": 'Die Gravur wurde erfolgreich beendet.',
+        "es": 'El grabado ha terminado correctamente.',
     },
     "follow.state_cancelled": {
         "fr": 'Arrêtée',
@@ -392,7 +415,7 @@ TEXTS = {
         "de": 'Stoppen',
         "es": 'Detener',
     },
-    # --- Onglet « Compagnon » (panneau du bas)
+    # --- "Compagnon" tab (bottom panel)
     "compagnon.tab": {"fr": "Compagnon", "en": "Compagnon", "de": "Compagnon", "es": "Compagnon"},
     "compagnon.tab.compagnon": {"fr": "Compagnon :", "en": "Compagnon:", "de": "Compagnon:", "es": "Compagnon:"},
     "compagnon.tab.refresh": {"fr": "Actualiser", "en": "Refresh", "de": "Aktualisieren", "es": "Actualizar"},
@@ -502,5 +525,35 @@ TEXTS = {
     "compagnon.tab.rename": {"fr": "Renommer…", "en": "Rename…", "de": "Umbenennen…", "es": "Cambiar nombre…"},
     "compagnon.tab.rename_title": {
         "fr": "Renommer le fichier", "en": "Rename the file", "de": "Datei umbenennen", "es": "Cambiar el nombre del archivo",
+    },
+    "follow.state_waiting": {
+        "fr": "Changez la matière",
+        "en": "Change the material",
+        "de": "Material wechseln",
+        "es": "Cambie el material",
+    },
+    "follow.material_title": {
+        "fr": "Changer la matière",
+        "en": "Change the material",
+        "de": "Material wechseln",
+        "es": "Cambiar el material",
+    },
+    "follow.material_text": {
+        "fr": "La gravure précédente est terminée.\n\nRetirez les pièces, placez une nouvelle plaque au même endroit, puis vérifiez la mise au point et la protection.\n\nÀ suivre : {name}",
+        "en": "The previous engraving is finished.\n\nRemove the parts, place a new sheet at the same spot, then check the focus and the protection.\n\nNext: {name}",
+        "de": "Die vorige Gravur ist beendet.\n\nEntnehmen Sie die Teile, legen Sie neues Material an dieselbe Stelle und prüfen Sie Fokus und Schutz.\n\nAls Nächstes: {name}",
+        "es": "El grabado anterior ha terminado.\n\nRetire las piezas, coloque una nueva plancha en el mismo lugar y compruebe el enfoque y la protección.\n\nA continuación: {name}",
+    },
+    "follow.material_ready": {
+        "fr": "Matière en place : continuer",
+        "en": "Material in place: continue",
+        "de": "Material eingelegt: fortsetzen",
+        "es": "Material colocado: continuar",
+    },
+    "follow.material_later": {
+        "fr": "Plus tard",
+        "en": "Later",
+        "de": "Später",
+        "es": "Más tarde",
     },
 }

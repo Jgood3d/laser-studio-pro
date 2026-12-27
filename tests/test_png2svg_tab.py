@@ -1,17 +1,12 @@
 """Onglet « Vectorisation d'image » (Png2SvgTab) : relais des signaux."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.ui.tabs.png2svg import Png2SvgTab
-except ImportError:  # PyQt6, potrace... manquants
+except ImportError:  # PyQt6, potrace... missing
     Png2SvgTab = None
 
 
@@ -25,7 +20,7 @@ def record(signal):
 class Png2SvgTabTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         tab = Png2SvgTab()
@@ -74,7 +69,7 @@ class Png2SvgTabTests(unittest.TestCase):
         self.addCleanup(self.app.setStyleSheet, saved_style)
         apply_app_theme(self.app, "new_dusk")
         for code in ("fr", "en", "de", "es"):
-            with mock.patch.object(language, "_current_lang", code):     # rien d'écrit dans les préférences
+            with mock.patch.object(language, "_current_lang", code):     # nothing written to the preferences
                 tab = self.make()
             tab.resize(1366, 700)
             tab.show()
@@ -85,7 +80,7 @@ class Png2SvgTabTests(unittest.TestCase):
             tab.close()
 
     def test_no_fullscreen_button_in_the_tab(self):
-        # Plein écran : celui de la barre d'outils principale.
+        # Full screen: that of the main toolbar.
         tab = self.make()
         self.assertFalse(hasattr(tab, "fullscreen_requested"))
 

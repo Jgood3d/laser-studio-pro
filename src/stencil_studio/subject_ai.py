@@ -1,8 +1,7 @@
-"""Détection du sujet par réseau de neurones (U2-Net léger, ~4,5 Mo) via onnxruntime — optionnelle.
+"""Subject detection by neural network (light U2-Net, about 4.5 MB) with onnxruntime, optional.
 
-Si onnxruntime n'est pas installé ou si le modèle ne peut pas être téléchargé, `available()` / `mask()`
-renvoient False / None et le Studio utilise ses méthodes classiques (aucune erreur).
-Modèle : téléchargé une seule fois dans resources/models/ (à côté de ce fichier).
+If onnxruntime is not installed or the model cannot be downloaded, `mask()` returns None and the Studio uses
+its classic methods (no error). The model is downloaded once into `resources/models/` (next to this file).
 """
 import hashlib
 import os
@@ -15,7 +14,7 @@ import numpy as np
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 def _model_dir():
-    """Modèle téléchargé à côté du module, ou dans le profil de l'utilisateur si on ne peut pas y écrire (appli compilée)."""
+    """Model downloaded next to the module, or into the user profile if it is not writable (frozen application)."""
     import sys
     if not getattr(sys, "frozen", False) and os.access(HERE, os.W_OK):
         return os.path.join(HERE, "resources", "models")
@@ -26,8 +25,8 @@ def _model_dir():
 MODEL_DIR = _model_dir()
 MODEL_FILE = os.path.join(MODEL_DIR, "u2netp.onnx")
 MODEL_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx"
-# Empreinte du modèle attendu (celui livré dans resources/models/ et à MODEL_URL) : un fichier corrompu ou
-# altéré n'est ni gardé ni chargé.
+# Fingerprint of the expected model (the one shipped in resources/models/ and at MODEL_URL): a corrupted or
+# altered file is neither kept nor loaded.
 MODEL_SHA256 = "309c8469258dda742793dce0ebea8e6dd393174f89934733ecc8b14c76f4ddd8"
 
 
@@ -44,6 +43,11 @@ _RETRY_AT = [0.0]
 
 
 def has_runtime():
+    """Tell whether onnxruntime can be imported.
+
+    Returns:
+        True if it can.
+    """
     try:
         import onnxruntime  # noqa: F401
         return True
@@ -56,7 +60,7 @@ PIP_INSTALL = "pip install onnxruntime"
 
 
 def _os_release_ids(path="/etc/os-release"):
-    """ID et ID_LIKE de la distribution Linux (ensemble vide ailleurs ou si le fichier manque)."""
+    """`ID` and `ID_LIKE` of the Linux distribution (empty set elsewhere or if the file is missing)."""
     ids = set()
     try:
         with open(path, encoding="utf-8") as f:
@@ -70,11 +74,17 @@ def _os_release_ids(path="/etc/os-release"):
 
 
 def install_command(os_release="/etc/os-release"):
-    """Commande à proposer pour installer onnxruntime.
+    """Command to suggest to install onnxruntime.
 
-    Sur Fedora (et dérivées), avec le Python du système, c'est le paquet RPM : pip y installerait un
-    doublon hors de dnf. install_weak_deps=False évite LaTeX et matplotlib, que sympy (requis par
-    onnxruntime) recommande. Dans un environnement virtuel ou une appli compilée, pip reste la voie.
+    On Fedora (and derivatives) with the system Python it is the RPM package: pip would install a duplicate
+    outside dnf; `install_weak_deps=False` avoids LaTeX and matplotlib, which sympy (required by onnxruntime)
+    recommends. In a virtual environment or a frozen application pip remains the way.
+
+    Args:
+        os_release: Path of the `os-release` file.
+
+    Returns:
+        The command line.
     """
     import sys
     in_venv = sys.prefix != getattr(sys, "base_prefix", sys.prefix)
@@ -84,6 +94,11 @@ def install_command(os_release="/etc/os-release"):
 
 
 def last_error():
+    """Error of the last failure of the neural network.
+
+    Returns:
+        Its message, "" if none.
+    """
     return _ERR[0]
 
 
@@ -91,7 +106,7 @@ def _session():
     if _SESS[0] is not None:
         return _SESS[0]
     if time.time() < _RETRY_AT[0]:
-        return None                       # échec récent (pas de réseau...) : on ne réessaie pas à chaque aperçu
+        return None                       # recent failure (no network...): no retry at each preview
     with _LOCK:
         if _SESS[0] is not None:
             return _SESS[0]
@@ -112,7 +127,7 @@ def _session():
                 os.replace(tmp, MODEL_FILE)
             _SESS[0] = ort.InferenceSession(MODEL_FILE, providers=["CPUExecutionProvider"])
             _ERR[0] = ""
-        except Exception as e:  # pas de runtime, pas de réseau, modèle corrompu...
+        except Exception as e:  # no runtime, no network, corrupted model...
             _ERR[0] = str(e) or e.__class__.__name__
             _SESS[0] = None
             _RETRY_AT[0] = time.time() + 300
@@ -120,7 +135,17 @@ def _session():
 
 
 def mask(rgb, valid=None):
-    """Masque uint8 (1 = sujet) de la taille de `rgb`, ou None si indisponible / sujet introuvable."""
+    """Find the subject of an image with the neural network.
+
+    The model is loaded, and downloaded if needed, at the first call.
+
+    Args:
+        rgb: Image as an RGB uint8 array.
+        valid: Mask of the pixels that come from the photo, or None for all of them.
+
+    Returns:
+        A uint8 mask (1 = subject) of the size of `rgb`, or None if unavailable or no subject is found.
+    """
     s = _session()
     if s is None:
         return None
@@ -142,7 +167,7 @@ def mask(rgb, valid=None):
     big = st[1:, cv2.CC_STAT_AREA].max()
     keep = [i + 1 for i in range(n - 1) if st[i + 1, cv2.CC_STAT_AREA] >= 0.05 * big]
     m = np.isin(lbl, keep).astype(np.uint8)
-    cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)      # trous comblés
+    cnts, _ = cv2.findContours(m, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)      # holes filled
     m = np.zeros_like(m)
     cv2.drawContours(m, cnts, -1, 1, -1)
     cov = float(m.mean())

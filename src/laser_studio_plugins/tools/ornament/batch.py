@@ -1,24 +1,40 @@
-"""Boules de Noël en série : logique pure (sans Qt), testable seule.
+"""Series of Christmas baubles: pure logic (without Qt), testable alone.
 
-Une ligne de la liste = une boule. Chaque boule est calculée séparément (`build_ornament_parts`), puis les
-boules sont rangées en grille (4 par rangée au maximum) avec un petit écart. Les décalages sont calculés d'après
-la boîte englobante réelle des contours de découpe, donc quelle que soit l'origine des coordonnées de la boule.
+One row of the list = one bauble. Each bauble is computed separately (`region.cached_parts`), then the baubles
+are arranged as a grid on sheets of the size of the material: as many columns and rows as a sheet holds, then the
+next sheet, placed on the right of the previous one. The offsets are computed from the real bounding box of each
+bauble, hence whatever the origin of its coordinates. It is the only place which computes the grid: the page
+(status line) and the placement (build.py) both call it.
 """
+from laser_studio.plugin_api import parse_names as parse_lines
 
 MAX_BALLS = 100
-GAP_MM = 5.0
-MAX_COLS = 4
-SHEET_MARGIN_MM = 10.0   # marge entre le bord du matériau et les boules (les boules démarrent à 10 mm)
+GAP_MM = 5.0             # gap between two ornaments
+SHEET_MARGIN_MM = 10.0   # margin between the material edge and the ornaments (they start at 10 mm)
+SHEET_GAP_MM = 20.0      # gap between two sheets placed side by side on the canvas
 
 
 def parse_names(text):
-    """Une ligne = une boule. Lignes vides ignorées, espaces de début / fin retirés, 100 boules au maximum."""
-    names = [line.strip() for line in str(text or "").splitlines() if line.strip()]
-    return names[:MAX_BALLS]
+    """One line = one bauble (common rule of the lists of names), 100 baubles at most.
+
+    Args:
+        text: names, one per line.
+
+    Returns:
+        The list of names, at most `MAX_BALLS`.
+    """
+    return parse_lines(text)[:MAX_BALLS]
 
 
 def contours_bounds(contours):
-    """(xmin, ymin, xmax, ymax) d'une liste de contours [(x, y), ...] ; None si elle est vide."""
+    """(xmin, ymin, xmax, ymax) of a list of contours [(x, y), ...]; None if it is empty.
+
+    Args:
+        contours: list of contours of (x, y) points.
+
+    Returns:
+        The tuple (xmin, ymin, xmax, ymax), or None.
+    """
     points = [pt for contour in contours for pt in contour]
     if not points:
         return None
@@ -27,37 +43,83 @@ def contours_bounds(contours):
     return min(xs), min(ys), max(xs), max(ys)
 
 
-def columns_for_width(n, cell_w, max_width, gap=GAP_MM, default=MAX_COLS):
-    """Nombre de colonnes qui tiennent dans `max_width` (au moins 1, au plus `n`). Sans largeur connue : `default`."""
-    if not max_width or max_width <= 0 or cell_w <= 0:
-        return max(1, min(default, n))
-    fit = int((max_width + gap) // (cell_w + gap))
-    return max(1, min(fit, n))
+def _fit(room, cell, gap):
+    """Cells of `cell` which fit in `room` with `gap` between them: at least 1."""
+    if cell <= 0:
+        return 1
+    return max(1, int((room + gap + 1e-9) // (cell + gap)))
 
 
-def grid_offsets(boxes, gap=GAP_MM, max_cols=MAX_COLS):
-    """Décalage (dx, dy) à appliquer à chaque boule pour la ranger en grille, coin bas-gauche de la grille en
-    (0, 0), lecture de gauche à droite, rangées vers le haut. `boxes` : boîtes englobantes (xmin, ymin, xmax, ymax).
-    Renvoie (décalages, (largeur, hauteur) de l'ensemble)."""
-    n = len(boxes)
-    if n == 0:
-        return [], (0.0, 0.0)
-    cols = max(1, min(int(max_cols), n))
-    rows = (n + cols - 1) // cols
-    col_w = [0.0] * cols
-    row_h = [0.0] * rows
-    for i, b in enumerate(boxes):
-        r, c = divmod(i, cols)
-        col_w[c] = max(col_w[c], b[2] - b[0])
-        row_h[r] = max(row_h[r], b[3] - b[1])
-    xs = [0.0]
-    for c in range(cols - 1):
-        xs.append(xs[-1] + col_w[c] + gap)
-    ys = [0.0]
-    for r in range(rows - 1):
-        ys.append(ys[-1] + row_h[r] + gap)
+def sheet_grid(n, cell_w, cell_h, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MARGIN_MM):
+    """(columns, rows, sheets) for `n` baubles of `cell_w` × `cell_h` mm on sheets of `sheet_w` × `sheet_h` mm: a
+    sheet holds columns × rows of them. A bauble larger than the sheet takes one for itself (it sticks out:
+    `fits` says so).
+
+    Args:
+        n: number of baubles.
+        cell_w: cell width in mm.
+        cell_h: cell height in mm.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap: space between cells in mm.
+        margin: border of the sheet in mm.
+
+    Returns:
+        The tuple (columns, rows, sheets), all 0 without bauble.
+    """
+    if n <= 0:
+        return 0, 0, 0
+    cols = min(_fit(sheet_w - 2 * margin, cell_w, gap), n)
+    rows = min(_fit(sheet_h - 2 * margin, cell_h, gap), (n + cols - 1) // cols)
+    per_sheet = cols * rows
+    return cols, rows, (n + per_sheet - 1) // per_sheet
+
+
+def fits(cell_w, cell_h, sheet_w, sheet_h, margin=SHEET_MARGIN_MM):
+    """True if a bauble fits on the sheet, margins included.
+
+    Args:
+        cell_w: bauble width in mm.
+        cell_h: bauble height in mm.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        margin: border of the sheet in mm.
+
+    Returns:
+        True if it fits.
+    """
+    return cell_w + 2 * margin <= sheet_w + 1e-9 and cell_h + 2 * margin <= sheet_h + 1e-9
+
+
+def layout(boxes, sheet_w, sheet_h, gap=GAP_MM, margin=SHEET_MARGIN_MM, sheet_gap=SHEET_GAP_MM):
+    """Arrangement of the baubles: (offsets (dx, dy) to apply to each bauble, number of sheets).
+
+    `boxes`: bounding boxes (xmin, ymin, xmax, ymax). All cells have the size of the largest bauble; read from
+    left to right, rows upwards, bottom left corner of the first sheet at (0, 0) (without the margin, which the
+    generator adds by placing the baubles at 10 mm). Sheet k starts at k × (width + gap).
+
+    Args:
+        boxes: (xmin, ymin, xmax, ymax) of each bauble in mm.
+        sheet_w: sheet width in mm.
+        sheet_h: sheet height in mm.
+        gap: space between cells in mm.
+        margin: border of the sheet in mm.
+        sheet_gap: space between two sheets in mm.
+
+    Returns:
+        The pair (list of (dx, dy) offsets in mm, number of sheets).
+    """
+    if not boxes:
+        return [], 0
+    cell_w = max(b[2] - b[0] for b in boxes)
+    cell_h = max(b[3] - b[1] for b in boxes)
+    cols, rows, sheets = sheet_grid(len(boxes), cell_w, cell_h, sheet_w, sheet_h, gap, margin)
+    per_sheet = cols * rows
     offsets = []
     for i, b in enumerate(boxes):
-        r, c = divmod(i, cols)
-        offsets.append((xs[c] - b[0], ys[r] - b[1]))
-    return offsets, (xs[-1] + col_w[-1], ys[-1] + row_h[-1])
+        sheet, rest = divmod(i, per_sheet)
+        r, c = divmod(rest, cols)
+        x = sheet * (sheet_w + sheet_gap) + c * (cell_w + gap)
+        y = r * (cell_h + gap)
+        offsets.append((x - b[0], y - b[1]))
+    return offsets, sheets

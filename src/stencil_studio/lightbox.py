@@ -1,8 +1,8 @@
-"""Caisson lumineux (boîte à LED) pour une plaque de façade : fichiers de découpe par couches.
+"""Lightbox (LED box) for a front plate: cutting files, layer by layer.
 
-Principe (fonctionne avec n'importe quelle forme : cercle, cœur, étoile...) :
-  façade (votre plaque) + diffuseur + N cadres collés (parois) + fond démontable vissé.
-Les cadres ont la même silhouette que la façade, évidée à l'intérieur ; la bande LED se colle sur les parois.
+Principle (works with any shape: circle, heart, star...): front (your plate) + diffuser + N glued frames
+(walls) + removable screwed back. The frames have the silhouette of the front, hollowed out; the LED strip is
+glued on the walls.
 """
 import numpy as np
 import cv2
@@ -16,7 +16,7 @@ except ImportError:
 
 
 def _center_hole(body, ppm, p):
-    """Trou rond au centre du fond (centre de la boîte englobante de la forme), diamètre box_center_mm."""
+    """Round hole at the centre of the back (centre of the bounding box of the shape), diameter `box_center_mm`."""
     d = float(getattr(p, "box_center_mm", 0.0))
     if d <= 0.0 or not body.any():
         return []
@@ -40,7 +40,7 @@ def _bbox(polys):
 
 
 def _screw_points(body, ppm, wall_mm, n):
-    """n points régulièrement répartis au milieu de la paroi (jamais en haut au centre, où se trouve l'œillet)."""
+    """`n` points evenly spread in the middle of the wall (never at the top centre, where the eyelet is)."""
     if n <= 0:
         return []
     path = core._ring_path(body, wall_mm * ppm, clockwise=True)
@@ -58,8 +58,10 @@ def _screw_points(body, ppm, wall_mm, n):
 
 
 def _body_mask(res, sheet):
-    """Corps du caisson : la forme seule, sans la languette d'accroche (le tracé de la paroi, du diffuseur et
-    des fentes reste le même qu'il y ait un œillet ou non)."""
+    """Body of the box: the shape alone, without the hanging tab.
+
+    The outline of the wall, diffuser and slots stays the same with or without an eyelet.
+    """
     bs = getattr(res, "base_sheet", None)
     if bs is not None and bs.shape == sheet.shape:
         return (bs > 0).astype(np.uint8)
@@ -68,7 +70,7 @@ def _body_mask(res, sheet):
 
 
 def _rrect(w, h, r, n=8):
-    """Rectangle à coins arrondis centré sur l'origine (polygone fermé, mm)."""
+    """Rectangle with rounded corners centred on the origin (closed polygon, mm)."""
     r = max(0.0, min(r, w / 2.0, h / 2.0))
     pts = []
     for cx, cy, a0 in ((w / 2 - r, h / 2 - r, 0), (-w / 2 + r, h / 2 - r, 90), (-w / 2 + r, -h / 2 + r, 180), (w / 2 - r, -h / 2 + r, 270)):
@@ -78,11 +80,11 @@ def _rrect(w, h, r, n=8):
 
 
 def _keyhole(cx, y_low, head, shank, travel, n=36):
-    """Trou de serrure : grand cercle (tête de vis) en bas, fente étroite (tige) qui monte de `travel` mm."""
+    """Keyhole: large circle (screw head) at the bottom, narrow slot (shank) going up by `travel` mm."""
     r, s = head / 2.0, min(shank / 2.0, head / 2.0 - 0.3)
     th0 = np.arcsin(s / r)
     phi = np.linspace(th0, 2 * np.pi - th0, n)
-    circ = [(cx + r * np.sin(f), y_low - r * np.cos(f)) for f in phi]          # y vers le bas : le haut est -y
+    circ = [(cx + r * np.sin(f), y_low - r * np.cos(f)) for f in phi]          # y downwards: the top is -y
     y_join = y_low - r * np.cos(th0)
     y_top = y_join - travel
     top = [(cx - s * np.cos(a), y_top - s * np.sin(a)) for a in np.linspace(0, np.pi, 12)]
@@ -91,8 +93,13 @@ def _keyhole(cx, y_low, head, shank, travel, n=36):
 
 
 def _support(body, ppm, p, depth_total, edge_mm, thick):
-    """Supports du caisson : trous de serrure dans le fond (fixation murale) et pied (base + couches à rainure).
-    body : masque du corps (px) ; retourne (trous du fond en mm, pièces supplémentaires, notes)."""
+    """Supports of the box: keyholes in the back (wall mounting) and foot (base plus grooved layers).
+
+    `body` is the mask of the body (px).
+
+    Returns:
+        The triple (holes of the back in mm, additional parts, notes).
+    """
     mode = getattr(p, "box_support", "none")
     holes, extra, notes = [], [], []
     if mode == "none" or not body.any():
@@ -143,7 +150,11 @@ def _support(body, ppm, p, depth_total, edge_mm, thick):
 
 
 def _make_box_stack(res, p):
-    """Caisson par couches collées. Retourne un dict : parts, layout, sheet (mm), notes."""
+    """Box made of glued layers.
+
+    Returns:
+        A dictionary: `parts`, `layout`, `sheet` (mm), `notes`, `frames`, `pilot`, `depth_total`, `screws`.
+    """
     H, W = res.mat.shape
     ppm = W / res.w_mm
     sheet = (res.sheet > 0).astype(np.uint8)
@@ -169,9 +180,9 @@ def _make_box_stack(res, p):
         opening_polys = _polys(opening, ppm, p)
     screws = _screw_points(body, ppm, wall, int(p.box_screws))
     hh = res.hang_holes or []
-    screws = [(x, y) for x, y in screws if all(np.hypot(x - hx, y - hy) > hr + 8.0 for hx, hy, hr in hh)]  # loin de l'œillet
-    pilot = [_circle(x, y, 0.4 * scr_d) for x, y in screws]       # avant-trou (vis à bois)
-    clear = [_circle(x, y, 0.55 * scr_d) for x, y in screws]      # passage dans le fond
+    screws = [(x, y) for x, y in screws if all(np.hypot(x - hx, y - hy) > hr + 8.0 for hx, hy, hr in hh)]  # away from the eyelet
+    pilot = [_circle(x, y, 0.4 * scr_d) for x, y in screws]       # pilot hole (wood screw)
+    clear = [_circle(x, y, 0.55 * scr_d) for x, y in screws]      # clearance hole in the back
     cable = []
     if p.box_cable_mm > 0 and opening.any():
         ys, xs = np.nonzero(opening)
@@ -198,7 +209,7 @@ def _make_box_stack(res, p):
         pt["polys"] = [q - lo for q in pt["polys"]]
         pt["w"], pt["h"] = float(hi[0] - lo[0]), float(hi[1] - lo[1])
 
-    # mise en page en étagères sur une plaque de largeur box_sheet_w
+    # shelf layout on a sheet of width box_sheet_w
     gap = max(1.0, float(p.box_gap_mm))
     sw = max(60.0, float(p.box_sheet_w))
     inst = [pt for pt in parts for _ in range(pt["qty"])]
@@ -222,10 +233,10 @@ def _make_box_stack(res, p):
 
 
 # --------------------------------------------------------------------------
-# Caisson « boîte » : parois à encoches (assemblage à doigts), matériau flexible sur les courbes
+# "Box" lightbox: slotted walls (finger joints), flexible material on curves
 # --------------------------------------------------------------------------
-SLIT_MARGIN = 2.0     # fentes de flexion : distance au bord haut / bas de la paroi
-SLIT_ROW_MIN = 10.0   # longueur mini d'une fente
+SLIT_MARGIN = 2.0     # bending slots: distance from the top / bottom edge of the wall
+SLIT_ROW_MIN = 10.0   # minimum length of a slot
 
 
 def _wrap(a):
@@ -239,13 +250,13 @@ def _resample(poly, step=0.5):
     u = np.linspace(0, s[-1], n, endpoint=False)
     pts = np.stack([np.interp(u, s, q[:, 0]), np.interp(u, s, q[:, 1])], 1)
     x, y = pts[:, 0], pts[:, 1]
-    if 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) < 0:   # sens horaire à l'écran
+    if 0.5 * float(np.sum(x * np.roll(y, -1) - np.roll(x, -1) * y)) < 0:   # clockwise on screen
         pts = pts[::-1].copy()
     return pts, float(s[-1]) / n
 
 
 def _analyse(pts, step):
-    """Direction, courbure et angles vifs le long de la ligne médiane."""
+    """Direction, curvature and sharp angles along the middle line."""
     n = len(pts)
     sg = max(1.0, 1.2 / step)
     ps = np.stack([ndi.gaussian_filter1d(pts[:, i], sg, mode="wrap") for i in (0, 1)], 1)
@@ -264,7 +275,7 @@ def _analyse(pts, step):
 
 
 def _offset_poly(pts, step, i0, i1, half):
-    """Bande (polygone fermé) de demi-largeur `half` autour de la ligne médiane entre les indices i0 et i1."""
+    """Band (closed polygon) of half width `half` around the middle line between indices `i0` and `i1`."""
     n = len(pts)
     idx = [(i0 + k) % n for k in range(0, (i1 - i0) % n + 1)] if i1 >= i0 else [(i0 + k) % n for k in range((i1 - i0) % n + 1)]
     P = pts[idx]
@@ -275,10 +286,13 @@ def _offset_poly(pts, step, i0, i1, half):
 
 
 def _flex_slits(flex_ivs, Lp, H, m, pitch, slit, bridge, ext_fn=None):
-    """Lignes de coupe de la paroi flexible à boucles (voir _wall_piece). m : marge à chaque bout sans fentes ;
-    ext_fn(x) : prolongement de la fente de bord au-delà du bord haut / bas (languette)."""
+    """Cutting lines of the looped flexible wall (see `_wall_piece`).
+
+    `m` is the margin without slots at each end; `ext_fn(x)` extends the edge slot beyond the top or bottom edge
+    (tab).
+    """
     out = []
-    slit = min(slit, H * 0.3)                       # garde-fous : valeurs enregistrées avec une ancienne signification
+    slit = min(slit, H * 0.3)                       # safeguards: values saved with an old meaning
     bridge = min(bridge, H * 0.5)
     e_len = max(1.0, (H - bridge) / 2.0)
     for xa, xb in flex_ivs:
@@ -298,10 +312,12 @@ def _flex_slits(flex_ivs, Lp, H, m, pitch, slit, bridge, ext_fn=None):
 
 
 def _wall_piece(name, Lp, H, t, n_rows, ends, tabs, flex_ivs, pitch, pt, slit=2.7, bridge=6.0, solid_tabs=False, ext=None):
-    """Polygone d'une paroi à plat (x le long de la ligne médiane, y de 0 = haut à H = bas) + fentes de flexion.
-    ends : ('corner' | 'seam') pour le début et la fin ; tabs : [(xc, longueur)]."""
+    """Polygon of a flat wall (x along the middle line, y from 0 = top to H = bottom) and its bending slots.
+
+    `ends` gives ("corner" or "seam") for the start and the end; `tabs` is [(xc, length)].
+    """
     h = H / n_rows
-    e0, e1 = ext if ext else (t / 2, t / 2)       # saillie des doigts d'angle (t/2 à 90°, plus grande aux angles aigus)
+    e0, e1 = ext if ext else (t / 2, t / 2)       # reach of the corner fingers (t/2 at 90°, larger at acute angles)
     left, right = [], []
     for i in range(n_rows):
         if ends[0] == "corner":
@@ -334,17 +350,22 @@ def _wall_piece(name, Lp, H, t, n_rows, ends, tabs, flex_ivs, pitch, pt, slit=2.
         if i > 0:
             poly.append((left[i - 1], i * h))
     polys = [np.array(poly, float)]
-    # paroi flexible « à boucles » (modèle validé à la découpe) : lignes de coupe espacées de `pitch`, alternativement
-    #   E : fente de bord, du bord jusqu'au voisinage du milieu (un pont de matière de longueur `bridge` au milieu relie
-    #       les cellules voisines) ;
-    #   C : fente centrale, fermée aux deux bouts (`slit` = distance au bord haut / bas).
-    # Chaque cellule est une boucle de deux nervures ; la bande s'étire comme un ressort au lieu de casser.
+    # flexible "looped" wall (design validated by cutting): cut lines spaced by `pitch`, alternately
+    #   E: edge slot, from the edge to near the middle (a material bridge of length `bridge` in the middle links
+    #       the neighbouring cells);
+    #   C: central slot, closed at both ends (`slit` = distance from the top / bottom edge).
+    # Each cell is a loop of two ribs; the strip stretches like a spring instead of breaking.
     ext_fn = (lambda x: pt if (not solid_tabs) and any(xc - lt / 2 < x < xc + lt / 2 for xc, lt in tabs) else 0.0)
     polys += _flex_slits(flex_ivs, Lp, H, t + 2.0, pitch, slit, bridge, ext_fn)
     return dict(name=name, qty=1, polys=polys)
 
 
 def _make_box_fingers(res, p):
+    """Box with slotted walls (finger joints).
+
+    Returns:
+        The pair (parts or None if the piece is too small, notes).
+    """
     H_, W_ = res.mat.shape
     ppm = W_ / res.w_mm
     sheet = (res.sheet > 0).astype(np.uint8)
@@ -371,8 +392,8 @@ def _make_box_fingers(res, p):
     n = len(pts)
     L = n * step
     th, kappa, corners = _analyse(pts, step)
-    # angles : on sépare la paroi à chaque angle de 35 à 150 degrés (étoile : un morceau par côté de branche),
-    # les morceaux s'assemblent par des doigts d'angle dont la saillie dépend de l'angle entre les deux parois
+    # corners: the wall is split at each corner from 35 to 150 degrees (star: one piece per branch side),
+    # the pieces are assembled with corner fingers whose protrusion depends on the angle between the two walls
     right_c = [c for c, ang in corners if 35 <= ang <= 178]
     sharp = [c for c, ang in corners if not (35 <= ang <= 178)]
     if sharp:
@@ -380,16 +401,16 @@ def _make_box_fingers(res, p):
     ext_of = {c: float(np.clip((t / 2.0) / max(0.35, np.sin(np.pi - np.radians(ang))), t / 2.0, 1.6 * t))
               for c, ang in corners if 35 <= ang <= 178}
     flex_k = kappa > 1.0 / 300.0
-    if len(right_c) >= 2:                               # pièces séparées aux angles, assemblées à doigts
+    if len(right_c) >= 2:                               # pieces separated at the corners, assembled with fingers
         cuts = sorted(right_c)
         spans = [(cuts[k], cuts[(k + 1) % len(cuts)]) for k in range(len(cuts))]
         ends = ("corner", "corner")
-    else:                                               # une seule bande refermée (joint en peigne)
+    else:                                               # a single closed band (comb joint)
         straight = np.nonzero(~flex_k)[0]
         i0 = int(np.median(straight)) if len(straight) > n * 0.2 else int(np.argmin(pts[:, 1]))
         nparts = int(min(3, max(1, p.box_wall_parts)))
         cutsB = []
-        for k in range(nparts):                       # coupes réparties ; on préfère un endroit droit à proximité
+        for k in range(nparts):                       # spread cuts; a nearby straight spot is preferred
             c = (i0 + int(round(k * n / nparts))) % n
             near = [(abs(((j - c + n // 2) % n) - n // 2), j) for j in range(c - int(15 / step), c + int(15 / step) + 1)
                     if not flex_k[j % n]]
@@ -423,7 +444,7 @@ def _make_box_fingers(res, p):
                 k2 = k
                 while k2 + 1 < len(fl) and fl[k2 + 1]:
                     k2 += 1
-                lo, hi = max(k * step, t + 2.0), min(k2 * step, Lp - t - 2.0)    # hors des doigts d'extrémité
+                lo, hi = max(k * step, t + 2.0), min(k2 * step, Lp - t - 2.0)    # away from the end fingers
                 if hi - lo >= 6.0:
                     ivs.append((lo, hi))
                     rmin = min(rmin, 1.0 / max(float(np.median(kappa[idx[k:k2 + 1]])), 1e-6))
@@ -441,17 +462,17 @@ def _make_box_fingers(res, p):
             ic = idx[min(len(idx) - 1, int(round(xc / step)))]
             kk = float(kappa[ic])
             solid = bool(p.box_tab_solid)
-            # languette pleine : cordon rigide dans une fente courbe, flèche tolérée 0,25 mm ; languette découpée en
-            # nervures : elle épouse la courbe, on tolère 1 mm de flèche (et donc des languettes plus longues)
+            # solid tab: stiff cord in a curved slot, tolerated sag 0.25 mm; tab cut into
+            # ribs: it follows the curve, 1 mm of sag is tolerated (and so longer tabs)
             sag_ok = 0.25 if solid else 1.0
             lt = 10.0 if kk < 1.0 / 300.0 else float(np.clip(np.sqrt(8.0 * (1.0 / kk) * sag_ok), 3.0, 10.0))
-            # jeu automatique : la fente s'élargit de la flèche de la languette sur la courbure locale
+            # automatic clearance: the slot widens by the sag of the tab over the local curvature
             sag = (lt * lt * kk / 8.0) if (kk >= 1.0 / 300.0 and solid) else 0.0
             extra = sag if p.box_fit_auto else 0.0
             i0 = (a + int(round((xc - lt / 2 - fit / 2) / step))) % n
             i1 = (a + int(round((xc + lt / 2 + fit / 2) / step))) % n
             slot_poly = _offset_poly(pts, step, i0, i1, (t + fit + extra) / 2.0)
-            if hang_zone is not None:        # pas de languette là où l'œillet d'accroche passe (fente + trou se toucheraient)
+            if hang_zone is not None:        # no tab where the hanging eyelet passes (slot + hole would touch)
                 px = np.clip(np.round(slot_poly * ppm).astype(int), 0, [hang_zone.shape[1] - 1, hang_zone.shape[0] - 1])
                 if hang_zone[px[:, 1], px[:, 0]].any():
                     continue
@@ -480,6 +501,7 @@ def _make_box_fingers(res, p):
 
 
 def _layout(parts, p, notes, **extra):
+    """Place the parts in shelves on a sheet `box_sheet_w` wide; `extra` is added to the result."""
     for pt in parts:
         a = np.vstack(pt["polys"])
         lo, hi = a.min(0), a.max(0)
@@ -504,7 +526,17 @@ def _layout(parts, p, notes, **extra):
 
 
 def make_box(res, p):
-    """Pièces du caisson selon le style : 'stack' (cadres collés) ou 'fingers' (parois à encoches)."""
+    """Parts of the box according to its style.
+
+    Args:
+        res: `Result` of the plate.
+        p: Settings (`Params`), uses the `box_*` fields; `box_style` is "stack" (glued frames) or "fingers"
+            (slotted walls).
+
+    Returns:
+        A dictionary: `parts`, `layout` (parts placed, coordinates in mm), `sheet` (width, height) in mm,
+        `notes` (warning codes), `frames`, `pilot`, `depth_total` (mm), `screws`, `style`.
+    """
     if getattr(p, "box_style", "stack") != "fingers":
         b = _make_box_stack(res, p)
         b["style"] = "stack"
@@ -519,7 +551,14 @@ def make_box(res, p):
 
 
 def summary(box):
-    """Version courte (JSON) pour l'interface."""
+    """Short version of a box for the interface (JSON).
+
+    Args:
+        box: Result of `make_box`.
+
+    Returns:
+        A dictionary with the number of parts by name in `counts`, and the main values.
+    """
     cnt = {}
     for pt in box["parts"]:
         cnt[pt["name"]] = cnt.get(pt["name"], 0) + pt["qty"]
@@ -529,7 +568,7 @@ def summary(box):
 
 def _path_d(q):
     d = "M" + " L".join(f"{a:.3f},{b:.3f}" for a, b in q)
-    return d if len(q) == 2 else d + " Z"       # 2 points = trait ouvert (fente de flexion)
+    return d if len(q) == 2 else d + " Z"       # 2 points = open line (bending slot)
 
 
 def _layout_bbox(box):
@@ -537,6 +576,15 @@ def _layout_bbox(box):
 
 
 def box_svg_string(box, frame=False):
+    """SVG of the cutting sheet of the box, at scale (mm).
+
+    Args:
+        box: Result of `make_box`.
+        frame: True to add the framing rectangle (layer FRAME).
+
+    Returns:
+        The SVG document as text.
+    """
     W, H = box["sheet"]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.3f}mm" height="{H:.3f}mm" viewBox="0 0 {W:.3f} {H:.3f}">']
     for i, it in enumerate(box["layout"]):
@@ -551,6 +599,14 @@ def box_svg_string(box, frame=False):
 
 
 def diffuser_svg_string(box):
+    """SVG of the diffuser alone, at scale.
+
+    Args:
+        box: Result of `make_box`.
+
+    Returns:
+        The SVG document, or None if the box has no diffuser.
+    """
     it = next((i for i in box["layout"] if i["name"] == "diffuser"), None)
     if it is None:
         return None
@@ -563,6 +619,15 @@ def diffuser_svg_string(box):
 
 
 def box_dxf_string(box, frame=False):
+    """DXF R12 of the cutting sheet of the box, in mm.
+
+    Args:
+        box: Result of `make_box`.
+        frame: True to add the framing rectangle (layer FRAME).
+
+    Returns:
+        The DXF file as text.
+    """
     h = box["sheet"][1]
     L = ["0", "SECTION", "2", "ENTITIES"]
     for it in box["layout"]:
@@ -579,8 +644,17 @@ def box_dxf_string(box, frame=False):
 
 
 def diffuser_pdf_bytes(box, lang="fr"):
-    """PDF vectoriel du diffuseur en taille réelle (1 unité = 1 point, 1 mm = 72/25,4 pt), page A4/A3 ou sur mesure.
-    À imprimer à 100 % (« taille réelle », sans ajuster à la page) pour reporter le contour sur la feuille."""
+    """Vector PDF of the diffuser at actual size, on an A4, A3 or custom page.
+
+    To be printed at 100 % ("actual size", without fitting to the page) to carry the outline over to the sheet.
+
+    Args:
+        box: Result of `make_box`.
+        lang: "fr" for the French title, anything else for English.
+
+    Returns:
+        The bytes of the PDF, or None if the box has no diffuser.
+    """
     it = next((i for i in box["layout"] if i["name"] == "diffuser"), None)
     if it is None:
         return None
@@ -597,7 +671,7 @@ def diffuser_pdf_bytes(box, lang="fr"):
         page = ("", w + 2 * mg, h + 2 * mg + 8)
     _, pw, ph = page
     k = 72.0 / 25.4
-    ox, oy = (pw - w) / 2.0, mg + 8                      # origine du contour (mm, depuis le haut de la page)
+    ox, oy = (pw - w) / 2.0, mg + 8                      # origin of the outline (mm, from the top of the page)
     cmds = ["0.5 w 0 0 0 RG"]
     for q in it["polys"]:
         pts = [((x - x0 + ox) * k, (ph - (y - y0 + oy)) * k) for x, y in q]
@@ -605,7 +679,7 @@ def diffuser_pdf_bytes(box, lang="fr"):
     ttl = (f"Diffuseur {w:.1f} x {h:.1f} mm - imprimer a 100 % (taille reelle)" if lang == "fr"
            else f"Diffuser {w:.1f} x {h:.1f} mm - print at 100 % (actual size)")
     cmds.append(f"BT /F1 9 Tf {mg * k:.1f} {(ph - 10) * k:.1f} Td ({ttl}) Tj ET")
-    # règle de 50 mm pour vérifier l'échelle à l'impression
+    # 50 mm ruler to check the scale when printing
     ry = (ph - (ph - mg / 2)) * k
     cmds.append(f"{mg * k:.2f} {ry:.2f} m {(mg + 50) * k:.2f} {ry:.2f} l S "
                 f"{mg * k:.2f} {ry - 3:.2f} m {mg * k:.2f} {ry + 3:.2f} l S {(mg + 50) * k:.2f} {ry - 3:.2f} m {(mg + 50) * k:.2f} {ry + 3:.2f} l S")
@@ -634,7 +708,17 @@ LABELS_EN = {"front": "Front", "diffuser": "Diffuser", "frame": "Frame", "frame_
 
 
 def render_box(res, p, width=1200, lang=None):
-    """Image de la mise en page des pièces + liste."""
+    """Image of the layout of the parts, with their list and the warnings.
+
+    Args:
+        res: `Result` of the plate.
+        p: Settings (`Params`).
+        width: Width of the image in px.
+        lang: Language to activate, or None to keep the current one.
+
+    Returns:
+        The RGB uint8 image.
+    """
     try:
         from .i18n import get_language, set_language
     except ImportError:
@@ -658,7 +742,7 @@ def render_box(res, p, width=1200, lang=None):
             one = np.zeros_like(m)
             pts = np.round((q - [it["x"], it["y"]]) * s).astype(np.int32) + 2
             cv2.fillPoly(one, [pts.reshape(-1, 1, 2)], 1)
-            m ^= one                      # remplissage pair/impair : les trous restent vides
+            m ^= one                      # even/odd fill: the holes stay empty
         reg = arr[y0 - 2:y0 - 2 + m.shape[0], x0 - 2:x0 - 2 + m.shape[1]]
         mm = m[:reg.shape[0], :reg.shape[1]] > 0
         reg[mm] = (222, 190, 140) if it["name"] in ("front",) else ((205, 225, 240) if it["name"] == "diffuser" else (214, 196, 160))
@@ -700,9 +784,20 @@ def render_box(res, p, width=1200, lang=None):
 
 
 # --------------------------------------------------------------------------
-# Vue du caisson assemblé (perspective oblique) : pour contrôler les proportions avant de découper
+# View of the assembled lightbox (oblique perspective): to check the proportions before cutting
 # --------------------------------------------------------------------------
 def render_assembled(res, p, style=None, width=1100):
+    """View of the assembled box in oblique perspective, to check the proportions before cutting.
+
+    Args:
+        res: `Result` of the plate.
+        p: Settings (`Params`).
+        style: Preview options (see `core.render_view`), or None.
+        width: Maximum width of the image in px.
+
+    Returns:
+        The RGB uint8 image.
+    """
     try:
         from . import core as _core
     except ImportError:
@@ -720,12 +815,12 @@ def render_assembled(res, p, style=None, width=1100):
     if lip > 0:
         k = max(1, int(round(lip * ppm)))
         wall_mask = cv2.erode(body, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1)))
-    kx, ky = 0.46, -0.30                                  # décalage par mm de profondeur (vers le fond : droite et haut)
+    kx, ky = 0.46, -0.30                                  # offset per mm of depth (towards the back: right and up)
     zs = ppm
     front_img = _core.render_view(res, "render", style)
     if front_img.shape[:2] != (H, W):
         front_img = cv2.resize(front_img, (W, H))
-    # étendue : pied éventuel
+    # extent: possible foot
     foot = [q for q in box["parts"] if q["name"] in ("foot_base", "foot_slot")]
     mg = int(0.08 * max(H, W)) + 10
     extra_x = int(0.6 * W) if foot else 0
@@ -753,7 +848,7 @@ def render_assembled(res, p, style=None, width=1100):
 
     wood = np.array((214, 190, 150), np.uint8)
     wall_col = np.array((186, 160, 120), np.uint8)
-    # fond, paroi (couche par couche : de l'arrière vers l'avant), façade
+    # back, wall (layer by layer: from back to front), front
     steps = max(2, int(D / 0.6))
     put(sheet, wood * 0.82, D)
     outline(sheet, D)
@@ -768,7 +863,7 @@ def render_assembled(res, p, style=None, width=1100):
     outline(wall_mask, t, (110, 90, 60))
     put(sheet, front_img, 0.0)
     outline(sheet, 0.0)
-    # pied : bloc (base + couches à rainure) sous le caisson, rainure autour du bas du corps
+    # foot: block (base + grooved layers) under the lightbox, groove around the bottom of the body
     if foot:
         ys, xs = np.nonzero(body)
         cxm, yb = (xs.min() + xs.max()) / 2.0 / ppm, ys.max() / ppm
@@ -793,7 +888,7 @@ def render_assembled(res, p, style=None, width=1100):
             cv2.fillPoly(canvas, [a], col, cv2.LINE_AA)
             cv2.polylines(canvas, [a], True, line, 1, cv2.LINE_AA)
         top = [P(xa, ytop, z0), P(xb, ytop, z0), P(xb, ytop, z1), P(xa, ytop, z1)]
-        # face du dessus avec la rainure en creux : on la dessine puis on repeint la rainure avec le caisson derrière
+        # top face with the sunken groove: it is drawn then the groove is repainted with the lightbox behind
         snap = canvas.copy()
         poly(top, (230, 208, 168))
         ring = canvas.copy()
@@ -808,8 +903,8 @@ def render_assembled(res, p, style=None, width=1100):
             cv2.polylines(canvas, [hole], True, (90, 70, 45), 1, cv2.LINE_AA)
         else:
             canvas[:] = ring
-        poly([P(xb, ytop, z0), P(xb, ytop, z1), P(xb, ybot, z1), P(xb, ybot, z0)], (176, 152, 112))     # côté droit
-        poly([P(xa, ytop, z0), P(xb, ytop, z0), P(xb, ybot, z0), P(xa, ybot, z0)], (200, 176, 136))     # face avant
+        poly([P(xb, ytop, z0), P(xb, ytop, z1), P(xb, ybot, z1), P(xb, ybot, z0)], (176, 152, 112))     # right side
+        poly([P(xa, ytop, z0), P(xb, ytop, z0), P(xb, ybot, z0), P(xa, ybot, z0)], (200, 176, 136))     # front face
     ys2, xs2 = np.nonzero(np.any(canvas != 248, axis=2))
     out = canvas[max(0, ys2.min() - 12):ys2.max() + 12, max(0, xs2.min() - 12):xs2.max() + 12]
     sc = width / out.shape[1]
@@ -819,14 +914,24 @@ def render_assembled(res, p, style=None, width=1100):
 
 
 # --------------------------------------------------------------------------
-# Plaque de test de flexibilité : plusieurs bandes avec des réglages différents, à couper dans le vrai matériau
+# Flexibility test plate: several strips with different settings, to cut in the real material
 # --------------------------------------------------------------------------
 FLEX_RIBS = (2.0, 2.54, 3.0, 3.5)
 FLEX_BRIDGES = (4.0, 6.0, 8.0)
 
 
 def make_flex_test(p, length=70.0):
-    """Bandes de test : lignes = largeur de nervure, colonnes = pont du milieu ; hauteur = profondeur du caisson."""
+    """Test strips of the flexible wall with different settings, to cut in the real material.
+
+    Rows are the rib widths, columns the middle bridges; the height is the depth of the box.
+
+    Args:
+        p: Settings (`Params`).
+        length: Length of a strip in mm.
+
+    Returns:
+        A dictionary shaped like that of `make_box`, plus `labels` as (x, y, text).
+    """
     H = max(6.0, float(p.box_depth_mm))
     end = max(1.0, float(p.box_end_mm))
     gap = max(6.0, float(p.box_gap_mm))
@@ -836,7 +941,7 @@ def make_flex_test(p, length=70.0):
     for rib in FLEX_RIBS:
         for br in FLEX_BRIDGES:
             k += 1
-            if x > 0 and br == FLEX_BRIDGES[0]:          # une ligne par largeur de nervure, une colonne par pont
+            if x > 0 and br == FLEX_BRIDGES[0]:          # one line per rib width, one column per bridge
                 x, y = 0.0, y + rowh + gap + 6.0
                 rowh = 0.0
             rect = np.array([[0, 0], [length, 0], [length, H], [0, H]], float)
@@ -853,6 +958,14 @@ def make_flex_test(p, length=70.0):
 
 
 def flex_test_svg(box):
+    """SVG of the flex test.
+
+    Args:
+        box: Result of `make_flex_test`.
+
+    Returns:
+        The SVG document as text.
+    """
     W, H = box["sheet"]
     out = [f'<svg xmlns="http://www.w3.org/2000/svg" width="{W:.3f}mm" height="{H:.3f}mm" viewBox="0 0 {W:.3f} {H:.3f}">']
     for i, it in enumerate(box["layout"]):
@@ -865,6 +978,14 @@ def flex_test_svg(box):
 
 
 def flex_test_dxf(box):
+    """DXF of the flex test, its labels on the layer LABEL.
+
+    Args:
+        box: Result of `make_flex_test`.
+
+    Returns:
+        The DXF file as text.
+    """
     s = box_dxf_string(box).replace("0\nENDSEC\n0\nEOF\n", "")
     h = box["sheet"][1]
     L = []

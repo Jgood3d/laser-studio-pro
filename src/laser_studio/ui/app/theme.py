@@ -1,13 +1,14 @@
-"""Thèmes de Laser Studio Pro (palette + feuille de style) : Sombre (par défaut), Sombre bleu pétrole, Clair et
-Cortex. Les codes internes (new_dusk, new_dusk_petrol, new_dawn, cortex) restent ceux enregistrés dans les
-préférences ; les anciens thèmes retirés sont ramenés au plus proche par normalize_theme_name."""
+"""Themes of Laser Studio Pro (palette + style sheet): Dark (default), Dark petrol blue, Light and Cortex. The
+internal codes (new_dusk, new_dusk_petrol, new_dawn, cortex) remain those saved in the preferences; the old
+removed themes are brought back to the closest one by normalize_theme_name.
+"""
 import re
 import shutil
 import tempfile
 from pathlib import Path
 
 from PyQt6.QtWidgets import (QAbstractSpinBox, QApplication, QLabel, QLineEdit, QProxyStyle, QSizePolicy,
-                             QStyleFactory)
+                             QStyle, QStyleFactory)
 from PyQt6.QtGui import QColor, QFont, QFontDatabase, QIcon, QPainter, QPalette
 
 from laser_studio.core.paths import resource_candidates
@@ -15,17 +16,17 @@ from laser_studio.core.preferences import ui_preferences
 
 
 # ---------------------------------------------------------------------------
-# Définition des thèmes
+# Theme definitions
 # ---------------------------------------------------------------------------
 
 DEFAULT_THEME = "new_dusk"
 
 THEMES = {
-    # Sombre (ex-New Dusk, thème par défaut) : gris-bleu doux (type Nord). Style « modern » : à plat,
-    # coins arrondis, onglets soulignés, barres de défilement fines, icônes d'une couleur (voir _modern_stylesheet).
+    # Dark (formerly New Dusk, default theme): soft blue grey (Nord style). "modern" style: flat,
+    # rounded corners, underlined tabs, thin scroll bars, single colour icons (see _modern_stylesheet).
     "new_dusk": {
         "label_key": "theme.new_dusk",
-        "mono_icons": True,             # icônes d'une seule couleur, comme VS Code (voir monochrome_svg)
+        "mono_icons": True,             # single colour icons, like VS Code (see monochrome_svg)
         "modern": True,
         "window": "#2b303b",
         "base": "#232831",
@@ -55,18 +56,18 @@ THEMES = {
         "disabled": "#6a7385",
         "primary": "#5e81ac",
         "primary_hover": "#6d8fba",
-        # Zones de dessin (canevas vectoriel, aperçus) : voir theme_color.
+        # Drawing areas (vector canvas, previews): see theme_color.
         "canvas": "#232831",
         "canvas_minor": "#2a303b",
         "canvas_grid": "#363d4c",
         "canvas_edge": "#6b7a94",
         "canvas_label": "#8a93a6",
     },
-    # New Dusk Blue Petrol : la première version de New Dusk, sur les couleurs du thème Solarized Dark de VS Code
-    # (bleu pétrole profond, panneaux plus sombres que la zone de travail, accent bleu, boutons sarcelle).
+    # New Dusk Blue Petrol: the first version of New Dusk, on the colours of the Solarized Dark theme of VS Code
+    # (deep petrol blue, panels darker than the work area, blue accent, teal buttons).
     "new_dusk_petrol": {
         "label_key": "theme.new_dusk_petrol",
-        "mono_icons": True,             # icônes d'une seule couleur, comme VS Code (voir monochrome_svg)
+        "mono_icons": True,             # single colour icons, like VS Code (see monochrome_svg)
         "modern": True,
         "window": "#002b36",
         "base": "#00212b",
@@ -96,14 +97,14 @@ THEMES = {
         "disabled": "#5a7278",
         "primary": "#15706d",
         "primary_hover": "#1d8a86",
-        # Zones de dessin (canevas vectoriel, aperçus) : voir theme_color.
+        # Drawing areas (vector canvas, previews): see theme_color.
         "canvas": "#00212b",
         "canvas_minor": "#03303c",
         "canvas_grid": "#0a4050",
         "canvas_edge": "#2f7a8a",
         "canvas_label": "#6a949b",
     },
-    # Version claire de New Dusk, sur les couleurs du thème Clair (gris doux plutôt que blanc pur).
+    # Light version of New Dusk, on the colours of the "Clair" (light) theme (soft grey rather than pure white).
     "new_dawn": {
         "label_key": "theme.new_dawn",
         "mono_icons": True,
@@ -141,9 +142,9 @@ THEMES = {
         "canvas_grid": "#d4d4d4",
         "canvas_edge": "#8a8a8a",
         "canvas_label": "#666666",
-        "canvas_selection": "#1a1a1a",   # contour de sélection (blanc, invisible sur fond clair)
+        "canvas_selection": "#1a1a1a",   # selection outline (white, invisible on a light background)
     },
-    # Cortex (ex-Jarvis) — HUD sombre, cyan froid type interface d'assistance
+    # Cortex (formerly Jarvis) — dark HUD, cold cyan like an assistant interface
     "cortex": {
         "label_key": "theme.cortex",
         "window": "#0a1218",
@@ -173,17 +174,17 @@ THEMES = {
 }
 
 
-def page_colors(theme_name):
-    """Couleurs d'une page web intégrée (Stencil Studio) pour le thème `theme_name` :
-    {bg, panel, panel2, line, fg, mut, acc, acc2, onacc}."""
-    c = THEMES[normalize_theme_name(theme_name)]
-    return {"bg": c["base"], "panel": c["window"], "panel2": c["alt"], "line": c["border"], "fg": c["text"],
-            "mut": c["muted"], "acc": c["accent"], "acc2": c["accent_hover"], "onacc": c["on_accent"]}
-
-
 def theme_color(key, default):
-    """Couleur `key` du thème choisi (zones de dessin : « canvas », « canvas_grid »…), ou `default` pour un thème
-    qui ne la définit pas : ces thèmes gardent leurs couleurs d'origine."""
+    """Colour `key` of the chosen theme (drawing areas: "canvas", "canvas_grid"…), or `default` for a theme which
+    does not define it: these themes keep their original colours.
+
+    Args:
+        key: name of a colour of the theme, such as "canvas".
+        default: colour used by the themes that do not define it.
+
+    Returns:
+        The QColor.
+    """
     return QColor(THEMES[current_theme_name()].get(key, default))
 
 
@@ -211,7 +212,7 @@ def _build_palette(c: dict) -> QPalette:
     pal.setColor(QPalette.ColorRole.BrightText, QColor(255, 0, 0))
     pal.setColor(QPalette.ColorRole.Link, link)
     pal.setColor(QPalette.ColorRole.Highlight, accent)
-    # Texte sur sélection : sombre si accent clair (dusk/warm), blanc sinon
+    # Text on selection: dark if the accent is light (dusk/warm), white otherwise
     lum = 0.299 * accent.red() + 0.587 * accent.green() + 0.114 * accent.blue()
     pal.setColor(QPalette.ColorRole.HighlightedText, on_acc if lum > 140 else QColor(255, 255, 255))
     pal.setColor(QPalette.ColorRole.PlaceholderText, muted)
@@ -230,7 +231,7 @@ def _build_palette(c: dict) -> QPalette:
     return pal
 
 
-# Icônes Breeze à plusieurs teintes, illisibles d'une seule couleur : remplacées par ces dessins au trait (22 px).
+# Multi-tone Breeze icons, unreadable in a single colour: replaced by these line drawings (22 px).
 _MONO_STROKE = 'fill="none" stroke="#232629" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"'
 _MONO_DRAWINGS = {
     "color-management": '<circle cx="8" cy="8.5" r="5"/><circle cx="14" cy="8.5" r="5"/>'
@@ -245,7 +246,7 @@ _MONO_DRAWINGS = {
     "preferences-desktop-locale": '<circle cx="11" cy="11" r="8"/><ellipse cx="11" cy="11" rx="3.5" ry="8"/>'
                                   '<path d="M3 11h16M4.5 7h13M4.5 15h13"/>',
     "preferences-desktop-theme": '<circle cx="11" cy="11" r="8"/><path d="M11 3a8 8 0 0 1 0 16z" fill="#232629"/>',
-    # Absentes du pack embarqué (icône du système sinon) :
+    # Missing from the bundled pack (system icon otherwise):
     "camera-photo": '<path d="M2.75 7.5a1.5 1.5 0 0 1 1.5-1.5h2.5l1.5-2h5.5l1.5 2h2.5a1.5 1.5 0 0 1 1.5 1.5v9'
                     'a1.5 1.5 0 0 1-1.5 1.5h-13.5a1.5 1.5 0 0 1-1.5-1.5z"/><circle cx="11" cy="11.5" r="3.5"/>',
     "document-properties": '<path d="M5 2.75h8l4 4v12.5h-12z"/><path d="M13 2.75v4h4M8 11h6M8 14h6M8 17h4"/>',
@@ -254,18 +255,38 @@ _HEX_COLOR = re.compile(r"#[0-9a-fA-F]{6}\b|#[0-9a-fA-F]{3}\b")
 
 
 def has_mono_drawing(name):
-    """L'icône `name` a-t-elle son propre dessin au trait pour les thèmes aux icônes d'une seule couleur ?"""
+    """Does the icon `name` have its own line drawing for themes with single colour icons?
+
+    Args:
+        name: icon name.
+
+    Returns:
+        True if a line drawing replaces the icon in single colour themes.
+    """
     return name in _MONO_DRAWINGS
 
 
 def mono_icons_active():
-    """Le thème choisi veut-il des icônes d'une seule couleur ?"""
+    """Does the chosen theme want single colour icons?
+
+    Returns:
+        True if the chosen theme uses single colour icons.
+    """
     return bool(THEMES[current_theme_name()].get("mono_icons"))
 
 
 def monochrome_svg(name, svg, color):
-    """Icône Breeze `name` (texte SVG `svg`) entièrement dans la couleur `color` : chaque couleur du dessin la
-    prend, sauf pour les icônes à plusieurs teintes, redessinées au trait (_MONO_DRAWINGS)."""
+    """Breeze icon `name` (SVG text `svg`) entirely in the colour `color`: each colour of the drawing takes it,
+    except for icons with several shades, redrawn as lines (_MONO_DRAWINGS).
+
+    Args:
+        name: icon name.
+        svg: SVG text of the Breeze icon.
+        color: "#rrggbb" colour to apply.
+
+    Returns:
+        The recoloured SVG text.
+    """
     drawing = _MONO_DRAWINGS.get(name)
     if drawing:
         svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 22 22">'
@@ -274,8 +295,15 @@ def monochrome_svg(name, svg, color):
 
 
 def _mono_icon_theme(color):
-    """Copie du pack Breeze embarqué, d'une seule couleur `color`, écrite une fois dans le dossier temporaire ;
-    renvoie le dossier qui la contient (à ajouter aux chemins des thèmes d'icônes) et son nom, ou None."""
+    """Copy of the bundled Breeze pack, of a single colour `color`, written once into the temporary folder; return
+    the folder containing it (to add to the icon theme paths) and its name, or None.
+
+    Args:
+        color: "#rrggbb" colour of the icons.
+
+    Returns:
+        (folder to add to the icon search paths, theme name), or None if it cannot be built.
+    """
     source = next((Path(b) / "breeze" for b in resource_candidates("icons")
                    if (Path(b) / "breeze" / "index.theme").is_file()), None)
     if source is None:
@@ -292,14 +320,23 @@ def _mono_icon_theme(color):
             index = (source / "index.theme").read_text(encoding="utf-8")
             (target / "index.theme").write_text(re.sub(r"(?m)^Name=.*$", f"Name={name}", index), encoding="utf-8")
     except OSError:
-        shutil.rmtree(target, ignore_errors=True)    # copie incomplète : on garde les icônes Breeze
+        shutil.rmtree(target, ignore_errors=True)    # incomplete copy: we keep the Breeze icons
         return None
     return str(root), name
 
 
 def _switch(on, track, knob):
-    """Chemin d'un interrupteur SVG (30 × 16 px) : piste `track`, bouton `knob` à droite si `on`. Écrit une fois
-    dans le dossier temporaire, comme les chevrons (_chevron)."""
+    """Path of an SVG switch (30 × 16 px): track `track`, knob `knob` on the right if `on`. Written once into the
+    temporary folder, like the chevrons (_chevron).
+
+    Args:
+        on: True for the knob on the right.
+        track: "#rrggbb" colour of the track.
+        knob: "#rrggbb" colour of the knob.
+
+    Returns:
+        The path of the SVG file, "" if it cannot be written.
+    """
     x = 22 if on else 8
     svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="30" height="16" viewBox="0 0 30 16">'
            f'<rect x="0.5" y="0.5" width="29" height="15" rx="7.5" fill="{track}"/>'
@@ -308,8 +345,16 @@ def _switch(on, track, knob):
 
 
 def _temp_svg(name, svg):
-    """Fichier `name`.svg du dossier temporaire (écrit s'il manque), pour url() d'une feuille de style ; "" si
-    l'écriture échoue (l'élément s'affiche alors sans image plutôt qu'une erreur au démarrage)."""
+    """File `name`.svg of the temporary folder (written if missing), for url() of a style sheet; "" if writing fails
+    (the element then shows without image rather than an error at startup).
+
+    Args:
+        name: file name without extension.
+        svg: SVG text.
+
+    Returns:
+        The path with "/" separators, "" if writing fails.
+    """
     folder = Path(tempfile.gettempdir()) / "laser-studio-theme"
     path = folder / f"{name}.svg"
     try:
@@ -322,15 +367,23 @@ def _temp_svg(name, svg):
 
 
 def _cross(color):
-    """Chemin d'une petite croix SVG (fermeture d'un onglet) de couleur `color` (_temp_svg)."""
+    """Path of a small SVG cross (closing of a tab) of colour `color` (_temp_svg)."""
     return _temp_svg(f"cross-{color.lstrip('#')}",
                      f'<svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12">'
                      f'<path d="M3 3l6 6M9 3l-6 6" stroke="{color}" stroke-width="1.4" stroke-linecap="round"/></svg>')
 
 
 def _chevron(direction, color):
-    """Chemin d'un chevron SVG (flèche « up » ou « down » des champs numériques) de couleur `color`. Une feuille de
-    style Qt ne sait pas colorer une image : un petit fichier par couleur (_temp_svg)."""
+    """Path of an SVG chevron ("up" or "down" arrow of numeric fields) of colour `color`. A Qt style sheet cannot
+    colour an image: one small file per colour (_temp_svg).
+
+    Args:
+        direction: "up" or "down".
+        color: "#rrggbb" colour.
+
+    Returns:
+        The path of the SVG file, "" if it cannot be written.
+    """
     points = "1,6 5,2 9,6" if direction == "up" else "1,2 5,6 9,2"
     return _temp_svg(f"chevron-{direction}-{color.lstrip('#')}",
                      f'<svg xmlns="http://www.w3.org/2000/svg" width="10" height="8" viewBox="0 0 10 8">'
@@ -338,8 +391,35 @@ def _chevron(direction, color):
                      f'stroke-linecap="round" stroke-linejoin="round"/></svg>')
 
 
+def _more_arrow(direction, color):
+    """Path of an SVG double arrow "»" (`direction`: "right" or "down") of colour `color`: the button of the
+    toolbars which holds the actions without room (qt_toolbar_ext_button), drawn in the text colour.
+
+    Args:
+        direction: "right" or "down".
+        color: "#rrggbb" colour.
+
+    Returns:
+        The path of the SVG file, "" if it cannot be written.
+    """
+    points = ("2,3 6,8 2,13", "8,3 12,8 8,13") if direction == "right" else ("3,2 8,6 13,2", "3,8 8,12 13,8")
+    lines = "".join(f'<polyline points="{p}" fill="none" stroke="{color}" stroke-width="1.6" '
+                    f'stroke-linecap="round" stroke-linejoin="round"/>' for p in points)
+    return _temp_svg(f"more-{direction}-{color.lstrip('#')}",
+                     f'<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">'
+                     f"{lines}</svg>")
+
+
 def contrast_ratio(color_a, color_b):
-    """Rapport de contraste WCAG entre deux couleurs « #rrggbb » (1 à 21 ; 4,5 pour un texte, 3 pour un contour)."""
+    """WCAG contrast ratio between two "#rrggbb" colours (1 to 21; 4.5 for text, 3 for an outline).
+
+    Args:
+        color_a: "#rrggbb" colour.
+        color_b: "#rrggbb" colour.
+
+    Returns:
+        The ratio from 1 to 21, whatever the order.
+    """
     def luminance(hex_color):
         channels = (int(hex_color[i:i + 2], 16) / 255 for i in (1, 3, 5))
         r, g, b = (ch / 12.92 if ch <= 0.03928 else ((ch + 0.055) / 1.055) ** 2.4 for ch in channels)
@@ -349,12 +429,19 @@ def contrast_ratio(color_a, color_b):
 
 
 def focus_color(c):
-    """Couleur du contour de focus : l'accent clair s'il se voit sur le fond (contraste 3), sinon le texte."""
+    """Colour of the focus outline: the light accent if it shows on the background (contrast 3), otherwise the text.
+
+    Args:
+        c: colour dictionary of a theme of THEMES.
+
+    Returns:
+        The "#rrggbb" colour.
+    """
     return c["accent_hover"] if contrast_ratio(c["accent_hover"], c["window"]) >= 3 else c["text"]
 
 
 def _build_stylesheet(c: dict) -> str:
-    """Feuille de style commune paramétrée par les couleurs du thème."""
+    """Common style sheet parameterized by the colours of the theme."""
     return f"""
     * {{
         color: {c["text"]};
@@ -718,9 +805,16 @@ def _build_stylesheet(c: dict) -> str:
 
 
 def _modern_stylesheet(c: dict) -> str:
-    """Complément des thèmes « modern » (New Dusk), appliqué après la feuille commune : à plat (peu de
-    bordures, séparations par les fonds), coins arrondis, onglets soulignés de l'accent comme dans VS Code,
-    champs et boutons plus aérés, barres de défilement fines, menus et bulles arrondis."""
+    """Complement of the "modern" themes (New Dusk), applied after the common sheet: flat (few borders, separations
+    by backgrounds), rounded corners, tabs underlined with the accent as in VS Code, airier fields and buttons,
+    thin scroll bars, rounded menus and bubbles.
+
+    Args:
+        c: colour dictionary of a theme of THEMES.
+
+    Returns:
+        The Qt style sheet text.
+    """
     return f"""
     QMenuBar {{
         border-bottom: none;
@@ -1038,10 +1132,16 @@ def _modern_stylesheet(c: dict) -> str:
 
 
 def normalize_theme_name(theme_name) -> str:
-    """Normalise la valeur lue dans QSettings / le menu vers un code THEMES.
+    """Normalize the value read in QSettings / the menu to a THEMES code.
 
-    Sous Windows, QSettings peut renvoyer des types ou libellés inattendus ; on accepte aussi les alias FR/EN.
-    Les thèmes retirés (dark, light, dusk, warm, neon, retro80) donnent le plus proche : Sombre ou Clair.
+    Under Windows, QSettings may return unexpected types or labels; the FR/EN aliases are also accepted. The
+    removed themes (dark, light, dusk, warm, neon, retro80) give the closest one: Dark or Light.
+
+    Args:
+        theme_name: code, alias or label read from the settings or the menu, or None.
+
+    Returns:
+        A code of THEMES, DEFAULT_THEME if unknown.
     """
     if theme_name is None:
         return DEFAULT_THEME
@@ -1050,8 +1150,8 @@ def normalize_theme_name(theme_name) -> str:
         "sombre": "new_dusk", "new-dusk": "new_dusk", "new dusk": "new_dusk",
         "sombre bleu pétrole": "new_dusk_petrol", "new dusk blue petrol": "new_dusk_petrol",
         "clair": "new_dawn", "new-dawn": "new_dawn", "new dawn": "new_dawn",
-        "hud": "cortex", "jarvis": "cortex", "ironman": "cortex",       # « jarvis » : ancien nom de Cortex
-        # Thèmes retirés : le plus proche.
+        "hud": "cortex", "jarvis": "cortex", "ironman": "cortex",       # "jarvis": old name of Cortex
+        # Removed themes: the closest one.
         "light": "new_dawn",
         "dark": "new_dusk", "dusk": "new_dusk", "warm": "new_dusk", "warm dim": "new_dusk", "warm_dim": "new_dusk",
         "neon": "new_dusk", "laser": "new_dusk", "retro80": "new_dusk", "retro": "new_dusk",
@@ -1061,13 +1161,13 @@ def normalize_theme_name(theme_name) -> str:
     return name if name in THEMES else DEFAULT_THEME
 
 
-# Police des thèmes modernes : la première installée (Inter est sous Linux le plus souvent, Segoe UI sous Windows).
+# Font of the modern themes: the first installed (Inter is mostly on Linux, Segoe UI on Windows).
 MODERN_FONTS = ("Inter", "Segoe UI Variable Text", "Segoe UI", "SF Pro Text", "Cantarell", "Noto Sans")
 _system_font = None
 
 
 def _apply_font(app, modern):
-    """Police des thèmes modernes, ou celle du système (retrouvée en revenant à un autre thème)."""
+    """Font of the modern themes, or that of the system (found again when going back to another theme)."""
     global _system_font
     if _system_font is None:
         _system_font = QFont(app.font())
@@ -1081,16 +1181,24 @@ def _apply_font(app, modern):
 
 
 def _rgba(hex_color, alpha):
-    """Couleur `#rrggbb` en rgba(), d'opacité `alpha` (0 à 1), pour la feuille de style."""
+    """Colour `#rrggbb` as rgba(), of opacity `alpha` (0 to 1), for the style sheet."""
     color = QColor(hex_color)
     return f"rgba({color.red()}, {color.green()}, {color.blue()}, {alpha})"
 
 
 def _shell_stylesheet(c: dict) -> str:
-    """En-tête de la fenêtre (badge, nom du projet, étapes en boutons, ui/app/header.py) et barre d'outils de
-    gauche de l'éditeur (`tool_rail`), pour tous les thèmes."""
+    """Header of the window (badge, project name, steps as buttons, ui/app/header.py) and left toolbar of the editor
+    (`tool_rail`), for all themes.
+
+    Args:
+        c: colour dictionary of a theme of THEMES.
+
+    Returns:
+        The Qt style sheet text.
+    """
     sidebar = c.get("sidebar", c["base"])
     edge = c.get("panel_border", c["border"])
+    warn = warning_color(c["window"])
     return f"""
     QToolBar#header_bar {{
         background-color: {sidebar};
@@ -1120,6 +1228,20 @@ def _shell_stylesheet(c: dict) -> str:
         max-width: 38px;
         min-height: 34px;
         max-height: 34px;
+    }}
+    QToolButton#header_menu {{
+        background: transparent;
+        border: none;
+        border-radius: 6px;
+        font-size: 18px;
+        padding: 2px 8px;
+    }}
+    QToolButton#header_menu:hover {{
+        background-color: {c["button_hover"]};
+    }}
+    QToolButton#header_menu::menu-indicator {{
+        image: none;
+        width: 0px;
     }}
     QLineEdit#project_name {{
         background: transparent;
@@ -1229,6 +1351,9 @@ def _shell_stylesheet(c: dict) -> str:
         width: 1px;
         margin: 6px 4px;
     }}
+    QLabel#status_hint {{
+        color: {c["muted"]};
+    }}
     QLabel#canvas_hint {{
         background-color: {sidebar};
         border-top: 1px solid {edge};
@@ -1244,40 +1369,124 @@ def _shell_stylesheet(c: dict) -> str:
     QComboBox[error="true"], QComboBox[error="true"]:focus, QComboBox[error="true"]:hover {{
         border: 2px solid #d32f2f;
     }}
+    /* Raison de l'erreur, écrite sous le champ en cause (boîte) : même rouge. */
+    QLabel[error="true"] {{
+        color: #d32f2f;
+    }}
+    /* Avertissement d'une page (texte réduit, gravure près du bord…) : ambre lisible sur le fond (au moins 4,5:1). */
+    QLabel[warning="true"] {{
+        color: {warn};
+    }}
     """
 
 
-# Marge à gauche des chiffres d'un champ numérique, en px (celui des autres champs est à 8 px du bord).
+def warning_color(window):
+    """Amber of the warnings, contrasted at least 4.5:1 with the `window` background (light or dark).
+
+    Args:
+        window: "#rrggbb" background colour.
+
+    Returns:
+        The "#rrggbb" amber.
+    """
+    return "#e5c07b" if QColor(window).lightness() < 128 else "#8a5300"
+
+
+# Thickness of the "»" button of toolbars, in px.
+TOOLBAR_EXTENSION_EXTENT = 20
+def _toolbar_extension_stylesheet(c: dict) -> str:
+    """"»" button of too short toolbars: without the padding of their buttons (theme, compact density), so that its
+    arrow is drawn, in the text colour (_ThemeStyle gives it 20 px). Added last.
+
+    Args:
+        c: colour dictionary of a theme of THEMES.
+
+    Returns:
+        The Qt style sheet text.
+    """
+    return f"""
+    QToolBar QToolButton#qt_toolbar_ext_button, QToolBar QToolButton#qt_toolbar_ext_button[popupMode="2"] {{
+        padding: 0px;
+        margin: 0px;
+        qproperty-icon: url({_more_arrow("right", c["text"])});
+        qproperty-iconSize: 16px;
+    }}
+    QToolBar#tool_rail QToolButton#qt_toolbar_ext_button {{
+        qproperty-icon: url({_more_arrow("down", c["text"])});
+    }}
+    """
+
+
+# Available screen surface (px high, taskbar removed) below which the compact density applies
+# by itself: 15" laptop set to 125 or 150 % (816 or 672 px), 1366 × 768 (728 px).
+COMPACT_SCREEN_HEIGHT = 900
+# Compact density: same selectors as the theme sheets, reduced margins, added after them. Fields, frames,
+# tabs, menus and toolbars (rail, edit bar, header steps); colours do not change.
+_COMPACT_STYLESHEET = """
+    QLineEdit, QTextEdit, QPlainTextEdit, QComboBox, QAbstractSpinBox { padding: 2px 6px; min-height: 18px; }
+    QAbstractSpinBox { padding-right: 18px; }
+    QGroupBox { margin-top: 10px; padding: 10px 6px 4px 6px; }
+    QToolBar { padding: 2px; spacing: 4px; }
+    QTabBar::tab { padding: 5px 10px; }
+    QMenuBar::item { padding: 3px 8px; }
+    QToolBar#tool_rail { padding: 4px 4px; spacing: 2px; }
+    QToolBar#tool_rail QToolButton { padding: 4px; margin: 0px; }
+    QToolBar#edit_bar QToolButton { padding: 3px 5px; }
+    QToolButton#step_button { padding: 4px 12px; }
+"""
+
+
+def compact_density():
+    """True if the main screen offers less than COMPACT_SCREEN_HEIGHT px of height: the interface then takes the
+    compact density, without setting.
+
+    Returns:
+        True if the main screen is lower than COMPACT_SCREEN_HEIGHT; False without screen.
+    """
+    # shortcut: main screen, read on each application of the theme; a window moved to another screen keeps its
+    # density until the next startup (to revisit if asked: screenChanged signal of the window).
+    screen = QApplication.primaryScreen()
+    return screen is not None and screen.availableGeometry().height() < COMPACT_SCREEN_HEIGHT
+
+
+# Left margin of the digits of a number field, in px (that of other fields is 8 px from the edge).
 SPIN_TEXT_MARGIN = 8
 
 
 class _ThemeStyle(QProxyStyle):
-    """Fusion, avec des icônes désactivées dans la couleur « désactivé » du thème, à demi transparentes : Fusion
-    les laissait presque aussi visibles que les actives (foncées en clair, claires en sombre). Vaut pour toutes
-    les icônes (thème d'icônes, style Qt, fichiers) ; celles dessinées par ui/utils.py prennent déjà cette couleur."""
+    """Fusion, with disabled icons in the "disabled" colour of the theme, half transparent: Fusion left them almost
+    as visible as the enabled ones (dark on light, light on dark). Applies to all icons (icon theme, Qt style,
+    files); those drawn by ui/utils.py already take this colour.
+    """
 
     def __init__(self):
         super().__init__(QStyleFactory.create("Fusion"))
 
     def polish(self, target):
-        # Libellé d'un formulaire (QFormLayout.addRow le lie à son champ) : il prend la hauteur de la rangée, son
-        # texte se centre sur le champ au lieu de rester en haut, plus petit que lui.
+        # Label of a form (QFormLayout.addRow links it to its field): it takes the height of the row, its
+        # text is centred on the field instead of staying at the top, smaller than it.
         if isinstance(target, QLabel) and target.buddy() is not None:
             policy = target.sizePolicy()
             policy.setVerticalPolicy(QSizePolicy.Policy.Expanding)
             target.setSizePolicy(policy)
-        # Chiffres d'un champ numérique : la même marge à gauche que le texte des autres champs (le style ignore
-        # le « padding » de la feuille de style pour le texte d'un QAbstractSpinBox).
+        # Digits of a number field: the same left margin as the text of other fields (the style ignores
+        # the "padding" of the style sheet for the text of a QAbstractSpinBox).
         if isinstance(target, QAbstractSpinBox) and (edit := target.findChild(QLineEdit)) is not None:
             edit.setTextMargins(SPIN_TEXT_MARGIN, 0, 0, 0)
         return super().polish(target)
+
+    def pixelMetric(self, metric, option=None, widget=None):
+        # "»" button of toolbars: 12 px with Fusion, too little to be seen and clicked.
+        if metric == QStyle.PixelMetric.PM_ToolBarExtensionExtent:
+            return TOOLBAR_EXTENSION_EXTENT
+        return super().pixelMetric(metric, option, widget)
 
     def generatedIconPixmap(self, mode, pixmap, option):
         if mode != QIcon.Mode.Disabled or pixmap.isNull():
             return super().generatedIconPixmap(mode, pixmap, option)
         result = pixmap.copy()
         painter = QPainter(result)
-        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)    # garde la forme
+        painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)    # keeps the shape
         color = QApplication.palette().color(QPalette.ColorGroup.Disabled, QPalette.ColorRole.WindowText)
         color.setAlphaF(0.6)
         painter.fillRect(result.rect(), color)
@@ -1286,41 +1495,66 @@ class _ThemeStyle(QProxyStyle):
 
 
 def apply_app_theme(app: QApplication, theme_name: str):
-    """Applique un thème nommé à toute l'application."""
+    """Apply a named theme to the whole application.
+
+    Args:
+        app: the QApplication.
+        theme_name: theme code or alias.
+
+    Returns:
+        The theme code actually applied.
+    """
     app.setStyle(_ThemeStyle())
     name = normalize_theme_name(theme_name)
     colors = THEMES[name]
-    # Réinitialise d'abord pour éviter qu'un ancien stylesheet « clair »
-    # reste partiellement actif après redémarrage.
+    # Reset first to prevent an old "light" stylesheet
+    # from staying partly active after a restart.
     app.setStyleSheet("")
     app.setPalette(_build_palette(colors))
     style = _build_stylesheet(colors)
     if colors.get("modern"):
         style += _modern_stylesheet(colors)
     style += _shell_stylesheet(colors)
+    if compact_density():
+        style += _COMPACT_STYLESHEET
+    style += _toolbar_extension_stylesheet(colors)
     app.setStyleSheet(style)
     _apply_font(app, colors.get("modern"))
-    # Icônes : pack Cortex (cyan) uniquement pour ce thème ; sinon Breeze.
+    # Icons: Cortex pack (cyan) only for this theme; otherwise Breeze.
     apply_icon_theme_for_ui(name)
     return name
 
 
 def available_themes():
-    """Liste ordonnée (code, clé i18n) des thèmes proposés dans le menu."""
+    """Ordered list (code, i18n key) of the themes offered in the menu.
+
+    Returns:
+        List of (theme code, text key of its label).
+    """
     order = ("new_dusk", "new_dusk_petrol", "new_dawn", "cortex")
     return [(code, THEMES[code]["label_key"]) for code in order]
 
 
 def current_theme_name():
-    """Code du thème choisi (réglage app_theme), normalisé."""
+    """Code of the chosen theme (app_theme setting), normalized.
+
+    Returns:
+        The code of THEMES.
+    """
     return normalize_theme_name(ui_preferences().get("app_theme", DEFAULT_THEME))
 
 
 def apply_saved_theme(app: QApplication):
-    """Applique le thème enregistré dans les préférences (Sombre, « new_dusk », par défaut).
+    """Apply the theme saved in the preferences (Dark, "new_dusk", by default).
 
-    La valeur est normalisée puis réécrite proprement, pour remplacer les
-    anciens libellés ou les types inattendus renvoyés sous Windows.
+    The value is normalized then written again cleanly, to replace old labels or unexpected types returned under
+    Windows.
+
+    Args:
+        app: the QApplication.
+
+    Returns:
+        The theme code applied.
     """
     name = current_theme_name()
     ui_preferences().set("app_theme", name)
@@ -1328,7 +1562,7 @@ def apply_saved_theme(app: QApplication):
 
 
 def _ensure_icon_search_path():
-    """Ajoute resources/icons aux chemins de thèmes d'icônes Qt (une seule fois)."""
+    """Add resources/icons to the Qt icon theme paths (only once)."""
     for base in map(Path, resource_candidates("icons")):
         if (base / "breeze" / "index.theme").is_file() or (base / "cortex" / "index.theme").is_file():
             paths = [str(base)] + [p for p in QIcon.themeSearchPaths() if p != str(base)]
@@ -1338,17 +1572,23 @@ def _ensure_icon_search_path():
 
 
 def apply_icon_theme_for_ui(theme_name: str) -> bool:
-    """Choisit le pack d'icônes selon le thème UI.
+    """Choose the icon pack according to the UI theme.
 
-    - cortex → pack « cortex » (icônes cyan HUD), s'il est présent ;
-    - sinon → « breeze » (pack par défaut).
+    - cortex → "cortex" pack (cyan HUD icons), if present;
+    - otherwise → "breeze" (default pack).
 
-    Ne force rien si un vrai thème desktop (hors hicolor/breeze/cortex) est
-    déjà actif : on laisse le choix de l'utilisateur Linux.
+    Forces nothing if a real desktop theme (other than hicolor/breeze/cortex) is already active: the choice of
+    the Linux user is left.
+
+    Args:
+        theme_name: theme code or alias.
+
+    Returns:
+        True if an icon theme was set, False if the desktop theme is kept or no pack is found.
     """
     name = normalize_theme_name(theme_name)
     if THEMES[name].get("mono_icons"):
-        # Choisi exprès pour ses icônes d'une seule couleur : remplace aussi un thème d'icônes du bureau.
+        # Chosen on purpose for its single colour icons: also replaces a desktop icon theme.
         mono = _mono_icon_theme(THEMES[name]["text"])
         if mono:
             root, mono_name = mono
@@ -1357,8 +1597,8 @@ def apply_icon_theme_for_ui(theme_name: str) -> bool:
             return True
     wanted = "cortex" if name == "cortex" else "breeze"
     current = QIcon.themeName() or ""
-    # Thème système utilisateur : ne pas l'écraser, sauf pour basculer
-    # entre nos packs embarqués breeze ↔ cortex.
+    # User system theme: do not overwrite it, except to switch
+    # between our bundled breeze ↔ cortex packs.
     if current and current not in ("", "hicolor", "breeze", "cortex", "jarvis") and not current.startswith("mono-"):
         return False
     if not _ensure_icon_search_path():
@@ -1367,7 +1607,7 @@ def apply_icon_theme_for_ui(theme_name: str) -> bool:
         if (base / wanted / "index.theme").is_file():
             QIcon.setThemeName(wanted)
             return True
-    # Repli : Breeze si cortex absent
+    # Fallback: Breeze if cortex is missing
     if wanted == "cortex":
         for base in map(Path, resource_candidates("icons")):
             if (base / "breeze" / "index.theme").is_file():
@@ -1377,11 +1617,13 @@ def apply_icon_theme_for_ui(theme_name: str) -> bool:
 
 
 def install_breeze_icon_theme():
-    """Active le thème d'icônes embarqué au démarrage (Breeze, ou Cortex si
-    le thème UI enregistré est cortex).
+    """Activate the bundled icon theme at startup (Breeze, or Cortex if the saved UI theme is cortex).
 
-    Sous Linux, si un thème système est déjà configuré, on ne l'écrase pas.
-    Le pack vit dans resources/icons/<breeze|cortex>/, cherché comme les
-    images de l'application (voir core.paths.resource_candidates).
+    Under Linux, if a system theme is already configured, it is not overwritten. The pack lives in
+    resources/icons/<breeze|cortex>/, looked for like the images of the application (see
+    core.paths.resource_candidates).
+
+    Returns:
+        The result of apply_icon_theme_for_ui() for the saved theme.
     """
     return apply_icon_theme_for_ui(current_theme_name())

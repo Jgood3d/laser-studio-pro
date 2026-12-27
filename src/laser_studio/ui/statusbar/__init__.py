@@ -1,6 +1,6 @@
-"""Barre d'état de la fenêtre principale.
+"""Status bar of the main window.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.statusbar import StatusBar
 

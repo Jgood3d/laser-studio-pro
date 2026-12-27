@@ -1,8 +1,8 @@
-"""Éditeur des macros : liste à gauche (ajouter, dupliquer, supprimer, monter, descendre), détail à droite
-(nom, infobulle, confirmation, profils machine, G-Code), import / export d'un fichier YAML.
+"""Macro editor: list on the left (add, duplicate, delete, move up, move down), detail on the right (name, tooltip,
+confirmation, machine profiles, G-Code), import / export of a YAML file.
 
-C'est une vue : elle ne lit ni n'écrit macros.yaml. `read_file(chemin)` et `write_file(chemin, macros)`
-viennent du contrôleur (controllers/macros.py) ; run() renvoie la liste validée, ou None si annulé.
+It is a view: it neither reads nor writes macros.yaml. `read_file(path)` and `write_file(path, macros)` come from
+the controller (controllers/macros.py); run() returns the validated list, or None if cancelled.
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFontDatabase
@@ -15,11 +15,13 @@ from laser_common.grbl.macros import Macro, MacroError, fires_laser, macro_from_
 from laser_studio.i18n import tr
 from laser_studio.i18n.errors import generator_error_text
 
-# Modèle proposé pour une nouvelle macro : un décalage relatif, laser éteint.
+# Template suggested for a new macro: a relative offset, laser off.
 NEW_MACRO_GCODE = "G91\nG0 X20 Y10\nG90\n"
 
 
 class MacroEditorDialog(QDialog):
+    """Window of the macro editor."""
+
     def __init__(self, macros, profiles, read_file, write_file, parent=None):
         super().__init__(parent)
         self.setWindowTitle(tr("macros.title"))
@@ -60,7 +62,7 @@ class MacroEditorDialog(QDialog):
     # -- construction
 
     def _list_side(self):
-        """Liste des macros, et ses boutons en colonne à sa droite (libellés lisibles en entier)."""
+        """List of the macros, and its buttons in a column on its right (labels readable in full)."""
         side = QWidget()
         layout = QHBoxLayout(side)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -115,7 +117,7 @@ class MacroEditorDialog(QDialog):
         self.gcode.textChanged.connect(self._store)
         return self.detail
 
-    # -- liste
+    # -- list
 
     def _refresh_list(self, select):
         self._loading = True
@@ -153,12 +155,12 @@ class MacroEditorDialog(QDialog):
         self._update_warning()
 
     def _store(self, *_args):
-        """Le détail affiché est recopié dans l'entrée sélectionnée, à chaque modification."""
+        """The displayed detail is copied into the selected entry, at each modification."""
         if self._loading or not 0 <= self._current < len(self._entries):
             return
         machines = [self.machines.item(i).text() for i in range(self.machines.count())
                     if self.machines.item(i).checkState() == Qt.CheckState.Checked]
-        # Profils inconnus ici (macro importée d'un autre poste) : gardés tels quels.
+        # Profiles unknown here (macro imported from another computer): kept as they are.
         kept = [m for m in self._entries[self._current].get("machines", ()) if m not in self._profiles]
         entry = {"name": self.name.text(), "tooltip": self.tooltip.text(), "confirm": self.confirm.isChecked(),
                  "machines": kept + machines, "gcode": self.gcode.toPlainText()}
@@ -195,7 +197,7 @@ class MacroEditorDialog(QDialog):
             self._entries[i], self._entries[j] = self._entries[j], self._entries[i]
             self._refresh_list(j)
 
-    # -- fichiers
+    # -- files
 
     def _import(self):
         path, _ = QFileDialog.getOpenFileName(self, tr("macros.import"), "", tr("macros.file_filter"))
@@ -227,7 +229,7 @@ class MacroEditorDialog(QDialog):
     # -- validation
 
     def _validated(self):
-        """Les macros de la liste, ou None (message, et la macro fautive sélectionnée) si l'une est invalide."""
+        """The macros of the list, or None (message, and the faulty macro selected) if one is invalid."""
         macros = []
         for index, entry in enumerate(self._entries):
             try:
@@ -245,7 +247,11 @@ class MacroEditorDialog(QDialog):
             self.accept()
 
     def run(self):
-        """Ouvre la fenêtre ; renvoie la liste de Macro validée, ou None si annulé."""
+        """Open the window; return the validated list of Macro, or None if cancelled.
+
+        Returns:
+            The validated list of Macro, or None if cancelled.
+        """
         self.result_macros = None
         return self.result_macros if self.exec() == QDialog.DialogCode.Accepted else None
 

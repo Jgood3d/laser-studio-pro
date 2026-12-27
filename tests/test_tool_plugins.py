@@ -9,9 +9,9 @@ import textwrap
 import unittest
 
 SRC = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src")
-sys.path.insert(0, SRC)
+import support  # noqa: F401
 TOOLS_DIR = os.path.join(SRC, "laser_studio_plugins", "tools")
-# Seuls modules de l'application qu'un plugin importe : le contrat et ses aides.
+# Only application modules a plugin imports: the contract and its helpers.
 PLUGIN_API = {"laser_studio.plugin_api", "laser_studio.plugin_ui"}
 
 from laser_studio.i18n.translations import SUPPORTED_LANGUAGES, TRANSLATIONS  # noqa: E402
@@ -48,7 +48,7 @@ class DiscoveryTests(unittest.TestCase):
     def test_folders_found_and_sorted_by_order(self):
         self.plugin("zeta", "zeta", order=1)
         self.plugin("alpha", "alpha", order=2)
-        self.write("module_seul.py", "PLUGIN = None")          # pas un dossier : ignoré
+        self.write("module_seul.py", "PLUGIN = None")          # not a folder: ignored
         self.assertEqual([p.key for p in discover(self.package, ToolPlugin)], ["zeta", "alpha"])
 
     def test_broken_plugins_are_skipped(self):
@@ -76,8 +76,8 @@ PLUGIN = ToolPlugin({key!r}, "t", "m", "i", None, None, None, None, texts={texts
             found = discover(self.package, ToolPlugin)
         self.assertEqual([p.key for p in found], ["neuf"])
         self.assertEqual(TRANSLATIONS[new_key], {"fr": "Essai"})
-        self.assertNotEqual(TRANSLATIONS["menu.file"], {"fr": "Volé"})       # rien n'est écrasé
-        self.assertNotIn(new_key + "2", TRANSLATIONS)                         # tout ou rien
+        self.assertNotEqual(TRANSLATIONS["menu.file"], {"fr": "Volé"})       # nothing is overwritten
+        self.assertNotIn(new_key + "2", TRANSLATIONS)                         # all or nothing
 
 
 class ToolRegistryTests(unittest.TestCase):
@@ -89,7 +89,8 @@ class ToolRegistryTests(unittest.TestCase):
         folders = {name for name in os.listdir(folder) if os.path.isfile(os.path.join(folder, name, "__init__.py"))}
         self.assertEqual({tool.key for tool in tool_plugins()}, folders)
         self.assertEqual([tool.key for tool in tool_plugins()],
-                         ["library", "box", "puzzle", "ornament", "keychain", "coaster", "garland"])
+                         ["library", "box", "puzzle", "ornament", "keychain", "coaster", "garland", "stencil",
+                          "qrcode"])
 
     def test_keys_are_unique(self):
         keys = [tool.key for tool in tool_plugins()]
@@ -102,11 +103,16 @@ class ToolRegistryTests(unittest.TestCase):
                 self.assertEqual(set(TRANSLATIONS[key]), set(SUPPORTED_LANGUAGES), key)
 
     def test_every_tool_has_its_help_page(self):
-        """Une page d'aide par outil (bouton d'aide et F1 de la fenêtre des générateurs), au moins en français."""
-        from laser_studio.core.paths import find_doc_page
+        """Une page du site par outil (bouton d'aide et F1 de la fenêtre des générateurs) : lien relatif
+        « aide/outil-boite/ », servi depuis documentation/aide/outil-boite.md."""
+        documentation = os.path.join(os.path.dirname(SRC), "documentation")
         for tool in tool_plugins():
-            self.assertTrue(tool.help_page, tool.key)
-            self.assertIsNotNone(find_doc_page("fr", tool.help_page), tool.help_page)
+            page = tool.help_page
+            self.assertTrue(page, tool.key)
+            self.assertNotIn(":", page, tool.key)                       # relative to DOC_URL, not a full address
+            self.assertFalse(page.startswith("/"), tool.key)
+            self.assertTrue(page.endswith("/"), tool.key)               # URL as folders (use_directory_urls)
+            self.assertTrue(os.path.isfile(os.path.join(documentation, page.rstrip("/") + ".md")), page)
 
     def test_lookup(self):
         self.assertEqual(tool_plugin("box").icon, "draw-cuboid")
@@ -133,24 +139,28 @@ class ToolRegistryTests(unittest.TestCase):
         from laser_studio.plugin_ui import PageState
         from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL
         from laser_studio.models.layers import LaserLayer
-        type(self).app = QApplication.instance() or QApplication([])   # gardée : les tests suivants la reprennent
+        type(self).app = QApplication.instance() or QApplication([])   # kept: the following tests reuse it
         layers = [LaserLayer("Découpe", mode=MODE_CUT), LaserLayer("Gravure", mode=MODE_FILL)]
         requests = {"library": tool_plugin("library").request(None, None),
                     "box": (layers, 400.0, 300.0, None), "puzzle": (layers, 400.0, 300.0, None, None),
                     "ornament": (layers, None, (300.0, 200.0)), "keychain": (layers, None, (0.0, 0.0)),
-                    "coaster": (layers, None, (0.0, 0.0)), "garland": (layers, None)}
+                    "coaster": (layers, None, (0.0, 0.0)), "garland": (layers, None), "stencil": (None,),
+                    "qrcode": (layers, None)}
         for tool in tool_plugins():
             with self.subTest(tool.key):
                 dialog = tool.dialog(None, *requests[tool.key])
-                # Contrat de page : un état pour le pied commun, aucun bouton OK / Annuler à elle
+                # Page contract: a state for the shared footer, no OK / Cancel button of its own
                 self.assertIsInstance(dialog.page_state, PageState)
                 roles = {box.buttonRole(b) for box in dialog.findChildren(QDialogButtonBox) for b in box.buttons()}
                 self.assertFalse(roles & {QDialogButtonBox.ButtonRole.AcceptRole,
                                           QDialogButtonBox.ButtonRole.RejectRole})
                 if tool.key == "library":
-                    # Rien de choisi tant que l'utilisateur n'a pas cliqué sur « Importer ».
+                    # Nothing chosen until the user has clicked "Import".
                     dialog._chosen = (requests["library"][0][0].items[0], None, None)
                     self.assertIn("item", vars(tool.choice(dialog)))
+                elif tool.key == "stencil":
+                    # No layer to choose: the outlines are sorted by their groups (CUT, ENGRAVE…).
+                    self.assertLessEqual({"settings", "path"}, set(vars(tool.choice(dialog))))
                 else:
                     self.assertLessEqual({"settings", "cut_layer"}, set(vars(tool.choice(dialog))))
                 dialog.deleteLater()

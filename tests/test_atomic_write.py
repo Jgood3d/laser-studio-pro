@@ -1,12 +1,11 @@
 """Tests de l'écriture atomique (autosave, file d'attente, sauvegarde de projet)."""
 import json
 import os
-import sys
 import tempfile
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 from laser_common import files
 from laser_common.files import atomic_write_json, atomic_write_text, background_json, json_pieces
 
@@ -52,7 +51,7 @@ class AtomicWriteTests(unittest.TestCase):
         self.assertEqual(self._read(), {"a": 1})
         atomic_write_json(self.path, {"a": 2, "texte": "é à ç"})
         self.assertEqual(self._read(), {"a": 2, "texte": "é à ç"})
-        self.assertEqual(os.listdir(self.dir.name), ["data.json"])  # pas de .tmp qui traîne
+        self.assertEqual(os.listdir(self.dir.name), ["data.json"])  # no .tmp left lying around
 
     def test_unserializable_data_keeps_old_file(self):
         atomic_write_json(self.path, {"ok": True})

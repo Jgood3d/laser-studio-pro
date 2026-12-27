@@ -1,47 +1,50 @@
-"""Objets de l'éditeur vectoriel -> polygones en mm groupés par calque, pour la
-génération du G-Code (gcode/vector.py). À appeler dans le thread de
-l'interface : le résultat ne contient plus d'objet Qt."""
+"""Objects of the vector editor -> polygons in mm grouped by layer, for G-Code generation (gcode/vector.py). To call
+in the interface thread: the result holds no Qt object any more.
+"""
 import numpy as np
 from PyQt6.QtGui import QTransform
 
 from laser_studio.models.layers import ENGRAVE_MODE, LayersModel
 
-# Ancien nom du modèle des calques (models/layers.py).
+# Former name of the layers model (models/layers.py).
 
 
 def _optimize_polygon_order(polygons):
-    """Réordonne une liste de polygones par plus proche voisin (glouton) en
-    partant du premier tracé : à chaque étape, choisit le polygone restant
-    dont le point de départ est le plus proche du dernier point du tracé
-    précédent. Ne change JAMAIS la géométrie elle-même, seulement l'ordre
-    de passage — réduit les déplacements G0 entre les tracés d'un même
-    calque (Découpe/Marquage), qui suivaient sinon l'ordre de création/
-    import des objets, souvent loin d'être optimal.
+    """Reorder a list of polygons by nearest neighbour (greedy) starting from the first path: at each step, chooses
+    the remaining polygon whose starting point is closest to the last point of the previous path. NEVER changes
+    the geometry itself, only the order of travel — reduces the G0 moves between the paths of a same layer
+    (Cutting/Marking), which otherwise followed the creation/import order of the objects, often far from optimal.
 
-    Plafonné en pratique par l'appelant (voir extract_vector_layer_data) :
-    algorithme glouton en O(n²), appelé dans le thread principal Qt (les
-    distances sont calculées d'un bloc)."""
+    Capped in practice by the caller (see extract_vector_layer_data): greedy O(n²) algorithm, called in the Qt
+    main thread (distances are computed all at once).
+
+    Args:
+        polygons: lists of points.
+
+    Returns:
+        The reordered list.
+    """
     if len(polygons) < 2:
         return polygons
     starts = np.array([poly[0] for poly in polygons], dtype=np.float64)
     ordered = [polygons[0]]
-    starts[0] = np.inf                        # déjà placé
+    starts[0] = np.inf                        # already placed
     for _ in range(len(polygons) - 1):
-        # À distance égale, argmin garde le premier : l'ordre du dessin.
+        # At equal distance, argmin keeps the first: the drawing order.
         best = int(((starts - ordered[-1][-1]) ** 2).sum(axis=1).argmin())
         ordered.append(polygons[best])
         starts[best] = np.inf
     return ordered
 
 
-# Au-delà de ce nombre de tracés dans un même calque, l'optimisation
-# glouton (O(n²)) est sautée pour ce calque — évite de bloquer l'UI
-# plusieurs secondes sur un design très complexe (des milliers d'objets),
-# puisque extract_vector_layer_data s'exécute dans le thread principal Qt.
+# Beyond this number of paths in one layer, the greedy
+# optimization (O(n²)) is skipped for this layer: avoids blocking the UI
+# several seconds on a very complex design (thousands of objects),
+# since extract_vector_layer_data runs in the Qt main thread.
 MAX_POLYGONS_FOR_PATH_OPTIMIZATION = 1500
 
 def _path_polygons(path):
-    """Polygones (listes de (x, y) en mm) d'un tracé, sans les morceaux de moins de 2 points."""
+    """Polygons (lists of (x, y) in mm) of a path, without the pieces of fewer than 2 points."""
     polygons = []
     for poly in path.toSubpathPolygons(QTransform()):
         pts = [(p.x(), p.y()) for p in poly]
@@ -51,15 +54,20 @@ def _path_polygons(path):
 
 
 def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path=True):
-    """À appeler dans le thread principal (Qt). Convertit chaque VectorObject en
-    polygones purement numériques (mm), groupés par calque. Aucun objet Qt
-    n'est conservé ensuite -> peut être passé sans risque à un QThread.
+    """To call in the main (Qt) thread. Converts each VectorObject into purely numeric polygons (mm), grouped by
+    layer. No Qt object is kept afterwards -> can be safely passed to a QThread.
 
-    optimize_path (défaut True) : réordonne les tracés de chaque calque par
-    plus proche voisin pour réduire les déplacements G0 (voir
-    _optimize_polygon_order) — sans effet sur les calques en mode 'Gravure
-    Remplie' (balayage scanline sur toute la zone, l'ordre des tracés n'y
-    change rien au trajet réel).
+    optimize_path (default True): reorders the paths of each layer by nearest neighbour to reduce G0 moves (see
+    _optimize_polygon_order) — no effect on layers in 'Gravure Remplie' (filled engraving) mode (scanline sweep
+    over the whole area, the order of the paths changes nothing to the real travel there).
+
+    Args:
+        objects: drawing objects.
+        layer_manager: the `LayersModel`.
+        optimize_path: reorder to shorten idle moves.
+
+    Returns:
+        {layer id: {"layer", "polygons", "polygon_groups", "tab_points"}}.
     """
     layers_data = {}
     for layer in layer_manager.layers:
@@ -67,10 +75,10 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
             continue
         layers_data[layer.id] = {"layer": layer.to_dict(), "polygons": [], "polygon_groups": [], "tab_points": []}
 
-    # Un simple groupe donne chacun de ses objets, sur son calque ; un groupe booléen (union, différence…)
-    # donne son tracé résultant (GroupObject.engraving_parts).
-    # Les ponts posés à la souris (VectorObject.world_tab_points) vont aux calques de l'objet : gcode/vector.py les
-    # pose sur le contour qui passe dessus.
+    # A plain group gives each of its objects, on its layer; a boolean group (union, difference…)
+    # gives its resulting path (GroupObject.engraving_parts).
+    # Tabs placed with the mouse (VectorObject.world_tab_points) go to the object's layers: gcode/vector.py
+    # places them on the contour passing over them.
     for obj in objects:
         parts = obj.engraving_parts()
         tabs = obj.world_tab_points() if parts else []
@@ -80,8 +88,8 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
             poly_points = _path_polygons(path)
             if poly_points:
                 layers_data[layer_id]["polygons"].extend(poly_points)
-                # Un groupe par objet : le remplissage applique la règle pair-impair DANS un objet (trous),
-                # puis réunit les objets entre eux (voir _scanline_fill_union).
+                # One group per object: filling applies the even-odd rule INSIDE an object (holes),
+                # then joins the objects together (see _scanline_fill_union).
                 layers_data[layer_id]["polygon_groups"].append(poly_points)
             if tabs and tabs[0] not in layers_data[layer_id]["tab_points"]:
                 layers_data[layer_id]["tab_points"].extend(tabs)
@@ -89,7 +97,7 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
     if optimize_path:
         for _layer_id, data in layers_data.items():
             if data["layer"].get("mode") == ENGRAVE_MODE:
-                continue  # balayage scanline : l'ordre des tracés n'a pas d'effet
+                continue  # scanline sweep: the order of paths has no effect
             polys = data["polygons"]
             if 1 < len(polys) <= MAX_POLYGONS_FOR_PATH_OPTIMIZATION:
                 data["polygons"] = _optimize_polygon_order(polys)
@@ -98,10 +106,18 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
 
 
 def extract_raster_items(objects, layer_manager=None):
-    """Images liées à leurs pièces (models.vector_objects.RasterObject, seules ou dans un groupe) -> liste de
-    gcode.raster_objects.RasterItem, avec leur place sur le plateau (tableaux et nombres, plus d'objet Qt).
-    À appeler dans le thread principal. Une image sur le calque « Ignoré » n'est pas gravée ; masquée d'un œil,
-    elle l'est, comme un tracé."""
+    """Images bound to their parts (models.vector_objects.RasterObject, alone or in a group) -> list of
+    gcode.raster_objects.RasterItem, with their place on the bed (arrays and numbers, no Qt object any more). To
+    call in the main thread. An image on the "Ignoré" (ignored) layer is not engraved; hidden with an eye, it is,
+    like a path.
+
+    Args:
+        objects: drawing objects.
+        layer_manager: the `LayersModel`, or None.
+
+    Returns:
+        The `RasterItem` list.
+    """
     from laser_studio.gcode.raster_objects import RasterItem
     from laser_studio.image.dithering import THRESHOLD
 
@@ -112,7 +128,7 @@ def extract_raster_items(objects, layer_manager=None):
         for raster, local in obj.raster_parts():
             world = local * obj.world_transform()
             _gray, alpha = raster.cropped_arrays()
-            gray = raster.engraving_gray()              # avec ses réglages photo
+            gray = raster.engraving_gray()              # with its photo settings
             as_is = bool(raster.settings.get("as_is"))
             items.append(RasterItem(
                 gray=gray, alpha=alpha, w_mm=raster.width_mm, h_mm=raster.height_mm,

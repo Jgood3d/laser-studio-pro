@@ -1,22 +1,38 @@
-"""Puzzle : arguments de la fenêtre et pose des pièces dans l'éditeur."""
+"""Puzzle: arguments of the window and placement of the pieces in the editor."""
 from laser_studio.plugin_api import GENERATOR_OFFSET_MM, compound_path_object, generator_error_text, path_object, tr
 
 from . import geometry
 
 
 def request(ctx, saved):
-    # Cadre de l'image du canevas (sélectionnée, ou la seule) : le puzzle se cale dessus. L'image elle-même n'est
-    # copiée que si l'aperçu la montre (la fonction, pas l'image : la fenêtre des générateurs ouvre toutes les pages).
+    """Arguments of the window: layers, bed, saved settings and the canvas image if any.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        saved: settings remembered from the last window, or None.
+
+    Returns:
+        The arguments of `PuzzleGeneratorDialog`: (layers, bed width in mm, bed height in mm, saved,
+        image frame (x, y, width, height) in mm or None, `ctx.image_picture` or None without image).
+    """
+    # Frame of the canvas image (selected, or the only one): the puzzle aligns on it. The image itself is only
+    # copied if the preview shows it (the function, not the image: the generators window opens every page).
     frame = ctx.image_frame()
     return ctx.layers, ctx.bed_w, ctx.bed_h, saved, frame, ctx.image_picture if frame else None
 
 
 def build(ctx, choice):
-    """Les pièces sur le calque de découpe, calées sur l'image s'il y en a une ; avec la photo choisie dans la
-    fenêtre, cette image aussi."""
+    """The pieces on the cutting layer, fitted to the image if there is one; with the photo chosen in the window,
+    that image too.
+
+    Args:
+        ctx: `ToolContext` of the editor.
+        choice: choice of the window: `params`, `cut_layer`, `result` (puzzle of the preview or None)
+            and `image_path` (photo to place under the cut, or None).
+    """
     params = choice.params
     try:
-        # Le puzzle de l'aperçu, déjà calculé ; sinon le même, refait (les pièces fermées ne servent pas ici)
+        # The preview's puzzle, already computed; otherwise the same one, rebuilt (closed pieces are not needed here)
         result = getattr(choice, "result", None) or geometry.build_puzzle(params, with_pieces=False)
     except geometry.PuzzleError as e:
         ctx.dialogs.warning(tr("puzzle.title"), generator_error_text("puzzle", e))
@@ -30,34 +46,45 @@ def build(ctx, choice):
         return
     image_path = getattr(choice, "image_path", None)
     if image_path:
-        # Photo choisie dans la fenêtre : un objet image comme l'import d'image, en (0, 0) comme dans l'aperçu,
-        # sous la découpe. Les deux sont posés d'un coup (une seule étape d'annulation) et placés ensemble comme
-        # une image importée.
+        # Photo chosen in the window: an image object like the image import, at (0, 0) as in the preview,
+        # under the cut. Both are placed at once (a single undo step) and positioned together like
+        # an imported image.
         raster = ctx.image_object(image_path)
         if raster is None:
             return
         objects.insert(0, raster)
-    # Sans photo : position choisie dans la fenêtre du puzzle (par défaut calée sur l'image du canevas) gardée,
-    # sauf si l'utilisateur le place à côté des objets présents.
-    if not ctx.import_objects(objects, keep_position=not image_path):
+    # Without a photo: position chosen in the puzzle window (by default aligned on the canvas image) kept,
+    # unless the user places it next to the objects present. Never spread over plates: the photo and its cut
+    # stay together, as in Stencil Studio.
+    if not ctx.import_objects(objects, keep_position=not image_path, plates=False):
         return
     ctx.dialogs.notify(tr("puzzle.done").format(
         nx=params.nx, ny=params.ny, w=params.width, h=params.height, count=params.nx * params.ny))
 
 
 def to_objects(result, layer_id, offset_x_mm=10.0, offset_y_mm=10.0):
-    """Puzzle -> objets de découpe : le contour extérieur (fermé) et UN objet qui regroupe toutes les arêtes
-    internes (tracés ouverts, chacune une seule fois).
+    """Puzzle -> cutting objects: the outer contour (closed) and ONE object which gathers all the inner edges (open
+    paths, each only once).
 
-    On ne crée surtout pas un contour fermé par pièce : deux pièces voisines partagent leur frontière, le
-    laser la découperait deux fois."""
+    Above all, no closed contour is created per piece: two neighbouring pieces share their border, the laser
+    would cut it twice.
+
+    Args:
+        result: computed `PuzzleResult`.
+        layer_id: cutting layer of the objects.
+        offset_x_mm: shift along X in mm.
+        offset_y_mm: shift along Y in mm.
+
+    Returns:
+        The list of editor objects (outline, then inner edges), without those that are empty.
+    """
     objects = []
     outline = path_object(result.outline, True, "puzzle:outline", layer_id, offset_x_mm, offset_y_mm) \
         if result.outline else None
     if outline is not None:
         objects.append(outline)
-    # Toutes les arêtes en un seul tracé construit d'un coup (1,6 à 1,8 fois plus rapide qu'un objet par arête
-    # fusionné ensuite).
+    # All the edges in a single path built at once (1.6 to 1.8 times faster than one object per edge
+    # merged afterwards).
     edges = compound_path_object(result.edges, "puzzle:edges", layer_id, offset_x_mm, offset_y_mm, closed=False) \
         if result.edges else None
     if edges is not None:

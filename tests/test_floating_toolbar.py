@@ -1,15 +1,14 @@
 """Barre d'outils flottante des aperçus d'image (FloatingToolBar)."""
 import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
     from PyQt6.QtGui import QAction
-    from PyQt6.QtWidgets import QApplication, QHBoxLayout, QSplitter, QWidget
+    from PyQt6.QtWidgets import QHBoxLayout, QSplitter, QWidget
     from laser_studio.ui.widgets import FloatingToolBar
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     FloatingToolBar = None
 
 
@@ -17,7 +16,7 @@ except ImportError:  # PyQt6 manquant
 class FloatingToolBarTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         page = QWidget()
@@ -25,7 +24,7 @@ class FloatingToolBarTests(unittest.TestCase):
         splitter = QSplitter()
         splitter.addWidget(QWidget())
         layout = QHBoxLayout(page)
-        layout.setContentsMargins(100, 0, 0, 0)            # zone décalée dans la page
+        layout.setContentsMargins(100, 0, 0, 0)            # area shifted within the page
         layout.addWidget(splitter)
         actions = [QAction("Annuler", page), None, QAction("Miroir", page)]
         actions[2].setCheckable(True)
@@ -37,7 +36,7 @@ class FloatingToolBarTests(unittest.TestCase):
 
     def test_floats_over_the_splitter_without_becoming_a_pane(self):
         _page, splitter, bar, _actions = self.make()
-        self.assertEqual(splitter.count(), 1)              # pas adoptée par le séparateur
+        self.assertEqual(splitter.count(), 1)              # not adopted by the splitter
         self.assertIs(bar.parentWidget(), splitter.parentWidget())
 
     def test_centred_at_the_top_of_its_area_and_follows_resizes(self):
@@ -69,7 +68,7 @@ class FloatingToolBarTests(unittest.TestCase):
         self.assertAlmostEqual(bar.geometry().center().y(), area.geometry().center().y(), delta=2)
 
     def test_bottom_anchor_and_host_inside_a_splitter(self):
-        # Hôte DANS un séparateur (graphique de l'aperçu 2D) : la barre va au parent du séparateur.
+        # Host INSIDE a splitter (2D preview graph): the bar goes to the splitter's parent.
         from PyQt6.QtWidgets import QCheckBox
         page = QWidget()
         self.addCleanup(page.deleteLater)
@@ -111,7 +110,7 @@ class FloatingToolBarTests(unittest.TestCase):
 class PaletteIconTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_bundled_icon_is_drawn_in_the_text_colour(self):
         from PyQt6.QtGui import QColor, QPalette
@@ -121,11 +120,11 @@ class PaletteIconTests(unittest.TestCase):
         self.addCleanup(app.setPalette, app.palette())
         palette = QPalette(app.palette())
         palette.setColor(QPalette.ColorRole.WindowText, QColor("#ff00ff"))
-        app.setPalette(palette)                         # couleur lue à l'affichage : celle du thème en cours
+        app.setPalette(palette)                         # colour read at display time: that of the current theme
         image = palette_icon("list-add", palette).pixmap(22, 22).toImage()
         colours = {image.pixelColor(x, y).name() for x in range(22) for y in range(22)
                    if image.pixelColor(x, y).alpha() == 255}
-        self.assertEqual(colours, {"#ff00ff"})          # le gris Breeze est remplacé
+        self.assertEqual(colours, {"#ff00ff"})          # the Breeze grey is replaced
 
     def test_every_floating_bar_icon_is_bundled(self):
         from laser_studio.core.paths import find_resource

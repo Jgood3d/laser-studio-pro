@@ -1,18 +1,15 @@
 """Rampe de puissance par passe (calques de contour) : calcul, G-Code et réglages du calque."""
-import os
 import re
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 try:
     from laser_studio.gcode.vector import _pass_power, build_vector_layers_gcode
     from laser_studio.models.layer_modes import MODE_CUT, MODE_FILL, MODE_MARK, MODE_PERF
     from laser_studio.models.layers import LaserLayer, LayersModel, validated_settings
     HAS_MODEL = True
-except ImportError:                       # PyQt6 non importable
+except ImportError:                       # PyQt6 cannot be imported
     HAS_MODEL = False
 
 SQUARE = [(0, 0), (40, 0), (40, 40), (0, 40), (0, 0)]
@@ -87,7 +84,7 @@ class RampGcodeTests(unittest.TestCase):
 
     def test_without_ramp_every_pass_keeps_the_layer_power_and_the_old_label(self):
         gcode, _, _ = _build(_data(MODE_CUT, [SQUARE], ramp=False, ramp_power=100.0))
-        self.assertEqual(set(_burn_powers(gcode)), {400})          # S est modal : écrit une seule fois
+        self.assertEqual(set(_burn_powers(gcode)), {400})          # S is modal: written only once
         self.assertTrue(any(line == "; Passe 2/4" for line in gcode))
 
     def test_one_pass_is_not_ramped(self):

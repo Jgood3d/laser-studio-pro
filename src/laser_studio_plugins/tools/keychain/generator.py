@@ -1,22 +1,22 @@
-"""Générateur de porte-clés personnalisés (prénom + base dilatée + anneau), façon NameKey.
+"""Generator of custom keychains (name + dilated base + ring), NameKey way.
 
-Le prénom est un tracé vectoriel exact de la police ; la plaque (bordure, ponts, anneau) est calculée sur une
-image par transformée de distance, avec les étapes du porte-clés image (`image.py`) : l'union de tracés Qt prenait
-de 0,2 à 20 s et laissait des miettes et des contours parasites.
+The name is an exact vector path of the font; the plate (border, bridges, ring) is computed on an image by
+distance transform, with the steps of the image keychain (`image.py`): the union of Qt paths took from 0.2 to 20
+s and left crumbs and stray contours.
 
-Repère LSP : Y vers le haut, en mm, coin bas-gauche de la pièce ramené à (0, 0).
+LSP reference: Y up, in mm, bottom left corner of the part brought to (0, 0).
 
-Supporte un ou plusieurs prénoms (un par ligne dans `params.text`).
+Supports one or several names (one per line in `params.text`).
 
-Produit des ensembles de polygones fermés :
-  - base_contours : contour(s) extérieur(s) de la/les base(s) + trou anneau (calque Découpe)
-  - text_contours : tracé vectoriel du/des texte(s)
-      * mode classique → calque Gravure (remplissage)
-      * mode 2 couches → lettres solides de la pièce de droite (calque Découpe)
-      * mode lettres à coller → calque Gravure (remplissage) : repère de placement des lettres
-  - outline_contours : contours des lettres (mode 2 couches, guide de collage en Gravure)
-  - top_base_contours / top_text_contours : pièce de droite en mode 2 couches ; en mode lettres à coller,
-    `top_text_contours` seul : les lettres découpées à part, à droite de la plaque (`top_base_contours` vide)
+Produces sets of closed polygons:
+  - base_contours: outer contour(s) of the base(s) + ring hole (Cut layer)
+  - text_contours: vector path of the text(s)
+      * classic mode → Engrave layer (fill)
+      * 2 layer mode → solid letters of the right part (Cut layer)
+      * glued letters mode → Engrave layer (fill): placement mark of the letters
+  - outline_contours: contours of the letters (2 layer mode, gluing guide as engraving)
+  - top_base_contours / top_text_contours: right part in 2 layer mode; in glued letters mode, `top_text_contours`
+    alone: the letters cut apart, on the right of the plate (`top_base_contours` empty)
 """
 from __future__ import annotations
 
@@ -24,7 +24,9 @@ import math
 
 import numpy as np
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QImage, QPainter, QPainterPath, QTransform
+from PyQt6.QtGui import QImage, QPainter, QPainterPath, QTransform
+
+from laser_studio.plugin_api import text_path
 
 from .image import PX_PER_MM, bridge_islands, contours_mm, fill_voids, grow, weld_ring
 
@@ -33,14 +35,14 @@ Polygon = list[Point]
 
 RING_POSITIONS = ("Gauche", "Droite", "Haut", "Aucun")
 
-TEXT_REF_PX = 200.0
+SETTINGS_VERSION = 2           # 2: "Hauteur du texte" (Text height) = capital height (before: of the whole name)
 FLATTEN_SCALE = 20.0
-# La plaque est calculée sur une image, comme le porte-clés image (0,05 mm par pixel). Au-delà de ce nombre de pixels
-# (pièce plus grande qu'un plateau, 40 000 mm²), la résolution baisse pour garder la mémoire raisonnable.
+# The plate is computed on an image, like the image keychain (0.05 mm per pixel). Beyond this number of pixels
+# (part larger than a bed, 40,000 mm²), the resolution drops to keep memory reasonable.
 MAX_PIXELS = 16_000_000
 
 class KeychainError(ValueError):
-    """Paramètres invalides (le code sert de clé de traduction `keychain.err.<code>`)."""
+    """Invalid parameters (the code is the translation key `keychain.err.<code>`)."""
 
     def __init__(self, code: str, **info):
         super().__init__(code)
@@ -49,6 +51,8 @@ class KeychainError(ValueError):
 
 
 class KeychainParams:
+    """Input parameters of a keychain."""
+
     def __init__(
         self,
         text: str = "Emma",
@@ -64,23 +68,25 @@ class KeychainParams:
         glue_letters: bool = False,
         image=None,
     ):
-        # Porte-clés d'après une image (image.ImageKeychainParams) : remplace le prénom
+        # Keychain from an image (image.ImageKeychainParams): replaces the name
         self.image = image
         self.text = text or ""
         self.text_height_mm = float(text_height_mm)
-        self.letter_spacing = float(letter_spacing)  # en % (100 = normal)
+        self.letter_spacing = float(letter_spacing)  # in % (100 = normal)
         self.margin_mm = float(margin_mm)
         self.ring_position = ring_position
         self.ring_outer_d = float(ring_outer_d)
         self.ring_hole_d = float(ring_hole_d)
         self.ring_overlap_mm = float(ring_overlap_mm)
         self.bridge_isolated = bool(bridge_isolated)
-        # Lettres à coller : plaque gravée du prénom + lettres découpées à part. Exclusif avec « 2 couches »
+        # Letters to glue: plate engraved with the name + letters cut separately. Exclusive with "2 couches" (2 layers)
         self.glue_letters = bool(glue_letters)
         self.two_layers = bool(two_layers) and not self.glue_letters
 
 
 class KeychainResult:
+    """A computed keychain: its contours and size."""
+
     def __init__(
         self,
         base_contours: list[Polygon],
@@ -101,10 +107,10 @@ class KeychainResult:
         self.height = height
         self.two_layers = bool(two_layers)
         self.glue_letters = bool(glue_letters)
-        # Pièce de droite (couche dessus) — mode 2 couches ; lettres à coller : `top_text_contours` seul
+        # Right part (top layer) — 2-layer mode; letters to glue: `top_text_contours` only
         self.top_base_contours = top_base_contours or []
         self.top_text_contours = top_text_contours or []
-        # Lot : une entrée par prénom (chacune est un KeychainResult "simple")
+        # Batch: one entry per name (each one is a "simple" KeychainResult)
         self.pieces = pieces or []
 
 
@@ -124,42 +130,34 @@ def _validate(params: KeychainParams) -> None:
             raise KeychainError("ring_hole", value=params.ring_hole_d)
 
 
-def _build_raw_text_path(
-    text: str,
-    family: str,
-    bold: bool,
-    italic: bool,
-    letter_spacing: float,
-) -> QPainterPath:
-    """Construit le tracé du texte en Y vers le haut, centré horizontalement autour de x=0."""
-    lines = [line.strip() for line in text.splitlines() if line.strip()]
-    if not lines:
-        return QPainterPath()
+def migrate_settings(saved: dict | None, default_font: str) -> dict:
+    """Saved settings of a previous version, converted only once (`settings_version`): the "Text height" was the
+    height of the whole name (accents and descenders included), it is now that of the capitals. It is recomputed
+    on the first saved name, which thus keeps exactly the same size.
 
-    font = QFont(family)
-    font.setPixelSize(int(TEXT_REF_PX))
-    font.setBold(bold)
-    font.setItalic(italic)
-    font.setLetterSpacing(QFont.SpacingType.PercentageSpacing, letter_spacing)
+    Args:
+        saved: saved settings, or None.
+        default_font: font family used if none is saved.
 
-    full_path = QPainterPath()
-    full_path.setFillRule(Qt.FillRule.WindingFill)
-    line_step = TEXT_REF_PX * 1.15
-
-    for idx, line in enumerate(lines):
-        line_path = QPainterPath()
-        line_path.addText(0.0, 0.0, font, line)
-        # Repère Y vers le haut
-        line_path = QTransform(1, 0, 0, -1, 0, 0).map(line_path)
-        rect = line_path.boundingRect()
-        if rect.isEmpty():
-            continue
-        dx = -rect.center().x()
-        dy = -idx * line_step
-        line_path = QTransform.fromTranslate(dx, dy).map(line_path)
-        full_path.addPath(line_path)
-
-    return full_path.simplified()
+    Returns:
+        A new dictionary, empty without settings.
+    """
+    out = dict(saved or {})
+    if not out or int(out.get("settings_version", 1) or 1) >= SETTINGS_VERSION:
+        return out
+    names = [str(row[0]) for row in out.get("names") or [] if isinstance(row, (list, tuple)) and row]
+    names += str(out.get("text", "") or "").splitlines()
+    name = next((n.strip() for n in names if n.strip()), "")
+    if name and "text_height_mm" in out:
+        try:
+            block = text_path(name, out.get("font") or default_font, 1.0, out.get("bold", True),
+                              out.get("italic", False), float(out.get("letter_spacing", 100.0))).boundingRect()
+            if block.height() > 0:
+                out["text_height_mm"] = round(min(max(float(out["text_height_mm"]) / block.height(), 4.0), 150.0), 2)
+        except (TypeError, ValueError):
+            out.pop("text_height_mm")          # unreadable value: the default one
+    out["settings_version"] = SETTINGS_VERSION
+    return out
 
 
 def _path_to_polygons(path: QPainterPath, dx: float, dy: float) -> list[Polygon]:
@@ -184,15 +182,23 @@ def _offset_polys(polys: list[Polygon], ox: float, oy: float = 0.0) -> list[Poly
 
 
 def _plate_mask(text_path: QPainterPath, params: KeychainParams) -> tuple[np.ndarray, float, Point]:
-    """Plaque (bordure, ponts, anneau) dessinée en pixels, Y vers le bas. Renvoie le masque, sa résolution (px/mm)
-    et le décalage (mm, Y vers le haut) à ajouter aux contours de `contours_mm` pour les remettre sous le texte."""
+    """Plate (border, bridges, ring) drawn in pixels, Y down. Returns the mask, its resolution (px/mm) and the
+    offset (mm, Y up) to add to the contours of `contours_mm` to put them back under the text.
+
+    Args:
+        text_path: `QPainterPath` of the name in mm, Y up.
+        params: `KeychainParams`.
+
+    Returns:
+        The tuple (mask, pixels per mm, (x, y) offset in mm).
+    """
     r = text_path.boundingRect()
     ring = params.ring_position != "Aucun"
     pad = params.margin_mm + (params.ring_outer_d if ring else 0.0) + 1.0
     w_mm, h_mm = r.width() + 2 * pad, r.height() + 2 * pad
     ppm = min(PX_PER_MM, math.sqrt(MAX_PIXELS / (w_mm * h_mm)))
     w, h = int(math.ceil(w_mm * ppm)), int(math.ceil(h_mm * ppm))
-    x0, top = r.left() - pad, r.bottom() + pad                 # Y vers le haut : le haut de l'image est le y max
+    x0, top = r.left() - pad, r.bottom() + pad                 # Y upwards: the top of the image is the max y
 
     img = QImage(w, h, QImage.Format.Format_Grayscale8)
     img.fill(0)
@@ -204,9 +210,9 @@ def _plate_mask(text_path: QPainterPath, params: KeychainParams) -> tuple[np.nda
     bits.setsize(img.sizeInBytes())
     text_mask = np.frombuffer(bits, np.uint8).reshape(h, img.bytesPerLine())[:, :w].copy()
 
-    # Un pixel est allumé si son centre est dans la lettre : + 0,5 px rend la bordure centrée sur la vraie distance
+    # A pixel is on if its centre is in the letter: + 0.5 px centres the border on the true distance
     base = fill_voids(grow(text_mask, params.margin_mm * ppm + 0.5))
-    if params.bridge_isolated:                                 # point du i, accent, lettre ou mot trop écarté
+    if params.bridge_isolated:                                 # dot of the i, accent, letter or word too far apart
         base = fill_voids(bridge_islands(base, int(round(max(2.0, params.margin_mm * 1.2) * ppm))))
     if ring:
         weld_ring(base, params.ring_position, params.ring_outer_d / 2.0 * ppm, params.ring_hole_d / 2.0 * ppm,
@@ -220,12 +226,11 @@ def _build_keychain_core(
     bold: bool = True,
     italic: bool = False,
 ) -> KeychainResult:
-    """Cœur de génération pour UN prénom."""
+    """Core of the generation for ONE name."""
     _validate(params)
 
-    raw_text = _build_raw_text_path(
-        params.text, family, bold, italic, params.letter_spacing
-    )
+    # Text height = capital height (common rule of the text tools): the path is already in mm
+    raw_text = text_path(params.text, family, params.text_height_mm, bold, italic, params.letter_spacing)
     if raw_text.isEmpty():
         raise KeychainError("empty_text")
 
@@ -233,22 +238,17 @@ def _build_keychain_core(
     if raw_rect.height() <= 0 or raw_rect.width() <= 0:
         raise KeychainError("empty_text")
 
-    scale = params.text_height_mm / raw_rect.height()
-    cx_raw = raw_rect.center().x()
-    cy_raw = raw_rect.center().y()
-    text_path = QTransform(
-        scale, 0.0, 0.0, scale, -cx_raw * scale, -cy_raw * scale
-    ).map(raw_text)
-    text_path.setFillRule(Qt.FillRule.WindingFill)
-    text_path = text_path.simplified()
+    placed = QTransform.fromTranslate(-raw_rect.center().x(), -raw_rect.center().y()).map(raw_text)
+    placed.setFillRule(Qt.FillRule.WindingFill)
+    placed = placed.simplified()
 
-    base, ppm, (ox, oy) = _plate_mask(text_path, params)
+    base, ppm, (ox, oy) = _plate_mask(placed, params)
     base_contours = [[(x + ox, y + oy) for x, y in poly] for poly in contours_mm(base, base.shape[0] / ppm, ppm)]
     xs = [x for c in base_contours for x, _ in c]
     ys = [y for c in base_contours for _, y in c]
     dx, dy = -min(xs), -min(ys)
-    base_contours = _offset_polys(base_contours, dx, dy)     # contour extérieur d'abord (le plus grand)
-    text_contours = _path_to_polygons(text_path, dx, dy)
+    base_contours = _offset_polys(base_contours, dx, dy)     # outer outline first (the largest)
+    text_contours = _path_to_polygons(placed, dx, dy)
     plate_w, plate_h = max(xs) - min(xs), max(ys) - min(ys)
 
     outline_contours: list[Polygon] = []
@@ -264,7 +264,7 @@ def _build_keychain_core(
         total_width = plate_w * 2 + gap
         total_height = plate_h
     elif params.glue_letters:
-        # Gauche : la plaque, prénom gravé (placement). Droite : les lettres seules, découpées, à coller dessus.
+        # Left: the plate, engraved name (placement). Right: the letters alone, cut out, to glue on it.
         gap = 5.0
         top_text_contours = _offset_polys(text_contours, plate_w + gap)
         total_width = plate_w * 2 + gap
@@ -292,10 +292,22 @@ def build_keychain(
     bold: bool = True,
     italic: bool = False,
 ) -> KeychainResult:
-    """Génère un ou plusieurs porte-clés.
+    """Generate one or several keychains.
 
-    - Un seul prénom → comportement historique.
-    - Plusieurs prénoms (un par ligne) → grille (max 4 par rangée), 5 mm d'écart.
+    - A single name → historical behaviour.
+    - Several names (one per line) → grid (max 4 per row), 5 mm gap.
+
+    Args:
+        params: `KeychainParams`; with `image` set, the text is ignored.
+        family: font family.
+        bold: bold text.
+        italic: italic text.
+
+    Returns:
+        The `KeychainResult`; for several names, its `pieces` hold the keychains.
+
+    Raises:
+        KeychainError: empty text, or invalid parameters or image.
     """
     if getattr(params, "image", None) is not None:
         from .image import build_image_keychain
@@ -321,7 +333,7 @@ def build_keychain(
         )
         return _build_keychain_core(single, family, bold, italic)
 
-    # Plusieurs noms
+    # Several names
     results: list[KeychainResult] = []
     for name in names:
         single = KeychainParams(
@@ -380,7 +392,7 @@ def build_keychain(
         all_top_base.extend(_offset_polys(res.top_base_contours, ox, oy))
         all_top_text.extend(_offset_polys(res.top_text_contours, ox, oy))
 
-        # Copie décalée pour l'import : chaque pièce garde sa position dans la grille
+        # Offset copy for import: each part keeps its position in the grid
         placed_pieces.append(KeychainResult(
             base_contours=_offset_polys(res.base_contours, ox, oy),
             text_contours=_offset_polys(res.text_contours, ox, oy),

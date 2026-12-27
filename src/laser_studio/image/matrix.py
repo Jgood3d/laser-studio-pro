@@ -1,13 +1,12 @@
-"""Matrice de test à partir d'une image : recadrage et gravure d'une zone — sans Qt.
+"""Test matrix from an image: cropping and engraving of an area — without Qt.
 
-La matrice de test grave d'habitude des carrés pleins. Ici chaque case grave à la place une
-même zone (largeur x hauteur en mm) découpée dans une image, à l'échelle réelle. Ce module
-contient la partie « pure » (testable sans interface) :
+The test matrix usually engraves solid squares. Here each cell instead engraves a same area (width x height in mm)
+cut out of an image, at real scale. This module holds the "pure" part (testable without interface):
 
-* `to_gray` : image PIL -> niveaux de gris (transparence sur fond blanc) ;
-* `crop_box_px` / `frame_fraction` : où et quelle taille a la zone dans l'image ;
-* `tile_raster_gcode` : G-Code d'une zone déjà tramée (même balayage aller/retour, même
-  surbalayage et même calcul de puissance que controllers/workers.AdvancedGCodeWorker).
+* `to_gray`: PIL image -> grayscale (transparency on a white background);
+* `crop_box_px` / `frame_fraction`: where the area is in the image and how large it is;
+* `tile_raster_gcode`: G-Code of an already dithered area (same back and forth scanning, same overscan and same
+  power computation as controllers/workers.AdvancedGCodeWorker).
 """
 
 import numpy as np
@@ -15,8 +14,15 @@ from PIL import Image
 
 
 def to_gray(img):
-    """Image PIL en niveaux de gris ('L'). Les pixels transparents deviennent blancs
-    (matière intacte), comme une image sans fond."""
+    """PIL image as grayscale ('L'). Transparent pixels become white (intact material), like an image without
+    background.
+
+    Args:
+        img: PIL image.
+
+    Returns:
+        The "L" image.
+    """
     if img.mode in ("RGBA", "LA") or "transparency" in getattr(img, "info", {}):
         rgba = img.convert("RGBA")
         background = Image.new("RGBA", rgba.size, (255, 255, 255, 255))
@@ -33,27 +39,60 @@ def _check(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm):
 
 
 def effective_tile_mm(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm):
-    """Dimensions (mm) réellement gravées : celles demandées, réduites à celles de l'image
-    si la zone dépasse. `img_width_mm` est la largeur réelle de l'image entière."""
+    """Dimensions (mm) actually engraved: those requested, reduced to those of the image if the area goes beyond.
+    `img_width_mm` is the real width of the whole image.
+
+    Args:
+        img_w_px: image width in pixels.
+        img_h_px: image height in pixels.
+        img_width_mm: real width of the whole image in mm.
+        tile_w_mm: requested width in mm.
+        tile_h_mm: requested height in mm.
+
+    Returns:
+        (width, height) in mm.
+    """
     _check(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm)
     img_height_mm = img_width_mm * img_h_px / img_w_px
     return min(tile_w_mm, img_width_mm), min(tile_h_mm, img_height_mm)
 
 
 def frame_fraction(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm):
-    """Taille du cadre de la zone, en fraction de la largeur et de la hauteur de l'image."""
+    """Size of the area frame, as a fraction of the width and height of the image.
+
+    Args:
+        img_w_px: image width in pixels.
+        img_h_px: image height in pixels.
+        img_width_mm: real width of the whole image in mm.
+        tile_w_mm: requested width in mm.
+        tile_h_mm: requested height in mm.
+
+    Returns:
+        (width, height) as fractions of the image.
+    """
     eff_w, eff_h = effective_tile_mm(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm)
     img_height_mm = img_width_mm * img_h_px / img_w_px
     return eff_w / img_width_mm, eff_h / img_height_mm
 
 
 def crop_box_px(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm, center_fx, center_fy):
-    """Rectangle (gauche, haut, droite, bas) en pixels de la zone à graver.
+    """Rectangle (left, top, right, bottom) in pixels of the area to engrave.
 
-    `center_fx` / `center_fy` : centre souhaité de la zone, en fraction de l'image (0 à 1,
-    l'origine est le coin haut-gauche). La zone est décalée au besoin pour rester dans l'image.
-    Renvoie (rectangle, largeur_mm, hauteur_mm) ; les dimensions en mm sont celles demandées,
-    sauf si la zone est plus grande que l'image.
+    `center_fx` / `center_fy`: wanted centre of the area, as a fraction of the image (0 to 1, the origin is the top
+    left corner). The area is shifted if needed to stay inside the image. Return (rectangle, width_mm, height_mm);
+    the dimensions in mm are those requested, unless the area is larger than the image.
+
+    Args:
+        img_w_px: image width in pixels.
+        img_h_px: image height in pixels.
+        img_width_mm: real width of the whole image in mm.
+        tile_w_mm: requested width in mm.
+        tile_h_mm: requested height in mm.
+        center_fx: wanted centre, fraction of the width.
+        center_fy: wanted centre, fraction of the height.
+
+    Returns:
+        ((left, top, right, bottom), width_mm, height_mm).
     """
     eff_w, eff_h = effective_tile_mm(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm)
     px_per_mm = img_w_px / img_width_mm
@@ -68,16 +107,32 @@ def crop_box_px(img_w_px, img_h_px, img_width_mm, tile_w_mm, tile_h_mm, center_f
 
 def tile_raster_gcode(arr, x0, y0, w_mm, h_mm, speed, power_pct, s_max, laser_cmd,
                       overscan_dist=0.0, grayscale=False, scan_offset=0.0):
-    """G-Code de gravure d'une zone d'image déjà tramée.
+    """Engraving G-Code of an already dithered image area.
 
-    `arr` : tableau 2D uint8 (0 = pixel brûlé, 255 = intact ; en niveaux de gris, la
-    puissance est proportionnelle au noir). Le coin bas-gauche de la zone est en (x0, y0) et
-    elle fait w_mm x h_mm. Même balayage que la gravure d'image : lignes vides sautées,
-    sens aller/retour alterné, surbalayage, ligne retour décalée de `scan_offset`.
-    Laser allumé une fois au début de la zone, éteint (M5) à la fin ; entre les deux, la puissance voyage sur
-    chaque mouvement (gcode.common.LaserMoves).
+    `arr`: 2D uint8 array (0 = burnt pixel, 255 = intact; in grayscale, power is proportional to black). The bottom
+    left corner of the area is at (x0, y0) and it measures w_mm x h_mm. Same scanning as image engraving: empty
+    lines skipped, alternate back and forth direction, overscan, return line shifted by `scan_offset`. Laser
+    switched on once at the start of the area, off (M5) at the end; in between, the power travels on each move
+    (gcode.common.LaserMoves).
 
-    Renvoie (lignes de G-Code, durée en secondes, puissances en % des segments gravés).
+    Return (G-Code lines, duration in seconds, powers in % of the engraved segments).
+
+    Args:
+        arr: dithered 2D image.
+        x0: left in mm.
+        y0: bottom in mm.
+        w_mm: width in mm.
+        h_mm: height in mm.
+        speed: speed in mm/min, at least 1.
+        power_pct: power in %.
+        s_max: S value of 100 %.
+        laser_cmd: "M3" or "M4".
+        overscan_dist: overscan in mm.
+        grayscale: power follows the gray level.
+        scan_offset: shift of the return lines in mm.
+
+    Returns:
+        (lines, duration in seconds, powers %).
     """
     arr = np.asarray(arr)
     if arr.ndim != 2 or arr.size == 0:
@@ -85,7 +140,7 @@ def tile_raster_gcode(arr, x0, y0, w_mm, h_mm, speed, power_pct, s_max, laser_cm
     h, w = arr.shape
     step_x, step_y = w_mm / w, h_mm / h
     speed = max(float(speed), 1.0)
-    from laser_studio.gcode.common import LaserMoves   # import local : le paquet gcode importe ce module
+    from laser_studio.gcode.common import LaserMoves   # local import: the gcode package imports this module
     f = int(speed)
     lines = []
     moves = LaserMoves(lines)
@@ -116,7 +171,7 @@ def tile_raster_gcode(arr, x0, y0, w_mm, h_mm, speed, power_pct, s_max, laser_cm
         margin_in = edge_in - overscan_dist if ltr else edge_in + overscan_dist
         margin_out = edge_out + overscan_dist if ltr else edge_out - overscan_dist
 
-        moves.laser(laser_cmd)                 # à la première ligne gravée : rien pour une zone blanche
+        moves.laser(laser_cmd)                 # at the first engraved line: nothing for a white area
         if overscan_dist > 0:
             moves.travel(margin_in, ly, "OVERSCAN_START")
             moves.move(edge_in, power=0, feed=f)
@@ -124,7 +179,7 @@ def tile_raster_gcode(arr, x0, y0, w_mm, h_mm, speed, power_pct, s_max, laser_cm
         else:
             moves.travel(edge_in, ly)
 
-        # Plages de pixels de même puissance, dans le sens du balayage.
+        # Runs of pixels of the same power, in the scan direction.
         seg = s_vals[first:last + 1]
         pcts = pct[first:last + 1]
         if not ltr:

@@ -1,13 +1,10 @@
 """Modèle de la bibliothèque : arbre de vie à prénoms (maison/arbre-de-vie-prenoms). Bibliothèque standard seule."""
 import math
-import os
 import re
-import sys
 import unittest
 import xml.etree.ElementTree as ET
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 
 from laser_studio_plugins.tools.library import arbre_de_vie as tree   # noqa: E402
 

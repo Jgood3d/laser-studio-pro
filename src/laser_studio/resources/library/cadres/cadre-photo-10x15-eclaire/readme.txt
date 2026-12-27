@@ -7,8 +7,8 @@ pour le câble LED, supports arrière optionnels.
 
 Paramètres réglables (fiche Bibliothèque)
 -----------------------------------------
-- Épaisseur du bois (2,5 à 5 mm) : adapte la largeur des tenons et des fentes.
-- Profondeur de la boîte (17 à 40 mm) : hauteur des côtés, place pour LED + litho.
+- Épaisseur du bois (2,5 à 6 mm) : adapte la largeur des tenons et des fentes.
+- Profondeur de la boîte (19 à 40 mm) : hauteur des côtés, place pour LED + litho.
   Le minimum de 17 mm laisse 1 mm de matière de chaque côté des mortaises avec du bois de 5 mm
   (profondeur minimale = 2 x épaisseur + 7 mm : le générateur la relève de lui-même en dessous).
 

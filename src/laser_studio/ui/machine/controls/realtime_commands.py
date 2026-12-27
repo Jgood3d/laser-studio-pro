@@ -1,4 +1,4 @@
-"""Commandes temps réel du panneau de pilotage, et l'envoi du job."""
+"""Real time commands of the control panel, and the job sending."""
 
 from PyQt6.QtCore import pyqtSignal
 from PyQt6.QtGui import QIcon
@@ -10,9 +10,9 @@ from laser_studio.ui.utils import themed_icon, tool_button
 
 
 class RealtimeCommands(QWidget):
-    """Pause, reprise, reset et arrêt d'urgence sur une ligne, l'envoi du
-    job dessous. Chaque bouton émet son signal ; set_allowed(can) les active
-    d'après l'état du graveur (models/machine_state.py)."""
+    """Pause, resume, reset and emergency stop on one row, the job sending below. Each button emits its signal;
+    set_allowed(can) enables them according to the engraver state (models/machine_state.py).
+    """
 
     pause_requested = pyqtSignal()
     resume_requested = pyqtSignal()
@@ -63,7 +63,7 @@ class RealtimeCommands(QWidget):
             button.clicked.connect(signal)
             grid.addWidget(button, 0, col)
             self.realtime_buttons.append(button)
-        # Envoi du job : ligne à part, sous les commandes temps réel.
+        # Job sending: its own row, under the real time commands.
         self.send_button = tool_button(
             themed_icon(
                 self,
@@ -75,11 +75,15 @@ class RealtimeCommands(QWidget):
         )
         self.send_button.clicked.connect(self.send_job_requested)
         grid.addWidget(self.send_button, 1, 0)
-        # Boutons en haut, place libre en dessous.
+        # Buttons at the top, free room below.
         grid.setRowStretch(2, 1)
 
     def set_allowed(self, can):
-        """`can(action)` : pause, reprise, reset et arrêt d'urgence (ms.REALTIME), envoi (ms.SEND_JOB)."""
+        """`can(action)`: pause, resume, reset and emergency stop (ms.REALTIME), sending (ms.SEND_JOB).
+
+        Args:
+            can: function (machine_state action) returning True if allowed.
+        """
         for button in self.realtime_buttons:
             button.setEnabled(can(ms.REALTIME))
         self.send_button.setEnabled(can(ms.SEND_JOB))

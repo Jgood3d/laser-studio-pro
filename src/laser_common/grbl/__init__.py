@@ -1,13 +1,13 @@
-"""Dialogue avec le graveur GRBL, sans interface graphique (pas de Qt).
+"""Dialogue with the GRBL engraver, without a graphical interface (no Qt).
 
-Partagé par Laser Studio et Laser Studio Compagnon :
+Shared by Laser Studio and Laser Studio Compagnon:
 
-- connection : connexion série au graveur (LaserUSBController) ;
-- streaming : envoi du G-Code au rythme de GRBL et sens de ses réponses ;
-- commands : commandes et réglages GRBL ;
-- journal : journal des échanges, données personnelles masquées ;
-- simulator : graveur GRBL simulé (SimulatedGrblSerial), pour tester
-  sans machine (variable LASER_STUDIO_SIMULATION) ;
-- ports : ports série proposés pour se connecter ;
-- macros : macros G-Code enregistrées.
+- connection: serial connection to the engraver (LaserUSBController);
+- streaming: sending G-Code at GRBL's pace and meaning of its replies;
+- commands: GRBL commands and settings;
+- journal: log of the exchanges, personal data hidden;
+- simulator: simulated GRBL engraver (SimulatedGrblSerial), to test without a machine (LASER_STUDIO_SIMULATION
+  variable);
+- ports: serial ports offered for connecting;
+- macros: saved G-Code macros.
 """

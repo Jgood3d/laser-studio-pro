@@ -1,4 +1,4 @@
-"""Onglet « Console / G-Code »."""
+""""Console / G-Code" tab."""
 
 from PyQt6.QtCore import QTimer
 from PyQt6.QtGui import QFontDatabase
@@ -6,15 +6,22 @@ from PyQt6.QtWidgets import QLabel, QPlainTextEdit, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
 
-# Caractères ajoutés à chaque tour de la boucle d'événements quand la console se remplit d'un gros G-Code (environ
-# 8 ms par paquet) ; un G-Code plus court que INSTANT_CHARS est affiché d'un coup.
+# Characters added on each turn of the event loop when the console fills with a big G-Code (about
+# 8 ms per batch); a G-Code shorter than INSTANT_CHARS is displayed at once.
 FILL_CHUNK_CHARS = 40_000
 INSTANT_CHARS = 200_000
 
 
 def _as_shown(text):
-    """`text` tel que la console le rend une fois affiché : Qt n'a qu'une fin de ligne, et pas d'espace insécable.
-    Le G-Code envoyé est ainsi le même, octet pour octet, que la console ait eu le temps de se remplir ou non."""
+    """`text` as the console gives it back once displayed: Qt has only one line ending, and no non-breaking space.
+    The sent G-Code is thus the same, byte for byte, whether the console had time to fill or not.
+
+    Args:
+        text: G-Code.
+
+    Returns:
+        The text as Qt gives it back once displayed.
+    """
     text = text.replace("\r\n", "\n").replace("\xa0", " ")
     for end_of_line in "\r\u2028\u2029\ufdd0\ufdd1":
         text = text.replace(end_of_line, "\n")
@@ -22,17 +29,15 @@ def _as_shown(text):
 
 
 class ConsoleTab(QWidget):
-    """Console : G-Code généré (ou importé), et rien d'autre.
+    """Console: generated (or imported) G-Code, and nothing else.
 
-    `console_edit` est relu par l'export et la file d'attente : les messages
-    des actions vont dans la barre d'état (log_message). Les statistiques du job
-    sont à droite de l'aperçu 2D (JobStatsPanel), et l'enregistrement du
-    G-Code dans le menu Fichier. L'onglet est masqué au démarrage
-    (menu Affichage). Le plein écran est celui de la barre principale.
+    `console_edit` is read again by the export and the queue: the messages of the actions go to the status bar
+    (log_message). The job statistics are on the right of the 2D preview (JobStatsPanel), and saving the G-Code
+    is in the File menu. The tab is hidden at startup (View menu). Full screen is that of the main toolbar.
 
-    Un gros G-Code remplit la console par paquets, sans figer l'interface, et seulement quand l'onglet est
-    affiché : une photo donne des millions de lignes, que personne ne lit le plus souvent. Pendant ce temps elle
-    est en lecture seule et gcode() rend déjà le texte complet.
+    A large G-Code fills the console in batches, without freezing the interface, and only when the tab is
+    displayed: a photo gives millions of lines, which most of the time nobody reads. Meanwhile it is read only
+    and gcode() already returns the full text.
 
         tab = ConsoleTab()
         tab.set_gcode(gcode)
@@ -47,20 +52,29 @@ class ConsoleTab(QWidget):
         self.console_edit = QPlainTextEdit()
         self.console_edit.setFont(QFontDatabase.systemFont(QFontDatabase.SystemFont.FixedFont))
         layout.addWidget(self.console_edit)
-        self._filling = None              # texte complet, tant qu'il n'est pas tout affiché
-        self._filled = 0                  # caractères de ce texte déjà affichés
+        self._filling = None              # full text, as long as it is not all displayed
+        self._filled = 0                  # characters of this text already displayed
         self._fill_timer = QTimer(self)
         self._fill_timer.setInterval(0)
         self._fill_timer.timeout.connect(self._fill_next)
 
     def gcode(self):
-        """G-Code affiché (relu par l'export, la file d'attente et l'envoi au laser), complet même pendant
-        que la console se remplit."""
+        """Displayed G-Code (read again by the export, the queue and the sending to the laser), complete even while
+        the console is filling.
+
+        Returns:
+            The whole G-Code, even while the console is filling.
+        """
         if self._filling is not None:
             return self._filling
         return self.console_edit.toPlainText()
 
     def set_gcode(self, text):
+        """Show a G-Code, in batches if it is large.
+
+        Args:
+            text: G-Code to show.
+        """
         self._fill_timer.stop()
         self._filling = None
         if len(text) <= INSTANT_CHARS:
@@ -74,16 +88,31 @@ class ConsoleTab(QWidget):
             self._fill_timer.start()
 
     def is_filling(self):
+        """True while the console is being filled.
+
+        Returns:
+            True while batches remain to show.
+        """
         return self._filling is not None
 
     def showEvent(self, event):
+        """Resume filling when the tab is shown.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         if self._filling is not None:
             self._fill_timer.start()
 
     def hideEvent(self, event):
+        """Stop filling while the tab is hidden.
+
+        Args:
+            event: Qt hide event.
+        """
         super().hideEvent(event)
-        self._fill_timer.stop()           # reprend là où il en est au prochain affichage
+        self._fill_timer.stop()           # resumes where it was on the next display
 
     def _fill_next(self):
         text, start = self._filling, self._filled

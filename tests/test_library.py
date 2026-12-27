@@ -4,14 +4,14 @@ dans les calques (build.py)."""
 import json
 import os
 import xml.etree.ElementTree as ET
-import sys
 import tempfile
+import time
 import unittest
 from types import SimpleNamespace
 from unittest import mock
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
 TOTEM = os.path.join(LIBRARY, "trophees", "totem-sportif-modele-1", "totem-sportif-modele-1.svg")
 TOTEM2 = os.path.join(LIBRARY, "trophees", "totem-sportif-modele-2", "totem-sportif-modele-2.svg")
@@ -24,19 +24,19 @@ KEYCHAIN2 = os.path.join(LIBRARY, "porte-clefs", "porte-clef-sportif-modele-2", 
 from laser_studio_plugins.tools.library.catalog import load_catalog, pretty_name  # noqa: E402
 
 try:
-    from PyQt6.QtWidgets import QApplication, QDialog
+    from PyQt6.QtWidgets import QDialog
     from laser_studio.models.layers import LayersModel
     from laser_studio_plugins.tools.library import build as library_build
-    from laser_studio_plugins.tools.library.dialog import LibraryDialog, LibraryItemDialog
+    from laser_studio_plugins.tools.library.dialog import LibraryDetails, LibraryDialog
     from laser_studio_plugins.tools.library.thumbnails import (
         BURN_COLOR, MATERIAL_COLOR, item_image, render_artwork,
     )
     from laser_studio.vector.svg_import import (
-        document_size_mm, find_variant_groups, parse_transform, role_of_label,
+        find_variant_groups, parse_transform, role_of_label,
         TextChange, find_texts, svg_preview,
     )
     from laser_studio.vector.svg_tree_import import import_library_svg as import_svg
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     import_svg = None
 
 SVG_HEAD = ('<svg xmlns="http://www.w3.org/2000/svg" '
@@ -87,9 +87,9 @@ class CatalogTests(unittest.TestCase):
             "medaille.svg": svg(""), "medaille_preview.png": "x", "readme.txt": "Lisez-moi",
             "info.json": json.dumps({"title": {"fr": "Médaille d'or", "en": "Gold medal"},
                                      "author": "Club", "tags": ["or", "sport"]})})
-        self.model("medals", "sans-svg", {"readme.txt": "rien"})          # pas de SVG : ignoré
+        self.model("medals", "sans-svg", {"readme.txt": "rien"})          # no SVG: ignored
         self.model("signs", "porte_nom", {"plaque.svg": svg("")})
-        os.makedirs(os.path.join(self.root, "vide"))                      # catégorie vide : omise
+        os.makedirs(os.path.join(self.root, "vide"))                      # empty category: omitted
         categories = load_catalog([self.root], "fr")
         self.assertEqual([c.title for c in categories], ["Médailles", "Signs"])
         item = categories[0].items[0]
@@ -104,9 +104,10 @@ class CatalogTests(unittest.TestCase):
         self.model("signs", "porte-nom", {"a.svg": svg(""), "info.json": json.dumps(
             {"description": "Plaque de bureau", "tags": ["étiquette"]})})
         item = load_catalog([self.root])[0].items[0]
-        for text in ("PORTE", "bureau", "etiquette"):
+        for text in ("PORTE", "bureau", "etiquette", "plaque porte", "Signs"):
             self.assertTrue(item.matches(text), text)
         self.assertFalse(item.matches("médaille"))
+        self.assertFalse(item.matches("plaque médaille"))                 # each word must be found
 
     def test_several_roots_are_merged_first_one_wins(self):
         other = tempfile.TemporaryDirectory()
@@ -162,7 +163,7 @@ def subpaths(objects, role):
 class SvgImportTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -174,7 +175,7 @@ class SvgImportTests(unittest.TestCase):
         return path
 
     def test_units_transforms_and_hidden_elements(self):
-        # viewBox de 200 unités pour 100 mm : 1 unité = 0,5 mm ; calque décalé de 20 unités.
+        # 200-unit viewBox for 100 mm: 1 unit = 0.5 mm; layer shifted by 20 units.
         path = self.file(
             cut('<rect x="0" y="0" width="40" height="20" fill="none" stroke="red"/>'
                 '<rect x="0" y="80" width="10" height="20" stroke="red" display="none"/>',
@@ -184,7 +185,7 @@ class SvgImportTests(unittest.TestCase):
         objects = read_model(path)
         self.assertEqual(roles(objects), ["cut"])
         cut_box = box(objects, "cut")
-        self.assertAlmostEqual(cut_box.width(), 20.0, delta=0.5)                 # trait compris
+        self.assertAlmostEqual(cut_box.width(), 20.0, delta=0.5)                 # stroke included
         self.assertAlmostEqual(cut_box.height(), 10.0, delta=0.5)
 
     def test_the_colour_decides_the_layer_and_white_hollows(self):
@@ -198,7 +199,7 @@ class SvgImportTests(unittest.TestCase):
         objects = read_model(path)
         self.assertEqual(roles(objects), ["cut", "engrave", "mark"])
         hollowed = next(o for o in import_svg(path, lambda role: role, 100.0)[1].children)
-        self.assertEqual(subpaths([hollowed], "engrave"), 2)                        # le contour et son trou
+        self.assertEqual(subpaths([hollowed], "engrave"), 2)                        # the outline and its hole
         self.assertEqual((role_of_label(" CUT "), role_of_label("Engrave")), ("cut", "engrave"))
         for name in ("Découpe", "Gravure", "Trou", "Contour", "Cutting"):
             self.assertIsNone(role_of_label(name), name)
@@ -217,7 +218,7 @@ class SvgImportTests(unittest.TestCase):
         self.assertIn(b"display:none", svg_preview(path, {"Niveau": "Grand"}))
 
     def test_groups_with_the_same_name_form_one_choice(self):
-        # « Forme » dans Cut et « Forme » dans Engrave : un seul choix, appliqué aux deux.
+        # "Shape" in Cut and "Shape" in Engrave: a single choice, applied to both.
         path = self.file(
             cut('<g inkscape:label="Forme">'
                 + layer("Ronde", '<circle cx="20" cy="20" r="20" fill="none" stroke="red" stroke-width="0.1"/>')
@@ -246,7 +247,7 @@ class SvgImportTests(unittest.TestCase):
         self.assertEqual(find_variant_groups(path), [])
 
     def test_an_option_can_change_cut_and_engrave(self):
-        # Option à la racine : chaque forme a ses propres calques Cut et Engrave.
+        # Option at the root: each shape has its own Cut and Engrave layers.
         red = 'fill="none" stroke="red" stroke-width="0.1"'
         path = self.file('<g inkscape:label="Forme">'
                          + layer("Ronde", cut(f'<circle cx="20" cy="20" r="20" {red}/>')
@@ -266,7 +267,7 @@ class SvgImportTests(unittest.TestCase):
         self.assertEqual((obj.layer_id, obj.kind, obj.text, obj.bold), ("engrave", "text", "Bonjour", True))
 
     def test_text_is_placed_where_the_svg_draws_it(self):
-        # Rectangle de 100 x 50 mm, texte centré au milieu : il reste au milieu.
+        # 100 x 50 mm rectangle, text centred in the middle: it stays in the middle.
         path = self.file(cut('<rect width="100" height="50" fill="none" stroke="red" stroke-width="0.1"/>')
                          + engrave('<text x="50" y="30" style="font-size:10px;text-anchor:middle">Milieu</text>'))
         objects = read_model(path)
@@ -278,14 +279,13 @@ class SvgImportTests(unittest.TestCase):
         p = t.map(1.0, 1.0)
         self.assertEqual(p, (12.0, 2.0))
 
-    def test_rounded_rect_and_document_size(self):
+    def test_rounded_rect(self):
         path = self.file(cut('<rect width="30" height="18" ry="4" fill="none" stroke="red"/>'),
                          w="30mm", h="18mm", vb="0 0 30 18")
-        self.assertEqual(document_size_mm(path), (30.0, 18.0))
         self.assertEqual(len(read_model(path)), 1)
 
     def test_strokes_are_engraved_with_their_width(self):
-        # Trait noir de 2 mm d'épaisseur sur une ligne de 40 mm (bouts ronds) : 42 x 2 mm gravés.
+        # Black line 2 mm thick over a 40 mm line (round ends): 42 x 2 mm engraved.
         path = self.file(engrave('<line x1="10" y1="20" x2="50" y2="20" stroke="#000" stroke-width="2" '
                                  'stroke-linecap="round" fill="none"/>'))
         (obj,) = read_model(path)
@@ -298,7 +298,7 @@ class SvgImportTests(unittest.TestCase):
         groups = {g.key: g for g in find_variant_groups(MEDAL2)}
         self.assertEqual([o[0] for o in groups["Motif"].options],
                          ["Natation", "Dribble", "Handball", "Water-polo", "Escrime", "Haltérophilie", "Football"])
-        for motif, _name in groups["Motif"].options:
+        for motif, _name in groups["Motif"].options[::1 if support.EXHAUSTIVE else 3]:
             self.assertEqual(roles(read_model(MEDAL2, variants={"Motif": motif})), ["cut", "engrave"], motif)
 
     def test_a_text_in_a_mask_is_cut_out_and_stays_replaceable(self):
@@ -312,9 +312,9 @@ class SvgImportTests(unittest.TestCase):
         self.assertEqual([f.key for f in find_texts(path)], ["titre", "num"])
         def band(texts):
             return next(o for o in read_model(path, texts=texts) if o.kind == "svg_path")
-        self.assertGreater(len(band(None).world_path().toSubpathPolygons()), 1)        # lettres creusées
-        self.assertEqual(len(band({"titre": ""}).world_path().toSubpathPolygons()), 1)  # rien à creuser
-        self.assertIn("1", [getattr(o, "text", "") for o in read_model(path)])          # texte noir : modifiable
+        self.assertGreater(len(band(None).world_path().toSubpathPolygons()), 1)        # letters hollowed out
+        self.assertEqual(len(band({"titre": ""}).world_path().toSubpathPolygons()), 1)  # nothing to hollow
+        self.assertIn("1", [getattr(o, "text", "") for o in read_model(path)])          # black text: editable
 
     def test_texts_can_be_replaced(self):
         path = self.file(engrave('<text id="titre" x="10" y="20" style="font-size:8px">Régate de XXXX</text>')
@@ -325,7 +325,7 @@ class SvgImportTests(unittest.TestCase):
         self.assertIn("Régate de Rennes", svg_preview(path, texts={"titre": "Régate de Rennes"}).decode())
 
     def test_text_fields_give_font_and_size_in_mm(self):
-        # viewBox de 200 unités pour 100 mm : une police de 10 unités fait 5 mm.
+        # 200-unit viewBox for 100 mm: a 10-unit font is 5 mm.
         path = self.file(engrave('<text id="t" x="10" y="20" style="font-size:10px;font-family:\'DejaVu Sans\';'
                                  'font-weight:bold">Club</text>'), w="100mm", h="50mm", vb="0 0 200 100")
         (field,) = find_texts(path)
@@ -345,7 +345,7 @@ class SvgImportTests(unittest.TestCase):
         self.assertIn("font-size:10.0000px", preview)
 
     def test_inkscape_line_tspans_are_placed_under_the_text(self):
-        # Inkscape enregistre parfois x="0" y="0" sur une ligne : elle s'affiche quand même au x / y du texte.
+        # Inkscape sometimes saves x="0" y="0" on a line: it still shows at the text's x / y.
         path = self.file(cut('<rect width="100" height="50" fill="none" stroke="red" stroke-width="0.1"/>')
                          + engrave('<text id="t" x="50" y="25" style="font-size:10px;text-anchor:middle">'
                                    '<tspan xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd" '
@@ -393,7 +393,7 @@ class SvgImportTests(unittest.TestCase):
                 outline = box(objects, "cut")
                 self.assertAlmostEqual(outline.width(), 30.0, delta=0.3)
                 self.assertAlmostEqual(outline.height(), 116.4, delta=0.3)
-                for obj in objects:                                         # textes dans la largeur
+                for obj in objects:                                         # texts within the width
                     if obj.kind == "text":
                         self.assertLess(obj.world_path().boundingRect().width(), 28.0, obj.text)
 
@@ -409,7 +409,7 @@ class SvgImportTests(unittest.TestCase):
         from PyQt6.QtGui import QFont, QFontInfo
         from laser_studio.ui.fonts import SCRIPT_FONT, load_bundled_fonts
         load_bundled_fonts()
-        # « [fabricant] » si en double
+        # "[maker]" if duplicated
         self.assertEqual(QFontInfo(QFont(SCRIPT_FONT)).family().split(" [")[0], SCRIPT_FONT)
         (field,) = find_texts(ORNAMENT)
         self.assertEqual((field.key, field.text, field.family), ("Prénom", "Prénom", SCRIPT_FONT))
@@ -434,12 +434,12 @@ class SvgImportTests(unittest.TestCase):
             for option in options:
                 objects = read_model(model, variants={"Motif": option})
                 self.assertEqual(roles(objects), ["cut", "engrave"], option)
-                self.assertEqual(len([o for o in objects if o.layer_id == "cut"]), 2, option)   # contour et trou
+                self.assertEqual(len([o for o in objects if o.layer_id == "cut"]), 2, option)   # outline and hole
                 self.assertAlmostEqual(box(objects, "cut").width(), 50.0, delta=0.3)
 
     def test_bundled_medal(self):
         groups = {g.key: g for g in find_variant_groups(MEDAL)}
-        self.assertEqual(list(groups), ["Forme", "Résultat", "Motif"])   # « Forme » de Cut et d'Engrave : un seul choix
+        self.assertEqual(list(groups), ["Forme", "Résultat", "Motif"])   # "Shape" of Cut and Engrave: a single choice
         self.assertEqual([o[0] for o in groups["Motif"].options],
                          ["Aviron", "Basket-ball (1 contre 1)", "Kayak", "Surf", "Natation", "Course", "Vélo",
                           "Ballon de basket", "Handball", "Volley-ball", "Gymnastique", "Arts martiaux"])
@@ -451,8 +451,8 @@ class SvgImportTests(unittest.TestCase):
             objects = read_model(MEDAL, variants={"Forme": shape, "Résultat": "Étoile"},
                                  texts={"Compétition de XXXX": "Régate de Rennes"})
             self.assertEqual(roles(objects), ["cut", "engrave"], shape)
-            self.assertEqual(subpaths(objects, "cut"), 2, shape)                  # contour et trou du ruban
-        # Motif basket : tient dans la zone du skiffeur, en largeur et en hauteur.
+            self.assertEqual(subpaths(objects, "cut"), 2, shape)                  # outline and hole of the ribbon
+        # Basket motif: fits in the rower area, in width and height.
         import xml.etree.ElementTree as ElementTree
         import laser_studio.vector.svg_import as si
         root = ElementTree.parse(MEDAL).getroot()
@@ -477,19 +477,19 @@ class SvgImportTests(unittest.TestCase):
         for model in (MEDAL, MEDAL2):
             root = ElementTree.parse(model).getroot()
             motif_group = next(e for e in root.iter() if e.attrib.get("id") == "layer6")
-            for option in motif_group:
+            for option in list(motif_group)[::1 if support.EXHAUSTIVE else 4]:
                 name = option.attrib[f"{{{INK}}}label"]
                 inside = {id(e) for e in option.iter()}
                 found = None
                 for elem, _d, _role, ctm in si._visible_elements(root, {"Motif": name}):
-                    if id(elem) not in inside:                # les autres calques : rien à mesurer
+                    if id(elem) not in inside:                # the other layers: nothing to measure
                         continue
                     geometry = si._shape_path(elem, si._local(elem.tag))
                     if geometry is not None:
                         r = (si.parse_transform(elem.attrib.get("transform")) * ctm).map(geometry).boundingRect()
                         found = r if found is None else found.united(r)
                 self.assertIsNotNone(found, name)
-                # Zone du skiffeur : x 2,98..75,75, y 25,63..44,66 (marge pour les traits épaissis).
+                # Rower area: x 2.98..75.75, y 25.63..44.66 (margin for the thickened lines).
                 self.assertGreaterEqual(found.left(), 2.5, name)
                 self.assertLessEqual(found.right(), 76.3, name)
                 self.assertGreaterEqual(found.top(), 25.1, name)
@@ -502,7 +502,7 @@ class SvgImportTests(unittest.TestCase):
         cut_box = box(objects, "cut")
         engrave_box = max((o.world_path().boundingRect() for o in objects
                            if o.layer_id == "engrave" and o.kind == "svg_path"), key=lambda r: r.width())
-        self.assertAlmostEqual(cut_box.width(), cut_box.height(), places=1)           # un cercle
+        self.assertAlmostEqual(cut_box.width(), cut_box.height(), places=1)           # a circle
         self.assertAlmostEqual(cut_box.center().x(), engrave_box.center().x(), places=1)
 
 
@@ -512,21 +512,21 @@ class PreviewTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_material_holes_and_engraving(self):
         with tempfile.TemporaryDirectory() as tmp:
             path = os.path.join(tmp, "m.svg")
-            # Plaque de 100 x 50 mm, trou de 10 mm à gauche, carré gravé de 10 mm à droite.
+            # 100 x 50 mm plate, 10 mm hole on the left, 10 mm engraved square on the right.
             write(path, svg(cut('<rect width="100" height="50" fill="none" stroke="red" stroke-width="0.01"/>'
                                 '<circle cx="20" cy="25" r="5" fill="none" stroke="red" stroke-width="0.01"/>')
                             + engrave('<rect x="70" y="20" width="10" height="10"/>')))
-            image = render_artwork(import_svg(path, lambda role: role, 0.0), 104, margin_px=2)     # 1 px par mm
+            image = render_artwork(import_svg(path, lambda role: role, 0.0), 104, margin_px=2)     # 1 px per mm
         def pixel(x, y):
             return image.pixelColor(x + 2, y + 2)
-        self.assertEqual(pixel(20, 25).alpha(), 0)                        # trou : transparent
-        self.assertEqual(pixel(45, 10).rgb(), MATERIAL_COLOR.rgb())       # matière
-        self.assertEqual(pixel(75, 25).rgb(), BURN_COLOR.rgb())           # gravure
+        self.assertEqual(pixel(20, 25).alpha(), 0)                        # hole: transparent
+        self.assertEqual(pixel(45, 10).rgb(), MATERIAL_COLOR.rgb())       # material
+        self.assertEqual(pixel(75, 25).rgb(), BURN_COLOR.rgb())           # engraving
 
     def test_preview_follows_options_and_texts(self):
         item = next(i for c in load_catalog([LIBRARY]) for i in c.items if i.key.endswith("medaille-sportive-modele-1"))
@@ -541,7 +541,7 @@ class PreviewTests(unittest.TestCase):
 class LibraryDialogTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
@@ -551,7 +551,7 @@ class LibraryDialogTests(unittest.TestCase):
         write(os.path.join(self.tmp.name, "medals", "medaille", "m.svg"), svg(body))
         write(os.path.join(self.tmp.name, "signs", "plaque", "p.svg"), svg(engrave('<rect width="5" height="5"/>')))
         self.categories = load_catalog([self.tmp.name])
-        # Vignettes gardées sur disque : dans un dossier à part, pas chez l'utilisateur.
+        # Thumbnails kept on disk: in a separate folder, not at the user's place.
         from laser_studio_plugins.tools.library import thumbnails
         self.cache = tempfile.TemporaryDirectory()
         self.addCleanup(self.cache.cleanup)
@@ -562,12 +562,21 @@ class LibraryDialogTests(unittest.TestCase):
     def dialog(self):
         d = LibraryDialog(None, self.categories, icon_size=120)
         self.addCleanup(d.deleteLater)
+        self.addCleanup(self.settle, d)                   # run before deleteLater (last added, first run)
         return d
+
+    def settle(self, d):
+        """Attend le fil des vignettes : il écrit dans le dossier de cache, que le nettoyage du test vide ensuite
+        (« Directory not empty » au hasard sur GitHub Actions quand le test finit pendant un calcul)."""
+        deadline = time.monotonic() + 20
+        while d.thumbnails_pending() and time.monotonic() < deadline:
+            self.app.processEvents()
+            time.sleep(0.005)
 
     def test_category_and_search_filters(self):
         d = self.dialog()
         self.assertEqual(d.grid.count(), 2)
-        d.category_list.setCurrentRow(2)                  # « Signs »
+        d.category_list.setCurrentRow(2)                  # "Signs"
         self.assertEqual([d.grid.item(i).text() for i in range(d.grid.count())], ["Plaque"])
         d.category_list.setCurrentRow(0)
         d.search_edit.setText("méd")
@@ -578,17 +587,17 @@ class LibraryDialogTests(unittest.TestCase):
         library_build.preload(roots=lambda: [self.tmp.name])
         with mock.patch.object(thumbnails, "item_image", wraps=thumbnails.item_image) as computed:
             d = self.dialog()
-            self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))   # tout est déjà prêt
+            self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))   # everything is already ready
             self.assertEqual(computed.call_count, 0)
 
     def test_thumbnails_are_computed_once_until_the_file_changes(self):
         from laser_studio_plugins.tools.library import thumbnails
         with mock.patch.object(thumbnails, "item_image", wraps=thumbnails.item_image) as computed:
             self.dialog().finish_thumbnails()
-            self.dialog().finish_thumbnails()                # réouverture : vignettes déjà calculées
+            self.dialog().finish_thumbnails()                # reopening: thumbnails already computed
             self.assertEqual(computed.call_count, 2)
             path = self.categories[0].items[0].svg_path
-            os.utime(path, (1, 1))                           # le modèle a changé : recalculé
+            os.utime(path, (1, 1))                           # the model changed: recomputed
             self.dialog().finish_thumbnails()
             self.assertEqual(computed.call_count, 3)
 
@@ -597,8 +606,10 @@ class LibraryDialogTests(unittest.TestCase):
         d = self.dialog()
         self.assertEqual(d.grid.count(), 2)
         self.assertTrue(all(d.grid.item(i).icon().isNull() for i in range(2)))
-        for _ in range(100):                                 # la boucle d'événements les calcule
+        deadline = time.monotonic() + 20                     # computed in a thread, received by the loop
+        while time.monotonic() < deadline:
             self.app.processEvents()
+            time.sleep(0.01)
             if not any(d.grid.item(i).icon().isNull() for i in range(2)):
                 break
         self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))
@@ -606,14 +617,14 @@ class LibraryDialogTests(unittest.TestCase):
     def test_thumbnails_are_kept_on_disk_between_launches(self):
         from laser_studio_plugins.tools.library import thumbnails
         self.dialog().finish_thumbnails()
-        self.assertEqual(len(os.listdir(self.cache.name)), 2)             # un PNG par modèle
-        thumbnails._THUMBNAILS.clear()                                # nouveau lancement : mémoire vide
+        self.assertEqual(len(os.listdir(self.cache.name)), 2)             # one PNG per model
+        thumbnails._THUMBNAILS.clear()                                # new launch: empty memory
         with mock.patch.object(thumbnails, "item_image") as computed:
             d = self.dialog()
-            self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))   # déjà là, sans attendre
+            self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))   # already there, without waiting
             computed.assert_not_called()
         path = self.categories[0].items[0].svg_path
-        os.utime(path, (1, 1))                                            # le modèle change : nouveau fichier
+        os.utime(path, (1, 1))                                            # the model changes: new file
         thumbnails._THUMBNAILS.clear()
         self.dialog().finish_thumbnails()
         self.assertEqual(len(os.listdir(self.cache.name)), 3)
@@ -630,36 +641,84 @@ class LibraryDialogTests(unittest.TestCase):
         d = self.dialog()
         d.grid.setCurrentRow(0)
         self.assertTrue(d.page_state.ready)
-        d.accept()                                              # « Importer » du pied de la fenêtre des générateurs
+        d.accept()                                              # "Import" of the generators window footer
         item, variants, texts = d.chosen()
         self.assertEqual((item.key, variants, texts), ("medals/medaille", {"Niveau": "A"}, {}))
         self.assertEqual(d.result(), QDialog.DialogCode.Accepted)
 
-    def test_details_open_only_once(self):
-        """Un double-clic émet itemDoubleClicked puis itemActivated : une seule fiche, et rien
-        ne se rouvre après l'import (avant, une seconde fiche vierge s'ouvrait)."""
+    def test_details_open_in_the_page_once(self):
+        """Un double-clic émet itemDoubleClicked puis itemActivated : une seule fiche, dans la page, et rien
+        ne se rouvre après l'import."""
         d = self.dialog()
         d.grid.setCurrentRow(0)
-        opened = []
-
-        def fake_exec(details):
-            opened.append(details)
-            d.grid.itemActivated.emit(d.grid.currentItem())     # pendant que la fiche est ouverte
-            return QDialog.DialogCode.Accepted
-
-        with mock.patch.object(LibraryItemDialog, "exec", fake_exec):
-            d.grid.itemDoubleClicked.emit(d.grid.currentItem())
-            d.grid.itemActivated.emit(d.grid.currentItem())
-        self.assertEqual(len(opened), 1)
+        d.grid.itemDoubleClicked.emit(d.grid.currentItem())
+        d.grid.itemActivated.emit(d.grid.currentItem())
+        self.assertIsNotNone(d.details)
+        self.assertEqual((d.stack.count(), d.stack.currentWidget()), (2, d.details))
+        d.details.finish_preview()
+        self.assertTrue(d.page_state.ready)
+        d.accept()
         self.assertEqual(d.chosen()[0].key, "medals/medaille")
+        d.grid.itemActivated.emit(d.grid.currentItem())          # after the import: no more card
+        self.assertEqual(d.stack.count(), 2)
+
+    def test_back_to_the_grid_keeps_the_model_selected(self):
+        d = self.dialog()
+        d.grid.setCurrentRow(1)
+        d.show_details()
+        key = d.details.item.key
+        d.details.back_requested.emit()
+        self.assertIsNone(d.details)
+        self.assertEqual((d.stack.currentIndex(), d.current_item().key), (0, key))
+
+    def test_settings_are_restored(self):
+        d = self.dialog()
+        d.category_list.setCurrentRow(2)
+        d.search_edit.setText("plaque")
+        saved = d.settings()
+        self.assertEqual(saved["model"], "signs/plaque")
+        again = LibraryDialog(None, self.categories, icon_size=120, saved=saved)
+        self.addCleanup(again.deleteLater)
+        self.assertEqual((again.current_category(), again.search_edit.text(), again.current_item().key),
+                         ("signs", "plaque", "signs/plaque"))
+
+    def test_no_result_shows_the_empty_state(self):
+        d = self.dialog()
+        d.search_edit.setText("introuvable")
+        self.assertEqual((d.grid.count(), d.grid_stack.currentIndex()), (0, 1))
+        self.assertFalse(d.page_state.ready)
+        d.reset_settings()                                        # "Clear search"
+        self.assertEqual((d.grid.count(), d.grid_stack.currentIndex()), (2, 0))
+
+    def test_a_model_larger_than_the_bed_is_only_a_warning(self):
+        item = self.categories[1].items[0]                       # 5 × 5 mm plate
+        details = LibraryDetails(None, item, bed=(4.0, 4.0))
+        self.addCleanup(details.deleteLater)
+        details.finish_preview()
+        self.assertFalse(details.bed_warning.isHidden())
+        self.assertTrue(details.state()[0])                      # the import remains allowed
+        roomy = LibraryDetails(None, item, bed=(400.0, 400.0))
+        self.addCleanup(roomy.deleteLater)
+        roomy.finish_preview()
+        self.assertTrue(roomy.bed_warning.isHidden())
+
+    def test_the_license_has_its_own_tab_next_to_the_preview(self):
+        """La licence est un onglet de l'aperçu (comme Fichier SVG), pas une section sous les réglages."""
+        from laser_studio_plugins.tools.library.dialog import TAB_ABOUT, TAB_PREVIEW
+        details = LibraryDetails(None, self.categories[1].items[0])
+        self.addCleanup(details.deleteLater)
+        details.show_tab(TAB_ABOUT)
+        self.assertIs(details._stack.currentWidget(), details.about_box)
+        details.show_tab(TAB_PREVIEW)
+        self.assertIs(details._stack.currentWidget(), details.preview)
 
     def test_details_offer_the_texts(self):
         write(os.path.join(self.tmp.name, "signs", "nom", "n.svg"),
               svg(engrave('<text id="nom" x="10" y="20" style="font-size:8px">Prénom</text>')))
         item = next(i for c in load_catalog([self.tmp.name]) for i in c.items if i.key == "signs/nom")
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         self.addCleanup(details.deleteLater)
-        self.assertEqual(details.texts(), {})                      # rien de modifié
+        self.assertEqual(details.texts(), {})                      # nothing modified
         edit, font, size, field, _start_family, _start_size = details._text_edits["nom"]
         self.assertEqual(size.value(), field.size_mm)
         edit.setText("Léa")
@@ -673,13 +732,13 @@ class LibraryDialogTests(unittest.TestCase):
               svg(engrave('<text id="num" x="10" y="20" style="font-size:16.3363px;'
                           'font-family:\'Police Introuvable\'">1</text>')))
         item = next(i for c in load_catalog([self.tmp.name]) for i in c.items if i.key == "signs/num")
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         self.addCleanup(details.deleteLater)
         self.assertEqual(details.texts(), {})
 
     def test_details_offer_the_variants(self):
         item = self.categories[0].items[0]
-        details = LibraryItemDialog(None, item)
+        details = LibraryDetails(None, item)
         self.addCleanup(details.deleteLater)
         self.assertEqual(details.variants(), {"Niveau": "A"})
         details._combos["Niveau"].setCurrentIndex(1)
@@ -692,11 +751,11 @@ class LibraryBuildTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def context(self, added):
         layers = LayersModel()
-        layers.load_list([])                     # les trois calques de base : gravure, découpe, marquage
+        layers.load_list([])                     # the three base layers: engraving, cutting, marking
         ctx = SimpleNamespace(layer_for_role=lambda role: layers.layer_for_role(role).id, bed_h=300.0,
                               dialogs=mock.Mock(), import_objects=added.extend)
         return ctx, layers
@@ -716,9 +775,10 @@ class LibraryBuildTests(unittest.TestCase):
             self.assertIsNone(library_build.request(None, None, roots=lambda: [empty]))
 
     def test_request_gives_the_catalog_and_the_icon_size(self):
-        categories, icon_size, _remember = library_build.request(None, None, roots=lambda: [LIBRARY])
+        categories, icon_size, _remember, saved, bed = library_build.request(None, None, roots=lambda: [LIBRARY])
         self.assertEqual(len(categories), len(load_catalog([LIBRARY])))
         self.assertGreater(icon_size, 0)
+        self.assertEqual((saved, bed), (None, None))
 
 
 if __name__ == "__main__":

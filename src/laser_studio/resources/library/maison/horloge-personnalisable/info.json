@@ -28,8 +28,30 @@
     "photo",
     "paramétrique"
   ],
-  "author": "",
-  "license": "",
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné par un générateur écrit pour Laser Studio Pro",
+    "en": "Drawn by a generator written for Laser Studio Pro",
+    "de": "Von einem für Laser Studio Pro geschriebenen Generator gezeichnet",
+    "es": "Dibujado por un generador escrito para Laser Studio Pro"
+  },
+  "credits": [
+    {
+      "what": {
+        "fr": "Chiffres (police Rubik)",
+        "en": "Numerals (Rubik font)",
+        "de": "Ziffern (Schrift Rubik)",
+        "es": "Números (fuente Rubik)"
+      },
+      "author": "Rubik Project Authors",
+      "license": "OFL-1.1",
+      "url": "https://github.com/googlefonts/rubik"
+    }
+  ],
+  "added": "2026-12-19",
   "parametric": {
     "builder": "horloge-personnalisable",
     "parameters": [
@@ -45,7 +67,11 @@
         "min": 200.0,
         "max": 250.0,
         "step": 10.0,
-        "choices": [200.0, 220.0, 250.0],
+        "choices": [
+          200.0,
+          220.0,
+          250.0
+        ],
         "unit": "mm"
       },
       {

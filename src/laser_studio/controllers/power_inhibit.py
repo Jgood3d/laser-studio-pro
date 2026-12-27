@@ -1,14 +1,14 @@
-"""Contrôleur : empêche la mise en veille selon le mode choisi dans les préférences.
+"""Controller: prevent sleep according to the mode chosen in the preferences.
 
-Modes (`ui_preferences` clé `power/inhibit_mode`) :
-- ``during_job`` (défaut) : de stream_starting jusqu'à stream_ended (file comprise) ;
-- ``while_connected`` : tant que le graveur est connecté ;
-- ``never`` : aucun blocage.
+Modes (`ui_preferences` key `power/inhibit_mode`):
+- ``during_job`` (default): from stream_starting to stream_ended (queue included);
+- ``while_connected``: as long as the engraver is connected;
+- ``never``: no inhibition.
 
-Case ``power/keep_display`` (défaut False) : garder aussi l'écran allumé.
+Box ``power/keep_display`` (default False): also keep the screen on.
 
     controller = PowerInhibitController(engraver, connection, log=window.log_message)
-    # plus tard, à la fermeture :
+    # later, on closing:
     controller.shutdown()
 """
 from __future__ import annotations
@@ -27,11 +27,19 @@ DISPLAY_KEY = "power/keep_display"
 
 
 class PowerInhibitController(QObject):
-    """Écoute les signaux du graveur et de la connexion, gère un seul inhibiteur."""
+    """Listen to the signals of the engraver and of the connection, manage a single inhibitor."""
 
     def __init__(self, engraver, connection, log=None, other_jobs=lambda: False, parent=None):
-        """`other_jobs()` : vrai si une gravure USB suivie dans un onglet n'est pas finie
-        (JobFollowController.local_active) ; appeler refresh() quand cela change."""
+        """`other_jobs()`: true if a USB engraving followed in a tab is not finished
+        (JobFollowController.local_active); call refresh() when this changes.
+
+        Args:
+            engraver: engraver controller.
+            connection: machine connection.
+            log: function receiving the messages, or None.
+            other_jobs: tells whether a followed USB engraving is running.
+            parent: Qt parent.
+        """
         super().__init__(parent)
         self._other_jobs = other_jobs
         self._engraver = engraver
@@ -45,25 +53,45 @@ class PowerInhibitController(QObject):
         engraver.stream_ended.connect(self._on_stream_ended)
         connection.connection_changed.connect(self._on_connection_changed)
 
-        # Appliquer l'état initial (ex. reconnexion au démarrage).
+        # Apply the initial state (e.g. reconnection at startup).
         self._sync()
 
     def mode(self) -> str:
+        """Chosen sleep prevention mode (during_job if the stored value is unknown).
+
+        Returns:
+            One of the `MODE_` constants.
+        """
         value = ui_preferences().get(MODE_KEY, MODE_DURING_JOB)
         if value not in (MODE_DURING_JOB, MODE_WHILE_CONNECTED, MODE_NEVER):
             return MODE_DURING_JOB
         return value
 
     def keep_display(self) -> bool:
+        """True if the screen must also be kept on.
+
+        Returns:
+            The stored choice.
+        """
         return ui_preferences().get_bool(DISPLAY_KEY, False)
 
     def set_mode(self, mode: str) -> None:
+        """Save the sleep prevention mode and apply it.
+
+        Args:
+            mode: one of the `MODE_` constants.
+        """
         if mode not in (MODE_DURING_JOB, MODE_WHILE_CONNECTED, MODE_NEVER):
             mode = MODE_DURING_JOB
         ui_preferences().set(MODE_KEY, mode)
         self._sync()
 
     def set_keep_display(self, keep: bool) -> None:
+        """Save whether the screen must be kept on and apply it.
+
+        Args:
+            keep: True to keep the screen on.
+        """
         ui_preferences().set(DISPLAY_KEY, bool(keep))
         self._sync()
 
@@ -89,7 +117,7 @@ class PowerInhibitController(QObject):
         return self._streaming or self._other_jobs()
 
     def refresh(self) -> None:
-        """Une gravure suivie dans un onglet a commencé ou s'est terminée."""
+        """An engraving followed in a tab has started or ended."""
         self._sync()
 
     def _sync(self) -> None:
@@ -109,8 +137,8 @@ class PowerInhibitController(QObject):
             self._inhibitor = None
             return
         if isinstance(inhibitor, NullInhibitor) or type(inhibitor).__name__ == "NullInhibitor":
-            # NullInhibitor : moyen indisponible. On le mémorise pour ne pas
-            # spammer la console à chaque synchro, et on prévient une fois.
+            # NullInhibitor: means unavailable. It is memorized so as not to
+            # spam the console at each sync, and we warn once.
             self._inhibitor = inhibitor
             self._log(tr("power.inhibit_unavailable"))
             return
@@ -127,7 +155,7 @@ class PowerInhibitController(QObject):
         self._inhibitor = None
 
     def shutdown(self) -> None:
-        """À appeler à la fermeture de l'application : lève toujours le blocage."""
+        """To call when the application closes: always lifts the inhibition."""
         self._streaming = False
         self._connected = False
         self._release()

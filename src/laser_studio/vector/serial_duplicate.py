@@ -1,39 +1,68 @@
-"""Duplication en série dans l'éditeur vectoriel : logique pure (sans Qt), testable seule.
+"""Series duplication in the vector editor: pure logic (without Qt), testable alone.
 
-Un « exemplaire » est la liste des objets sélectionnés (contour de découpe, gravure, texte...). L'exemplaire 0
-est l'original, les autres en sont des clones. Chaque exemplaire peut recevoir son propre texte (un prénom),
-puis les exemplaires sont rangés en grille (voir `layout_grid`) ou par imbrication automatique
-(voir vector/nesting_apply.py et controllers/layout.py, open_serial_duplicate).
+A "copy" is the list of selected objects (cutting contour, engraving, text...). Copy 0 is the original, the
+others are clones of it. Each copy can receive its own text (a first name), then the copies are arranged in a
+grid (see `layout_grid`) or by automatic nesting (see vector/nesting_apply.py and controllers/layout.py,
+open_serial_duplicate).
 
-Les fonctions reçoivent `clone(obj)` et `bounds(obj)` en paramètres : `bounds` renvoie le rectangle englobant
-monde (xmin, ymin, xmax, ymax), Y vers le haut, ou None si l'objet n'a aucun tracé.
+The functions receive `clone(obj)` and `bounds(obj)` as parameters: `bounds` returns the world bounding rectangle
+(xmin, ymin, xmax, ymax), Y upwards, or None if the object has no path.
 """
 import math
 
 from laser_studio.vector import text_fields
 
 MAX_COPIES = 500
-_EPS = 0.01          # tolérance (mm) pour décider qu'un texte dépasse du contour
+_EPS = 0.01          # tolerance (mm) to decide that a text overflows the contour
 
 
 def parse_names(text):
-    """Une ligne = un exemplaire. Les lignes vides sont ignorées, les espaces de début / fin retirés."""
+    """One line = one copy. Empty lines are ignored, leading / trailing spaces removed.
+
+    Args:
+        text: one name per line, None accepted.
+
+    Returns:
+        The list of names.
+    """
     return [line.strip() for line in str(text or "").splitlines() if line.strip()]
 
 
 def copy_count(names, count):
-    """Nombre d'exemplaires : celui de la liste de noms si elle n'est pas vide, sinon `count`."""
+    """Number of copies: that of the name list if it is not empty, otherwise `count`.
+
+    Args:
+        names: name list.
+        count: requested number.
+
+    Returns:
+        Number of copies, within 1..`MAX_COPIES`.
+    """
     n = len(names) if names else int(count)
     return max(1, min(n, MAX_COPIES))
 
 
 def default_columns(n):
-    """Colonnes d'une grille à peu près carrée."""
+    """Columns of a roughly square grid.
+
+    Args:
+        n: number of copies.
+
+    Returns:
+        Number of columns.
+    """
     return max(1, int(math.ceil(math.sqrt(max(1, n)))))
 
 
 def union_bounds(boxes):
-    """Rectangle englobant de plusieurs rectangles (les None sont ignorés) ; None s'il n'y en a aucun."""
+    """Bounding rectangle of several rectangles (Nones are ignored); None if there is none.
+
+    Args:
+        boxes: (xmin, ymin, xmax, ymax) rectangles or None.
+
+    Returns:
+        The common rectangle, or None.
+    """
     boxes = [b for b in boxes if b is not None]
     if not boxes:
         return None
@@ -42,16 +71,36 @@ def union_bounds(boxes):
 
 
 def grid_extent(n, cols, cell_w, cell_h, gap_x, gap_y):
-    """(largeur, hauteur) occupées par `n` cellules rangées sur `cols` colonnes."""
+    """(width, height) taken by `n` cells arranged in `cols` columns.
+
+    Args:
+        n: number of cells.
+        cols: number of columns.
+        cell_w: cell width.
+        cell_h: cell height.
+        gap_x: horizontal space.
+        gap_y: vertical space.
+
+    Returns:
+        (width, height).
+    """
     cols = max(1, min(int(cols), n))
     rows = int(math.ceil(n / cols))
     return (cols * cell_w + (cols - 1) * gap_x, rows * cell_h + (rows - 1) * gap_y)
 
 
 def text_at(copy, index):
-    """(texte, groupes qui le contiennent, du plus haut au plus proche) : `index` est la place du texte dans
-    l'exemplaire, ou un chemin (place, place dans le groupe, ...) pour un texte rangé dans un groupe (un modèle
-    de la bibliothèque arrive en groupes « Cut » et « Engrave »)."""
+    """(text, groups containing it, from the highest to the closest): `index` is the position of the text in the
+    copy, or a path (position, position in the group, ...) for a text stored in a group (a library model arrives
+    as "Cut" and "Engrave" groups).
+
+    Args:
+        copy: objects of a copy.
+        index: position, or path of positions, of the text.
+
+    Returns:
+        (text object, groups).
+    """
     path = index if isinstance(index, (tuple, list)) else (index,)
     parents = []
     obj = copy[path[0]]
@@ -62,8 +111,15 @@ def text_at(copy, index):
 
 
 def set_text(obj, text, bounds, keep_center=True):
-    """Remplace le texte de `obj`. Avec keep_center, le centre du texte reste à sa place (le texte est ancré
-    par son coin bas-gauche : sans cela, un nom plus long dépasserait vers la droite)."""
+    """Replace the text of `obj`. With keep_center, the centre of the text stays in place (the text is anchored by
+    its bottom left corner: without this, a longer name would overflow to the right).
+
+    Args:
+        obj: text object, modified in place.
+        text: new text.
+        bounds: function giving the rectangle of an object.
+        keep_center: keep the centre in place.
+    """
     before = bounds(obj)
     obj.text = text
     if not keep_center or before is None:
@@ -76,11 +132,24 @@ def set_text(obj, text, bounds, keep_center=True):
 
 
 def build_copies(objects, count, *, clone, bounds, text_index=None, names=None, keep_center=True):
-    """Liste d'exemplaires ; `copies[0]` est la liste des objets d'origine (le texte est modifié en place).
+    """List of copies; `copies[0]` is the list of original objects (the text is modified in place).
 
-    text_index : position, dans `objects`, du texte à personnaliser (None = pas de personnalisation).
-    names      : un texte par exemplaire (voir parse_names). Sans noms, un texte qui contient {n} est numéroté
-                 (vector/text_fields.py) : « N° {n} » devient « N° 1 », « N° 2 »…"""
+    text_index : position, in `objects`, of the text to personalize (None = no personalization).
+    names      : one text per copy (see parse_names). Without names, a text containing {n} is numbered
+    (vector/text_fields.py): "N° {n}" becomes "N° 1", "N° 2"…
+
+    Args:
+        objects: original objects.
+        count: number of copies.
+        clone: function copying an object.
+        bounds: function giving the rectangle of an object.
+        text_index: position of the text to personalize, or None.
+        names: one text per copy, or None.
+        keep_center: keep the centre of the text in place.
+
+    Returns:
+        The list of copies.
+    """
     objects = list(objects)
     names = list(names or [])
     if text_index is None:
@@ -93,20 +162,41 @@ def build_copies(objects, count, *, clone, bounds, text_index=None, names=None, 
         copies.append([clone(o) for o in objects])
     for copy, name in zip(copies, names):
         obj, parents = text_at(copy, text_index)
-        set_text(obj, name, bounds, keep_center)              # dans le repère du groupe : le centre y reste
+        set_text(obj, name, bounds, keep_center)              # in the group frame: the center stays there
         for group in parents:
             group.invalidate()
     return copies
 
 
 def copy_bounds(copy, bounds):
+    """Bounding rectangle of a copy; `bounds` gives that of an object.
+
+    Args:
+        copy: objects of a copy.
+        bounds: function giving the rectangle of an object.
+
+    Returns:
+        The rectangle, or None.
+    """
     return union_bounds([bounds(o) for o in copy])
 
 
 def layout_grid(copies, bounds, cols, gap_x, gap_y, upward=True):
-    """Range les exemplaires en grille, lecture de gauche à droite. Le premier reste en place ; les rangées
-    suivantes vont vers le haut (Y croissant) ou vers le bas. Chaque cellule a la taille du plus grand
-    exemplaire. Déplace les objets (x_mm, y_mm) et renvoie (largeur, hauteur) occupées."""
+    """Arrange the copies in a grid, read left to right. The first one stays in place; the following rows go upwards
+    (increasing Y) or downwards. Each cell has the size of the largest copy. Moves the objects (x_mm, y_mm) and
+    returns the (width, height) taken.
+
+    Args:
+        copies: list of copies, moved in place.
+        bounds: function giving the rectangle of an object.
+        cols: number of columns.
+        gap_x: horizontal space in mm.
+        gap_y: vertical space in mm.
+        upward: following rows go up.
+
+    Returns:
+        (width, height) in mm.
+    """
     boxes = [copy_bounds(c, bounds) for c in copies]
     sized = [b for b in boxes if b is not None]
     if not sized:
@@ -130,9 +220,19 @@ def layout_grid(copies, bounds, cols, gap_x, gap_y, upward=True):
 
 
 def overflowing(copies, text_index, bounds, nested_bounds=None):
-    """Indices des exemplaires dont le texte dépasse du reste du motif (le contour, typiquement).
-    Sans autre objet que le texte, rien à comparer : liste vide. `nested_bounds(texte, groupes)` : rectangle
-    monde d'un texte rangé dans des groupes (voir text_at)."""
+    """Indices of the copies whose text goes beyond the rest of the design (typically the contour). Without any
+    other object than the text, nothing to compare: empty list. `nested_bounds(text, groups)`: world rectangle of
+    a text stored in groups (see text_at).
+
+    Args:
+        copies: list of copies.
+        text_index: position of the text.
+        bounds: function giving the rectangle of an object.
+        nested_bounds: same for a text stored in groups, or None.
+
+    Returns:
+        Indices of the copies.
+    """
     top = text_index[0] if isinstance(text_index, (tuple, list)) else text_index
     result = []
     for i, copy in enumerate(copies):

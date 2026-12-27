@@ -1,16 +1,14 @@
 """Envoi au laser : les messages de l'application mêlés au G-Code dans la console (connexion, mode
 laser…) ne sont pas envoyés à GRBL, qui les refuserait (error:1) et interromprait la gravure."""
-import os
-import sys
 import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.grbl.streaming import gcode_lines
 
 try:
     from laser_studio.controllers import workers
-except ImportError:  # PyQt6/svg.path manquants
+except ImportError:  # PyQt6/svg.path missing
     workers = None
 
 

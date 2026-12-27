@@ -1,11 +1,10 @@
-"""Opérations booléennes sur des tracés (QPainterPath, QtGui sans widget) : ce que remplit un groupe
-d'objets selon son opération.
+"""Boolean operations on paths (QPainterPath, QtGui without widget): what a group of objects fills according to its
+operation.
 
-Chaque tracé est pris en règle pair-impair, comme le remplissage d'un objet seul (un trou dans une lettre
-reste un trou). L'ordre compte pour la différence : du dessous vers le dessus, le premier tracé moins
-tous les autres.
+Each path is taken with the even-odd rule, like the fill of a single object (a hole in a letter stays a hole).
+Order matters for the difference: from bottom to top, the first path minus all the others.
 
-    combine([dessous, dessus], DIFFERENCE)      # l'intérieur du dessous, moins celui du dessus
+    combine([bottom, top], DIFFERENCE)      # the inside of the bottom one, minus that of the top one
 """
 from functools import reduce
 
@@ -14,18 +13,18 @@ from PyQt6.QtGui import QPainterPath, QPainterPathStroker, QTransform
 
 from laser_studio.vector import bezier_nodes, bezier_path
 
-GROUP = "group"                  # simple groupe : chaque objet garde son remplissage et son calque
-UNION = "union"                  # la surface couverte par au moins un objet
-DIFFERENCE = "difference"        # l'objet du dessous moins ceux du dessus
-INTERSECTION = "intersection"    # la surface commune à tous les objets
-EXCLUSION = "exclusion"          # la surface couverte par un nombre impair d'objets
+GROUP = "group"                  # plain group: each object keeps its fill and layer
+UNION = "union"                  # the area covered by at least one object
+DIFFERENCE = "difference"        # the bottom object minus those above
+INTERSECTION = "intersection"    # the area common to all objects
+EXCLUSION = "exclusion"          # the area covered by an odd number of objects
 OPERATIONS = (GROUP, UNION, DIFFERENCE, INTERSECTION, EXCLUSION)
 BOOLEAN_OPERATIONS = OPERATIONS[1:]
 
-# Qt aplatit les courbes des opérations booléennes avec une tolérance d'environ une unité : en mm, un
-# cercle de 5 mm s'écarterait de 0,1 mm. Les tracés sont donc combinés à cette échelle, puis ramenés en mm.
+# Qt flattens the curves of boolean operations with a tolerance of about one unit: in mm, a
+# 5 mm circle would deviate by 0.1 mm. Paths are therefore combined at this scale, then brought back to mm.
 BOOLEAN_SCALE = 100.0
-# Courbes des objets combinés au-delà desquelles elles ne sont plus retrouvées dans le résultat (temps de calcul).
+# Curves of the combined objects beyond which they are no longer recovered in the result (computation time).
 MAX_CURVES = 2000
 
 
@@ -46,15 +45,35 @@ def _xor(a, b):
 
 
 def _united(paths):
-    """Union des tracés, deux par deux : à la suite, chaque union reprendrait tout ce qui est déjà réuni."""
+    """Union of the paths, two by two: one after the other, each union would process again everything already
+    merged.
+
+    Args:
+        paths: non empty list of paths.
+
+    Returns:
+        Their union.
+    """
     while len(paths) > 1:
         paths = [a.united(b) for a, b in zip(paths[::2], paths[1::2])] + (paths[-1:] if len(paths) % 2 else [])
     return paths[0]
 
 
 def combine(paths, operation, curves=True):
-    """Tracé résultant de `paths` (du dessous vers le dessus) pour `operation`. GROUP juxtapose les tracés
-    sans les fusionner. `curves` faux : courbes laissées en petites droites, cinq fois plus vite (aperçu)."""
+    """Path resulting from `paths` (from bottom to top) for `operation`. GROUP juxtaposes the paths without merging
+    them. `curves` false: curves left as small straight lines, five times faster (preview).
+
+    Args:
+        paths: `QPainterPath` list, from bottom to top.
+        operation: one of `OPERATIONS`.
+        curves: find the curves again.
+
+    Returns:
+        The resulting path, empty without paths.
+
+    Raises:
+        ValueError: unknown operation.
+    """
     if operation not in OPERATIONS:
         raise ValueError(f"opération inconnue : {operation!r}")
     paths = [_even_odd(p) for p in paths]
@@ -79,11 +98,20 @@ def combine(paths, operation, curves=True):
 
 
 def _with_curves(result, sources, factor):
-    """`result`, aplati en petites droites par Qt, avec les courbes de Bézier des tracés `sources` (à l'échelle
-    `factor`) retrouvées là où il les suit : une union de courbes reste éditable courbe par courbe."""
+    """`result`, flattened into small straight lines by Qt, with the Bézier curves of the `sources` paths (at scale
+    `factor`) found again where it follows them: a union of curves remains editable curve by curve.
+
+    Args:
+        result: path flattened by Qt.
+        sources: original paths.
+        factor: scale of `result` relative to `sources`.
+
+    Returns:
+        The path with its curves, or `result`.
+    """
     curves = [seg for path in sources for sub in bezier_path.path_to_subpaths(_scaled(path, factor), kinds=False)
               for seg in (sub.segment(i) for i in range(sub.segment_count())) if seg[1] is not None]
-    # shortcut: au-delà de MAX_CURVES (gros textes), les courbes ne sont pas retrouvées ; à revoir si c'est lent.
+    # shortcut: beyond MAX_CURVES (big texts), curves are not recovered; to revisit if it is slow.
     if not curves or len(curves) > MAX_CURVES:
         return result
     subpaths = bezier_nodes.restore_curves(bezier_path.path_to_subpaths(result, kinds=False), curves)
@@ -91,9 +119,16 @@ def _with_curves(result, sources, factor):
 
 
 def paint_region(items):
-    """Surface peinte par des tracés superposés, dans l'ordre du dessin : [(tracé, efface)] ; un tracé
-    s'ajoute, ou efface ce qui est dessous (sert au contenu d'un <mask> SVG : clair visible, sombre caché).
-    Chaque tracé en règle pair-impair ; tracé vide si rien ne reste."""
+    """Area painted by superimposed paths, in drawing order: [(path, erases)]; a path adds itself, or erases what is
+    below (used for the content of an SVG <mask>: light visible, dark hidden). Each path with the even-odd rule;
+    empty path if nothing remains.
+
+    Args:
+        items: (path, light) pairs, in drawing order.
+
+    Returns:
+        The painted area, possibly empty.
+    """
     region = None
     for path, light in items:
         scaled = _scaled(_even_odd(path), BOOLEAN_SCALE)
@@ -113,10 +148,17 @@ def _has_area(path):
 
 
 def divide(paths, curves=True):
-    """Toutes les régions distinctes que découpent des tracés qui se chevauchent (comme « Division » dans
-    Inkscape) : chaque zone couverte par une même combinaison de tracés devient un tracé à part. Sert au
-    marquetage et aux pochoirs. Régions en mm, règle pair-impair ; l'ordre des tracés ne compte pas. `curves` : voir
-    combine."""
+    """All the distinct regions cut out by overlapping paths (like "Division" in Inkscape): each area covered by a
+    same combination of paths becomes a separate path. Used for marquetry and stencils. Regions in mm, even-odd
+    rule; the order of the paths does not count. `curves`: see combine.
+
+    Args:
+        paths: overlapping paths.
+        curves: see `combine`.
+
+    Returns:
+        One path per region.
+    """
     sources = [_scaled(_even_odd(p), BOOLEAN_SCALE) for p in paths]
     regions, covered = [], QPainterPath()
     for path in sources:
@@ -132,8 +174,15 @@ def divide(paths, curves=True):
 
 
 def islands(path):
-    """Les pièces séparées d'un tracé, chacune avec ses trous : un contour extérieur (profondeur paire) garde les
-    contours qu'il contient directement. Sert à « Couper avec le trait », dont le résultat tombe en morceaux."""
+    """The separate parts of a path, each with its holes: an outer contour (even depth) keeps the contours it
+    directly contains. Used by "Couper avec le trait" (cut with the line), whose result falls into pieces.
+
+    Args:
+        path: path with several contours.
+
+    Returns:
+        One path per part.
+    """
     polygons = [poly for poly in path.toSubpathPolygons() if len(poly) >= 3]
 
     def inside(inner, outer):
@@ -144,7 +193,7 @@ def islands(path):
     pieces = {i: [i] for i, d in enumerate(depth) if d % 2 == 0}
     for i, d in enumerate(depth):
         if d % 2:
-            # Le trou va au contour extérieur qui le contient d'un niveau au-dessus.
+            # The hole goes to the outer contour containing it one level above.
             owner = next((j for j in pieces if depth[j] == d - 1 and inside(polygons[i], polygons[j])), None)
             if owner is not None:
                 pieces[owner].append(i)
@@ -159,14 +208,23 @@ def islands(path):
 
 
 def stencil_bridges(path, width):
-    """Pochoir : chaque îlot (l'intérieur d'un « O », d'un « A ») tomberait à la découpe. Une barre verticale de
-    `width` mm, retirée du tracé, le relie à la matière autour, en haut et en bas. None sans îlot."""
+    """Stencil: each island (the inside of an "O", of an "A") would fall off when cutting. A vertical bar of `width`
+    mm, removed from the path, connects it to the surrounding material, at the top and bottom. None without
+    island.
+
+    Args:
+        path: the area.
+        width: bridge width in mm.
+
+    Returns:
+        The path with bridges, None without island.
+    """
     polygons = [poly for poly in path.toSubpathPolygons() if len(poly) >= 3]
     bars = QPainterPath()
     for i, poly in enumerate(polygons):
         owners = [other for j, other in enumerate(polygons)
                   if j != i and other.containsPoint(poly[0], Qt.FillRule.OddEvenFill)]
-        if len(owners) % 2:                    # profondeur impaire : un trou, donc un îlot dedans
+        if len(owners) % 2:                    # odd depth: a hole, hence an island inside
             box, outer = poly.boundingRect(), min(owners, key=lambda o: o.boundingRect().height()).boundingRect()
             bars.addRect(box.center().x() - width / 2, outer.top() - 1, width, outer.height() + 2)
     if bars.isEmpty():
@@ -175,8 +233,17 @@ def stencil_bridges(path, width):
 
 
 def cut_with_lines(path, lines, width=0.02):
-    """`path` (surface) coupé le long des traits `lines` (QPainterPath ouverts) : ses morceaux, séparés d'une
-    fente de `width` mm (invisible au laser). Liste vide si les traits ne le traversent pas."""
+    """`path` (area) cut along the strokes `lines` (open QPainterPaths): its pieces, separated by a slit of `width`
+    mm (invisible to the laser). Empty list if the strokes do not cross it.
+
+    Args:
+        path: the area.
+        lines: open paths.
+        width: slit width in mm.
+
+    Returns:
+        The pieces, or an empty list.
+    """
     stroker = QPainterPathStroker()
     stroker.setWidth(width * BOOLEAN_SCALE)
     slit = QPainterPath()

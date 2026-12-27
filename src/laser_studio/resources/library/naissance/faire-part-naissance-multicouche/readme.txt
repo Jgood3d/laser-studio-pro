@@ -32,12 +32,12 @@ après l'import (sélection, touche Suppr).
   1. Dans cette fiche, choisir la fenêtre et saisir les textes. L'onglet
      « Aperçu » montre la pièce telle qu'elle sera importée.
 
-  2. Cliquer sur « Importer dans l'éditeur vectoriel ». Le modèle arrive sur
+  2. Cliquer sur « Importer ». Le modèle arrive sur
      deux calques :
        - Gravure : sur le fond, le prénom et les informations ;
        - Découpe : les deux contours et la fenêtre de la face avant.
 
-  3. Dans l'onglet « Calques », choisir le profil matériau de votre
+  3. Dans l'onglet « Configurer », choisir le profil matériau de votre
      planche (ou régler vitesse, puissance et passes de chaque calque).
      Exemples pour du contreplaqué de 3 mm (à tester sur une chute) :
        - Gravure : 2000–3000 mm/min, 30–50 %
@@ -47,9 +47,9 @@ après l'import (sélection, touche Suppr).
      Configuration GRBL) : la gravure est faite avant la découpe, et les
      ouvertures avant le contour.
 
-  5. Cliquer sur « GÉNÉRER LE G-CODE », contrôler le parcours dans l'onglet
-     « Visualisation 2D G-Code », positionner la planche (« Cadrage »), puis
-     « ENVOYER AU LASER ».
+  5. Cliquer sur « Calculer le G-Code », contrôler le parcours dans l'onglet
+     « Graver », positionner la planche (« Cadrer »), puis
+     « Lancer ».
 
 --------------------------------------------------------------------------------
   ASSEMBLAGE

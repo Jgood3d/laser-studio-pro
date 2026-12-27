@@ -1,34 +1,32 @@
-"""Matrice de test à partir d'une image : image source et zone gravée."""
+"""Test matrix from an image: source image and engraved area."""
 
 from PIL import Image
 
 from laser_studio.i18n import tr
 from laser_studio.image import matrix as matrix_image
 
-# Résolutions d'image plausibles, en DPI : en dehors, la taille réelle de
-# l'image n'est pas déduite de sa résolution.
+# Plausible image resolutions, in DPI: outside them, the real size of
+# the image is not deduced from its resolution.
 PLAUSIBLE_DPI = (20.0, 2400.0)
 
 
 class MatrixImageController:
-    """Charge l'image du test (fichier, ou image du canevas) et
-    prépare la zone d'image gravée dans chaque case.
+    """Load the image of the test (file, or canvas image) and prepare the image area engraved in each cell.
 
         matrix_image = MatrixImageController(
             page, loaded_image=images.matrix_image, image_settings=images.matrix_settings
         )
         page.choose_image_requested.connect(matrix_image.choose_image)
 
-    `page` : la page « Matrice de test » (TestMatrixPage).
-    `loaded_image()` : (image PIL, largeur en mm) de l'image du canevas,
-    ou None s'il n'y en a pas. `image_settings()` : réglages du
-    tramage (voir models/image_settings.processing_params).
+    `page`: the "Test Matrix" page (TestMatrixPage). `loaded_image()`: (PIL image, width in mm) of the canvas
+    image, or None if there is none. `image_settings()`: dithering settings (see
+    models/image_settings.processing_params).
     """
 
     def __init__(self, page, loaded_image, image_settings, dialogs=None):
         self._page = page
-        # Boîtes de dialogue (UserDialogs) : centrées sur la page de la matrice
-        # par défaut, ou un objet qui répond à la place de l'utilisateur.
+        # Dialogs (UserDialogs): centered on the matrix page
+        # by default, or an object that answers in place of the user.
         if dialogs is None:
             from laser_studio.ui.user_dialogs import UserDialogs
             dialogs = UserDialogs(page)
@@ -37,8 +35,7 @@ class MatrixImageController:
         self._image_settings = image_settings
 
     def choose_image(self):
-        """Choix d'un fichier image pour le test, à sa taille réelle si sa
-        résolution est plausible."""
+        """Choice of an image file for the test, at its real size if its resolution is plausible."""
         page = self._page
         path = self._dialogs.open_file(tr("ui.mat_image_file_title"), tr("ui.mat_image_file_filter"))
         if not path:
@@ -57,8 +54,16 @@ class MatrixImageController:
 
     @staticmethod
     def _real_width_mm(image, dpi):
-        """Largeur réelle d'après la résolution de l'image si elle est
-        plausible, sinon None (la largeur saisie est gardée)."""
+        """Real width according to the resolution of the image if it is plausible, otherwise None (the entered width
+        is kept).
+
+        Args:
+            image: PIL image.
+            dpi: resolution of the file, a number or an (x, y) pair.
+
+        Returns:
+            The width in mm, or None.
+        """
         try:
             dpi_x = float(dpi[0] if isinstance(dpi, (tuple, list)) else dpi)
         except (TypeError, ValueError, IndexError):
@@ -69,7 +74,7 @@ class MatrixImageController:
         return None
 
     def use_loaded_image(self):
-        """Reprend l'image du canevas, à sa largeur sur le canevas."""
+        """Take the canvas image, at its width on the canvas."""
         loaded = self._loaded_image()
         if loaded is None:
             self._dialogs.info(tr("ui.mat_image_group"), tr("ui.mat_image_loaded_none"))
@@ -82,8 +87,11 @@ class MatrixImageController:
         )
 
     def on_image_test_toggled(self, checked):
-        """Test à partir d'une image coché sans image choisie : reprend
-        celle du canevas, s'il y en a une."""
+        """Test from an image ticked with no chosen image: take that of the canvas, if there is one.
+
+        Args:
+            checked: state of the box.
+        """
         if (
             checked
             and self._page.source_image is None
@@ -92,14 +100,19 @@ class MatrixImageController:
             self.use_loaded_image()
 
     def build_tile(self, lines_mm):
-        """Zone d'image à graver dans chaque case.
+        """Image area to engrave in each cell.
 
-        Recadrée puis traitée comme une gravure d'image (réglages de
-        l'image du canevas), à `lines_mm` lignes/mm. Renvoie {arr, w_mm,
-        h_mm, grayscale}, ou None (message affiché). Calcul court
-        (quelques centaines de pixels de côté) : fait ici, sans thread.
+        Cropped then processed like an image engraving (settings of the canvas image), at `lines_mm` lines/mm.
+        Return {arr, w_mm, h_mm, grayscale}, or None (message shown). Short computation (a few hundred pixels per
+        side): done here, without thread.
+
+        Args:
+            lines_mm: resolution in lines per mm.
+
+        Returns:
+            The tile with `arr`, `w_mm`, `h_mm` and `grayscale`, or None.
         """
-        # Import tardif : controllers/workers dépend de Qt et de numba.
+        # Late import: controllers/workers depends on Qt and numba.
         from laser_studio.controllers.workers import ImageProcessingWorker
 
         page = self._page
@@ -124,21 +137,21 @@ class MatrixImageController:
             "h_mm": h_mm,
             "lmm": lines_mm,
             **self._image_settings(),
-            # Ni miroir ni effet BD : la case de la matrice montre l'image elle-même.
+            # No mirror nor cartoon effect: the matrix cell shows the image itself.
             "mirror_h": False,
             "mirror_v": False,
             "cartoon_r": 0,
         }
-        # Négatif propre à la matrice (case dans le cadre « Test à partir
-        # d'une image »), prioritaire sur celui de l'image du canevas.
-        # hasattr : fakes de tests / anciennes pages sans la méthode gardent
-        # le négatif des réglages image.
+        # Negative specific to the matrix (checkbox in the "Test à partir
+        # d'une image" (test from an image) frame), takes priority over that of the canvas image.
+        # hasattr: test fakes / old pages without the method keep
+        # the negative of the image settings.
         if hasattr(page, "image_test_invert"):
             params["invert"] = page.image_test_invert()
         result = {}
         worker = ImageProcessingWorker(src.crop(box), params)
         worker.finished.connect(lambda arr, _img: result.update(arr=arr))
-        # Appel direct (et non start()) : synchrone, résultat prêt au retour.
+        # Direct call (and not start()): synchronous, result ready on return.
         worker.run()
         if "arr" not in result:
             self._dialogs.warning(tr("ui.mat_image_group"), tr("ui.mat_tile_too_small"))

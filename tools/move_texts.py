@@ -31,7 +31,7 @@ def take(path, rules):
         if isinstance(key, ast.Constant) and matches(key.value, rules):
             start = key.lineno - 1
             while start > 0 and lines[start - 1].strip().startswith("#"):
-                start -= 1                    # commentaire de la clé (« relu dans les anciens projets »…)
+                start -= 1                    # comment of the key ("reread in old projects"…)
             spans.append((start, value.end_lineno))
     taken = ["\n".join(lines[start:end]) for start, end in spans]
     for start, end in reversed(spans):

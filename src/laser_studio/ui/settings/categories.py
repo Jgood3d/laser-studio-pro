@@ -1,30 +1,37 @@
-"""Pages de réglages réunies dans une fenêtre, comme les paramètres de VS Code : la liste des catégories à
-gauche, la page choisie à droite, chacune dans sa zone défilante.
+"""Settings pages gathered in one window, like the settings of VS Code: the list of categories on the left, the
+chosen page on the right, each in its scrollable area.
 
     categories = SettingsCategories([("machine_params", "Paramètres du graveur", page), ("grbl", "GRBL", page2)])
     categories.show_page("grbl")
 """
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import QHBoxLayout, QListWidget, QScrollArea, QStackedWidget, QWidget
 
+from laser_studio.core.constants import HELP_HOME
+from laser_studio.ui.help import open_documentation
+
 LIST_WIDTH = 200
-# Taille minimale de la fenêtre « Paramètres » : l'éditeur des macros (liste et détail côte à côte) y tient,
-# les pages Caméra et Compagnon s'y affichent sans ascenseur.
+# Minimum size of the "Paramètres" window: the macro editor (list and detail side by side) fits in it,
+# the Camera and Compagnon pages show in it without a scroll bar.
 MIN_WIDTH, MIN_HEIGHT = 1180, 720
 
 
 class SettingsCategories(QWidget):
-    """`pages` : (clé, titre, page déjà construite) ; les pages restent les mêmes objets, le code qui lit
-    leurs widgets continue de fonctionner."""
+    """`pages`: (key, title, already built page); the pages remain the same objects, the code which reads their
+    widgets keeps working.
+    """
 
-    scrolls_itself = True       # SettingsWindow ne l'enveloppe pas dans une seconde zone défilante
+    scrolls_itself = True       # SettingsWindow does not wrap it in a second scroll area
 
     def __init__(self, pages, parent=None):
         super().__init__(parent)
         self.keys = [key for key, _title, _page in pages]
+        self._pages = [page for _key, _title, page in pages]
         self.list = QListWidget()
         self.list.setFixedWidth(LIST_WIDTH)
         self.list.setStyleSheet("QListWidget::item { padding: 6px 10px; }")
-        self.list.setProperty("role", "sidebar")          # liste des catégories : panneau latéral
+        self.list.setProperty("role", "sidebar")          # list of categories: side panel
         self.stack = QStackedWidget()
         for _key, title, page in pages:
             self.list.addItem(title)
@@ -41,10 +48,24 @@ class SettingsCategories(QWidget):
         layout.addWidget(self.stack, 1)
         self.list.setCurrentRow(0)
         self.setMinimumSize(MIN_WIDTH, MIN_HEIGHT)
+        QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=self._show_help)
+
+    def _show_help(self):
+        # The help page of the chosen category, otherwise the help home page.
+        open_documentation(getattr(self._pages[self.list.currentRow()], "HELP_PAGE", HELP_HOME), self)
 
     def show_page(self, key):
-        """Affiche la page `key` (et la sélectionne dans la liste)."""
+        """Show the page `key` (and select it in the list).
+
+        Args:
+            key: key of a page of `keys`.
+        """
         self.list.setCurrentRow(self.keys.index(key))
 
     def current_key(self):
+        """Key of the displayed page.
+
+        Returns:
+            The key of the displayed page.
+        """
         return self.keys[self.list.currentRow()]

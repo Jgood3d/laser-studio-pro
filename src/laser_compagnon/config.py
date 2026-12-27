@@ -1,15 +1,15 @@
-"""Configuration du Compagnon (config.toml) et identifiant unique.
+"""Configuration of the Compagnon (config.toml) and unique identifier.
 
-    name = "Atelier"                        # nom affiché dans Laser Studio (par défaut : nom de la machine)
-    port = 8443                             # port HTTPS
-    data_dir = "/var/lib/laser-compagnon"   # fichiers, historique, tokens, identifiant
-    tls_dir = "/etc/laser-compagnon/tls"    # certificat HTTPS (cert.pem) et sa clé (key.pem), créés au premier
-    lancement
-    max_file_mb = 200                       # taille maximale d'un fichier G-Code envoyé
-    max_storage_mb = 2000                   # place totale des fichiers enregistrés
+    name = "Atelier"                        # name displayed in Laser Studio (default: machine name)
+    port = 8443                             # HTTPS port
+    data_dir = "/var/lib/laser-compagnon"   # files, history, tokens, identifier
+    tls_dir = "/etc/laser-compagnon/tls"    # HTTPS certificate (cert.pem) and its key (key.pem), created at
+    first start
+    max_file_mb = 200                       # maximum size of an uploaded G-Code file
+    max_storage_mb = 2000                   # total room of the saved files
 
-Une clé inconnue ou une valeur du mauvais type est refusée au démarrage (ConfigError) : une faute de
-frappe ne doit pas passer inaperçue sur un appareil qui pilote un laser.
+An unknown key or a value of the wrong type is refused at startup (ConfigError): a typo must not go unnoticed on
+a device which drives a laser.
 """
 import os
 import socket
@@ -20,7 +20,7 @@ from laser_common.files import atomic_write_text
 
 DEFAULT_CONFIG_PATH = "/etc/laser-compagnon/config.toml"
 DEFAULTS = {
-    "name": None,          # None : nom de la machine (socket.gethostname)
+    "name": None,          # None: machine name (socket.gethostname)
     "port": 8443,
     "data_dir": "/var/lib/laser-compagnon",
     "tls_dir": "/etc/laser-compagnon/tls",
@@ -31,11 +31,21 @@ ID_FILE = "compagnon_id"
 
 
 class ConfigError(ValueError):
-    """Configuration illisible ou invalide (message destiné à l'administrateur)."""
+    """Unreadable or invalid configuration (message for the administrator)."""
 
 
 def load_config(path=None):
-    """Configuration complète : valeurs par défaut, remplacées par celles du fichier `path` s'il existe."""
+    """Complete configuration: default values, replaced by those of the file `path` if it exists.
+
+    Args:
+        path: TOML file, None or missing file for the default values.
+
+    Returns:
+        The complete validated configuration.
+
+    Raises:
+        ConfigError: unreadable file, unknown key or invalid value.
+    """
     config = dict(DEFAULTS)
     if path and os.path.exists(path):
         try:
@@ -51,7 +61,17 @@ def load_config(path=None):
 
 
 def validate(config):
-    """Vérifie les types et les bornes ; renvoie la configuration avec le nom par défaut rempli."""
+    """Check the types and bounds; returns the configuration with the default name filled.
+
+    Args:
+        config: configuration to check, completed in place.
+
+    Returns:
+        The same dictionary.
+
+    Raises:
+        ConfigError: wrong type or value out of bounds.
+    """
     if config["name"] is None:
         config["name"] = socket.gethostname()
     if not isinstance(config["name"], str) or not config["name"].strip():
@@ -72,8 +92,18 @@ def validate(config):
 
 
 def compagnon_id(data_dir):
-    """Identifiant unique et stable du Compagnon : créé au premier lancement dans `data_dir`, puis relu.
-    Laser Studio retrouve un Compagnon par cet identifiant, même s'il change d'adresse IP."""
+    """Unique and stable identifier of the Compagnon: created at the first start in `data_dir`, then read again.
+    Laser Studio finds a Compagnon again by this identifier, even if its IP address changes.
+
+    Args:
+        data_dir: data directory, created if needed.
+
+    Returns:
+        The UUID as a string.
+
+    Raises:
+        ConfigError: the identifier file is unreadable.
+    """
     path = os.path.join(data_dir, ID_FILE)
     try:
         with open(path, encoding="utf-8") as f:
@@ -82,7 +112,7 @@ def compagnon_id(data_dir):
     except FileNotFoundError:
         pass
     except ValueError as e:
-        # Fichier abîmé : ne pas le remplacer en silence, Laser Studio verrait un autre Compagnon.
+        # Damaged file: do not replace it silently, Laser Studio would see another Compagnon.
         raise ConfigError(f"{path} : identifiant illisible ({e})") from e
     os.makedirs(data_dir, mode=0o700, exist_ok=True)
     value = str(uuid.uuid4())

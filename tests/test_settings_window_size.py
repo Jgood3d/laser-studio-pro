@@ -1,19 +1,14 @@
 """Fenêtre de réglages (SettingsWindow) : assez large pour toute la page."""
 
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
     from job_fakes import memory_preferences
-    from PyQt6.QtWidgets import QApplication, QHBoxLayout, QLabel, QWidget
+    from PyQt6.QtWidgets import QHBoxLayout, QLabel, QWidget
     from laser_studio.ui.settings.window import SettingsWindow
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     SettingsWindow = None
 
 
@@ -30,18 +25,18 @@ def wide_page(width):
 class SettingsWindowSizeTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
-        memory_preferences(self)                 # rien d'écrit dans les vrais réglages
+        memory_preferences(self)                 # nothing written to the real settings
 
     def make(self, page):
         window = SettingsWindow(None, "Test", page, "test")
         self.addCleanup(window.deleteLater)
         return window
 
-    # Sans écran, Qt simule un écran de 800 px : la fenêtre est limitée à
-    # 90 % de sa largeur, d'où une page de 600 px.
+    # Without a screen, Qt simulates an 800 px screen: the window is limited to
+    # 90 % of its width, hence a 600 px page.
     def test_a_wide_page_widens_the_window(self):
         window = self.make(wide_page(600))
         window.show()
@@ -55,7 +50,7 @@ class SettingsWindowSizeTests(unittest.TestCase):
     def test_a_saved_width_that_is_too_narrow_is_widened(self):
         window = self.make(wide_page(600))
         window.resize(400, 500)
-        window.close()  # mémorise 400 px
+        window.close()  # remembers 400 px
         again = self.make(wide_page(600))
         self.assertGreater(again.width(), 600)
 
@@ -66,7 +61,7 @@ class SettingsCategoriesTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         memory_preferences(self)
@@ -77,7 +72,7 @@ class SettingsCategoriesTests(unittest.TestCase):
         categories = SettingsCategories([("machine_params", "Graveur", machine), ("grbl", "GRBL", grbl)])
         window = SettingsWindow(None, "Paramètres", categories, "settings")
         self.addCleanup(window.deleteLater)
-        self.assertIs(window.scroll, categories)                     # pas de zone défilante autour de la liste
+        self.assertIs(window.scroll, categories)                     # no scroll area around the list
         categories.show_page("grbl")
         self.assertIs(categories.stack.currentWidget().widget(), grbl)
         self.assertEqual(categories.list.currentRow(), 1)
@@ -91,7 +86,7 @@ class AppearancePageTests(unittest.TestCase):
 
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_choosing_a_theme_triggers_its_action_and_the_list_follows_the_checked_one(self):
         from PyQt6.QtGui import QAction
@@ -109,12 +104,12 @@ class AppearancePageTests(unittest.TestCase):
         self.assertEqual((page.language.currentData(), page.theme.currentData()), ("fr", "dark"))
         triggered = []
         themes["new_dusk"].triggered.connect(lambda: triggered.append("new_dusk"))
-        page.theme.activated.emit(1)                                # l'utilisateur choisit New Dusk
+        page.theme.activated.emit(1)                                # the user chooses New Dusk
         self.assertEqual(triggered, ["new_dusk"])
-        for code, action in themes.items():                         # le contrôleur coche le seul thème choisi
+        for code, action in themes.items():                         # the controller ticks only the chosen theme
             action.setChecked(code == "new_dusk")
         self.assertEqual(page.theme.currentData(), "new_dusk")
-        for code, action in themes.items():                         # puis revient au thème sombre
+        for code, action in themes.items():                         # then goes back to the dark theme
             action.setChecked(code == "dark")
         self.assertEqual(page.theme.currentData(), "dark")
 

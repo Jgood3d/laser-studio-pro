@@ -1,6 +1,6 @@
-"""Vue en direct de la caméra active (webcam du poste ou caméra d'un Compagnon) : les images sont lues dans un
-thread (une caméra du Compagnon demande une requête HTTPS par image) et remises à la vue par le signal
-frame_ready. La caméra est ouverte au démarrage et fermée à l'arrêt : rien ne tourne quand la fenêtre est fermée.
+"""Live view of the active camera (webcam of the computer or camera of a Compagnon): the images are read in a thread
+(a Compagnon camera needs one HTTPS request per image) and handed to the view through the frame_ready signal. The
+camera is opened at start and closed at stop: nothing runs when the window is closed.
 """
 import threading
 import time
@@ -15,22 +15,36 @@ from laser_studio.i18n import tr
 
 log = get_logger()
 
-FRAME_INTERVAL = 0.1        # 10 images par seconde au plus (une webcam locale) ; un Compagnon en donne moins
+FRAME_INTERVAL = 0.1        # 10 frames per second at most (a local webcam); a Compagnon gives fewer
 
 
 def bgr_to_qimage(frame):
-    """Image BGR (OpenCV) en QImage indépendante du tableau numpy."""
+    """BGR (OpenCV) image as a QImage independent of the numpy array.
+
+    Args:
+        frame: BGR array of the camera.
+
+    Returns:
+        A copy as an RGB `QImage`.
+    """
     rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
     h, w, ch = rgb.shape
     return QImage(rgb.data, w, h, ch * w, QImage.Format.Format_RGB888).copy()
 
 
 class CameraLiveFeed(QObject):
-    frame_ready = pyqtSignal(QImage, float)     # image, images par seconde
+    """Live images of the active camera, read in a thread (see the module)."""
+
+    frame_ready = pyqtSignal(QImage, float)     # image, frames per second
     failed = pyqtSignal(str)
 
     def __init__(self, camera, parent=None):
-        """`camera` : CameraController (caméra du profil actif, correction de l'objectif)."""
+        """`camera`: CameraController (camera of the active profile, lens correction).
+
+        Args:
+            camera: camera controller.
+            parent: Qt parent.
+        """
         super().__init__(parent)
         self.camera = camera
         self.undistort = False
@@ -38,15 +52,18 @@ class CameraLiveFeed(QObject):
 
     @property
     def lens_available(self):
+        """True if the active camera has a lens calibration."""
         profile = self.camera.profile
         return bool(profile and profile.lens)
 
     @property
     def camera_name(self):
+        """Displayed name of the active camera ("" without profile)."""
         profile = self.camera.profile
         return (profile.display_name or profile.device_id) if profile else ""
 
     def start(self):
+        """Open the camera and start reading images; emits failed without camera."""
         self.stop()
         if self.camera.profile is None:
             self.failed.emit(tr("camera.err.no_device"))
@@ -56,6 +73,7 @@ class CameraLiveFeed(QObject):
                          daemon=True).start()
 
     def stop(self):
+        """Stop reading images."""
         if self._stop is not None:
             self._stop.set()
             self._stop = None

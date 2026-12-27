@@ -1,7 +1,8 @@
-"""Objets de l'éditeur vectoriel <-> algorithme d'imbrication (vector/nesting.py) : extrait les contours des
-objets, regroupe ceux qui vont ensemble (un trou ou un détail gravé suit sa pièce), puis reporte sur les
-objets les positions et rotations calculées en gardant chaque groupe rigide. Sans canevas : le contrôleur
-(controllers/layout.py) met ensuite la vue à jour."""
+"""Objects of the vector editor <-> nesting algorithm (vector/nesting.py): extracts the contours of the objects,
+groups those that go together (a hole or an engraved detail follows its part), then applies the computed
+positions and rotations to the objects, keeping each group rigid. Without canvas: the controller
+(controllers/layout.py) then updates the view.
+"""
 from PyQt6.QtGui import QTransform
 
 from laser_studio.vector import nesting as ng
@@ -9,25 +10,47 @@ from laser_studio.vector import order as vo
 
 
 def object_polygons(obj):
-    """Contours de l'objet en mm, repère monde (origine en bas à gauche, Y vers le haut)."""
+    """Contours of the object in mm, world coordinates (origin at the bottom left, Y upwards).
+
+    Args:
+        obj: drawing object.
+
+    Returns:
+        Contours, lists of (x, y).
+    """
     return [[(pt.x(), pt.y()) for pt in poly] for poly in obj.world_path().toSubpathPolygons(QTransform())]
 
 
 def build_pieces(objects):
-    """(pièces, membres) : `pièces[i]` = tous les contours du groupe i, `membres[i]` = ses objets."""
+    """(pieces, members): `pieces[i]` = all the contours of group i, `members[i]` = its objects.
+
+    Args:
+        objects: drawing objects.
+
+    Returns:
+        (pieces, members).
+    """
     pieces, members, _ = build_pieces_with_flags(objects)
     return pieces, members
 
 
 def build_pieces_with_flags(objects, is_cut=None):
-    """(pièces, membres, drapeaux) : comme `build_pieces`, avec pour chaque contour de chaque pièce un booléen,
-    vrai si l'objet qui le porte est de découpe (`is_cut(objet)` ; None : tous). Seuls ces contours font des
-    creux pour l'imbrication : une gravure sur la pièce n'en fait pas.
+    """(pieces, members, flags): like `build_pieces`, with for each contour of each part a boolean, true if the
+    object carrying it is a cutting one (`is_cut(object)`; None: all). Only these contours make voids for
+    nesting: an engraving on the part does not.
 
-    Une image liée (`is_attachment`) suit la pièce de découpe sur laquelle elle est posée, même si son cadre
-    dépasse du contour (une photo plus large que le dossier) : elle bouge et tourne avec elle sans compter dans
-    son emprise (hors de la pièce, rien n'est gravé). Posée sur aucun contour de découpe, elle garde son
-    ancien rôle : son cadre est une pièce qui reçoit les objets qu'il contient."""
+    A bound image (`is_attachment`) follows the cutting part it sits on, even if its frame goes beyond the
+    contour (a photo wider than the folder): it moves and rotates with it without counting in its footprint
+    (outside the part, nothing is engraved). Sitting on no cutting contour, it keeps its old role: its frame is a
+    part that receives the objects it contains.
+
+    Args:
+        objects: drawing objects.
+        is_cut: function telling if an object is cut, None for all.
+
+    Returns:
+        (pieces, members, flags).
+    """
     hosts = [o for o in objects if not _is_attachment(o)]
     loose = [o for o in objects if _is_attachment(o)]
     shapes = [object_polygons(o) for o in hosts]
@@ -43,12 +66,12 @@ def build_pieces_with_flags(objects, is_cut=None):
         if owner is None:
             orphans.append((obj, frame))
         else:
-            members[owner].append(obj)                    # suit sa pièce ; ses contours ne comptent pas dans l'emprise
+            members[owner].append(obj)                    # follows its part; its contours do not count in the footprint
     absorbed = set()
     for obj, frame in orphans:
         mine = [k for k in range(len(pieces)) if k not in absorbed and _inside_frame(pieces[k], frame)]
         absorbed.update(mine)
-        # La pièce de l'image, avec les pièces (un texte gravé...) que son cadre contient.
+        # The part of the image, with the parts (an engraved text...) its frame contains.
         piece = list(frame) + [poly for k in mine for poly in pieces[k]]
         flag = [bool(is_cut(obj)) if is_cut is not None else True] * len(frame) + [f for k in mine for f in flags[k]]
         pieces.append(piece)
@@ -63,8 +86,16 @@ def _is_attachment(obj):
 
 
 def _frame_samples(frame, count=9):
-    """Points répartis dans le cadre (polygone le plus grand de `frame`) : une grille `count` x `count` de son
-    rectangle englobant, réduite à ce qui est dans le cadre (il peut être tourné)."""
+    """Points spread in the frame (largest polygon of `frame`): a `count` x `count` grid of its bounding rectangle,
+    reduced to what is inside the frame (it may be rotated).
+
+    Args:
+        frame: polygons of the image frame.
+        count: grid size.
+
+    Returns:
+        (points, outline), or ([], None).
+    """
     polys = [p for p in frame if len(p) >= 3]
     if not polys:
         return [], None
@@ -76,8 +107,17 @@ def _frame_samples(frame, count=9):
 
 
 def _owner_piece(frame, pieces, flags):
-    """Indice de la pièce de découpe qui porte l'image dont le cadre est `frame`, ou None : celle dont la matière
-    (ses contours de découpe, règle pair-impair : un trou n'en est pas) couvre le plus de points du cadre."""
+    """Index of the cutting part carrying the image whose frame is `frame`, or None: the one whose material (its
+    cutting contours, even-odd rule: a hole is not material) covers the most points of the frame.
+
+    Args:
+        frame: polygons of the image frame.
+        pieces: contours of each part.
+        flags: cutting flags of each part.
+
+    Returns:
+        The part index, or None.
+    """
     samples, _ = _frame_samples(frame)
     if not samples:
         return None
@@ -95,7 +135,7 @@ def _owner_piece(frame, pieces, flags):
 
 
 def _inside_frame(polys, frame):
-    """Vrai si tous les points d'échantillon de `polys` sont dans le cadre de l'image."""
+    """True if all the sample points of `polys` are within the frame of the image."""
     _, outline = _frame_samples(frame)
     if outline is None:
         return False
@@ -104,11 +144,19 @@ def _inside_frame(polys, frame):
 
 
 def apply_result(members, result):
-    """Déplace et tourne chaque groupe placé, d'un seul bloc (positions écrites dans les objets).
+    """Move and rotate each placed group, as one block (positions written into the objects).
 
-    La transformation d'un objet est : translation (x, y), puis rotation, puis échelle. Tourner un groupe de
-    `angle` autour de son pivot revient donc à tourner la position de chaque objet autour du pivot, et à
-    ajouter `angle` à sa propre rotation. Renvoie la liste des objets déplacés."""
+    The transformation of an object is: translation (x, y), then rotation, then scale. Rotating a group by
+    `angle` around its pivot therefore amounts to rotating the position of each object around the pivot, and
+    adding `angle` to its own rotation. Return the list of moved objects.
+
+    Args:
+        members: objects of each part.
+        result: `NestResult`.
+
+    Returns:
+        The moved objects.
+    """
     moved = []
     for placement in result.placements:
         for obj in members[placement.index]:

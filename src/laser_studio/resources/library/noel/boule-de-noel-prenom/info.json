@@ -11,5 +11,25 @@
     "de": "Durchbrochene Weihnachtskugel (Schneeflocke) mit Aufhängeöse und einem auf das Mittelband gravierten Vornamen, vor dem Import einzugeben.",
     "es": "Bola de Navidad calada (copo de nieve) con una anilla para colgarla, y un nombre grabado en la banda central, a escribir antes de importar."
   },
-  "tags": ["noël", "christmas", "boule", "ornament", "sapin", "prénom", "flocon", "cadeau"]
+  "tags": [
+    "noël",
+    "christmas",
+    "boule",
+    "ornament",
+    "sapin",
+    "prénom",
+    "flocon",
+    "cadeau"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Für Laser Studio Pro gezeichnet",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2026-11-19"
 }

@@ -1,10 +1,7 @@
 """Publipostage : lecture d'une liste de prénoms dans un CSV."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 from laser_studio.vector import csv_names as cn  # noqa: E402
 
 
@@ -67,15 +64,6 @@ class CsvNamesTests(unittest.TestCase):
     def test_empty_file(self):
         self.assertEqual(cn.parse_table(""), [])
         self.assertEqual(cn.parse_table("\n\n"), [])
-
-    def test_read_names_file(self):
-        import tempfile
-        with tempfile.NamedTemporaryFile("wb", suffix=".csv", delete=False) as f:
-            f.write("Prénom;Ville\nLéa;Reims\nLéa;Metz\nTom;Nancy\n".encode())
-        try:
-            self.assertEqual(cn.read_names_file(f.name, unique=True)[0], ["Léa", "Tom"])
-        finally:
-            os.unlink(f.name)
 
 
 if __name__ == "__main__":

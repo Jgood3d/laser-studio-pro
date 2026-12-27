@@ -1,10 +1,10 @@
-"""Outils de la souris du canevas vectoriel (VectorCanvasView) : chacun garde son état et traite les
-événements de son mode ; le canevas leur passe la main, dans l'ordre de priorité de ses gestionnaires
-(mousePressEvent, mouseMoveEvent, mouseReleaseEvent, keyPressEvent).
+"""Mouse tools of the vector canvas (VectorCanvasView): each keeps its state and handles the events of its mode; the
+canvas hands over to them, in the priority order of its handlers (mousePressEvent, mouseMoveEvent,
+mouseReleaseEvent, keyPressEvent).
 
-- snapping.EndpointSnap : accroche aux extrémités et sommets des tracés, repère jaune ;
-- drawing.DrawingTool : ligne, rectangle (3 points), cercle, ellipse, dimensions au clavier ;
-- measure.MeasureTool : distance entre deux points, annotations ;
-- node_edit.NodeEditor : sommets d'un tracé (déplacer, ajouter, supprimer) ;
-- moving.MoveTool : déplacement groupé de la sélection (grille magnétique), panoramique.
+- snapping.EndpointSnap: snapping to the ends and vertices of paths, yellow mark;
+- drawing.DrawingTool: line, rectangle (3 points), circle, ellipse, dimensions from the keyboard;
+- measure.MeasureTool: distance between two points, annotations;
+- node_edit.NodeEditor: vertices of a path (move, add, delete);
+- moving.MoveTool: grouped move of the selection (magnetic grid), panning.
 """

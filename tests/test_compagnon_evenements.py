@@ -4,14 +4,13 @@ client trop lent, et API. Échantillonnage appelé à la main : résultats sans 
 import json
 import os
 import queue
-import sys
 import tempfile
 import time
 import threading
 import unittest
 from unittest import mock
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_common.grbl.simulator import SIMULATED_PORT
 from laser_compagnon import events as ev
@@ -22,7 +21,7 @@ from laser_compagnon.machines import MachineRegistry
 try:
     from laser_compagnon.app import create_app, shutdown
     from laser_compagnon.config import load_config
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 SIM = {"id": "simulation", "device": SIMULATED_PORT, "description": "Graveur simulé", "usb": False}
@@ -58,10 +57,11 @@ class EventBusTests(unittest.TestCase):
         self.addCleanup(self.registry.shutdown)
         self.addCleanup(self.jobs.shutdown)
         self.temperature = 40.0
+        self.throttled = 0
         self.bus = ev.EventBus(self.registry, self.files, self.jobs, self.tmp.name,
-                               temperature=lambda: self.temperature)
+                               temperature=lambda: self.temperature, throttled=lambda: self.throttled)
         self.inbox = queue.Queue()
-        self.bus._subscribers.append(self.inbox)          # abonné sans thread : sample() appelé à la main
+        self.bus._subscribers.append(self.inbox)          # subscriber without a thread: sample() called by hand
         self.clock = 1000.0
 
     def sample(self, advance=0.3):
@@ -86,7 +86,7 @@ class EventBusTests(unittest.TestCase):
         self.assertIn("machine.state", self.types(received))
         position = dict(received)["machine.position"]
         self.assertEqual(position, {"machine_id": "simulation", "x": 0.0, "y": 0.0, "z": 0.0})
-        self.assertEqual(self.sample(), [])                     # rien n'a changé : rien n'est publié
+        self.assertEqual(self.sample(), [])                     # nothing changed: nothing is published
         self.registry.disconnect("simulation")
         self.registry.remove("simulation")
         self.assertEqual(self.types(self.sample()), ["machine.removed"])
@@ -102,6 +102,18 @@ class EventBusTests(unittest.TestCase):
         self.assertTrue(wait_for(lambda: machine.job is None))
         finished = dict(self.sample(advance=1.1))["job.finished"]
         self.assertEqual((finished["id"], finished["status"]), (job.id, "finished"))
+        self.assertNotIn("job.finished", self.types(self.sample(advance=1.1)))    # only once
+
+    def test_job_ended_between_two_samples_is_finished_once(self):
+        """Gravure commencée et finie entre deux relevés (jamais vue en cours) : son job.finished part quand même."""
+        self.registry.add("simulation", "Sim")
+        machine = self.registry.connect("simulation")
+        self.assertTrue(wait_for(lambda: machine.query_state() == "Idle"))
+        self.sample()
+        job = self.jobs.start("simulation", self.files.add(SHORT)["id"])
+        self.assertTrue(wait_for(lambda: machine.job is None))
+        finished = [data for event_type, data in self.sample() if event_type == "job.finished"]
+        self.assertEqual([(f["id"], f["status"]) for f in finished], [(job.id, "finished")])
 
     def test_ports_and_files(self):
         self.sample()
@@ -121,7 +133,68 @@ class EventBusTests(unittest.TestCase):
         self.temperature = 80.0
         warnings = self.sample(advance=31)
         self.assertEqual(warnings, [("system.warning", {"code": "cpu_hot", "temperature_c": 80.0})])
-        self.assertEqual(self.sample(advance=31), [])           # toujours chaud : pas de répétition
+        self.assertEqual(self.sample(advance=31), [])           # still hot: no repetition
+
+    def test_power_warning_once_while_undervoltage(self):
+        self.sample(advance=31)
+        self.throttled = 0x50005                     # value read on Julien's Raspberry
+        warnings = self.sample(advance=31)
+        self.assertEqual(warnings, [("system.warning", {"code": "power_low", "undervoltage": True,
+                                                        "throttled": True})])
+        self.assertEqual(self.sample(advance=31), [])
+        self.throttled = 0x50000                     # back to normal: occurred only (no alert)
+        self.assertEqual(self.sample(advance=31), [])
+        self.throttled = 0x1
+        self.assertEqual(dict(self.sample(advance=31))["system.warning"]["throttled"], False)
+
+    def test_no_power_warning_outside_raspberry(self):
+        self.throttled = None
+        self.assertEqual(self.sample(advance=31), [])
+
+
+class PowerStateTests(unittest.TestCase):
+    def test_flags(self):
+        self.assertIsNone(ev.power_state(None))
+        self.assertEqual(ev.power_state(0x50005), {"undervoltage": True, "throttled": True,
+                                                   "undervoltage_since_boot": True, "raw": "0x50005",
+                                                   "voltage_v": None})
+        self.assertEqual(ev.power_state(0, 5.1)["voltage_v"], 5.1)
+        self.assertEqual(ev.power_state(0)["undervoltage"], False)
+
+    def test_reads_the_status_word(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            path = os.path.join(tmp, "get_throttled")
+            with open(path, "w", encoding="ascii") as f:
+                f.write("0x50005\n")
+            self.assertEqual(ev.cpu_throttled(path), 0x50005)
+            self.assertIsNone(ev.cpu_throttled(os.path.join(tmp, "absent")))
+
+
+class ThrottledFallbackTests(unittest.TestCase):
+    def test_falls_back_to_vcgencmd(self):
+        done = mock.Mock(stdout="throttled=0x50005\n")
+        with mock.patch.object(ev, "THROTTLED_FILES", ("/absent/one", "/absent/two")), \
+                mock.patch("laser_compagnon.events.subprocess.run", return_value=done):
+            self.assertEqual(ev.cpu_throttled(), 0x50005)
+
+    def test_none_when_nothing_answers(self):
+        with mock.patch.object(ev, "THROTTLED_FILES", ("/absent/one",)), \
+                mock.patch("laser_compagnon.events.subprocess.run", side_effect=FileNotFoundError):
+            self.assertIsNone(ev.cpu_throttled())
+
+
+class SupplyVoltageTests(unittest.TestCase):
+    def run_with(self, **kwargs):
+        with mock.patch("laser_compagnon.events.subprocess.run", **kwargs):
+            return ev.supply_voltage()
+
+    def test_reads_the_pmic_voltage(self):
+        done = mock.Mock(stdout="EXT5V_V volt(24)=4.91650000V\n")
+        self.assertEqual(self.run_with(return_value=done), 4.92)
+
+    def test_none_without_the_command_or_the_measure(self):
+        self.assertIsNone(self.run_with(side_effect=FileNotFoundError))
+        self.assertIsNone(self.run_with(return_value=mock.Mock(stdout="error=1 error_msg=\"Command not registered\"")))
 
 
 class StreamTests(unittest.TestCase):
@@ -131,8 +204,10 @@ class StreamTests(unittest.TestCase):
         self.registry = MachineRegistry(self.tmp.name, list_ports=list)
         files = FileStore(self.tmp.name, 2 ** 20, 10 * 2 ** 20)
         self.bus = ev.EventBus(self.registry, files, JobManager(self.registry, files, JobHistory(self.tmp.name),
-                                                                self.tmp.name), self.tmp.name)
-        self.addCleanup(self.bus.close)                        # le thread d'échantillonnage s'arrête avec le test
+                                                                self.tmp.name), self.tmp.name,
+                               # not the real temperature: a loaded machine (parallel suite) exceeds 75 °C
+                               temperature=lambda: None, throttled=lambda: None)
+        self.addCleanup(self.bus.close)                        # the sampling thread stops with the test
 
     def test_snapshot_first_then_events_and_keepalive(self):
         subscriber = self.bus.subscribe()
@@ -142,7 +217,7 @@ class StreamTests(unittest.TestCase):
         self.bus.publish("machine.added", {"id": "x"})
         self.assertEqual(parse(next(flow)), ("machine.added", {"id": "x"}))
         self.assertEqual(next(flow), ": keepalive\n\n")
-        flow.close()                                            # client parti
+        flow.close()                                            # client gone
         self.assertEqual(self.bus._subscribers, [])
 
     def test_subscriber_limit(self):
@@ -160,14 +235,14 @@ class StreamTests(unittest.TestCase):
         for i in range(5):
             self.bus.publish("machine.added", {"id": i})
         self.assertNotIn(subscriber, self.bus._subscribers)
-        rest = list(flow)                                       # le flux se termine
+        rest = list(flow)                                       # the stream ends
         self.assertTrue(all(message.startswith("id:") for message in rest))
 
     def test_close_ends_every_stream_and_the_sampling_thread(self):
         subscriber = self.bus.subscribe()
         thread = self.bus._thread
-        self.bus.close()                                        # arrêt du service
-        self.assertIsNone(subscriber.get(timeout=1))            # fin du flux
+        self.bus.close()                                        # service shutdown
+        self.assertIsNone(subscriber.get(timeout=1))            # end of the stream
         thread.join(timeout=2)
         self.assertFalse(thread.is_alive())
 
@@ -185,7 +260,7 @@ class StreamTests(unittest.TestCase):
 
         threading.Thread(target=gc_during_subscribe, daemon=True).start()
         if not done.wait(2):
-            self.bus._lock = threading.RLock()       # verrou perdu : un neuf, pour que la suite ne se bloque pas
+            self.bus._lock = threading.RLock()       # lock lost: a new one, so that what follows does not block
             self.fail("verrou du flux d'événements bloqué")
 
 

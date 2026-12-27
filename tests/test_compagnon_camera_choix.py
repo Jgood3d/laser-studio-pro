@@ -1,21 +1,17 @@
 """Caméra d'un Compagnon dans la fenêtre Caméra de Laser Studio (lot 5b) : identifiants, liste des caméras
 (webcams locales puis celles des Compagnons) et choix de la capture par CameraController.open_capture."""
-import os
-import sys
 import unittest
 from unittest import mock
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QWidget
     from job_fakes import memory_preferences
     from laser_common.camera.capture import CameraCapture, CameraDevice
     from laser_studio.compagnon.camera import remote_camera_id, split_remote_camera_id
     from laser_studio.controllers.camera import CameraController
-except ImportError:  # PyQt6 ou OpenCV absent
+except ImportError:  # PyQt6 or OpenCV absent
     CameraController = None
 
 
@@ -23,7 +19,7 @@ except ImportError:  # PyQt6 ou OpenCV absent
 class CameraChoiceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def setUp(self):
         memory_preferences(self)
@@ -49,7 +45,7 @@ class CameraChoiceTests(unittest.TestCase):
         self.assertEqual(self.controller.open_capture(), "distante")
         self.assertEqual(self.opened, ["compagnon-camera:abc/0"])
         self.controller.set_active_device("2", "Camera 2")
-        capture = self.controller.open_capture()                       # webcam locale, pas encore ouverte
+        capture = self.controller.open_capture()                       # local webcam, not opened yet
         self.assertIsInstance(capture, CameraCapture)
         self.assertEqual((capture.index, capture.is_open), (2, False))
 

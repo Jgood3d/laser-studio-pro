@@ -15,7 +15,6 @@ dependencies = [
     "opencv-contrib-python-headless",
     "pillow",
     "PyQt6",
-    "PyQt6-WebEngine",
     "pyqtgraph",
     "pyserial",
     "pyyaml",
@@ -43,8 +42,8 @@ exclude = ["laser_compagnon*"]
 
 [tool.setuptools.package-data]
 laser_studio = ["resources/**/*"]
-# Stencil Studio : page de l'interface, traductions, police, modèle de détourage.
-stencil_studio = ["ui/studio.html", "locales/*.json", "resources/fonts/*.ttf", "resources/models/*.onnx"]
+# Stencil Studio : traductions, police, modèle de détourage.
+stencil_studio = ["locales/*.json", "resources/fonts/*.ttf", "resources/models/*.onnx"]
 
 # Analyse statique lancée par la CI (job « checks » de .github/workflows/tests.yml) : erreurs, PEP 8 (lignes de
 # 120 caractères au plus) et écritures plus simples ; « ruff check src tools tests main.py » avant de pousser.
@@ -55,7 +54,10 @@ target-version = "py312"
 [tool.ruff.lint]
 # PEP 8 (E, W), erreurs (F), écritures modernes (UP), pièges courants (B), simplifications (SIM, C4, PIE, RET,
 # FURB) et concaténations de chaînes implicites (ISC).
-select = ["E", "W", "F", "UP", "B", "SIM", "C4", "PIE", "RET", "FURB", "ISC"]
+select = ["E", "W", "F", "UP", "B", "SIM", "C4", "PIE", "RET", "FURB", "ISC",
+          # Docstring présente sur ce que publie la référence du code (voir per-file-ignores) ; dans une rubrique
+          # Args:, tous les paramètres sont décrits (D417).
+          "D100", "D101", "D102", "D103", "D104", "D417"]
 ignore = [
     "B023",    # fonction définie dans une boucle : ici toujours appelée dans la même itération (tri, recherche)
     "B905",    # zip(strict=) : beaucoup de zip(a, a[1:]) volontairement de longueurs différentes
@@ -65,7 +67,12 @@ ignore = [
     "SIM117",  # with imbriqués : plus lisibles quand les contextes n'ont rien à voir
 ]
 
+[tool.ruff.lint.pydocstyle]
+convention = "google"
+
 [tool.ruff.lint.per-file-ignores]
+# Docstrings exigées et contrôlées (D1xx, D417) dans src/ seulement.
+"!src/**" = ["D1", "D417"]
 # Textes traduits : une entrée par langue sur une ligne, même longue.
 "src/laser_studio/i18n/texts/*" = ["E501"]
 "src/laser_studio_plugins/tools/*/texts.py" = ["E501"]

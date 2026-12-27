@@ -1,6 +1,6 @@
-"""Petits widgets réutilisables, partagés par plusieurs parties de l'interface.
+"""Small reusable widgets, shared by several parts of the interface.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.widgets import AutoHideLabel, FloatingToolBar, HistoryLineEdit
 """

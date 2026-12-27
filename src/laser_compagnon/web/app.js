@@ -26,6 +26,11 @@ const TEXTS = {
     confirm_delete: "Supprimer « {file} » ?", confirm_forget: "Oublier la machine « {machine} » ?",
     confirm_revoke: "Révoquer « {client} » ?", ask_name: "Nom de la machine :", ask_rename: "Nouveau nom :",
     no_machine: "Aucune machine connectée pour graver.", warning: "Alerte du Compagnon : {code}",
+    power_low: "⚠ Alimentation du Raspberry insuffisante : il est {state}. Les liaisons USB et Wi-Fi peuvent se couper " +
+      "en pleine gravure. Changez le chargeur (5 V, 3 A minimum) ou le câble.",
+    power_undervoltage: "en sous-tension", power_throttled: "bridé", power_both: "en sous-tension et bridé",
+    power_past: "Alimentation : OK en ce moment, mais une sous-tension a eu lieu depuis le démarrage.",
+    power_ok: "Alimentation : OK",
     connection_lost: "Liaison perdue avec le Compagnon, nouvel essai…",
     system: "Système", console: "Console", send: "Envoyer",
     cameras: "Caméras", clear_history: "Effacer l'historique", reboot: "Redémarrer le Raspberry",
@@ -66,6 +71,11 @@ const TEXTS = {
     confirm_delete: "Delete “{file}”?", confirm_forget: "Forget the machine “{machine}”?",
     confirm_revoke: "Revoke “{client}”?", ask_name: "Machine name:", ask_rename: "New name:",
     no_machine: "No connected machine to engrave on.", warning: "Compagnon warning: {code}",
+    power_low: "⚠ The Raspberry's power supply is too weak: it is {state}. USB and Wi-Fi may drop in the middle of an " +
+      "engraving. Replace the charger (5 V, 3 A minimum) or the cable.",
+    power_undervoltage: "under-voltage", power_throttled: "throttled", power_both: "under-voltage and throttled",
+    power_past: "Power supply: OK right now, but an under-voltage occurred since boot.",
+    power_ok: "Power supply: OK",
     connection_lost: "Connection to the Compagnon lost, retrying…",
     system: "System", console: "Console", send: "Send",
     cameras: "Cameras", clear_history: "Clear history", reboot: "Restart the Raspberry",
@@ -175,6 +185,8 @@ async function start() {
   $("#who").textContent = `${state.me.name} · ${state.me.role}`;
   await Promise.all([loadFiles(), loadJobs(), loadCameras(), loadMacros(), loadAdmin()]);
   listen();
+  clearInterval(start.systemTimer);                    // l'alerte d'alimentation s'efface d'elle-même quand elle cesse
+  start.systemTimer = setInterval(loadAdmin, 10000);
 }
 
 async function login(body) {
@@ -233,7 +245,10 @@ function listen() {
   });
   for (const type of ["file.added", "file.removed"]) events.addEventListener(type, loadFiles);
   for (const type of ["port.added", "port.removed"]) events.addEventListener(type, loadAdmin);
-  events.addEventListener("system.warning", (e) => toast(t("warning", { code: JSON.parse(e.data).code })));
+  events.addEventListener("system.warning", (e) => {
+    const warning = JSON.parse(e.data);
+    if (warning.code === "power_low") loadAdmin(); else toast(t("warning", { code: warning.code }));
+  });
   events.onerror = () => toast(t("connection_lost"));        // EventSource se reconnecte tout seul
 }
 
@@ -397,6 +412,17 @@ function renderAdmin() {
       : button("validate", t("validate"), { port: p.id })}</div></td></tr>`;
   }).join("")}</table>` : `<p class="muted">${t("none")}</p>`);
   const sys = state.system;
+  const line = $("#power-alert");
+  const power = sys && sys.power;
+  const bad = power && (power.undervoltage || power.throttled);
+  line.hidden = !power;
+  line.classList.toggle("bad", !!bad);
+  if (power) {
+    const volts = power.voltage_v != null ? ` · ${power.voltage_v.toFixed(2)} V` : "";
+    line.textContent = bad ? t("power_low", { state: t(power.undervoltage && power.throttled ? "power_both"
+      : power.undervoltage ? "power_undervoltage" : "power_throttled") }) + volts
+      : t(power.undervoltage_since_boot ? "power_past" : "power_ok") + volts;
+  }
   $("#system").textContent = sys ? t("system_line", { version: sys.version, free: sys.disk_free_mb,
     total: sys.disk_total_mb, temperature: sys.temperature_c != null ? `${sys.temperature_c.toFixed(0)} °C` : "",
     engraving: sys.engraving }) : "";

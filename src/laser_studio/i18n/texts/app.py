@@ -1,8 +1,12 @@
-"""Textes de l'interface : fenêtre, menus, onglets, aide, projet, démarrage, Stencil Studio. Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: window, menus, tabs, help, project, startup, Stencil Studio. Key -> {language: text}; see
+i18n/translations.py.
+"""
 
 TEXTS = {
-    # --- Menu Fichier ---
-    "menu.file": {"fr": "Fichier", "en": "File", "de": "Datei", "es": "Archivo"},
+    # --- File menu ---
+    # Menu bar titles: "&" before the letter of Alt + letter (underlined by Qt), never the same letter
+    # twice in one language (tests/test_settings_windows.py). Elsewhere, remove the "&" (search_entries.clean).
+    "menu.file": {"fr": "&Fichier", "en": "&File", "de": "&Datei", "es": "&Archivo"},
     "menu.file.save_project": {
         "fr": "Enregistrer le projet", "en": "Save Project",
         "de": "Projekt speichern", "es": "Guardar proyecto",
@@ -32,7 +36,7 @@ TEXTS = {
         "de": "Vektorzeichnung exportieren", "es": "Exportar el dibujo vectorial",
     },
 
-    # --- Menu Affichage ---
+    # --- View menu ---
     "menu.view": {"fr": "Affichage", "en": "View", "de": "Ansicht", "es": "Vista"},
     "menu.view.bottom_panel": {"fr": "Panneau du bas", "en": "Bottom panel", "de": "Unteres Feld",
                                "es": "Panel inferior"},
@@ -42,7 +46,7 @@ TEXTS = {
         "de": "Warteschlange",
         "es": "Cola de trabajos",
     },
-    "panel.machine": {"fr": "Graveur", "en": "Engraver", "de": "Graviergerät", "es": "Grabadora"},
+    "panel.machine": {"fr": "Graveur", "en": "Engraver", "de": "Lasergravierer", "es": "Grabadora"},
     "panel.toggle_tip": {
         "fr": "Replier / déplier le panneau (Ctrl+J)",
         "en": "Collapse / expand the panel (Ctrl+J)",
@@ -50,10 +54,10 @@ TEXTS = {
         "es": "Plegar / desplegar el panel (Ctrl+J)",
     },
 
-    # --- Menus Paramètres et Outils ---
+    # --- Settings and Tools menus ---
     "menu.settings": {"fr": "Paramètres", "en": "Settings", "de": "Einstellungen", "es": "Ajustes"},
-    "menu.tools": {"fr": "Outils", "en": "Tools", "de": "Werkzeuge", "es": "Herramientas"},
-    # --- Import des exports de Stencil Studio (controllers/stencil_import.py) ---
+    "menu.tools": {"fr": "&Outils", "en": "&Tools", "de": "&Werkzeuge", "es": "&Herramientas"},
+    # --- Import of Stencil Studio exports (controllers/stencil_import.py) ---
     "stencil.imported": {
         "fr": "Stencil Studio : « {name} » importé.", "en": "Stencil Studio: “{name}” imported.",
         "de": "Stencil Studio: „{name}“ importiert.", "es": "Stencil Studio: «{name}» importado.",
@@ -79,14 +83,6 @@ TEXTS = {
         "fr": " Calques créés : {names}.", "en": " Layers created: {names}.",
         "de": " Erstellte Ebenen: {names}.", "es": " Capas creadas: {names}.",
     },
-    "stencil.import_fallback": {
-        "fr": "Stencil Studio : import impossible ({error}), import standard à la place.",
-        "en": "Stencil Studio: import failed ({error}), using the standard import instead.",
-        "de": "Stencil Studio: Import fehlgeschlagen ({error}), stattdessen Standardimport.",
-        "es": "Stencil Studio: importación imposible ({error}), se usa la importación estándar.",
-    },
-    "menu.tools.stencil_studio": {"fr": "Stencil Studio", "en": "Stencil Studio",
-                                  "de": "Stencil Studio", "es": "Stencil Studio"},
     "menu.tools.import_vector": {
         "fr": "Importer SVG / DXF / image…",
         "en": "Import SVG / DXF / image…",
@@ -198,7 +194,7 @@ TEXTS = {
         "es": "Barra de herramientas",
     },
 
-    # --- Menu Langue ---
+    # --- Language menu ---
     "settings.appearance": {"fr": "Langue et thème", "en": "Language and theme", "de": "Sprache und Design",
                             "es": "Idioma y tema"},
     "settings.language_hint": {
@@ -207,7 +203,7 @@ TEXTS = {
         "de": "Wird beim nächsten Start der Anwendung übernommen.",
         "es": "Se aplica la próxima vez que se inicie la aplicación.",
     },
-    # --- Alimentation (mise en veille) ---
+    # --- Power (sleep) ---
     "settings.power": {
         "fr": "Alimentation",
         "en": "Power",
@@ -229,7 +225,7 @@ TEXTS = {
     "settings.power.while_connected": {
         "fr": "Tant que le graveur est connecté",
         "en": "While the engraver is connected",
-        "de": "Solange der Gravierer verbunden ist",
+        "de": "Solange der Lasergravierer verbunden ist",
         "es": "Mientras el grabador esté conectado",
     },
     "settings.power.never": {
@@ -309,8 +305,8 @@ TEXTS = {
               "este cambio se aplique a toda la interfaz.",
     },
 
-    # --- Menu Aide ---
-    "menu.job": {"fr": "Job", "en": "Job", "de": "Job", "es": "Trabajo"},
+    # --- Help menu ---
+    "menu.job": {"fr": "&Job", "en": "&Job", "de": "&Job", "es": "&Trabajo"},
     "menu.job.generate": {"fr": "Générer le G-Code", "en": "Generate G-Code", "de": "G-Code erzeugen",
                           "es": "Generar el G-Code"},
     "menu.job.frame": {"fr": "Cadrer", "en": "Frame", "de": "Umriss abfahren", "es": "Encuadrar"},
@@ -328,7 +324,7 @@ TEXTS = {
     "menu.job.emergency_stop_tip": {
         "fr": "Arrête tout de suite le graveur (F9) : le laser s'éteint et le travail est abandonné.",
         "en": "Stops the engraver immediately (F9): the laser turns off and the job is abandoned.",
-        "de": "Hält den Gravierer sofort an (F9): Der Laser schaltet ab und der Auftrag wird abgebrochen.",
+        "de": "Hält den Lasergravierer sofort an (F9): Der Laser schaltet ab und der Auftrag wird abgebrochen.",
         "es": "Detiene el grabador de inmediato (F9): el láser se apaga y el trabajo se abandona.",
     },
     "status.gcode_stale": {"fr": "G-Code à régénérer", "en": "G-Code out of date", "de": "G-Code veraltet",
@@ -339,28 +335,31 @@ TEXTS = {
         "de": "Seit der Erzeugung haben sich Einstellungen geändert: klicken (oder F5), um den G-Code neu zu erzeugen.",
         "es": "Los ajustes han cambiado desde la generación: haga clic (o F5) para volver a generar el G-Code.",
     },
-    "menu.help": {"fr": "Aide", "en": "Help", "de": "Hilfe", "es": "Ayuda"},
+    "menu.help": {"fr": "&Aide", "en": "&Help", "de": "&Hilfe", "es": "A&yuda"},
     "menu.help.version": {"fr": "Version", "en": "Version", "de": "Version", "es": "Versión"},
     "menu.help.documentation": {"fr": "Documentation", "en": "Documentation",
                                  "de": "Dokumentation", "es": "Documentación"},
-    "help.title": {"fr": "Documentation de Laser Studio Pro",
-                   "en": "Laser Studio Pro documentation",
-                   "de": "Laser Studio Pro Dokumentation",
-                   "es": "Documentación de Laser Studio Pro"},
-    "help.back": {"fr": "Précédent", "en": "Back", "de": "Zurück", "es": "Atrás"},
-    "help.forward": {"fr": "Suivant", "en": "Forward", "de": "Vor", "es": "Adelante"},
-    "help.home": {"fr": "Sommaire", "en": "Contents", "de": "Inhalt", "es": "Índice"},
-    "help.not_found": {"fr": "Documentation introuvable (dossier resources/doc/ absent).",
-                       "en": "Documentation not found (resources/doc/ folder missing).",
-                       "de": "Dokumentation nicht gefunden (Ordner resources/doc/ fehlt).",
-                       "es": "Documentación no encontrada (falta la carpeta resources/doc/)."},
+    "menu.help.videos": {"fr": "Vidéos (YouTube)", "en": "Videos (YouTube)",
+                         "de": "Videos (YouTube)", "es": "Vídeos (YouTube)"},
+    "help.videos_open_failed": {
+        "fr": "Le navigateur ne s'est pas ouvert. Les vidéos sont à l'adresse :<br>{url}",
+        "en": "The web browser did not open. The videos are at:<br>{url}",
+        "de": "Der Browser wurde nicht geöffnet. Die Videos finden Sie unter:<br>{url}",
+        "es": "El navegador no se ha abierto. Los vídeos están en:<br>{url}",
+    },
+    "help.open_failed": {
+        "fr": "Le navigateur ne s'est pas ouvert. La documentation est à l'adresse :<br>{url}",
+        "en": "The web browser did not open. The documentation is at:<br>{url}",
+        "de": "Der Browser wurde nicht geöffnet. Die Dokumentation finden Sie unter:<br>{url}",
+        "es": "El navegador no se ha abierto. La documentación está en:<br>{url}",
+    },
     "menu.help.about": {"fr": "À propos et soutien…", "en": "About and support…",
                         "de": "Über und Unterstützung…", "es": "Acerca de y apoyo…"},
 
-    # --- Onglets du panneau de réglages ---
+    # --- Tabs of the settings panel ---
     "tab.machine_params": {
         "fr": "Paramètres du graveur", "en": "Engraver Settings",
-        "de": "Gravierer-Einstellungen", "es": "Ajustes del grabador",
+        "de": "Lasergravierer-Einstellungen", "es": "Ajustes del grabador",
     },
     "tab.test_matrix": {
         "fr": "Matrice de test", "en": "Test matrix",
@@ -385,7 +384,7 @@ TEXTS = {
         "es": "Generar prueba de ida y vuelta",
     },
 
-        # --- Interface principale ---
+        # --- Main interface ---
     "dialog.about.license": {
         "fr": "Logiciel libre, sous licence GNU GPL v3.",
         "en": "Free software, under the GNU GPL v3 license.",
@@ -492,7 +491,7 @@ TEXTS = {
         "es": "Software de control GRBL para grabadoras/cortadoras láser<br>"
               "Grabado de imágenes, corte/grabado vectorial y capas multiuso.",
     },
-    # --- Projets ---
+    # --- Projects ---
     "project.save_title": {
         "fr": "Enregistrer le projet laser",
         "en": "Save laser project",
@@ -531,6 +530,31 @@ TEXTS = {
         "en": "Engravings in progress, each with its progress: choose one to open its tab",
         "de": "Laufende Gravuren mit ihrem Fortschritt: Wählen Sie eine, um ihren Reiter zu öffnen",
         "es": "Grabados en curso, cada uno con su avance: elija uno para abrir su pestaña",
+    },
+    "header.tools": {
+        "fr": "Outils ({count})", "en": "Tools ({count})", "de": "Werkzeuge ({count})",
+        "es": "Herramientas ({count})",
+    },
+    "header.tools_tip": {
+        "fr": "Les outils ouverts depuis le menu Outils : choisissez-en un pour ouvrir son onglet",
+        "en": "Tools opened from the Tools menu: choose one to open its tab",
+        "de": "Aus dem Menü Werkzeuge geöffnete Werkzeuge: Wählen Sie eines, um seinen Reiter zu öffnen",
+        "es": "Herramientas abiertas desde el menú Herramientas: elija una para abrir su pestaña",
+    },
+    "header.menu": {"fr": "Menus", "en": "Menus", "de": "Menüs", "es": "Menús"},
+    "header.menu_tip": {
+        "fr": "Menus Fichier, Job, Outils et Aide",
+        "en": "File, Job, Tools and Help menus",
+        "de": "Menüs Datei, Job, Werkzeuge und Hilfe",
+        "es": "Menús Archivo, Trabajo, Herramientas y Ayuda",
+    },
+    "drawer.fold_tip": {
+        "fr": "Replier la colonne de droite", "en": "Fold the right column",
+        "de": "Rechte Spalte einklappen", "es": "Plegar la columna derecha",
+    },
+    "drawer.unfold_tip": {
+        "fr": "Déplier la colonne de droite", "en": "Unfold the right column",
+        "de": "Rechte Spalte ausklappen", "es": "Desplegar la columna derecha",
     },
     "header.close_step": {
         "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",
@@ -878,7 +902,7 @@ TEXTS = {
         "es": "Cancelar",
     },
 
-    # --- Caméra (alignement plateau) ---
+    # --- Camera (bed alignment) ---
     "menu.tools.camera_live": {
         "fr": "Vue caméra en direct…",
         "en": "Live camera view…",
@@ -895,7 +919,7 @@ TEXTS = {
                        "es": "Acercar (Ctrl++)"},
     "ui.zoom_out_tip": {"fr": "Zoom arrière (Ctrl+-)", "en": "Zoom out (Ctrl+-)", "de": "Verkleinern (Strg+-)",
                         "es": "Alejar (Ctrl+-)"},
-    # --- Durées (i18n/durations.py) ---
+    # --- Durations (i18n/durations.py) ---
     "time.seconds": {"fr": "{s} s", "en": "{s} s", "de": "{s} s", "es": "{s} s"},
     "time.minutes": {"fr": "{m} min {s:02d} s", "en": "{m} min {s:02d} s", "de": "{m} min {s:02d} s",
                      "es": "{m} min {s:02d} s"},
@@ -922,7 +946,7 @@ TEXTS = {
     "menu.help.search": {
         "fr": "Rechercher une action…", "en": "Find an action…", "de": "Aktion suchen…", "es": "Buscar una acción…",
     },
-    # --- Recherche d'une action (F3) ---
+    # --- Action search (F3) ---
     "search.placeholder": {
         "fr": "Nom d'une action ou d'un réglage", "en": "Name of an action or a setting",
         "de": "Name einer Aktion oder Einstellung", "es": "Nombre de una acción o de un ajuste",
@@ -953,7 +977,7 @@ TEXTS = {
     "search.refused": {
         "fr": "« {name} » : {reason}", "en": "“{name}”: {reason}", "de": "„{name}“: {reason}", "es": "«{name}»: {reason}",
     },
-    # Mots de sens voisin : groupes séparés par « | ». Un mot tapé trouve aussi les actions nommées avec les autres.
+    # Words of close meaning: groups separated by "|". A typed word also finds the actions named with the others.
     "search.synonyms": {
         "fr": "lancer démarrer graver envoyer laser | couper découper trancher ciseaux diviser | supprimer effacer "
               "enlever retirer | annuler défaire | refaire rétablir | générer calculer créer | connecter brancher port "
@@ -1110,19 +1134,19 @@ TEXTS = {
         "es": "mida primero una longitud",
     },
     "search.why.disconnected": {
-        "fr": "graveur non connecté", "en": "engraver not connected", "de": "Gravierer nicht verbunden",
+        "fr": "graveur non connecté", "en": "engraver not connected", "de": "Lasergravierer nicht verbunden",
         "es": "grabador no conectado",
     },
     "search.why.alarm": {
-        "fr": "graveur en alarme", "en": "engraver in alarm", "de": "Gravierer im Alarmzustand",
+        "fr": "graveur en alarme", "en": "engraver in alarm", "de": "Lasergravierer im Alarmzustand",
         "es": "grabador en alarma",
     },
     "search.why.unresponsive": {
-        "fr": "le graveur ne répond pas", "en": "the engraver does not respond", "de": "der Gravierer antwortet nicht",
+        "fr": "le graveur ne répond pas", "en": "the engraver does not respond", "de": "der Lasergravierer reagiert nicht",
         "es": "el grabador no responde",
     },
     "search.why.busy": {
-        "fr": "graveur occupé", "en": "engraver busy", "de": "Gravierer beschäftigt", "es": "grabador ocupado",
+        "fr": "graveur occupé", "en": "engraver busy", "de": "Lasergravierer beschäftigt", "es": "grabador ocupado",
     },
     "menu.help.first_steps": {
         "fr": "Premiers pas…",
@@ -1150,7 +1174,7 @@ TEXTS = {
               "the engraver. If something goes wrong, click “Copy” and paste the text into your message to "
               "support. It contains neither your drawings nor your files.",
         "de": "Dieses Protokoll beschreibt Ihre Installation, den Programmstart und die Verbindungsversuche "
-              "zum Graviergerät. Klicken Sie bei einem Problem auf „Kopieren“ und fügen Sie den Text in Ihre "
+              "zum Lasergravierer. Klicken Sie bei einem Problem auf „Kopieren“ und fügen Sie den Text in Ihre "
               "Nachricht an den Support ein. Es enthält weder Ihre Zeichnungen noch Ihre Dateien.",
         "es": "Este registro describe su instalación, el arranque del programa y los intentos de conexión con "
               "el grabador. Si hay un problema, haga clic en «Copiar» y pegue el texto en su mensaje al "
@@ -1180,6 +1204,77 @@ TEXTS = {
         "de": "Schließen",
         "es": "Cerrar",
     },
+    "diagnostic.system": {
+        "fr": "Système : {value}", "en": "System: {value}",
+        "de": "System: {value}", "es": "Sistema: {value}",
+    },
+    "diagnostic.package": {
+        "fr": "Paquet : {value}", "en": "Package: {value}",
+        "de": "Paket: {value}", "es": "Paquete: {value}",
+    },
+    "diagnostic.package_frozen": {
+        "fr": "exécutable autonome", "en": "standalone executable",
+        "de": "eigenständige Programmdatei", "es": "ejecutable autónomo",
+    },
+    "diagnostic.package_sources": {
+        "fr": "sources ou paquet Python", "en": "sources or Python package",
+        "de": "Quellcode oder Python-Paket", "es": "código fuente o paquete Python",
+    },
+    "diagnostic.program": {
+        "fr": "Programme : {value}", "en": "Program: {value}",
+        "de": "Programm: {value}", "es": "Programa: {value}",
+    },
+    "diagnostic.data": {
+        "fr": "Données : {value}", "en": "Data: {value}",
+        "de": "Daten: {value}", "es": "Datos: {value}",
+    },
+    "diagnostic.system_language": {
+        "fr": "Langue du système : {value}", "en": "System language: {value}",
+        "de": "Systemsprache: {value}", "es": "Idioma del sistema: {value}",
+    },
+    "diagnostic.options": {
+        "fr": "Options : {value}", "en": "Options: {value}",
+        "de": "Optionen: {value}", "es": "Opciones: {value}",
+    },
+    "diagnostic.no_option": {
+        "fr": "aucune", "en": "none",
+        "de": "keine", "es": "ninguna",
+    },
+    "error_report.title": {
+        "fr": "Erreur inattendue",
+        "en": "Unexpected error",
+        "de": "Unerwarteter Fehler",
+        "es": "Error inesperado",
+    },
+    "error_report.text": {
+        "fr": "Une erreur inattendue est survenue. Laser Studio Pro continue de fonctionner, mais enregistrez "
+              "votre travail par précaution. « Copier le rapport » copie la description de l'erreur : collez-la "
+              "dans votre message au support.",
+        "en": "An unexpected error occurred. Laser Studio Pro keeps running, but save your work to be safe. "
+              "“Copy report” copies the description of the error: paste it into your message to support.",
+        "de": "Ein unerwarteter Fehler ist aufgetreten. Laser Studio Pro läuft weiter, speichern Sie Ihre Arbeit "
+              "aber vorsichtshalber. „Bericht kopieren“ kopiert die Fehlerbeschreibung: Fügen Sie sie in Ihre "
+              "Nachricht an den Support ein.",
+        "es": "Se ha producido un error inesperado. Laser Studio Pro sigue funcionando, pero guarde su trabajo "
+              "por precaución. «Copiar el informe» copia la descripción del error: péguela en su mensaje al "
+              "soporte.",
+    },
+    "error_report.previous_crash": {
+        "fr": "Laser Studio Pro s'est fermé brutalement lors de la dernière utilisation. « Copier le rapport » "
+              "copie ce qui a été enregistré : collez-le dans votre message au support.",
+        "en": "Laser Studio Pro closed abruptly the last time it was used. “Copy report” copies what was "
+              "recorded: paste it into your message to support.",
+        "de": "Laser Studio Pro wurde bei der letzten Verwendung abrupt beendet. „Bericht kopieren“ kopiert die "
+              "aufgezeichneten Informationen: Fügen Sie sie in Ihre Nachricht an den Support ein.",
+        "es": "Laser Studio Pro se cerró de forma abrupta la última vez que se usó. «Copiar el informe» copia lo "
+              "que se registró: péguelo en su mensaje al soporte.",
+    },
+    "error_report.copy": {
+        "fr": "Copier le rapport",
+        "en": "Copy report",
+        "de": "Bericht kopieren",
+        "es": "Copiar el informe",
+    },
     "first_steps.title": {
         "fr": "Premiers pas",
         "en": "First steps",
@@ -1201,7 +1296,7 @@ TEXTS = {
     "first_steps.machine_help": {
         "fr": "Le catalogue remplit la taille du plateau, la puissance et la vitesse de votre graveur.",
         "en": "The catalog fills in the bed size, power and speed of your engraver.",
-        "de": "Der Katalog übernimmt Arbeitsfläche, Leistung und Geschwindigkeit Ihres Gravierers.",
+        "de": "Der Katalog übernimmt Arbeitsfläche, Leistung und Geschwindigkeit Ihres Lasergravierers.",
         "es": "El catálogo rellena el tamaño de la mesa, la potencia y la velocidad de su grabador.",
     },
     "first_steps.machine_button": {
@@ -1219,7 +1314,7 @@ TEXTS = {
     "first_steps.connect_help": {
         "fr": "Branchez le graveur en USB et allumez-le : Laser Studio Pro choisit le port.",
         "en": "Plug the engraver in over USB and switch it on: Laser Studio Pro picks the port.",
-        "de": "Gravierer per USB anschließen und einschalten: Laser Studio Pro wählt den Port.",
+        "de": "Lasergravierer per USB anschließen und einschalten: Laser Studio Pro wählt den Port.",
         "es": "Conecte el grabador por USB y enciéndalo: Laser Studio Pro elige el puerto.",
     },
     "first_steps.connect_button": {

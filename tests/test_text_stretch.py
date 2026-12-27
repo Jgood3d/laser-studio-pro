@@ -1,14 +1,10 @@
 """Étirement horizontal d'un texte droit (largeur changée sans garder le ratio) : la hauteur des lettres ne bouge
 pas, l'espacement reste en mm réels ; un texte sur un cercle ne s'étire pas ; un ancien projet se relit."""
-import os
-import sys
 import unittest
 
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication
     from laser_studio.models.vector_objects import TextObject, VectorObject
     from laser_studio.vector.group_transform import scale_group
 except ImportError:  # PyQt6 absent
@@ -24,7 +20,7 @@ def size(obj):
 class TextStretchTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def test_stretch_widens_only(self):
         width, height = size(TextObject("ABC", "DejaVu Sans", 10.0))
@@ -43,7 +39,7 @@ class TextStretchTests(unittest.TestCase):
         self.assertEqual((text.size_mm, text.stretch_x), (15.0, 2.0))
         arc = TextObject("ABC", "DejaVu Sans", 10.0, arc_radius_mm=20.0)
         scale_group([arc], 3.0, 1.5, (0.0, 0.0))
-        self.assertEqual(arc.stretch_x, 1.0)                      # sur un cercle : l'espacement suit seul
+        self.assertEqual(arc.stretch_x, 1.0)                      # on a circle: the spacing follows by itself
 
     def test_old_project_without_stretch(self):
         data = TextObject("ABC", "DejaVu Sans", 10.0).to_dict()

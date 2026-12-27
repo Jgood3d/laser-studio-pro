@@ -1,7 +1,9 @@
-"""Textes de l'interface : éditeur vectoriel (outils, propriétés, texte, formes, médaille, placement des imports). Clé -> {langue: texte} ; voir i18n/translations.py."""
+"""Interface texts: vector editor (tools, properties, text, shapes, medal, placement of imports). Key -> {language:
+text}; see i18n/translations.py.
+"""
 
 TEXTS = {
-    # --- Boîtes de dialogue de l'éditeur vectoriel / erreurs de sauvegarde ---
+    # --- Vector editor dialogs / save errors ---
     "vector.dlg.resize_title": {
         "fr": "Redimensionner la sélection (groupe)", "en": "Resize selection (group)",
         "de": "Auswahl skalieren (Gruppe)", "es": "Redimensionar la selección (grupo)",
@@ -49,6 +51,10 @@ TEXTS = {
     "vector.dlg.italic": {
         "fr": "Italique", "en": "Italic",
         "de": "Kursiv", "es": "Cursiva",
+    },
+    "vector.dlg.italic_none": {
+        "fr": "Cette police n'a pas d'italique.", "en": "This font has no italic.",
+        "de": "Diese Schriftart hat keine Kursivschrift.", "es": "Esta fuente no tiene cursiva.",
     },
     "vector.dlg.style": {
         "fr": "Style :", "en": "Style:",
@@ -242,8 +248,8 @@ TEXTS = {
     },
     "ui.vector_import_drop": {
         "fr": "Importer SVG / DXF / image\n(ou glisser-déposer)",
-        "en": "Import SVG / DXF / image\n(or drag & drop)",
-        "de": "SVG / DXF / Bild importieren\n(oder per Drag & Drop)",
+        "en": "Import SVG / DXF / image\n(or drag && drop)",
+        "de": "SVG / DXF / Bild importieren\n(oder per Drag && Drop)",
         "es": "Importar SVG / DXF / imagen\n(o arrastrar y soltar)",
     },
     "ui.vector_vectorize": {
@@ -265,7 +271,7 @@ TEXTS = {
         "es": "Generadores",
     },
     "ui.vector_generators_tip": {
-        # Suivi de la liste des outils, faite depuis les plugins (vector_editor/tab.py)
+        # Tracking of the tool list, done from the plugins (vector_editor/tab.py)
         "fr": "Créer une pièce toute faite ou partir d'un modèle :",
         "en": "Create a ready-made piece or start from a model:",
         "de": "Ein fertiges Teil erstellen oder von einer Vorlage ausgehen:",
@@ -308,7 +314,7 @@ TEXTS = {
         "es": 'Vuelve a capturar la cámara y actualiza la imagen del fondo, con los ajustes de grosor y desfase (tras colocar o mover el material).',
     },
 
-    # --- Imbrication automatique ---
+    # --- Automatic nesting ---
     "ui.vector_nesting": {
         "fr": "Imbrication auto",
         "en": "Auto-nesting",
@@ -370,7 +376,7 @@ TEXTS = {
         "de": "Y-Versatz (mm):",
         "es": "Desplazamiento Y (mm):",
     },
-    # --- Éditeur vectoriel ---
+    # --- Vector editor ---
     "vector.no_layer_title": {
         "fr": "Aucun calque",
         "en": "No Layer",
@@ -988,7 +994,7 @@ TEXTS = {
         "de": "Ausrichtung / Verteilung",
         "es": "Alineación / distribución",
     },
-    # Infobulles de la barre d'alignement (boutons à pictogramme seul).
+    # Tooltips of the alignment bar (icon-only buttons).
     "ui.vector_align_left_tip": {
         "fr": "Aligner à gauche", "en": "Align left",
         "de": "Links ausrichten", "es": "Alinear a la izquierda",
@@ -1400,6 +1406,16 @@ TEXTS = {
         "de": "In Pfad umwandeln",
         "es": "Convertir en trazado",
     },
+    "vector.to_path_tip": {
+        "fr": "Convertir en tracé : le texte, la forme ou le croquis devient un tracé dont vous pouvez modifier les "
+              "nœuds, à la même place ; dans un groupe, ce sont ses objets qui sont convertis",
+        "en": "Convert to path: the text, shape or sketch becomes a path whose nodes you can edit, in the same "
+              "place; in a group, its objects are converted",
+        "de": "In Pfad umwandeln: Der Text, die Form oder die Skizze wird zu einem Pfad, dessen Knoten Sie bearbeiten "
+              "können, an derselben Stelle; bei einer Gruppe werden ihre Objekte umgewandelt",
+        "es": "Convertir en trazado: el texto, la forma o el croquis se convierte en un trazado cuyos nodos puede "
+              "modificar, en el mismo lugar; en un grupo, se convierten sus objetos",
+    },
     "vector.outline_grow": {
         "fr": "Agrandir le contour",
         "en": "Grow the outline",
@@ -1630,7 +1646,7 @@ TEXTS = {
         "de": "Abstand messen: auf der Zeichenfläche klicken und ziehen.",
         "es": "Medir una distancia: haga clic y arrastre en el lienzo.",
     },
-    # --- Indices des outils, sous le canevas (VectorCanvasView.hint) ---
+    # --- Tool hints, below the canvas (VectorCanvasView.hint) ---
     "hint.select": {
         "fr": 'Clic : choisir · Maj ou Ctrl+clic : ajouter · Maj+glisser : sur un axe · Alt+glisser : copier · Ctrl+glisser : sans grille · poignées : taille, rond : rotation · Maj+H / Maj+V : miroir · [ ] : 15° · Entrée : nœuds du tracé · Échap : tout désélectionner · V R P C E L B M T : outils',
         "en": 'Click: select · Shift or Ctrl+click: add · Shift+drag: along one axis · Alt+drag: copy · Ctrl+drag: no grid · handles: size, circle: rotate · Shift+H / Shift+V: flip · [ ]: 15° · Enter: path nodes · Esc: deselect all · V R P C E L B M T: tools',
@@ -3064,7 +3080,7 @@ TEXTS = {
         "de": 'Bereich: in eine von sich kreuzenden Linien umschlossene Fläche klicken, um daraus eine Form zu machen.',
         "es": 'Región: haga clic dentro de una zona cerrada por líneas que se cruzan para convertirla en una forma.',
     },
-    # --- Liste des objets (ObjectsPanel) ---
+    # --- Object list (ObjectsPanel) ---
     "objects.box": {
         "fr": "Objets",
         "en": "Objects",
@@ -3113,6 +3129,40 @@ TEXTS = {
         "de": "Objekte kombinieren: Vereinigung, Differenz, Schnitt, Ausschluss",
         "es": "Combinar los objetos: unión, diferencia, intersección, exclusión",
     },
+    "objects.selection_desc": {
+        "fr": "{n} objets sélectionnés — Zone : {w:.2f} × {h:.2f} mm",
+        "en": "{n} objects selected — Area: {w:.2f} × {h:.2f} mm",
+        "de": "{n} Objekte ausgewählt — Bereich: {w:.2f} × {h:.2f} mm",
+        "es": "{n} objetos seleccionados — Zona: {w:.2f} × {h:.2f} mm",
+    },
+    "objects.text_desc": {
+        "fr": "Texte : {text} — police {font}, {size:.1f} mm — Calque : {layer}",
+        "en": "Text: {text} — font {font}, {size:.1f} mm — Layer: {layer}",
+        "de": "Text: {text} — Schrift {font}, {size:.1f} mm — Ebene: {layer}",
+        "es": "Texto: {text} — fuente {font}, {size:.1f} mm — Capa: {layer}",
+    },
+    "objects.svg_desc": {
+        "fr": "Élément SVG importé ({tag}) — Calque : {layer}",
+        "en": "Imported SVG element ({tag}) — Layer: {layer}",
+        "de": "Importiertes SVG-Element ({tag}) — Ebene: {layer}",
+        "es": "Elemento SVG importado ({tag}) — Capa: {layer}",
+    },
+    "objects.shape_desc": {
+        "fr": "Forme : {shape} ({w:.1f} × {h:.1f} mm) — Calque : {layer}",
+        "en": "Shape: {shape} ({w:.1f} × {h:.1f} mm) — Layer: {layer}",
+        "de": "Form: {shape} ({w:.1f} × {h:.1f} mm) — Ebene: {layer}",
+        "es": "Forma: {shape} ({w:.1f} × {h:.1f} mm) — Capa: {layer}",
+    },
+    "objects.quoted_text": {
+        "fr": "« {text} »", "en": "“{text}”", "de": "„{text}“", "es": "«{text}»",
+    },
+    "objects.shape.rectangle": {"fr": "Rectangle", "en": "Rectangle", "de": "Rechteck", "es": "Rectángulo"},
+    "objects.shape.ellipse": {"fr": "Ellipse", "en": "Ellipse", "de": "Ellipse", "es": "Elipse"},
+    "objects.shape.polygon": {"fr": "Polygone régulier", "en": "Regular polygon", "de": "Regelmäßiges Vieleck",
+                              "es": "Polígono regular"},
+    "objects.shape.star": {"fr": "Étoile", "en": "Star", "de": "Stern", "es": "Estrella"},
+    "objects.shape.spiral": {"fr": "Spirale", "en": "Spiral", "de": "Spirale", "es": "Espiral"},
+    "objects.shape.line": {"fr": "Ligne", "en": "Line", "de": "Linie", "es": "Línea"},
     "objects.op.group": {
         "fr": "Groupe",
         "en": "Group",
@@ -3419,5 +3469,173 @@ TEXTS = {
         "en": "The file could not be saved:\n{error}",
         "de": "Die Datei konnte nicht gespeichert werden:\n{error}",
         "es": "No se pudo guardar el archivo:\n{error}",
+    },
+    "plates.title": {
+        "fr": "Plusieurs plateaux",
+        "en": "Several plates",
+        "de": "Mehrere Platten",
+        "es": "Varias placas",
+    },
+    "plates.bar": {
+        "fr": "Plateau :",
+        "en": "Plate:",
+        "de": "Platte:",
+        "es": "Placa:",
+    },
+    "plates.split": {
+        "fr": "Répartir sur plusieurs plateaux…",
+        "en": "Spread over several plates…",
+        "de": "Auf mehrere Platten verteilen…",
+        "es": "Repartir en varias placas…",
+    },
+    "plates.add": {
+        "fr": "Ajouter un plateau",
+        "en": "Add a plate",
+        "de": "Platte hinzufügen",
+        "es": "Añadir una placa",
+    },
+    "plates.add_tip": {
+        "fr": "Ajouter un plateau vide après celui-ci",
+        "en": "Add an empty plate after this one",
+        "de": "Leere Platte nach dieser hinzufügen",
+        "es": "Añadir una placa vacía después de esta",
+    },
+    "plates.remove_tip": {
+        "fr": "Retirer ce plateau et ses objets",
+        "en": "Remove this plate and its objects",
+        "de": "Diese Platte mit ihren Objekten entfernen",
+        "es": "Quitar esta placa y sus objetos",
+    },
+    "plates.show_tip": {
+        "fr": "Afficher le plateau {plate}",
+        "en": "Show plate {plate}",
+        "de": "Platte {plate} anzeigen",
+        "es": "Mostrar la placa {plate}",
+    },
+    "plates.queue_all": {
+        "fr": "Tout mettre en file d'attente",
+        "en": "Queue all plates",
+        "de": "Alle in die Warteschlange",
+        "es": "Poner todo en cola",
+    },
+    "plates.queue_all_tip": {
+        "fr": "Calcule le G-Code de chaque plateau et les ajoute à la file d'attente. Rien n'est gravé : vous lancez la file ensuite. Entre deux plateaux, elle attend que vous ayez changé la matière.",
+        "en": "Computes the G-Code of each plate and adds them to the job queue. Nothing is engraved: you start the queue afterwards. Between two plates, it waits until you have changed the material.",
+        "de": "Berechnet den G-Code jeder Platte und fügt sie der Warteschlange hinzu. Es wird nichts graviert: Sie starten die Warteschlange danach. Zwischen zwei Platten wartet sie, bis Sie das Material gewechselt haben.",
+        "es": "Calcula el G-Code de cada placa y las añade a la cola de trabajos. No se graba nada: usted inicia la cola después. Entre dos placas, espera a que haya cambiado el material.",
+    },
+    "plates.question": {
+        "fr": "Le dessin mesure {w:.0f} × {h:.0f} mm et dépasse du plateau ({bed_w:.0f} × {bed_h:.0f} mm).\n\nSes {pieces} pièces tiennent sur {plates} plateaux, gravés l'un après l'autre.",
+        "en": "The drawing measures {w:.0f} × {h:.0f} mm and overflows the bed ({bed_w:.0f} × {bed_h:.0f} mm).\n\nIts {pieces} parts fit on {plates} plates, engraved one after the other.",
+        "de": "Die Zeichnung misst {w:.0f} × {h:.0f} mm und ragt über den Arbeitsbereich ({bed_w:.0f} × {bed_h:.0f} mm) hinaus.\n\nIhre {pieces} Teile passen auf {plates} Platten, die nacheinander graviert werden.",
+        "es": "El dibujo mide {w:.0f} × {h:.0f} mm y sobresale de la mesa ({bed_w:.0f} × {bed_h:.0f} mm).\n\nSus {pieces} piezas caben en {plates} placas, grabadas una tras otra.",
+    },
+    "plates.question_one": {
+        "fr": "Le dessin mesure {w:.0f} × {h:.0f} mm et dépasse du plateau ({bed_w:.0f} × {bed_h:.0f} mm).\n\nMieux rangées, ses pièces ({pieces}) tiennent sur un seul plateau.",
+        "en": "The drawing measures {w:.0f} × {h:.0f} mm and overflows the bed ({bed_w:.0f} × {bed_h:.0f} mm).\n\nBetter arranged, its parts ({pieces}) fit on a single plate.",
+        "de": "Die Zeichnung misst {w:.0f} × {h:.0f} mm und ragt über den Arbeitsbereich ({bed_w:.0f} × {bed_h:.0f} mm) hinaus.\n\nBesser angeordnet passen ihre Teile ({pieces}) auf eine einzige Platte.",
+        "es": "El dibujo mide {w:.0f} × {h:.0f} mm y sobresale de la mesa ({bed_w:.0f} × {bed_h:.0f} mm).\n\nMejor colocadas, sus piezas ({pieces}) caben en una sola placa.",
+    },
+    "plates.question_shared": {
+        "fr": "Les objets déjà présents ne bougent pas : la place libre de ce plateau est utilisée d'abord.",
+        "en": "The objects already there do not move: the free room of this plate is used first.",
+        "de": "Die vorhandenen Objekte bleiben liegen: Der freie Platz dieser Platte wird zuerst genutzt.",
+        "es": "Los objetos ya presentes no se mueven: primero se usa el espacio libre de esta placa.",
+    },
+    "plates.spread": {
+        "fr": "Répartir sur {plates} plateaux",
+        "en": "Spread over {plates} plates",
+        "de": "Auf {plates} Platten verteilen",
+        "es": "Repartir en {plates} placas",
+    },
+    "plates.arrange": {
+        "fr": "Ranger les pièces sur le plateau",
+        "en": "Arrange the parts on the plate",
+        "de": "Teile auf der Platte anordnen",
+        "es": "Ordenar las piezas en la placa",
+    },
+    "plates.keep": {
+        "fr": "Importer tel quel",
+        "en": "Import as is",
+        "de": "Unverändert importieren",
+        "es": "Importar tal cual",
+    },
+    "plates.done": {
+        "fr": "Dessin réparti sur {plates} plateaux : passez de l'un à l'autre au-dessus du canevas.",
+        "en": "Drawing spread over {plates} plates: switch between them above the canvas.",
+        "de": "Zeichnung auf {plates} Platten verteilt: Wechseln Sie über der Zeichenfläche zwischen ihnen.",
+        "es": "Dibujo repartido en {plates} placas: cambie de una a otra encima del lienzo.",
+    },
+    "plates.fits": {
+        "fr": "Le dessin tient déjà sur le plateau.",
+        "en": "The drawing already fits on the bed.",
+        "de": "Die Zeichnung passt bereits auf den Arbeitsbereich.",
+        "es": "El dibujo ya cabe en la mesa.",
+    },
+    "plates.oversized": {
+        "fr": "Impossible de répartir ce dessin : {count} pièce(s) plus grande(s) que le plateau ({bed_w:.0f} × {bed_h:.0f} mm), même tournée(s).\n\n{sizes}\n\nRéduisez les dimensions du modèle.",
+        "en": "This drawing cannot be spread: {count} part(s) larger than the bed ({bed_w:.0f} × {bed_h:.0f} mm), even turned.\n\n{sizes}\n\nReduce the dimensions of the model.",
+        "de": "Diese Zeichnung lässt sich nicht verteilen: {count} Teil(e) größer als der Arbeitsbereich ({bed_w:.0f} × {bed_h:.0f} mm), auch gedreht.\n\n{sizes}\n\nVerkleinern Sie die Maße des Modells.",
+        "es": "No se puede repartir este dibujo: {count} pieza(s) más grande(s) que la mesa ({bed_w:.0f} × {bed_h:.0f} mm), incluso giradas.\n\n{sizes}\n\nReduzca las dimensiones del modelo.",
+    },
+    "plates.remove_title": {
+        "fr": "Retirer le plateau",
+        "en": "Remove the plate",
+        "de": "Platte entfernen",
+        "es": "Quitar la placa",
+    },
+    "plates.remove_question": {
+        "fr": "Retirer le plateau {plate} et ses {count} objet(s) ?",
+        "en": "Remove plate {plate} and its {count} object(s)?",
+        "de": "Platte {plate} mit ihren {count} Objekt(en) entfernen?",
+        "es": "¿Quitar la placa {plate} y sus {count} objeto(s)?",
+    },
+    "plates.busy": {
+        "fr": "Un calcul est en cours : attendez sa fin.",
+        "en": "A computation is running: wait until it ends.",
+        "de": "Eine Berechnung läuft: Warten Sie, bis sie beendet ist.",
+        "es": "Hay un cálculo en curso: espere a que termine.",
+    },
+    "plates.computing": {
+        "fr": "Calcul du G-Code des plateaux…",
+        "en": "Computing the G-Code of the plates…",
+        "de": "G-Code der Platten wird berechnet…",
+        "es": "Calculando el G-Code de las placas…",
+    },
+    "plates.failed": {
+        "fr": "Le plateau {plate} n'a pas pu être calculé. La file d'attente n'a pas changé.",
+        "en": "Plate {plate} could not be computed. The job queue has not changed.",
+        "de": "Platte {plate} konnte nicht berechnet werden. Die Warteschlange ist unverändert.",
+        "es": "No se pudo calcular la placa {plate}. La cola de trabajos no ha cambiado.",
+    },
+    "plates.job_name": {
+        "fr": "Plateau {plate}/{count}",
+        "en": "Plate {plate}/{count}",
+        "de": "Platte {plate}/{count}",
+        "es": "Placa {plate}/{count}",
+    },
+    "plates.queued": {
+        "fr": "{count} plateau(x) dans la file d'attente.\n\nPlacez la première plaque, puis cliquez sur « Lancer la file ». À la fin de chaque plateau, la file attend que vous ayez changé la matière.",
+        "en": "{count} plate(s) in the job queue.\n\nPlace the first sheet, then click the button that starts the queue. At the end of each plate, the queue waits until you have changed the material.",
+        "de": "{count} Platte(n) in der Warteschlange.\n\nLegen Sie das erste Material ein und starten Sie dann die Warteschlange. Nach jeder Platte wartet sie, bis Sie das Material gewechselt haben.",
+        "es": "{count} placa(s) en la cola de trabajos.\n\nColoque la primera plancha y luego inicie la cola. Al final de cada placa, la cola espera a que haya cambiado el material.",
+    },
+    "plates.queue_not_empty": {
+        "fr": "La file d'attente contient déjà {count} job(s).",
+        "en": "The job queue already holds {count} job(s).",
+        "de": "Die Warteschlange enthält bereits {count} Job(s).",
+        "es": "La cola ya contiene {count} trabajo(s).",
+    },
+    "plates.queue_replace": {
+        "fr": "Remplacer par ces plateaux",
+        "en": "Replace with these plates",
+        "de": "Durch diese Platten ersetzen",
+        "es": "Reemplazar por estas placas",
+    },
+    "plates.queue_append": {
+        "fr": "Ajouter à la suite",
+        "en": "Add after them",
+        "de": "Danach hinzufügen",
+        "es": "Añadir a continuación",
     },
 }

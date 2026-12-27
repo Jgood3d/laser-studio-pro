@@ -1,6 +1,6 @@
-"""Fenêtre « Gabarit de placement » de l'éditeur vectoriel.
+""""Placement jig" window of the vector editor.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.dialogs.jig import JigDialog, error_message
 

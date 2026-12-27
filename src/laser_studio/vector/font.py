@@ -1,11 +1,11 @@
-"""Générateur de tracés vectoriels (police 5x7) pour étiquettes texte G-Code, sans dépendance externe."""
+"""Generator of vector paths (5x7 font) for G-Code text labels, without external dependency."""
 
 
 from laser_studio.gcode.common import LaserMoves
 
 
 class VectorFont:
-    """Générateur de tracés vectoriels (5x7) pour étiquettes texte G-Code sans dépendance externe"""
+    """Generator of vector paths (5x7) for G-Code text labels without external dependency."""
     FONT_5X7 = {
         '0': [(0,0,5,0), (5,0,5,7), (5,7,0,7), (0,7,0,0), (0,0,5,7)],
         '1': [(2,0,2,7), (1,5,2,7)],
@@ -42,6 +42,21 @@ class VectorFont:
     @staticmethod
     def generate_text_gcode(text, start_x, start_y, char_height=3.0, feed_rate=1500, power_val=500, laser_cmd="M3",
                             vertical=False):
+        """G-Code lines that engrave `text` from (start_x, start_y).
+
+        Args:
+            text: text to engrave.
+            start_x: X of the start in mm.
+            start_y: Y of the start in mm.
+            char_height: height in mm.
+            feed_rate: speed in mm/min.
+            power_val: S value.
+            laser_cmd: "M3" or "M4".
+            vertical: write vertically.
+
+        Returns:
+            The G-Code lines.
+        """
         gcode = [f"; --- Étiquette Texte: '{text}' ---"]
         moves = LaserMoves(gcode)
         moves.laser(laser_cmd)
@@ -55,11 +70,11 @@ class VectorFont:
             if char in VectorFont.FONT_5X7:
                 segments = VectorFont.FONT_5X7[char]
                 for x1, y1, x2, y2 in segments:
-                    # Le glyphe garde toujours la même orientation, qu'il
-                    # soit empilé horizontalement ou verticalement — seul le
-                    # point d'ancrage (curr_x/curr_y) avance différemment
-                    # entre les caractères (voir plus bas). Une inversion du
-                    # signe ici retournerait chaque caractère à l'envers.
+                    # The glyph always keeps the same orientation, whether it
+                    # is stacked horizontally or vertically; only the
+                    # anchor point (curr_x/curr_y) advances differently
+                    # between characters (see below). Reversing the
+                    # sign here would turn each character upside down.
                     px1 = curr_x + (x1 * scale)
                     py1 = curr_y + (y1 * scale)
                     px2 = curr_x + (x2 * scale)

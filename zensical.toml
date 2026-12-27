@@ -5,8 +5,15 @@
 # donnerait des pages sans images. « zip » relit ce fichier (site_dir, navigation.instant) :
 # voir config_hors_ligne() dans tools/build_docs.py avant de changer ces lignes.
 #
-# Les pages de documentation/ reprennent en grande partie des textes qui vivent ailleurs
-# (README.md, docs/guide/guide-utilisateur.md, aide F1, CHANGELOG…) par l'extension Snippets :
+# Traductions : documentation/en/, de/ et es/, construites à part par tools/build_docs.py (voir LANGUES),
+# avec cette configuration adaptée (config_langue) : « exclude_docs » y est retiré, et les titres de « nav »
+# y sont traduits (TITRES_MENU) : un titre ajouté ou changé ici doit l'être aussi dans TITRES_MENU, et chaque
+# page du menu doit exister dans les trois langues.
+#
+# L'accueil (index.md, qui sert aussi de page de téléchargement), l'installation et les pages de l'aide
+# (documentation/aide/, ouvertes par F1 et le bouton « ? » des outils) sont écrites ici.
+# Les autres reprennent en grande partie des textes qui vivent ailleurs
+# (README_FR.md, docs/guide/guide-utilisateur.md, CHANGELOG…) par l'extension Snippets :
 # une ligne --8<-- "fichier" ou --8<-- "fichier:section" inclut le fichier, ou la partie
 # entre les marqueurs « --8<-- [start:section] » et « --8<-- [end:section] ».
 
@@ -18,6 +25,13 @@ repo_url = "https://github.com/Jgood3d/laser-studio-pro"
 repo_name = "Jgood3d/laser-studio-pro"
 copyright = "Laser Studio Pro, logiciel libre sous licence GNU GPL v3 ou ultérieure"
 docs_dir = "documentation"
+# Les traductions (en/, de/, es/) sont des sites à part, construits par tools/build_docs.py
+# (voir LANGUES) : le site français ne les reprend pas.
+exclude_docs = """
+/en/
+/de/
+/es/
+"""
 # build/ est déjà ignoré par git (comme les compilations PyInstaller).
 site_dir = "build/documentation"
 extra_css = ["stylesheets/site.css"]
@@ -25,6 +39,8 @@ extra_css = ["stylesheets/site.css"]
 nav = [
   { "Accueil" = "index.md" },
   { "Installation" = "installation.md" },
+  { "Mettre à jour, désinstaller" = "mettre-a-jour.md" },
+  { "Visite de l'interface" = "interface.md" },
   # Titres courts dans le menu ; chaque page garde le titre complet de son texte.
   # Les numéros suivent ceux du guide (son texte renvoie à « § 3.2 », « § 3.5 »…).
   { "Guide de démarrage" = [
@@ -41,15 +57,31 @@ nav = [
     { "10. Dépannage" = "guide/depannage.md" },
     { "11. Raccourcis clavier" = "guide/raccourcis.md" },
   ] },
+  { "Comprendre" = [
+    { "Vitesse, puissance et passes" = "comprendre/vitesse-puissance-passes.md" },
+    { "Focale et taille du point" = "comprendre/focale.md" },
+    { "Le kerf" = "comprendre/kerf.md" },
+    { "Origine et cadrage" = "comprendre/origine-et-cadrage.md" },
+  ] },
   { "Aide détaillée" = [
     "aide/index.md",
+    { "L'étape Configurer" = "reference/configurer.md" },
+    { "L'étape Graver" = "reference/graver.md" },
+    { "Les paramètres" = "reference/parametres.md" },
+    { "Gravure en relief" = "reference/gravure-en-relief.md" },
+    { "Vectorisation d'image" = "reference/vectorisation.md" },
+    { "Séparation couleur / verre" = "reference/separation-couleur-verre.md" },
     { "Graver une image" = "aide/graver-une-image.md" },
     { "Graver ou découper en vectoriel" = "aide/graver-decouper-vectoriel.md" },
     { "Images vectorielles" = "aide/images-vectorielles.md" },
     { "Calques et matériaux" = "aide/calques-et-materiaux.md" },
     { "Modes de gravure" = "aide/modes-de-gravure.md" },
+    { "Caméra" = "aide/camera.md" },
+    { "Macros" = "aide/macros.md" },
+    { "Graveuses en parallèle" = "aide/graveuses-en-parallele.md" },
+    { "Journal de diagnostic" = "aide/journal-de-diagnostic.md" },
   ] },
-  # Une page par outil, la même que son aide F1 (bouton « ? » de la fenêtre des générateurs).
+  # Une page par outil, ouverte par le bouton « ? » et F1 de la fenêtre des générateurs (ToolPlugin.help_page).
   { "Outils et générateurs" = [
     "aide/outils.md",
     { "Bibliothèque" = "aide/outil-bibliotheque.md" },
@@ -59,8 +91,13 @@ nav = [
     { "Porte-clés" = "aide/outil-porte-cles.md" },
     { "Dessous de verre" = "aide/outil-dessous-de-verre.md" },
     { "Guirlande / Prénom" = "aide/outil-guirlande.md" },
+    { "Stencil Studio" = "aide/outil-stencil.md" },
+    { "Code QR" = "aide/outil-code-qr.md" },
+    { "Séparation couleur / verre" = "aide/outil-separation.md" },
+    { "Série et liste CSV" = "aide/serie-et-csv.md" },
+    { "Gabarit de placement" = "aide/gabarit.md" },
+    { "Texte sur un contour" = "aide/texte-sur-un-contour.md" },
   ] },
-  { "Compagnon" = "compagnon.md" },
   { "Nouveautés" = [
     "nouveautes/index.md",
     { "Journal des modifications" = "nouveautes/CHANGELOG.md" },
@@ -70,13 +107,41 @@ nav = [
   { "Contribuer" = [
     { "Contribuer au projet" = "contribuer/CONTRIBUTING.md" },
     { "Architecture du code" = "contribuer/ARCHITECTURE.md" },
+    # Ses pages de modules (docstrings en anglais) sont générées dans chaque langue
+    # par tools/build_docs.py, et atteintes par la liste de cette page.
+    { "Référence du code" = "code/reference.md" },
     { "Compiler" = "contribuer/BUILD.md" },
     { "Signature du code" = "contribuer/CODE_SIGNING.md" },
     { "Paquet Fedora (RPM, Copr)" = "contribuer/paquet-fedora.md" },
     { "Paquet Debian" = "contribuer/paquet-debian.md" },
     { "macOS" = "contribuer/paquet-macos.md" },
+    { "Modèles de la bibliothèque" = "contribuer/modeles-bibliotheque.md" },
   ] },
 ]
+
+# Référence du code : mkdocstrings lit les sources de src/ sans les importer (PyQt6 n'est pas nécessaire).
+[project.plugins.mkdocstrings.handlers.python]
+paths = ["src"]
+
+[project.plugins.mkdocstrings.handlers.python.options]
+# Google-style docstrings: the "Args:", "Returns:", "Yields:" and "Raises:" sections are rendered as tables;
+# prose-only docstrings are shown as they are.
+docstring_style = "google"
+# One item per "Returns:" / "Yields:" section, so that wrapped lines need no extra indentation; no warning for
+# parameters and returned values without annotation.
+docstring_options = { returns_multiple_items = false, warn_missing_types = false }
+docstring_section_style = "table"
+filters = ["!^_"]
+members_order = "source"
+show_source = false
+show_root_heading = false
+show_root_toc_entry = false
+show_if_no_docstring = true
+show_labels = false
+show_symbol_type_toc = true
+separate_signature = true
+show_signature_annotations = true
+line_length = 100
 
 [project.theme]
 language = "fr"
@@ -112,9 +177,36 @@ scheme = "slate"
 toggle.icon = "lucide/moon"
 toggle.name = "Suivre le thème du système"
 
+# Sélecteur de langue de l'en-tête. Liens relatifs à la racine du site français ;
+# tools/build_docs.py les décale (« ../ ») pour les sites traduits, servis dans en/, de/ et es/.
+# Le thème ouvre la même page dans l'autre langue si elle existe, sinon son accueil.
+[[project.extra.alternate]]
+name = "Français"
+link = "./"
+lang = "fr"
+
+[[project.extra.alternate]]
+name = "English"
+link = "en/"
+lang = "en"
+
+[[project.extra.alternate]]
+name = "Deutsch"
+link = "de/"
+lang = "de"
+
+[[project.extra.alternate]]
+name = "Español"
+link = "es/"
+lang = "es"
+
 [[project.extra.social]]
 icon = "fontawesome/brands/github"
 link = "https://github.com/Jgood3d/laser-studio-pro"
+
+[[project.extra.social]]
+icon = "fontawesome/brands/youtube"
+link = "https://www.youtube.com/@LaserStudioPro"
 
 [project.markdown_extensions]
 admonition = {}
@@ -125,7 +217,7 @@ toc.permalink = true
 # Ancres comme celles de GitHub (accents gardés) : les liens #… des fichiers inclus marchent aux deux endroits.
 toc.slugify.object = "pymdownx.slugs.slugify"
 toc.slugify.kwds.case = "lower"
-# Sous-listes indentées de 2 espaces (README, aide F1…), comme sur GitHub et dans l'aide de l'application ;
+# Sous-listes indentées de 2 espaces (README, aide…), comme sur GitHub ;
 # Python-Markdown en demande 4 sans cette extension.
 mdx_truly_sane_lists = {}
 pymdownx.details = {}

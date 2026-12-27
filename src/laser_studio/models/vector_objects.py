@@ -1,6 +1,6 @@
-"""Objets du dessin vectoriel : texte, forme, tracé SVG (VectorObject et
-ses sous-classes). Position en mm, rotation, miroirs, calque ; leur tracé
-est un QPainterPath (QtGui), sans widget."""
+"""Objects of the vector drawing: text, shape, SVG path (VectorObject and its subclasses). Position in mm, rotation,
+mirrors, layer; their path is a QPainterPath (QtGui), without widget.
+"""
 import math
 import uuid
 from PyQt6.QtCore import QPointF
@@ -9,19 +9,19 @@ from laser_studio.vector import bezier_nodes, bezier_path, boolean_ops, fill_rul
 from laser_studio.vector.text_on_arc import arc_placements
 from laser_studio.vector.text_on_path import path_placements, anchor_offset_mm
 
-# Calque « Ignoré » : l'objet n'est ni affiché ni gravé ni découpé. Ce n'est pas un calque du modèle des
-# calques (models/layers.py) : la génération, qui ne prend que les calques actifs, le saute d'elle-même.
-# L'objet garde son calque d'avant (saved_layer_id) pour le retrouver.
+# "Ignoré" (ignored) layer: the object is neither displayed nor engraved nor cut. It is not a layer of the
+# layers model (models/layers.py): generation, which only takes active layers, skips it by itself.
+# The object keeps its previous layer (saved_layer_id) to get it back.
 IGNORED_LAYER_ID = "__ignored__"
 
 
 class VectorObject:
-    """Classe de base : position (mm), rotation, miroirs, calque associé.
-    Position dans le repère machine : origine en bas à gauche de la zone de travail, Y vers le haut. Le tracé
-    local (local_path), lui, a son Y vers le bas (convention Qt) ; world_transform() le retourne.
+    """Base class: position (mm), rotation, mirrors, associated layer. Position in machine coordinates: origin at
+    the bottom left of the work area, Y upwards. The local path (local_path) has its Y downwards (Qt convention);
+    world_transform() flips it.
     """
     kind = "generic"
-    # Objet sans géométrie propre (une image liée à sa pièce) : il suit son groupe sans compter dans son contour.
+    # Object with no geometry of its own (image linked to its part): follows its group, not counted in its outline.
     is_attachment = False
 
     def __init__(self, x_mm=10.0, y_mm=10.0, rotation_deg=0.0,
@@ -35,19 +35,19 @@ class VectorObject:
         self.layer_id = layer_id
 
     def local_path(self) -> QPainterPath:
-        """Doit renvoyer un QPainterPath en mm, centré sur l'origine locale (0,0)."""
+        """Must return a QPainterPath in mm, centred on the local origin (0,0)."""
         raise NotImplementedError
 
     def world_transform(self) -> QTransform:
-        """Repère 'monde' = origine en BAS-GAUCHE de la zone de travail, Y croissant
-        vers le HAUT (comme le repère machine / GRBL), directement exploitable pour
-        le G-Code sans inversion supplémentaire. Les tracés locaux (police de
-        caractères, formes) sont eux nativement en Y descendant (convention Qt) :
-        on applique donc par défaut une inversion verticale (sy=-1) pour les faire
-        correspondre au repère monde Y-haut, ce qui replace aussi correctement
-        l'ancre du texte (le haut du texte reste 'en haut'). Cocher 'Miroir
-        Vertical' annule cette inversion, produisant un miroir par rapport au
-        rendu normal, comme attendu.
+        """'World' coordinates = origin at the BOTTOM LEFT of the work area, Y increasing UPWARDS (like the machine
+        / GRBL coordinates), directly usable for the G-Code without further inversion. The local paths (font,
+        shapes) are natively Y downwards (Qt convention): a vertical inversion (sy=-1) is therefore applied by
+        default to make them match the Y up world coordinates, which also places the text anchor back correctly
+        (the top of the text stays 'at the top'). Ticking 'Vertical mirror' cancels this inversion, producing a
+        mirror relative to the normal rendering, as expected.
+
+        Returns:
+            The `QTransform`.
         """
         t = QTransform()
         t.translate(self.x_mm, self.y_mm)
@@ -58,12 +58,21 @@ class VectorObject:
         return t
 
     def world_path(self) -> QPainterPath:
+        """Path of the object in world coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         return self.world_transform().map(self.local_path())
 
-    # Ponts de maintien posés à la souris (outil Modifier › Pont) : gardés en fractions de la boîte du tracé local,
-    # pour suivre l'objet quand il bouge, tourne ou change de taille ; relus par vector/layer_data.py.
+    # Holding tabs placed with the mouse (Modifier › Pont (Edit › Tab) tool): kept as fractions of the local path box,
+    # to follow the object when it moves, rotates or changes size; read back by vector/layer_data.py.
     def world_tab_points(self):
-        """Ponts posés à la souris, en mm (repère monde)."""
+        """Tabs placed with the mouse, in mm (world coordinates).
+
+        Returns:
+            [(x, y), …] in mm.
+        """
         fractions = getattr(self, "tab_points", None)
         if not fractions:
             return []
@@ -73,7 +82,11 @@ class VectorObject:
         return [(p.x(), p.y()) for p in points]
 
     def set_world_tab_points(self, points):
-        """Remplace les ponts posés à la souris par `points` ((x, y) en mm, repère monde)."""
+        """Replace the tabs placed with the mouse with `points` ((x, y) in mm, world coordinates).
+
+        Args:
+            points: (x, y) points in mm.
+        """
         inverse, ok = self.world_transform().inverted()
         box = self.local_path().boundingRect()
         if not ok or box.width() <= 0 or box.height() <= 0:
@@ -83,49 +96,91 @@ class VectorObject:
         self.tab_points = [[(p.x() - box.left()) / box.width(), (p.y() - box.top()) / box.height()] for p in local]
 
     def engraving_parts(self):
-        """[(calque, tracé monde)] à graver : l'objet entier sur son calque. Un simple groupe donne ceux de
-        ses objets (chacun sur son calque, avec son remplissage). Rien pour une ligne de construction."""
+        """[(layer, world path)] to engrave: the whole object on its layer. A plain group gives those of its objects
+        (each on its layer, with its fill). Nothing for a construction line.
+
+        Returns:
+            [(layer id, path), …].
+        """
         return [] if self.is_construction() else [(self.layer_id, self.world_path())]
 
     def raster_parts(self):
-        """[(objet raster, transformation)] : les images liées à cet objet, avec la transformation qui mène leur
-        repère local (voir RasterObject) au repère LOCAL de cet objet. Vide pour un objet sans image."""
+        """[(raster object, transformation)]: the images bound to this object, with the transformation that takes
+        their local coordinates (see RasterObject) to the LOCAL coordinates of this object. Empty for an object
+        without image.
+
+        Returns:
+            [(raster object, transformation), …].
+        """
         return []
 
     def display_world_path(self):
-        """Tracé monde affiché : celui de l'objet (un groupe n'y met pas ses objets masqués)."""
+        """Displayed world path: that of the object (a group does not put its hidden objects in it).
+
+        Returns:
+            The `QPainterPath`.
+        """
         return self.world_path()
 
     def display_parts(self):
-        """[(calque, tracé monde)] affichés : rien pour un objet masqué (œil), sinon engraving_parts."""
+        """[(layer, world path)] displayed: nothing for a hidden object (eye), otherwise engraving_parts.
+
+        Returns:
+            [(layer id, path), …].
+        """
         return [] if self.is_hidden() else [(self.layer_id, self.display_world_path())]
 
     def set_layer(self, layer_id):
-        """Change le calque de l'objet (et de tous ceux d'un groupe)."""
+        """Change the layer of the object (and of all those of a group).
+
+        Args:
+            layer_id: layer identifier.
+        """
         self.layer_id = layer_id
 
-    # -- masquer, ignorer
+    # -- hide, ignore
 
     def is_hidden(self):
-        """Masqué à l'affichage (œil de la liste des objets) ; il reste gravé."""
+        """Hidden from display (eye of the object list); it is still engraved.
+
+        Returns:
+            True if hidden.
+        """
         return bool(getattr(self, "hidden", False))
 
     def is_construction(self):
-        """Ligne de construction (touche X) : dessinée en pointillés, accroche le dessin, jamais gravée."""
+        """Construction line (X key): drawn dashed, the drawing snaps to it, never engraved.
+
+        Returns:
+            True for a construction line.
+        """
         return bool(getattr(self, "construction", False))
 
     def is_locked(self):
-        """Verrouillé (cadenas de la liste des objets) : ni cliqué ni transformé sur le canevas ; il reste gravé
-        et se choisit dans la liste."""
+        """Locked (padlock of the object list): neither clicked nor transformed on the canvas; it is still engraved
+        and can be chosen in the list.
+
+        Returns:
+            True if locked.
+        """
         return bool(getattr(self, "locked", False))
 
     def is_ignored(self):
-        """Sur le calque « Ignoré » : ni affiché, ni gravé, ni découpé."""
+        """On the "Ignoré" (ignored) layer: neither displayed, nor engraved, nor cut.
+
+        Returns:
+            True if ignored.
+        """
         return self.layer_id == IGNORED_LAYER_ID
 
     def set_ignored(self, ignored, fallback_layer_id=None):
-        """Met l'objet sur le calque « Ignoré » en retenant son calque, ou le lui rend (à défaut
-        `fallback_layer_id`, si le calque retenu n'existe plus ou n'a jamais été noté)."""
+        """Put the object on the "Ignoré" (ignored) layer remembering its layer, or give it back (failing that
+        `fallback_layer_id`, if the remembered layer no longer exists or was never noted).
+
+        Args:
+            ignored: ignore or give back.
+            fallback_layer_id: layer used without a remembered one.
+        """
         if ignored and not self.is_ignored():
             self.saved_layer_id = self.layer_id
             self.layer_id = IGNORED_LAYER_ID
@@ -133,17 +188,37 @@ class VectorObject:
             self.layer_id = getattr(self, "saved_layer_id", None) or fallback_layer_id
 
     def to_dict(self):
+        """Object as a dictionary, as saved in a project.
+
+        Returns:
+            The dictionary.
+        """
         d = dict(self.__dict__)
         d["kind"] = self.kind
         return d
 
     def deferred_dict(self):
-        """to_dict() pour la sauvegarde automatique : mêmes clés, mais une valeur longue à calculer est une
-        fonction sans argument, à appeler dans un autre thread (laser_common.files.json_pieces)."""
+        """to_dict() for the automatic save: same keys, but a value that takes long to compute is a function without
+        arguments, to call in another thread (laser_common.files.json_pieces).
+
+        Returns:
+            The dictionary.
+        """
         return self.to_dict()
 
     @staticmethod
     def from_dict(d):
+        """Object rebuilt from a to_dict() dictionary, of the class its "kind" designates.
+
+        Args:
+            d: object dictionary.
+
+        Returns:
+            The object.
+
+        Raises:
+            ValueError: unknown kind.
+        """
         kind = d.get("kind")
         if kind == "group":
             return GroupObject.from_dict(d)
@@ -166,20 +241,21 @@ class VectorObject:
         return obj
 
 
-# Champs qui placent un objet sans changer son tracé local : hors de la clé du cache des textes soudés, et gardés
-# quand une forme devient un tracé (path_ops.as_path).
+# Fields that place an object without changing its local path: outside the welded texts cache key, and kept
+# when a shape becomes a path (path_ops.as_path).
 PLACEMENT_FIELDS = {"id", "x_mm", "y_mm", "rotation_deg", "mirror_h", "mirror_v", "layer_id", "saved_layer_id",
                     "hidden", "locked", "name", "construction", "tab_points"}
-# Tracés des textes soudés, par réglages du texte ; les plus anciens partent au-delà de _WELDED_TEXT_MAX.
+# Paths of welded texts, per text settings; the oldest ones leave beyond _WELDED_TEXT_MAX.
 _WELDED_TEXT = {}
 _WELDED_TEXT_MAX = 256
 
 
 class TextObject(VectorObject):
-    """Texte vectoriel basé sur une vraie police système (contours réels, pas de
-    police 5x7). Prend en charge miroir H/V et orientation horizontale/verticale."""
+    """Vector text based on a real system font (real outlines, no 5x7 font). Supports H/V mirror and
+    horizontal/vertical orientation.
+    """
     kind = "text"
-    _REF_PT = 200.0  # taille de référence (grande) pour un rendu de courbes précis
+    _REF_PT = 200.0  # reference size (large) for accurate curve rendering
 
     def __init__(self, text="TEXTE", font_family="Arial", size_mm=10.0,
                  bold=False, italic=False, vertical=False,
@@ -195,28 +271,28 @@ class TextObject(VectorObject):
         self.italic = italic
         self.vertical = vertical
         self.letter_spacing_mm = letter_spacing_mm
-        # Étirement horizontal du texte droit (1 = largeur naturelle des lettres) ; sans effet sur un cercle ou
-        # un tracé.
+        # Horizontal stretch of straight text (1 = natural letter width); no effect on a circle or
+        # a path.
         self.stretch_x = stretch_x
-        # Texte sur un cercle : rayon de la ligne de base (0 = texte droit), côté (extérieur / intérieur)
-        # et angle où le texte est centré (None = en haut pour l'extérieur, en bas pour l'intérieur).
+        # Text on a circle: baseline radius (0 = straight text), side (outer / inner)
+        # and angle where the text is centered (None = at the top for outer, at the bottom for inner).
         self.arc_radius_mm = arc_radius_mm
         self.arc_inside = arc_inside
         self.arc_center_deg = arc_center_deg
-        # Texte le long d'un objet existant : copie du tracé (mm, relative à l'origine de l'objet, Y vers
-        # le haut ; None = texte droit), position du centre du texte sur ce tracé (0 à 1), sens inversé et
-        # décalage de la ligne de base. Prioritaire sur le texte sur un cercle.
+        # Text along an existing object: copy of the path (mm, relative to the object origin, Y
+        # upwards; None = straight text), position of the text center on this path (0 to 1), reversed direction and
+        # baseline offset. Takes priority over text on a circle.
         self.follow_points = follow_points
         self.follow_closed = follow_closed
         self.follow_center = follow_center
         self.follow_reverse = follow_reverse
         self.follow_gap_mm = follow_gap_mm
-        # Position des lettres par rapport au trait (cercle ou contour) : "above" (posées sur le trait),
-        # "center" (centrées sur le trait) ou "below" (accrochées sous le trait). Voir
+        # Position of the letters relative to the line (circle or contour): "above" (sitting on the line),
+        # "center" (centered on the line) or "below" (hanging under the line). See
         # vector.text_on_path.anchor_offset_mm.
         self.text_anchor = text_anchor
-        # Identifiant de l'objet dont le contour a été copié : permet de resynchroniser le texte si cet objet
-        # change (TextFollowActions.resync).
+        # Identifier of the object whose outline was copied: allows resynchronizing the text if this object
+        # changes (TextFollowActions.resync).
         self.follow_guide_id = follow_guide_id
 
     def _font(self):
@@ -233,18 +309,26 @@ class TextObject(VectorObject):
         return font, metrics, self.size_mm / ref_height
 
     def text_advances_mm(self):
-        """Largeur de chaque lettre, en mm (sans espacement)."""
+        """Width of each letter, in mm (without spacing).
+
+        Returns:
+            One width per letter, in mm.
+        """
         _font, metrics, scale = self._font_metrics_scale()
         return [metrics.horizontalAdvance(ch) * scale for ch in self.shown_text]
 
     def _anchor_shift_mm(self, metrics, scale):
-        """Décalage de la ligne de base selon `text_anchor`, le long du haut des lettres."""
+        """Offset of the baseline according to `text_anchor`, along the top of the letters."""
         cap = metrics.capHeight() if metrics.capHeight() > 0 else metrics.ascent() * 0.7
         return anchor_offset_mm(getattr(self, "text_anchor", "above"), cap * scale)
 
     def arc_baseline_radius_mm(self):
-        """Rayon réel de la ligne de base d'un texte sur un cercle : le rayon réglé, corrigé de l'ancrage
-        (le haut des lettres vise l'extérieur, ou le centre pour un texte à l'intérieur)."""
+        """Real radius of the baseline of a text on a circle: the set radius, corrected by the anchoring (the top of
+        the letters aims outwards, or at the centre for a text inside).
+
+        Returns:
+            The radius in mm.
+        """
         _font, metrics, scale = self._font_metrics_scale()
         shift = self._anchor_shift_mm(metrics, scale)
         radius = self.arc_radius_mm - shift if getattr(self, "arc_inside", False) else self.arc_radius_mm + shift
@@ -252,15 +336,19 @@ class TextObject(VectorObject):
 
     @property
     def shown_text(self):
-        """Le texte dessiné et gravé : ses champs ({date}, {n}…) remplacés (vector/text_fields.py)."""
+        """The text drawn and engraved: its fields ({date}, {n}…) replaced (vector/text_fields.py)."""
         return text_fields.expand(self.text)
 
     def local_path(self) -> QPainterPath:
-        """Lettres soudées : là où deux lettres se touchent (espacement serré, police manuscrite), la règle
-        pair-impair de l'éditeur laisserait un trou non gravé (vector.fill_rule). Mis en cache : le canevas
-        redemande le tracé à chaque affichage, et la soudure compare deux images."""
+        """Welded letters: where two letters touch (tight spacing, script font), the even-odd rule of the editor
+        would leave a hole not engraved (vector.fill_rule). Cached: the canvas asks for the path at every
+        display, and welding compares two images.
+
+        Returns:
+            The `QPainterPath`.
+        """
         key = tuple((name, repr(value)) for name, value in sorted(self.__dict__.items())
-                    if name not in PLACEMENT_FIELDS) + (self.shown_text,)      # {date} change avec le jour
+                    if name not in PLACEMENT_FIELDS) + (self.shown_text,)      # {date} changes with the day
         path = _WELDED_TEXT.get(key)
         if path is None:
             if len(_WELDED_TEXT) >= _WELDED_TEXT_MAX:
@@ -271,29 +359,29 @@ class TextObject(VectorObject):
     def _glyph_path(self) -> QPainterPath:
         font, metrics, scale = self._font_metrics_scale()
 
-        # getattr : un projet enregistré avant le texte sur arc / sur tracé n'a pas ces champs.
+        # getattr: a project saved before text on arc / on path does not have these fields.
         if not self.vertical and getattr(self, "follow_points", None):
             return self._follow_path(font, metrics, scale)
         if not self.vertical and getattr(self, "arc_radius_mm", 0.0) > 0:
             return self._arc_path(font, metrics, scale)
 
-        # getattr : un projet enregistré avant l'étirement n'a pas ce champ.
+        # getattr: a project saved before stretching does not have this field.
         stretch = max(getattr(self, "stretch_x", 1.0), 1e-3)
         raw_path = QPainterPath()
         if not self.vertical:
             raw_path.addText(0, 0, font, self.shown_text)
             if self.letter_spacing_mm:
-                # Espacement additionnel : reconstruit lettre par lettre
+                # Additional spacing: rebuilt letter by letter
                 raw_path = QPainterPath()
                 cursor_x = 0.0
-                extra_advance = self.letter_spacing_mm / max(scale * stretch, 1e-6)   # mm réels, après étirement
+                extra_advance = self.letter_spacing_mm / max(scale * stretch, 1e-6)   # real mm, after stretching
                 for ch in self.shown_text:
                     p = QPainterPath()
                     p.addText(cursor_x, 0, font, ch)
                     raw_path.addPath(p)
                     cursor_x += metrics.horizontalAdvance(ch) + extra_advance
         else:
-            # Orientation verticale : une lettre sous l'autre
+            # Vertical orientation: one letter under the other
             line_height = metrics.ascent() + metrics.descent()
             extra = self.letter_spacing_mm / max(scale, 1e-6)
             cursor_y = 0.0
@@ -306,9 +394,9 @@ class TextObject(VectorObject):
                 raw_path.addPath(p)
                 cursor_y += line_height + extra
 
-        # Réancre l'origine locale (0,0) sur le coin BAS-GAUCHE du texte
-        # (cohérent avec les formes et le repère machine bas-gauche/Y-haut) :
-        # X/Y désignent le coin bas-gauche du bloc de texte, pas son centre.
+        # Re-anchors the local origin (0,0) on the BOTTOM-LEFT corner of the text
+        # (consistent with shapes and the machine frame bottom-left/Y-up):
+        # X/Y designate the bottom-left corner of the text block, not its center.
         bbox = raw_path.boundingRect()
         reanchor = QTransform()
         reanchor.translate(-bbox.left(), -bbox.bottom())
@@ -317,9 +405,18 @@ class TextObject(VectorObject):
 
 
     def _arc_path(self, font, metrics, scale) -> QPainterPath:
-        """Texte posé sur un cercle : chaque lettre reste rigide, placée et tournée selon
-        `vector.text_on_arc.arc_placements` (le calcul pur est testé sans Qt). Le chemin est construit
-        en Y vers le haut, comme le repère monde, puis remis en Y vers le bas (repère local Qt)."""
+        """Text placed on a circle: each letter remains rigid, placed and rotated according to
+        `vector.text_on_arc.arc_placements` (the pure computation is tested without Qt). The path is built Y
+        upwards, like the world coordinates, then put back Y downwards (local Qt coordinates).
+
+        Args:
+            font: the `QFont`.
+            metrics: its metrics.
+            scale: mm per font pixel.
+
+        Returns:
+            The `QPainterPath`.
+        """
         chars = list(self.shown_text)
         advances = [metrics.horizontalAdvance(ch) * scale for ch in chars]
         spots = arc_placements(advances, self.arc_baseline_radius_mm(),
@@ -345,9 +442,18 @@ class TextObject(VectorObject):
         return reanchor.map(out)
 
     def _follow_path(self, font, metrics, scale) -> QPainterPath:
-        """Texte posé le long d'un tracé quelconque (copie du contour d'un autre objet) : chaque lettre reste
-        rigide, placée et tournée selon `vector.text_on_path.path_placements` (calcul pur, testé sans Qt).
-        Pas de réancrage : l'origine de l'objet reste celle du tracé, donc modifier le texte ne le décale pas."""
+        """Text placed along any path (copy of the contour of another object): each letter remains rigid, placed and
+        rotated according to `vector.text_on_path.path_placements` (pure computation, tested without Qt). No
+        re-anchoring: the origin of the object remains that of the path, so changing the text does not shift it.
+
+        Args:
+            font: the `QFont`.
+            metrics: its metrics.
+            scale: mm per font pixel.
+
+        Returns:
+            The `QPainterPath`, empty without a usable path.
+        """
         chars = list(self.shown_text)
         advances = [metrics.horizontalAdvance(ch) * scale for ch in chars]
         try:
@@ -356,7 +462,7 @@ class TextObject(VectorObject):
                                     self.letter_spacing_mm,
                                     bool(getattr(self, "follow_reverse", False)),
                                     getattr(self, "follow_gap_mm", 0.0) + self._anchor_shift_mm(metrics, scale))
-        except ValueError:      # tracé inutilisable (un seul point, longueur nulle)
+        except ValueError:      # unusable path (a single point, zero length)
             return QPainterPath()
         out = QPainterPath()
         for ch, advance, (px, py, rotation) in zip(chars, advances, spots):
@@ -377,16 +483,16 @@ SPIRAL_POINTS_PER_TURN = 36
 
 
 class ShapeObject(VectorObject):
-    """Formes géométriques simples : rectangle (coins arrondis possibles), ellipse, polygone régulier, étoile."""
+    """Simple geometric shapes: rectangle (rounded corners possible), ellipse, regular polygon, star."""
     kind = "shape"
-    # Types : "Rectangle", "Ellipse", POLYGON, STAR ; "Ligne" ne se crée plus (outil Trait retiré), relue dans les
-    # anciens projets.
+    # Types: "Rectangle", "Ellipse", POLYGON, STAR; "Ligne" (line) is no longer created (Line tool removed), read in
+    # old projects.
     POLYGON = "Polygone Régulier"
     STAR = "Étoile"
-    SPIRAL = "Spirale"          # spirale d'Archimède ouverte : `sides` est son nombre de tours
-    # Formes dont le nombre (côtés, branches, tours) se règle dans les propriétés.
+    SPIRAL = "Spirale"          # open Archimedean spiral: `sides` is its number of turns
+    # Shapes whose number (sides, points, turns) is set in the properties.
     COUNTED = (POLYGON, STAR, SPIRAL)
-    # Formes dont les coins peuvent s'arrondir (corner_radius_mm).
+    # Shapes whose corners can be rounded (corner_radius_mm).
     ROUNDABLE = ("Rectangle", POLYGON, STAR)
 
     def __init__(self, shape_type="Rectangle", width_mm=20.0, height_mm=15.0,
@@ -395,11 +501,16 @@ class ShapeObject(VectorObject):
         self.shape_type = shape_type
         self.width_mm = width_mm
         self.height_mm = height_mm
-        self.sides = sides  # polygone régulier : côtés ; étoile : branches
+        self.sides = sides  # regular polygon: sides; star: points
         self.corner_radius_mm = corner_radius_mm
-        self.inner_ratio = inner_ratio      # étoile : rayon intérieur / rayon extérieur
+        self.inner_ratio = inner_ratio      # star: inner radius / outer radius
 
     def local_path(self) -> QPainterPath:
+        """Path of the shape in local coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         path = QPainterPath()
         w, h = self.width_mm, self.height_mm
         radius = max(0.0, float(getattr(self, "corner_radius_mm", 0.0) or 0.0))
@@ -422,23 +533,27 @@ class ShapeObject(VectorObject):
             for x, y in points[1:]:
                 path.lineTo(x, y)
 
-        # Réancre l'origine locale (0,0) sur le coin BAS-GAUCHE du bounding
-        # box de la forme (cohérent avec le repère machine bas-gauche/Y-haut).
-        # X/Y désignent ainsi le COIN de la forme, pas son centre — c'est ce
-        # qui manquait : avec un centrage, taper X=10 plaçait le CENTRE à
-        # 10mm, donc le bord gauche réel à 10 - largeur/2, ce qui donnait
-        # l'impression que la position tapée n'était jamais respectée.
+        # Re-anchors the local origin (0,0) on the BOTTOM-LEFT corner of the bounding
+        # box of the shape (consistent with the machine frame bottom-left/Y-up).
+        # X/Y thus designate the CORNER of the shape, not its center; this is what
+        # was missing: with centering, typing X=10 placed the CENTER at
+        # 10mm, hence the real left edge at 10 - width/2, which gave
+        # the impression that the typed position was never respected.
         bbox = path.boundingRect()
         reanchor = QTransform()
         reanchor.translate(-bbox.left(), -bbox.bottom())
         return reanchor.map(path)
 
     def vertices(self):
-        """Sommets (x, y) d'un polygone régulier ou d'une étoile autour de (0, 0), un sommet en haut (Y vers le
-        bas, repère local)."""
+        """Vertices (x, y) of a regular polygon or star around (0, 0), one vertex at the top (Y downwards, local
+        coordinates).
+
+        Returns:
+            [(x, y), …].
+        """
         r = min(self.width_mm, self.height_mm) / 2.0
         if self.shape_type == self.SPIRAL:
-            # Du centre vers l'extérieur, le rayon croît d'un pas égal à chaque tour ; un point tous les 10°.
+            # From the center outwards, the radius grows by an equal step at each turn; a point every 10°.
             count = max(1, int(self.sides)) * SPIRAL_POINTS_PER_TURN
             return [(r * k / count * math.cos(-math.pi / 2 + 2 * math.pi * k / SPIRAL_POINTS_PER_TURN),
                      r * k / count * math.sin(-math.pi / 2 + 2 * math.pi * k / SPIRAL_POINTS_PER_TURN))
@@ -453,8 +568,16 @@ class ShapeObject(VectorObject):
 
 
 def rounded_polygon_path(points, radius):
-    """Polygone fermé de `points` [(x, y)], chaque coin arrondi d'un arc de `radius` (borné pour ne pas dépasser
-    la moitié des côtés voisins) ; sans rayon, le polygone tel quel."""
+    """Closed polygon of `points` [(x, y)], each corner rounded with an arc of `radius` (bounded so as not to exceed
+    half of the neighbouring sides); without radius, the polygon as is.
+
+    Args:
+        points: (x, y) vertices.
+        radius: corner radius.
+
+    Returns:
+        The `QPainterPath`.
+    """
     path = QPainterPath()
     n = len(points)
     if radius <= 1e-6 or n < 3:
@@ -483,17 +606,17 @@ def rounded_polygon_path(points, radius):
 
 
 class RasterObject(VectorObject):
-    """Image gravée en raster, liée à sa pièce : elle se déplace, pivote, se retourne et s'imbrique avec le groupe
-    qui la contient, et se grave avec le moteur raster (gcode/raster_objects.py), pas comme un tracé.
+    """Image engraved in raster, bound to its part: it moves, rotates, flips and nests with the group containing it,
+    and is engraved with the raster engine (gcode/raster_objects.py), not like a path.
 
-    L'image (niveaux de gris, 255 = blanc, intact) et son masque (la pièce : hors masque, rien n'est gravé) sont
-    enregistrés ensemble en PNG base64 (`image_b64`, voir gcode.raster_objects.encode_image). `width_mm` et
-    `height_mm` sont la taille de gravure ; `algo` le tramage propre à l'image ("" : le dernier
-    choisi) ; `settings` ses réglages, aux noms de models/image_settings.ImageSettings : réglages
-    photo (image.dithering.IMAGE_SETTINGS, dont l'effet bande dessinée et « telle quelle »), matière, recadrage
-    `crop` et résolution `lines_mm` ; vide : image neutre. Ils s'appliquent à l'aperçu et à la gravure sans
-    toucher à l'image enregistrée ; les miroirs sont ceux de l'objet (mirror_h, mirror_v).
-    Comme une forme, son repère local a l'origine en bas à gauche (X/Y = ce coin).
+    The image (grayscale, 255 = white, intact) and its mask (the part: outside the mask, nothing is engraved) are
+    saved together as base64 PNG (`image_b64`, see gcode.raster_objects.encode_image). `width_mm` and `height_mm`
+    are the engraving size; `algo` the dithering specific to the image ("": the last one chosen); `settings` its
+    settings, with the names of models/image_settings.ImageSettings: photo adjustments
+    (image.dithering.IMAGE_SETTINGS, including the comic effect and "as is"), material, `crop` cropping and
+    `lines_mm` resolution; empty: neutral image. They apply to the preview and to the engraving without touching
+    the saved image; the mirrors are those of the object (mirror_h, mirror_v). Like a shape, its local
+    coordinates have the origin at the bottom left (X/Y = that corner).
 
         group = GroupObject([RasterObject(image_b64=..., width_mm=30, height_mm=20), outline_object])
     """
@@ -510,23 +633,45 @@ class RasterObject(VectorObject):
         self.settings = dict(settings or {})
 
     def local_path(self) -> QPainterPath:
-        """Le cadre de l'image (origine locale en bas à gauche, comme un rectangle)."""
+        """The frame of the image (local origin at the bottom left, like a rectangle).
+
+        Returns:
+            The `QPainterPath`.
+        """
         path = QPainterPath()
         path.addRect(0.0, -self.height_mm, self.width_mm, self.height_mm)
         return path
 
     def engraving_parts(self):
-        """Rien : une image ne se grave pas comme un tracé (voir raster_parts)."""
+        """Nothing: an image is not engraved like a path (see raster_parts).
+
+        Returns:
+            An empty list.
+        """
         return []
 
     def display_parts(self):
+        """Nothing: an image has no displayed path of its own.
+
+        Returns:
+            An empty list.
+        """
         return []
 
     def raster_parts(self):
+        """The image itself, unless it is ignored.
+
+        Returns:
+            [(self, identity)], empty if ignored.
+        """
         return [] if self.is_ignored() else [(self, QTransform())]
 
     def image_arrays(self):
-        """(gris, masque) uint8 de l'image ; décodés une fois (cache)."""
+        """(gray, mask) uint8 of the image; decoded once (cache).
+
+        Returns:
+            (gray, mask).
+        """
         from laser_studio.gcode.raster_objects import decode_image
         cache = self.__dict__.get("_arrays")
         if cache is None or cache[0] != self.image_b64:
@@ -535,8 +680,12 @@ class RasterObject(VectorObject):
         return cache[1], cache[2]
 
     def cropped_arrays(self):
-        """(gris, masque) de la partie gardée de l'image : son recadrage `settings["crop"]` (gauche, haut, droite,
-        bas, en pixels de l'image enregistrée, qui reste entière pour pouvoir élargir le cadre ensuite)."""
+        """(gray, mask) of the kept part of the image: its cropping `settings["crop"]` (left, top, right, bottom, in
+        pixels of the saved image, which stays whole so that the frame can be widened later).
+
+        Returns:
+            (gray, mask).
+        """
         gray, alpha = self.image_arrays()
         crop = self.settings.get("crop")
         if crop:
@@ -545,8 +694,12 @@ class RasterObject(VectorObject):
         return gray, alpha
 
     def engraving_gray(self):
-        """Image à graver : la partie gardée avec ses réglages photo (`settings`), à sa résolution ; en cache."""
-        # import ici : le modèle reste chargeable sans PIL ni numba (tests, démarrage)
+        """Image to engrave: the kept part with its photo adjustments (`settings`), at its resolution; cached.
+
+        Returns:
+            The uint8 array.
+        """
+        # imported here: the model stays loadable without PIL nor numba (tests, startup)
         from laser_studio.image.dithering import apply_settings
         gray, _alpha = self.cropped_arrays()
         key = (self.image_b64, repr(sorted(self.settings.items())))
@@ -557,33 +710,66 @@ class RasterObject(VectorObject):
         return cache[1]
 
     def lines_mm(self):
-        """Résolution de gravure propre à l'image (lignes/mm), ou 0 : celle du job."""
+        """Engraving resolution specific to the image (lines/mm), or 0: that of the job.
+
+        Returns:
+            Lines per mm, or 0.
+        """
         return float(self.settings.get("lines_mm") or 0.0)
 
-    def set_image(self, gray, alpha=None):
-        """Remplace l'image (tableaux uint8)."""
+    def set_image(self, gray, alpha=None, encoded=None):
+        """Replace the image (uint8 arrays). `encoded`: encode_image(gray, alpha) already done (in a separate
+        thread, by Separation); the arrays are then kept as is, without rereading them from the PNG.
+
+        Args:
+            gray: uint8 image.
+            alpha: uint8 mask, or None.
+            encoded: result of `encode_image`, or None.
+        """
         from laser_studio.gcode.raster_objects import encode_image
-        self.image_b64 = encode_image(gray, alpha)
+        self.image_b64 = encoded or encode_image(gray, alpha)
         self.__dict__.pop("_arrays", None)
         self.__dict__.pop("_preview", None)
+        if encoded:
+            import numpy as np      # imported here: like encode_image, only when an image changes
+            gray = np.array(gray, dtype=np.uint8)
+            alpha = np.full(gray.shape, 255, np.uint8) if alpha is None else np.array(alpha, dtype=np.uint8)
+            self.__dict__["_arrays"] = (self.image_b64, gray, alpha)
 
     def place_like(self, world):
-        """Reprend, à partir de `world` (QTransform du repère local -> plateau, miroir compris), la position, la
-        rotation et les miroirs de l'objet : pour libérer l'image d'un groupe retourné."""
+        """Take over, from `world` (QTransform local coordinates -> bed, mirror included), the position, rotation
+        and mirrors of the object: to free the image from a flipped group.
+
+        Args:
+            world: `QTransform` from local coordinates to the bed.
+        """
         angle = math.atan2(world.m12(), world.m11())
         det = world.m11() * world.m22() - world.m12() * world.m21()
         self.rotation_deg = math.degrees(angle) % 360.0
         self.mirror_h = False
-        self.mirror_v = det > 0         # sans miroir, la matrice locale -> plateau a son déterminant négatif
+        self.mirror_v = det > 0         # without mirroring, the local -> bed matrix has a negative determinant
         self.x_mm, self.y_mm = world.dx(), world.dy()
 
     def to_dict(self):
+        """Image object as a dictionary, without its caches.
+
+        Returns:
+            The dictionary.
+        """
         d = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
         d["kind"] = self.kind
         return d
 
     @staticmethod
     def from_dict(d):
+        """Image object rebuilt from a to_dict() dictionary.
+
+        Args:
+            d: object dictionary.
+
+        Returns:
+            The `RasterObject`.
+        """
         obj = RasterObject.__new__(RasterObject)
         obj.__dict__.update({k: v for k, v in d.items() if k != "kind"})
         obj.__dict__.setdefault("image_b64", "")
@@ -594,20 +780,25 @@ class RasterObject(VectorObject):
 
 
 class SvgPathObject(VectorObject):
-    """Objet issu d'un import SVG « dégroupé » : un tracé FIXE (contrairement
-    au texte ou aux formes simples, il n'est pas régénéré à partir de
-    paramètres — c'est la géométrie exacte extraite du fichier SVG source).
-    Redimensionnable via scale_x/scale_y (voir AssignLayerDialog)."""
+    """Object coming from an "ungrouped" SVG import: a FIXED path (unlike text or simple shapes, it is not
+    regenerated from parameters — it is the exact geometry extracted from the source SVG file). Resizable through
+    scale_x/scale_y (see AssignLayerDialog).
+    """
     kind = "svg_path"
 
     def __init__(self, local_path_data=None, source_tag="", scale_x=1.0, scale_y=1.0, **kwargs):
         super().__init__(**kwargs)
         self._local_path_data = local_path_data if local_path_data is not None else QPainterPath()
-        self.source_tag = source_tag  # ex: "path", "rect"... juste informatif
+        self.source_tag = source_tag  # e.g. "path", "rect"... just informative
         self.scale_x = scale_x
         self.scale_y = scale_y
 
     def local_path(self) -> QPainterPath:
+        """Path of the object, scaled, in local coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         sx = getattr(self, "scale_x", 1.0)
         sy = getattr(self, "scale_y", 1.0)
         if sx == 1.0 and sy == 1.0:
@@ -617,20 +808,38 @@ class SvgPathObject(VectorObject):
         return t.map(self._local_path_data)
 
     def to_dict(self):
+        """Object as a dictionary, as saved in a project.
+
+        Returns:
+            The dictionary.
+        """
         return {key: value() if callable(value) else value for key, value in self.deferred_dict().items()}
 
     def deferred_dict(self):
+        """Like to_dict, the nodes being computed later (see VectorObject.deferred_dict).
+
+        Returns:
+            The dictionary, with functions for the long values.
+        """
         d = dict(self.__dict__)
-        path = QPainterPath(d.pop("_local_path_data"))      # copie (partagée par Qt) : l'objet peut changer ensuite
+        path = QPainterPath(d.pop("_local_path_data"))      # copy (shared by Qt): the object may change afterwards
         d["kind"] = self.kind
-        # Le QPainterPath ne se sérialise pas tel quel : ses nœuds, courbes comprises (`_local_nodes`), et
-        # aussi ses polygones (`_local_polys`, courbes aplaties), seuls lus par Laser Studio 3.0.3 et avant.
+        # The QPainterPath is not serialized as is: its nodes, curves included (`_local_nodes`), and
+        # also its polygons (`_local_polys`, flattened curves), the only ones read by Laser Studio 3.0.3 and earlier.
         d["_local_nodes"] = lambda: bezier_nodes.to_data(bezier_path.path_to_subpaths(path, kinds=False))
         d["_local_polys"] = lambda: [[(p.x(), p.y()) for p in poly] for poly in path.toSubpathPolygons(QTransform())]
         return d
 
     @staticmethod
     def from_dict(d):
+        """Path object rebuilt from a to_dict() dictionary (old polyline format included).
+
+        Args:
+            d: object dictionary.
+
+        Returns:
+            The `SvgPathObject`.
+        """
         obj = SvgPathObject.__new__(SvgPathObject)
         data = dict(d)
         polys = data.pop("_local_polys", [])
@@ -638,7 +847,7 @@ class SvgPathObject(VectorObject):
         data.pop("kind", None)
         if nodes is not None:
             path = bezier_path.subpaths_to_path(bezier_nodes.from_data(nodes))
-        else:                                       # projet d'avant les nœuds : courbes déjà aplaties
+        else:                                       # project from before the nodes: curves already flattened
             path = QPainterPath()
             for poly in polys:
                 if not poly:
@@ -654,10 +863,11 @@ class SvgPathObject(VectorObject):
 
 
 class SketchObject(VectorObject):
-    """Croquis paramétrique (vector/sketch.py) : points, segments et cercles liés par des contraintes et des cotes.
-    `sketch` : le dict du croquis, points en mm dans le repère de l'objet (Y vers le haut, comme le plateau) ; le
-    tracé met bout à bout les segments qui se touchent. Toute modification remplace `sketch` (jamais modifié en
-    place : les instantanés d'annulation le partagent)."""
+    """Parametric sketch (vector/sketch.py): points, segments and circles linked by constraints and dimensions.
+    `sketch`: the dict of the sketch, points in mm in the coordinates of the object (Y upwards, like the bed);
+    the path chains the segments that touch. Every change replaces `sketch` (never modified in place: the undo
+    snapshots share it).
+    """
     kind = "sketch"
 
     def __init__(self, sketch=None, **kwargs):
@@ -667,7 +877,12 @@ class SketchObject(VectorObject):
         self.sketch = sketch if sketch is not None else sketch_model.empty()
 
     def local_path(self) -> QPainterPath:
-        # Repère local en Y vers le bas (convention des objets, retournée par world_transform) : y changé de signe.
+        """Path of the sketch in local coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
+        # Local frame with Y downwards (object convention, flipped by world_transform): y with its sign changed.
         path = QPainterPath()
         points = self.sketch["points"]
         for chain, closed in sketch_model.chains(self.sketch):
@@ -682,16 +897,38 @@ class SketchObject(VectorObject):
         return path
 
     def sketch_to_world(self, x, y):
-        """Point du croquis (mm) -> plateau (mm)."""
+        """Point of the sketch (mm) -> bed (mm).
+
+        Args:
+            x: sketch X in mm.
+            y: sketch Y.
+
+        Returns:
+            (x, y) on the bed.
+        """
         p = self.world_transform().map(QPointF(x, -y))
         return p.x(), p.y()
 
     def world_to_sketch(self, x, y):
+        """Point of the bed (mm) -> sketch (mm).
+
+        Args:
+            x: bed X in mm.
+            y: bed Y.
+
+        Returns:
+            (x, y) in the sketch.
+        """
         inverse, _ok = self.world_transform().inverted()
         p = inverse.map(QPointF(x, y))
         return p.x(), -p.y()
 
     def to_dict(self):
+        """Object as a dictionary, with its own copy of the sketch.
+
+        Returns:
+            The dictionary.
+        """
         d = dict(self.__dict__)
         d["sketch"] = sketch_model.copy_sketch(self.sketch)
         d["kind"] = self.kind
@@ -699,19 +936,19 @@ class SketchObject(VectorObject):
 
 
 class GroupObject(VectorObject):
-    """Groupe d'objets qui restent entiers (un texte reste un texte, modifiable une fois dégroupé), avec
-    une opération (vector/boolean_ops.py) :
+    """Group of objects that remain whole (a text remains a text, editable once ungrouped), with an operation
+    (vector/boolean_ops.py):
 
-    - GROUP : simple groupe, déplacé d'un bloc ; chaque objet garde son calque et son remplissage ;
-    - UNION, DIFFERENCE, INTERSECTION, EXCLUSION : les objets, du dessous (`children[0]`) vers le dessus,
-      ne forment plus qu'un tracé, rempli et gravé sur le calque du groupe (celui de l'objet du dessous).
+    - GROUP: plain group, moved as one block; each object keeps its layer and fill;
+    - UNION, DIFFERENCE, INTERSECTION, EXCLUSION: the objects, from bottom (`children[0]`) to top, make only one
+      path, filled and engraved on the layer of the group (that of the bottom object).
 
-    Les objets gardent leur place au moment du groupement (repère monde) ; `origin` est le coin bas-gauche
-    de leur ensemble à ce moment-là. Le groupe se déplace, pivote ou se retourne comme un objet : son
-    repère local est celui d'un tracé SVG (ancré sur `origin`, Y vers le bas), et placement() ramène les
-    objets à leur place actuelle.
+    The objects keep their place at grouping time (world coordinates); `origin` is the bottom left corner of
+    their set at that moment. The group moves, rotates or flips like an object: its local coordinates are those
+    of an SVG path (anchored on `origin`, Y downwards), and placement() brings the objects back to their current
+    place.
 
-        group = GroupObject([dessous, dessus], operation=boolean_ops.DIFFERENCE)
+        group = GroupObject([bottom, top], operation=boolean_ops.DIFFERENCE)
     """
     kind = "group"
 
@@ -735,16 +972,29 @@ class GroupObject(VectorObject):
         self.name = name
         self._combined = None
 
-    # -- géométrie
+    # -- geometry
 
     def is_boolean(self):
+        """True if the group applies a boolean operation to its objects.
+
+        Returns:
+            True for a boolean operation.
+        """
         return self.operation != boolean_ops.GROUP
 
     def invalidate(self):
-        """À appeler après avoir changé les objets ou l'opération du groupe."""
+        """To call after having changed the objects or the operation of the group."""
         self._combined = None
 
     def set_operation(self, operation):
+        """Change the operation of the group; ValueError if unknown.
+
+        Args:
+            operation: one of `OPERATIONS`.
+
+        Raises:
+            ValueError: unknown operation.
+        """
         if operation not in boolean_ops.OPERATIONS:
             raise ValueError(f"opération inconnue : {operation!r}")
         self.operation = operation
@@ -754,7 +1004,15 @@ class GroupObject(VectorObject):
         self.invalidate()
 
     def move_child(self, child, step):
-        """Monte (`step` > 0) ou descend un objet du groupe ; True s'il a bougé."""
+        """Raise (`step` > 0) or lower an object of the group; True if it moved.
+
+        Args:
+            child: object of the group.
+            step: positive to raise, negative to lower.
+
+        Returns:
+            True if it moved.
+        """
         index = next((i for i, c in enumerate(self.children) if c is child), None)
         if index is None:
             return False
@@ -772,7 +1030,11 @@ class GroupObject(VectorObject):
         return QTransform(1, 0, 0, -1, -self.origin[0], self.origin[1])
 
     def raster_parts(self):
-        """Les images des objets du groupe (sous-groupes compris), vers le repère local du groupe."""
+        """The images of the objects of the group (subgroups included), towards the local coordinates of the group.
+
+        Returns:
+            [(raster object, transformation), …].
+        """
         to_local = self._to_local()
         parts = []
         for child in self.children:
@@ -783,22 +1045,39 @@ class GroupObject(VectorObject):
         return parts
 
     def placement(self):
-        """Transformation qui mène les objets de leur place au groupement à leur place actuelle."""
+        """Transformation that takes the objects from their place at grouping to their current place.
+
+        Returns:
+            The `QTransform`.
+        """
         return self._to_local() * self.world_transform()
 
     def combined_path(self):
-        """Tracé des objets à leur place au groupement, combinés selon l'opération (gardé en cache)."""
+        """Path of the objects at their place at grouping, combined according to the operation (cached).
+
+        Returns:
+            The `QPainterPath`.
+        """
         if self._combined is None:
-            # Un objet ignoré ne compte pas dans l'opération (ni à l'affichage, ni à la gravure).
+            # An ignored object does not count in the operation (neither in display nor in engraving).
             self._combined = boolean_ops.combine([c.world_path() for c in self._active_children()], self.operation)
         return QPainterPath(self._combined)
 
     def local_path(self) -> QPainterPath:
+        """Combined path in the local coordinates of the group.
+
+        Returns:
+            The `QPainterPath`.
+        """
         return self._to_local().map(self.combined_path())
 
     def full_local_path(self):
-        """Contour de tous les objets du groupe, ignorés compris (repère local) : pour montrer un groupe
-        ignoré qu'on vient de choisir dans la liste."""
+        """Contour of all the objects of the group, ignored ones included (local coordinates): to show an ignored
+        group just chosen in the list.
+
+        Returns:
+            The `QPainterPath`.
+        """
         def gather(group):
             path = QPainterPath()
             for child in group.children:
@@ -810,8 +1089,12 @@ class GroupObject(VectorObject):
         return self._to_local().map(gather(self))
 
     def display_local_path(self):
-        """Tracé affiché (repère local) : comme local_path, sans les objets masqués d'un œil (ils restent
-        gravés)."""
+        """Displayed path (local coordinates): like local_path, without the objects hidden with an eye (they are
+        still engraved).
+
+        Returns:
+            The `QPainterPath`.
+        """
         if not self._has_hidden():
             return self.local_path()
         visible = [c for c in self._active_children() if not c.is_hidden()]
@@ -819,13 +1102,23 @@ class GroupObject(VectorObject):
         return self._to_local().map(combined)
 
     def _has_hidden(self):
-        """Vrai si un objet du groupe (ou d'un sous-groupe) est masqué d'un œil."""
+        """True if an object of the group (or of a subgroup) is hidden with an eye."""
         return any(c.is_hidden() or (isinstance(c, GroupObject) and c._has_hidden()) for c in self.children)
 
     def display_world_path(self):
+        """Displayed path in world coordinates.
+
+        Returns:
+            The `QPainterPath`.
+        """
         return self.world_transform().map(self.display_local_path())
 
     def display_parts(self):
+        """[(layer, world path)] displayed; nothing for a hidden group.
+
+        Returns:
+            [(layer id, path), …].
+        """
         if self.is_hidden():
             return []
         if self.is_boolean():
@@ -834,8 +1127,12 @@ class GroupObject(VectorObject):
         return [(layer, placement.map(path)) for child in self.children for layer, path in child.display_parts()]
 
     def local_parts(self):
-        """[(calque, tracé local)] affichés de chaque objet d'un simple groupe (chacun dans la couleur de son
-        calque, sans les objets masqués ni ignorés) ; [] pour une opération booléenne."""
+        """[(layer, local path)] displayed of each object of a plain group (each in the color of its layer, without
+        hidden or ignored objects); [] for a boolean operation.
+
+        Returns:
+            [(layer id, path), …].
+        """
         if self.is_boolean():
             return []
         to_local = self._to_local()
@@ -843,6 +1140,11 @@ class GroupObject(VectorObject):
                 for layer, path in child.display_parts() if layer != IGNORED_LAYER_ID]
 
     def engraving_parts(self):
+        """[(layer, world path)] to engrave; nothing for a construction line.
+
+        Returns:
+            [(layer id, path), …].
+        """
         if self.is_construction():
             return []
         if self.is_boolean():
@@ -851,47 +1153,70 @@ class GroupObject(VectorObject):
         return [(layer, placement.map(path)) for child in self.children for layer, path in child.engraving_parts()]
 
     def set_layer(self, layer_id):
+        """Put the group and all its objects on layer `layer_id`.
+
+        Args:
+            layer_id: layer identifier.
+        """
         self.layer_id = layer_id
         for child in self.children:
             child.set_layer(layer_id)
         self.invalidate()
 
     def is_ignored(self):
-        """Ignoré quand tous ses objets le sont (ou le groupe lui-même, groupe vide)."""
+        """Ignored when all its objects are (or the group itself, empty group).
+
+        Returns:
+            True if ignored.
+        """
         if not self.children:
             return self.layer_id == IGNORED_LAYER_ID
         return all(child.is_ignored() for child in self.children)
 
     def set_ignored(self, ignored, fallback_layer_id=None):
-        """Ignore (ou rend) tout le groupe : chaque objet retient et retrouve son propre calque."""
+        """Ignore (or give back) the whole group: each object remembers and finds again its own layer.
+
+        Args:
+            ignored: ignore or give back.
+            fallback_layer_id: layer used without a remembered one.
+        """
         for child in self.children:
             child.set_ignored(ignored, fallback_layer_id)
         self.child_ignored_changed()
 
     def child_ignored_changed(self):
-        """À appeler après avoir ignoré (ou rendu) un objet du groupe : le groupe prend le calque de son premier
-        objet non ignoré (« Ignoré » s'il n'en reste aucun), son tracé est recalculé."""
+        """To call after having ignored (or given back) an object of the group: the group takes the layer of its
+        first non ignored object ("Ignoré" (ignored) if none is left), its path is recomputed.
+        """
         active = self._active_children()
         self.layer_id = active[0].layer_id if active else IGNORED_LAYER_ID
         self.invalidate()
 
     def _active_children(self):
-        """Objets du groupe qui ne sont pas sur le calque « Ignoré » et qui ont une géométrie : une image liée
-        ne compte pas dans le contour du groupe (sauf s'il n'a qu'elle), pour que les pièces s'imbriquent."""
+        """Objects of the group that are not on the "Ignoré" (ignored) layer and have a geometry: a bound image does
+        not count in the contour of the group (unless it has only that), so that parts nest.
+
+        Returns:
+            The objects.
+        """
         active = [child for child in self.children if not child.is_ignored()]
         shaped = [child for child in active if not child.is_attachment]
         return shaped or active
 
     def released_children(self):
-        """Les objets du groupe, chacun à sa place actuelle (dégrouper). Un groupe retourné (miroir) donne
-        des tracés figés ; sinon chaque objet garde sa nature (texte, forme…), déplacé et pivoté."""
+        """The objects of the group, each at its current place (ungroup). A flipped (mirrored) group gives frozen
+        paths; otherwise each object keeps its nature (text, shape…), moved and rotated.
+
+        Returns:
+            The released objects.
+        """
         placement = self.placement()
         mirrored = placement.determinant() < 0
         angle = math.degrees(math.atan2(placement.m12(), placement.m11()))
         released = []
         for child in self.children:
             if mirrored and isinstance(child, RasterObject):
-                # Une image se retourne avec le groupe : elle garde son image, avec le miroir dans sa matrice.
+                # An image flips with the group: it keeps its image, with the mirror in its matrix.
                 child.place_like(child.world_transform() * placement)
                 released.append(child)
                 continue
@@ -908,12 +1233,22 @@ class GroupObject(VectorObject):
             released.append(child)
         return released
 
-    # -- enregistrement
+    # -- saving
 
     def to_dict(self):
+        """Group as a dictionary, with those of its objects.
+
+        Returns:
+            The dictionary.
+        """
         return {**self.deferred_dict(), "children": [child.to_dict() for child in self.children]}
 
     def deferred_dict(self):
+        """Like to_dict, with deferred values (see VectorObject.deferred_dict).
+
+        Returns:
+            The dictionary.
+        """
         d = {k: v for k, v in self.__dict__.items() if not k.startswith("_")}
         d["kind"] = self.kind
         d["children"] = [child.deferred_dict() for child in self.children]
@@ -922,6 +1257,14 @@ class GroupObject(VectorObject):
 
     @staticmethod
     def from_dict(d):
+        """Group rebuilt from a to_dict() dictionary.
+
+        Args:
+            d: group dictionary.
+
+        Returns:
+            The `GroupObject`.
+        """
         obj = GroupObject.__new__(GroupObject)
         data = {k: v for k, v in d.items() if k not in ("kind", "children")}
         obj.__dict__.update(data)

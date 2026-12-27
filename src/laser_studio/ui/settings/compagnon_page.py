@@ -1,8 +1,7 @@
-"""Page « Laser Studio Compagnon » de la fenêtre Paramètres : Compagnons appairés (« Oublier », « Redémarrer… »,
-« Éteindre… »), puis
-appairage d'un nouveau Compagnon en trois temps : le choisir dans la liste trouvée sur le réseau ou saisir son
-adresse, vérifier l'empreinte de son certificat, saisir le code à 6 chiffres. C'est une vue : elle émet des
-signaux, le contrôleur (controllers/compagnon.py) fait le travail et lui renvoie les résultats.
+""""Laser Studio Compagnon" page of the Settings window: paired Compagnons ("Forget", "Restart…", "Shut down…"),
+then pairing of a new Compagnon in three steps: choose it in the list found on the network or type its address,
+check the fingerprint of its certificate, type the 6 digit code. It is a view: it emits signals, the controller
+(controllers/compagnon.py) does the work and sends it back the results.
 
     page = CompagnonPage(compagnon_controller)
 """
@@ -17,33 +16,42 @@ from laser_studio.i18n import tr
 
 
 def fingerprint_lines(fingerprint):
-    """Empreinte SHA-256 sur deux lignes de 16 octets : lisible et comparable à l'œil, sans couper la fenêtre."""
+    """SHA-256 fingerprint on two lines of 16 bytes: readable and comparable by eye, without being cut by the
+    window.
+
+    Args:
+        fingerprint: SHA-256 fingerprint, bytes separated by ":".
+
+    Returns:
+        The fingerprint cut in two lines.
+    """
     groups = fingerprint.split(":")
     half = (len(groups) + 1) // 2
     return ":".join(groups[:half]) + ("\n" + ":".join(groups[half:]) if len(groups) > half else "")
 
 
 class CompagnonPage(QWidget):
-    """`controller` : CompagnonController, ou None (page seule, pour les tests). La recherche sur le réseau
-    repart à chaque affichage de la page."""
+    """`controller`: CompagnonController, or None (page alone, for the tests). The search on the network starts
+    again at each display of the page.
+    """
 
     refresh_requested = pyqtSignal()
-    check_requested = pyqtSignal(str)                      # adresse saisie ou choisie
-    pair_requested = pyqtSignal(str, int, str, str)        # hôte, port, empreinte vérifiée, code
-    forget_requested = pyqtSignal(str)                     # identifiant du Compagnon
-    power_requested = pyqtSignal(str, str)                 # identifiant du Compagnon, « reboot » ou « poweroff »
+    check_requested = pyqtSignal(str)                      # typed or chosen address
+    pair_requested = pyqtSignal(str, int, str, str)        # host, port, verified fingerprint, code
+    forget_requested = pyqtSignal(str)                     # identifier of the Compagnon
+    power_requested = pyqtSignal(str, str)                 # identifier of the Compagnon, "reboot" or "poweroff"
 
     def __init__(self, controller=None, parent=None):
         super().__init__(parent)
-        self._target = None                                # (hôte, port, empreinte) vérifiés
-        self._discovery = False                            # recherche sur le réseau possible
+        self._target = None                                # verified (host, port, fingerprint)
+        self._discovery = False                            # network search possible
 
         intro = QLabel(tr("compagnon.intro"))
         intro.setWordWrap(True)
 
         known_box = QGroupBox(tr("compagnon.known_box"))
         self.known_list = QListWidget()
-        self.known_list.setMaximumHeight(110)        # la place va à l'aide de l'appairage
+        self.known_list.setMaximumHeight(110)        # the room goes to the pairing help
         self.forget_button = QPushButton(tr("compagnon.forget"))
         self.forget_button.clicked.connect(self._forget_selected)
         self.reboot_button = QPushButton(tr("compagnon.reboot"))
@@ -115,7 +123,7 @@ class CompagnonPage(QWidget):
             self._connect(controller)
 
     def _connect(self, controller):
-        """La page vit aussi longtemps que la fenêtre principale : les connexions ne sont jamais coupées."""
+        """The page lives as long as the main window: the connections are never cut."""
         self.set_known(controller.known())
         self.refresh_requested.connect(lambda: (self.show_searching(), controller.refresh()))
         self.check_requested.connect(controller.check)
@@ -133,14 +141,23 @@ class CompagnonPage(QWidget):
             self.set_discovery_unavailable()
 
     def showEvent(self, event):
-        """Page affichée : nouvelle recherche des Compagnons du réseau (sauf si une recherche est en cours)."""
+        """Page shown: new search of the Compagnons of the network (unless a search is in progress).
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         if self._discovery and self.refresh_button.isEnabled():
             self.refresh_requested.emit()
 
-    # --- ce que le contrôleur affiche
+    # --- what the controller displays
 
     def set_known(self, compagnons):
+        """Fill the list of paired Compagnons.
+
+        Args:
+            compagnons: paired Compagnons, dictionaries with "id", "name", "host" and "port".
+        """
         self.known_list.clear()
         for compagnon in compagnons:
             item = QListWidgetItem(f"{compagnon['name']}  —  {compagnon['host']}:{compagnon['port']}")
@@ -154,10 +171,16 @@ class CompagnonPage(QWidget):
             button.setEnabled(bool(compagnons))
 
     def show_searching(self):
+        """Show that a search is in progress."""
         self.discovery_label.setText(tr("compagnon.searching"))
         self.refresh_button.setEnabled(False)
 
     def set_discovered(self, compagnons):
+        """Fill the list of Compagnons found on the network.
+
+        Args:
+            compagnons: Compagnons found, dictionaries with "name", "host" and "port".
+        """
         self.refresh_button.setEnabled(True)
         self.discovery_label.setText(tr("compagnon.discovered") if compagnons else tr("compagnon.nothing_found"))
         self.discovered_list.clear()
@@ -167,25 +190,43 @@ class CompagnonPage(QWidget):
             self.discovered_list.addItem(item)
 
     def set_discovery_unavailable(self):
+        """Say that the search on the network is not available."""
         self.discovery_label.setText(tr("compagnon.no_discovery"))
         self.refresh_button.setEnabled(False)
         self.discovered_list.setVisible(False)
 
     def show_fingerprint(self, host, port, fingerprint):
+        """Show the certificate fingerprint to check, and move to the code field.
+
+        Args:
+            host: address of the Compagnon.
+            port: HTTPS port.
+            fingerprint: certificate fingerprint to check.
+        """
         self.status_label.clear()
         self._show_target((host, port, fingerprint))
         self.code_edit.setFocus()
 
     def show_error(self, text):
+        """Show an error message.
+
+        Args:
+            text: translated error message.
+        """
         self.status_label.setText(text)
         self._set_busy(False)
 
     def show_paired(self, name):
+        """Confirm the pairing and reset the form.
+
+        Args:
+            name: name of the paired Compagnon.
+        """
         self.status_label.setText(tr("compagnon.paired").format(name=name))
         self.address_edit.clear()
         self._show_target(None)
 
-    # --- actions de l'utilisateur
+    # --- user actions
 
     def _choose_discovered(self, item):
         self.address_edit.setText(item.data(Qt.ItemDataRole.UserRole))
@@ -217,11 +258,15 @@ class CompagnonPage(QWidget):
         if compagnon_id:
             self.power_requested.emit(compagnon_id, action)
 
-    # --- état des champs
+    # --- state of the fields
 
     def _show_target(self, target):
-        """Empreinte et code n'apparaissent qu'une fois le certificat lu : on ne saisit pas un code pour un
-        Compagnon dont on n'a pas vu l'empreinte."""
+        """Fingerprint and code only appear once the certificate has been read: one does not type a code for a
+        Compagnon whose fingerprint has not been seen.
+
+        Args:
+            target: (host, port, fingerprint), or None to disable the code field.
+        """
         self._target = target
         self._set_busy(False)
         self.fingerprint_label.setText(fingerprint_lines(target[2]) if target else "—")

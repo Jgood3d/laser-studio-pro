@@ -1,0 +1,166 @@
+{
+  "title": {
+    "fr": "Bac de rangement à façade basse",
+    "en": "Storage tray with a low front",
+    "de": "Ablagebox mit niedriger Front",
+    "es": "Bandeja organizadora de frente bajo"
+  },
+  "description": {
+    "fr": "Bac ouvert en contreplaqué pour le bureau (courrier, fiches, carnets, petits outils) : la façade est plus basse que le fond et les côtés descendent en pente vers l'avant. Cinq pièces assemblées par des tenons courts, à ras une fois montées. Longueur, largeur, hauteurs, pente, tenons et épaisseur du bois (2,5 à 6 mm) réglables ; les tenons se répartissent tout seuls.",
+    "en": "Open plywood tray for the desk (mail, cards, notebooks, small tools): the front is lower than the back and the sides slope down to it. Five parts assembled with short tenons, flush once assembled. Adjustable length, width, heights, slope, tenons and wood thickness (2.5 to 6 mm); the tenons spread by themselves.",
+    "de": "Offene Sperrholzbox für den Schreibtisch (Post, Karteikarten, Notizbücher, Kleinwerkzeug): Die Front ist niedriger als die Rückwand, die Seiten fallen nach vorne ab. Fünf Teile mit kurzen Zapfen, nach dem Zusammenbau bündig. Länge, Breite, Höhen, Schräge, Zapfen und Holzdicke (2,5 bis 6 mm) einstellbar; die Zapfen verteilen sich von selbst.",
+    "es": "Bandeja abierta de contrachapado para el escritorio (correo, fichas, cuadernos, herramientas pequeñas): el frente es más bajo que el fondo y los laterales bajan en pendiente hacia delante. Cinco piezas unidas con espigas cortas, a ras una vez montadas. Largo, ancho, alturas, pendiente, espigas y grosor de la madera (2,5 a 6 mm) ajustables; las espigas se reparten solas."
+  },
+  "tags": [
+    "bac",
+    "boîte",
+    "box",
+    "tray",
+    "rangement",
+    "storage",
+    "bureau",
+    "desk",
+    "courrier",
+    "mail",
+    "fiches",
+    "cards",
+    "organiseur",
+    "organizer",
+    "casier",
+    "tenon",
+    "finger joint",
+    "contreplaqué",
+    "plywood"
+  ],
+  "authors": [
+    "Julien (Jgood3d)"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "D'après des fichiers DXF de Julien (Jgood3d)",
+    "en": "Based on DXF files by Julien (Jgood3d)",
+    "de": "Nach DXF-Dateien von Julien (Jgood3d)",
+    "es": "Según archivos DXF de Julien (Jgood3d)"
+  },
+  "added": "2026-12-27",
+  "thumbnail": "photo",
+  "parametric": {
+    "builder": "bac-rangement",
+    "parameters": [
+      {
+        "key": "thickness",
+        "label": {
+          "fr": "Épaisseur du bois",
+          "en": "Wood thickness",
+          "de": "Holzdicke",
+          "es": "Grosor de la madera"
+        },
+        "default": 3.0,
+        "min": 2.5,
+        "max": 6.0,
+        "step": 0.1,
+        "unit": "mm",
+        "section": "material"
+      },
+      {
+        "key": "clearance",
+        "label": {
+          "fr": "Jeu des fentes",
+          "en": "Slot clearance",
+          "de": "Spiel der Schlitze",
+          "es": "Holgura de las ranuras"
+        },
+        "default": 0.1,
+        "min": 0.0,
+        "max": 0.4,
+        "step": 0.05,
+        "unit": "mm",
+        "section": "material"
+      },
+      {
+        "key": "length",
+        "label": {
+          "fr": "Longueur (avant-arrière)",
+          "en": "Length (front to back)",
+          "de": "Länge (vorne-hinten)",
+          "es": "Largo (delante-detrás)"
+        },
+        "default": 200.0,
+        "min": 80.0,
+        "max": 600.0,
+        "step": 1,
+        "unit": "mm"
+      },
+      {
+        "key": "width",
+        "label": {
+          "fr": "Largeur",
+          "en": "Width",
+          "de": "Breite",
+          "es": "Ancho"
+        },
+        "default": 86.0,
+        "min": 50.0,
+        "max": 500.0,
+        "step": 1,
+        "unit": "mm"
+      },
+      {
+        "key": "height_back",
+        "label": {
+          "fr": "Hauteur à l'arrière",
+          "en": "Height at the back",
+          "de": "Höhe hinten",
+          "es": "Altura detrás"
+        },
+        "default": 100.0,
+        "min": 40.0,
+        "max": 400.0,
+        "step": 1,
+        "unit": "mm"
+      },
+      {
+        "key": "height_front",
+        "label": {
+          "fr": "Hauteur à l'avant",
+          "en": "Height at the front",
+          "de": "Höhe vorne",
+          "es": "Altura delante"
+        },
+        "default": 70.0,
+        "min": 30.0,
+        "max": 400.0,
+        "step": 1,
+        "unit": "mm"
+      },
+      {
+        "key": "slope",
+        "label": {
+          "fr": "Longueur de la pente",
+          "en": "Slope length",
+          "de": "Länge der Schräge",
+          "es": "Longitud de la pendiente"
+        },
+        "default": 80.0,
+        "min": 10.0,
+        "max": 580.0,
+        "step": 1,
+        "unit": "mm"
+      },
+      {
+        "key": "finger",
+        "label": {
+          "fr": "Longueur des tenons",
+          "en": "Tenon length",
+          "de": "Zapfenlänge",
+          "es": "Longitud de las espigas"
+        },
+        "default": 5.0,
+        "min": 5.0,
+        "max": 15.0,
+        "step": 0.5,
+        "unit": "mm"
+      }
+    ]
+  }
+}

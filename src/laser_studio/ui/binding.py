@@ -1,30 +1,30 @@
-"""Liaison d'un champ de l'interface à un réglage d'un modèle
-(models/settings.py), dans les deux sens.
+"""Binding of an interface field to a setting of a model (models/settings.py), in both directions.
 
     bind(page.focal_spin, machine, "focal")
 
-- saisie dans le champ -> `model.update(focal=...)` ;
-- réglage modifié dans le modèle (profil, projet, code) -> champ mis à jour.
+- input in the field -> `model.update(focal=...)`;
+- setting modified in the model (profile, project, code) -> field updated.
 
-Pas de boucle sans fin : le modèle n'émet que si la valeur change vraiment,
-et le champ n'est réécrit que s'il affiche autre chose. Les signaux propres
-du champ (valueChanged, toggled…) restent émis, pour ceux qui y sont
-abonnés.
+No endless loop: the model only emits if the value really changes, and the field is only rewritten if it shows
+something else. The signals of the field itself (valueChanged, toggled…) are still emitted, for those subscribed
+to them.
 """
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (QAbstractSlider, QAbstractSpinBox, QCheckBox, QComboBox,
                              QDoubleSpinBox, QLineEdit, QPlainTextEdit, QSpinBox, QTextEdit)
 
+from laser_studio.ui.widgets.form_controls import ChoiceButtons
+
 
 def _accessors(widget):
-    """(lire, écrire, signal de changement) selon le type du champ."""
+    """(read, write, change signal) according to the type of the field."""
     if isinstance(widget, (QSpinBox, QDoubleSpinBox)):
         return widget.value, widget.setValue, widget.valueChanged
     if isinstance(widget, QAbstractSlider):
         return widget.value, widget.setValue, widget.valueChanged
     if isinstance(widget, (QCheckBox, QAction)):
         return widget.isChecked, widget.setChecked, widget.toggled
-    if isinstance(widget, QComboBox):
+    if isinstance(widget, (QComboBox, ChoiceButtons)):
         return widget.currentIndex, widget.setCurrentIndex, widget.currentIndexChanged
     if isinstance(widget, QLineEdit):
         return widget.text, widget.setText, widget.textChanged
@@ -34,11 +34,18 @@ def _accessors(widget):
 
 
 def bind(widget, model, field, to_widget=None, from_widget=None):
-    """Lie `widget` au réglage `field` de `model`.
+    """Bind `widget` to the setting `field` of `model`.
 
-    `to_widget(valeur du modèle)` / `from_widget(valeur du champ)` :
-    conversions facultatives (ex. code "M4" <-> index de la liste).
-    Le champ prend aussitôt la valeur du modèle."""
+    `to_widget(model value)` / `from_widget(field value)`: optional conversions (e.g. code "M4" <-> list index).
+    The field takes the value of the model at once.
+
+    Args:
+        widget: input widget to keep in step with the setting.
+        model: settings model with get(), update() and a `changed` signal.
+        field: name of the setting.
+        to_widget: converts a model value to a widget value, None for no conversion.
+        from_widget: converts a widget value to a model value, None for no conversion.
+    """
     read, write, signal = _accessors(widget)
     to_widget = to_widget or (lambda v: v)
     from_widget = from_widget or (lambda v: v)
@@ -57,7 +64,7 @@ def bind(widget, model, field, to_widget=None, from_widget=None):
     value = to_widget(model.get(field))
     if read() != value:
         write(value)
-    # Une valeur que le champ ne peut pas afficher (hors bornes, trop de
-    # décimales) : le modèle reprend celle que le champ affiche vraiment.
+    # A value the field cannot display (out of bounds, too many
+    # decimals): the model takes back the one the field really shows.
     if isinstance(widget, QAbstractSpinBox) and from_widget(read()) != model.get(field):
         push_to_model()

@@ -1,11 +1,10 @@
-"""Fenêtre principale de l'application.
+"""Main window of the application.
 
-FullLaserStudio construit la fenêtre (init_ui), crée les modèles et les
-contrôleurs, branche les signaux de ses panneaux et du menu (_connect_app_actions)
-et gère ses événements (fermeture, glisser-déposer). Ce qui agit sur la fenêtre :
-controllers/window.py WindowController (réglages, actions transversales), MainTabs (onglets,
-plein écran, panneau du bas), JobDisplay (résultats du job, état du graveur),
-ImageToolbarActions (actions de la barre d'outils sur l'image).
+FullLaserStudio builds the window (init_ui), creates the models and controllers, connects the signals of its
+panels and of the menu (_connect_app_actions) and handles its events (closing, drag and drop). What acts on the
+window: controllers/window.py WindowController (settings, cross-cutting actions), MainTabs (tabs, full screen,
+bottom panel), JobDisplay (results of the job, engraver state), ImageToolbarActions (toolbar actions on the
+image).
 """
 from types import SimpleNamespace
 
@@ -29,6 +28,7 @@ from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
 from laser_studio.controllers.machine_connection import MachineConnection
 from laser_studio.controllers.project import PROJECT_EXTENSION, ProjectController
+from laser_studio.core.constants import HELP_HOME
 from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import machine_preferences, ui_preferences
 from laser_studio.i18n import tr
@@ -49,6 +49,7 @@ from laser_studio.ui.app.bottom_panel import BottomPanel
 from laser_studio.ui.app.header import AppHeader
 from laser_studio.ui.app.search_entries import SearchEntries
 from laser_studio.ui.app.tabs import MainTabs
+from laser_studio.ui.app.theme import compact_density
 from laser_studio.controllers.window import WindowController
 from laser_studio.ui.app.window_forms import WindowForms
 from laser_studio.ui.app.window_state import WindowState
@@ -83,59 +84,61 @@ from laser_studio.ui.tabs.separation.builder import build_separation_tab
 from laser_studio.ui.dialogs.first_steps import open_first_steps
 from laser_studio.ui.user_dialogs import UserDialogs
 from laser_studio.ui.wheel_guard import install_wheel_guard
-from laser_studio.ui.vector_editor.builder import build_vector_editor
+from laser_studio.ui.vector_editor.builder import build_vector_editor, connect_plate_queue
 from laser_studio.ui.widgets import FloatingToolBar
 
 log = get_logger()
 
 
 class FullLaserStudio(QMainWindow):
+    """Main window of Laser Studio Pro."""
+
     def __init__(self):
         super().__init__()
         self.setWindowTitle(tr("ui.window_title"))
         self.resize(1600, 980)
 
         self.setAcceptDrops(True)
-        # La molette ne change pas une valeur au passage de la souris (ui/wheel_guard.py).
+        # The wheel does not change a value when the mouse passes over it (ui/wheel_guard.py).
         install_wheel_guard(QApplication.instance())
-        # État qui s'enregistre et se restaure : réglages machine, profils, projet, matériau choisi.
+        # State that is saved and restored: machine settings, profiles, project, chosen material.
         self.state = WindowState(self)
 
-        # Dialogue avec le graveur (port, threads, état « référencé ») ; son
-        # pilotage (connexion, jog, envoi d'un job, configuration $$) est dans
-        # self.engraver, construit plus bas.
+        # Dialogue with the engraver (port, threads, "homed" state); its
+        # driving (connection, jog, sending a job, $$ configuration) is in
+        # self.engraver, built further down.
         self.connection = MachineConnection(parent=self)
-        # Boîtes de dialogue des contrôleurs (messages, confirmations, fichiers),
-        # centrées sur la fenêtre : les contrôleurs n'ouvrent pas de QMessageBox
-        # eux-mêmes, ce qui permet de les tester sans fenêtre.
+        # Dialogs of the controllers (messages, confirmations, files),
+        # centred on the window: the controllers do not open QMessageBox
+        # themselves, which allows testing them without a window.
         self.dialogs = UserDialogs(self)
-        # Modèle des calques (models/layers.py) : seule source des réglages des calques.
+        # Layers model (models/layers.py): single source of the layer settings.
         self.layer_manager = LayersModel(self)
-        # Document de l'éditeur vectoriel (objets, annuler / refaire, presse-papiers) ;
-        # le canevas (self.vector_canvas) en est la vue.
+        # Document of the vector editor (objects, undo / redo, clipboard);
+        # the canvas (self.vector_canvas) is its view.
         self.vector_document = VectorDocument(self)
-        # Réglages de la machine (plateau, spot, limites) et configuration GRBL : les pages de
-        # réglages y sont liées (ui/binding.py), la logique les lit ici.
+        # Machine settings (bed, spot, limits) and GRBL configuration: the settings
+        # pages are bound to them (ui/binding.py), the logic reads them here.
         self.machine = MachineConfig(self)
         self.grbl = GrblConfig(self)
-        # Placement du job (décalage, origine, lignes/mm par défaut des images, optimisation du chemin) : les
-        # champs du cadre « Position du job » y sont liés, la logique le lit ici.
+        # Job placement (offset, origin, default lines/mm of images, path optimisation): the
+        # fields of the "Position du job" (job position) box are bound to it, the logic reads it here.
         self.placement = JobPlacement(self)
 
-        # Job : paramètres, contrôles avant génération, génération du G-Code
-        # (thread), estimation, export / import, matrice de test. Il lit l'état
-        # de l'interface par les fonctions ci-dessous ; JobDisplay (créé par
-        # init_ui) affiche ses résultats : console, aperçu 2D.
+        # Job: parameters, checks before generation, G-Code generation
+        # (thread), estimate, export / import, test matrix. It reads the state
+        # of the interface through the functions below; JobDisplay (created by
+        # init_ui) displays its results: console, 2D preview.
         self.job = JobController(
             self.layer_manager, self.grbl, self.machine, self.placement, self.vector_document, self.dialogs,
             parent=self,
         )
         self.job.log.connect(self.log_message)
         self.job.status.connect(self.show_status_message)
-        # Laser Studio Compagnon : appairage, et ses machines proposées comme graveurs (ports « compagnon: »).
+        # Laser Studio Compagnon: pairing, and its machines offered as engravers ("compagnon:" ports).
         self.compagnon = CompagnonController(machine_preferences(), self.dialogs, parent=self)
         self.connection.remote_factory = self.compagnon.remote_for
-        # Graveur : port, connexion, pilotage, envoi des jobs, configuration GRBL.
+        # Engraver: port, connection, driving, sending jobs, GRBL configuration.
         self.engraver = EngraverController(
             self.connection, self.grbl, self.dialogs,
             selected_port=lambda: self.machine_panel.connection_panel.selected_port(),
@@ -151,7 +154,7 @@ class FullLaserStudio(QMainWindow):
             parent=self,
         )
         self.compagnon.machines_changed.connect(self.engraver.refresh_ports)
-        # Gravures en parallèle : « Envoyer au laser » sur une machine d'un Compagnon ouvre un onglet de suivi.
+        # Parallel engravings: "Envoyer au laser" (send to laser) on a Compagnon's machine opens a follow-up tab.
         self.follows = JobFollowController(
             self.compagnon.remote_for, self.dialogs, upload_info=lambda text: self.connection.remote_upload_info(text),
             recorder_factory=lambda connection: self.job_history_recorder.for_connection(connection), parent=self)
@@ -162,10 +165,10 @@ class FullLaserStudio(QMainWindow):
         self.engraver.busy_ports = self.follows.busy_ports
         self.follows.changed.connect(self.engraver.refresh_ports)
 
-        # Sauvegarde automatique du projet toutes les 5 minutes, pour ne rien
-        # perdre en cas de plantage ou de coupure de courant en pleine session.
-        # Fichier du projet (enregistrer, ouvrir, récents, sauvegarde
-        # automatique) ; l'état lui-même est lu et réappliqué par
+        # Automatic save of the project every 5 minutes, so as not to
+        # lose anything in case of a crash or a power cut in the middle of a session.
+        # Project file (save, open, recent, automatic
+        # save); the state itself is read and applied again by
         # WindowState (capture_project / restore_project).
         self.project = ProjectController(
             self,
@@ -195,34 +198,36 @@ class FullLaserStudio(QMainWindow):
         connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
                             log=self.log_message, resume_in_panel=self.resume_followed_job,
                             material=lambda: (material_label(self.materials.model.current or ""),
-                                              self.materials.current_look()))
-        # Gravures déjà en cours sur les Compagnons : un onglet chacune, une fois leurs machines lues.
+                                              self.materials.current_look()),
+                            countdown=self.engraver.countdown)
+        # Engravings already running on the Compagnons: one tab each, once their machines are read.
         self.compagnon.machines_changed.connect(
             lambda: self.follows.follow_running_jobs(self.compagnon.running_jobs()))
-        # Compagnons relus maintenant, puis régulièrement et à chaque actualisation de la liste des ports : un
-        # Compagnon allumé après Laser Studio y apparaît.
+        # Compagnons read again now, then regularly and on each refresh of the port list: a
+        # Compagnon switched on after Laser Studio appears there.
         self.compagnon.watch()
         self.machine_panel.connection_panel.refresh_requested.connect(self.compagnon.rediscover)
         self.state.load_machine_settings()
         self.tabs.load_splitter_sizes()
         self.engraver.refresh_ports()
-        # Différé (au lieu d'un appel direct ici) : à ce stade du __init__,
-        # la fenêtre n'est pas encore affichée (main.py appelle showMaximized()
-        # après la construction de FullLaserStudio, une fois l'écran de
-        # démarrage resté quelques secondes). Une QMessageBox modale lancée
-        # maintenant peut donc apparaître invisible/hors-écran avant même que
-        # la fenêtre existe visuellement — la proposition est faite au premier
-        # affichage de la fenêtre (voir showEvent).
+        # Deferred (instead of a direct call here): at this stage of __init__,
+        # the window is not shown yet (main.py calls showMaximized()
+        # after building FullLaserStudio, once the splash
+        # screen has stayed a few seconds). A modal QMessageBox raised
+        # now can therefore appear invisible/off screen before even
+        # the window exists visually — the proposal is made on the first
+        # display of the window (see showEvent).
         self._autosave_recovery_pending = True
         self.job_queue.load()
-        self.project.mark_saved()                  # projet neuf : rien à enregistrer
+        self.project.mark_saved()                  # new project: nothing to save
 
-    # -- Construction de la fenêtre
+    # -- Window construction
 
     def init_ui(self):
+        """Build the menus, panels and tabs, and the models and controllers behind them."""
         self._build_app_menus()
-        # « Pivoter », « Supprimer », miroirs : agissent sur l'image de l'onglet affiché
-        # (chaque onglet d'image s'y inscrit en se construisant).
+        # "Pivoter" (rotate), "Supprimer" (delete), mirrors: act on the image of the shown tab
+        # (each image tab registers there while being built).
         self.image_actions = ImageToolbarActions(
             self.app_actions, current_tab=lambda: self.main_tabs_view.currentWidget(),
             dialogs=self.dialogs, parent=self)
@@ -231,10 +236,10 @@ class FullLaserStudio(QMainWindow):
         self.setCentralWidget(main_widget)
         main_layout = QHBoxLayout(main_widget)
 
-        # Plus de colonne de gauche : les pages de réglages s'ouvrent dans des fenêtres (menu
-        # Paramètres), les réglages d'une image sont dans l'éditeur, la position du job dans l'aperçu 2D.
-        # Le centre occupe toute la largeur.
-        # Origine et décalage du job, liés au placement (affichés dans l'onglet « Graver »).
+        # No more left column: the settings pages open in windows ("Paramètres"
+        # menu), the settings of an image are in the editor, the job position in the 2D preview.
+        # The centre takes the whole width.
+        # Job origin and offset, bound to the placement (shown in the "Graver" tab).
         self.job_position_box = JobPositionBox()
         self.job_position_box.bind_placement(self.placement)
         self._build_settings_pages()
@@ -247,14 +252,14 @@ class FullLaserStudio(QMainWindow):
         center_panel.setContentsMargins(0, 0, 0, 0)
         self.main_tabs_view = QTabWidget()
         self.main_tabs_view.setMovable(True)
-        self.main_tabs_view.tabBar().setFocusPolicy(Qt.FocusPolicy.NoFocus)   # pas de cadre de focus (VS Code)
+        self.main_tabs_view.tabBar().setFocusPolicy(Qt.FocusPolicy.NoFocus)   # no focus frame (VS Code)
         self._build_center_tabs()
         center_bottom_scroll = self._build_machine_panel()
         center_panel.addWidget(self.center_v_splitter)
         self._build_job_tabs()
 
-        # Panneau du bas, comme celui de VS Code : graveur, console G-Code et file d'attente, sous l'onglet
-        # « Graver » seulement (MainTabs.keep_bottom_panel_on) ; replié ou déplié (Ctrl+J).
+        # Bottom panel, like VS Code's: engraver, G-Code console and queue, under the
+        # "Graver" tab only (MainTabs.keep_bottom_panel_on); folded or unfolded (Ctrl+J).
         self.tab_compagnon = self._build_compagnon_tab()
         self.bottom_panel = BottomPanel(
             [("machine", tr("panel.machine"), center_bottom_scroll),
@@ -263,7 +268,7 @@ class FullLaserStudio(QMainWindow):
              ("compagnon", tr("compagnon.tab"), self.tab_compagnon)],
             self.center_v_splitter)
         self.center_v_splitter.addWidget(self.bottom_panel)
-        self.center_v_splitter.setCollapsible(1, False)       # sa barre d'onglets reste toujours visible
+        self.center_v_splitter.setCollapsible(1, False)       # its tab bar always stays visible
         self.tabs = MainTabs(
             self.main_tabs_view, self,
             splitter=self.center_v_splitter, bottom_panel=self.bottom_panel,
@@ -271,19 +276,21 @@ class FullLaserStudio(QMainWindow):
             vector_editor=self.tab_vector_editor, recenter_vector_editor=self.vector_canvas.navigation.request_recenter,
             png2svg=self.tab_png2svg, parent=self,
         )
-        # En-tête : badge, nom du projet (modifiable sur place) et les étapes en boutons, à la place des onglets ;
-        # la barre d'outils, réduite, le suit sur la même rangée (au-delà de sa place, Qt range le reste sous « » »).
+        # Header: badge, project name (editable in place) and the steps as buttons, instead of the tabs;
+        # the reduced toolbar follows it on the same row (beyond its room, Qt stores the rest under "»").
         self.header = AppHeader()
         header_bar = QToolBar()
         header_bar.setObjectName("header_bar")
         header_bar.setMovable(False)
         header_bar.setFloatable(False)
-        header_bar.toggleViewAction().setVisible(False)      # pas dans le clic droit des barres : toujours là
+        header_bar.toggleViewAction().setVisible(False)      # not in the right click of the bars: always there
         header_bar.addWidget(self.header)
         self.insertToolBar(self.main_toolbar, header_bar)
         self.tabs.bind_header(self.header)
         self.header.set_emergency_stop(self.app_actions.emergency_stop)
-        # Panneau du bas (graveur, G-Code, file d'attente) : seulement dans « Graver ».
+        if compact_density():                    # small screen: the menus behind ☰, the height to the canvas
+            self.header.set_app_menus(self.app_menu_bar.fold())
+        # Bottom panel (engraver, G-Code, queue): only in "Graver".
         self.tabs.keep_bottom_panel_on(self.tab_vector_2d)
         self.header.name_edited.connect(self.project.set_name)
         self.header.save_requested.connect(self.project.save_as)
@@ -292,30 +299,30 @@ class FullLaserStudio(QMainWindow):
             self.project.name, self.project.path, self.machine.bed_w, self.machine.bed_h)
             if {"bed_w", "bed_h"} & set(changes) else None)
         self._build_job_display()
-        # Onglet Séparation affiché : ses aperçus, en retard, sont refaits.
+        # "Séparation" (separation) tab shown: its previews, running late, are redone.
         self.main_tabs_view.currentChanged.connect(
             lambda index: (self.main_tabs_view.widget(index) is self.tab_separation
                            and self.separation.refresh_if_dirty()))
         self.main_tabs_view.currentChanged.connect(self.image_actions.update_state)
-        # Onglets masqués au démarrage, ouverts à la demande depuis le menu Outils (MainTabs.show).
+        # Tabs hidden at startup, opened on demand from the "Outils" menu (MainTabs.show).
         for tab in (self.tab_separation, self.tab_png2svg, self.tab_relief):
             self.main_tabs_view.setTabVisible(self.main_tabs_view.indexOf(tab), False)
-        # Croix : refermés, rouverts par le menu Outils.
+        # Cross: closed, reopened from the "Outils" menu.
         self.tabs.set_closable((self.tab_separation, self.tab_png2svg, self.tab_relief))
         self._add_image_floating_toolbars()
         self.image_actions.update_state()
 
-        # Largeur minimale EXPLICITE du centre. Sans elle, la largeur minimale serait calculée
-        # d'après le contenu : la barre d'outils de l'éditeur vectoriel (11 boutons, ~1500 px) et la
-        # rangée d'alignement imposeraient environ 1500 px à la fenêtre. Trop étroit, le centre se
-        # contente de serrer ses boutons.
+        # EXPLICIT minimum width of the centre. Without it, the minimum width would be computed
+        # from the content: the vector editor toolbar (11 buttons, ~1500 px) and the
+        # alignment row would impose about 1500 px on the window. Too narrow, the centre just
+        # squeezes its buttons.
         center_widget.setMinimumWidth(480)
-        # Séparateurs onglets / panneau du bas et aperçu / statistiques : positions mémorisées.
+        # Splitters tabs / bottom panel and preview / statistics: positions stored.
         self.center_v_splitter.splitterMoved.connect(self.tabs.save_splitter_sizes)
         self.tab_vector_2d.splitter.splitterMoved.connect(self.tabs.save_splitter_sizes)
 
         main_layout.addWidget(center_widget)
-        # Historique des gravures : chaque job envoyé (direct ou file d'attente) y est noté à sa fin.
+        # Engraving history: each job sent (direct or queue) is recorded there when it ends.
         self.job_history = JobHistory(parent=self)
         self.job_history_recorder = JobHistoryRecorder(self.job_history, self.connection, context=lambda: {
             "profile": self.machines.current_name(), "max_speed": self.machine.max_speed,
@@ -323,17 +330,17 @@ class FullLaserStudio(QMainWindow):
         self.engraver.stream_starting.connect(self.job_history_recorder.job_started)
         self.engraver.stream_ended.connect(self.job_history_recorder.job_ended)
         self.job.generated.connect(self.job_history_recorder.remember_estimate)
-        # Macros de l'utilisateur : boutons du panneau des actions de job, filtrés par profil machine.
-        # « Gérer les macros » : la page « Macros » de la fenêtre Paramètres.
+        # User macros: buttons of the job actions panel, filtered by machine profile.
+        # "Gérer les macros" (manage macros): the "Macros" page of the "Paramètres" (settings) window.
         self.macros = build_macros(self.machine_panel.job_actions_panel, self.engraver,
                                    self.machines, self.dialogs, parent=self,
                                    manage=lambda: self.window_controller.show_settings_window("macros"))
-        # Empêcher la mise en veille pendant une gravure (ou tant que connecté), selon les préférences.
+        # Prevent sleep during an engraving (or as long as connected), according to the preferences.
         self.power_inhibit = PowerInhibitController(
             self.engraver, self.connection, log=self.log_message, other_jobs=self.follows.local_active, parent=self)
         self.follows.changed.connect(self.power_inhibit.refresh)
-        # Actions qui touchent plusieurs parties de la fenêtre (thème, langue, réglages, caméra, matrice,
-        # Stencil Studio) : créé une fois toutes ces parties construites, il les reçoit explicitement.
+        # Actions that touch several parts of the window (theme, language, settings, camera, matrix,
+        # Stencil Studio): created once all these parts are built, it receives them explicitly.
         self.window_controller = WindowController(
             self, forms=WindowForms(self), dialogs=self.dialogs, actions=self.app_actions, tabs=self.tabs,
             machine=self.machine, job=self.job, job_history=self.job_history,
@@ -360,14 +367,14 @@ class FullLaserStudio(QMainWindow):
             main_tabs={"tab_png2svg": self.tab_png2svg, "tab_separation": self.tab_separation,
                        "tab_relief": self.tab_relief},
         )
-        # Menus abonnés une fois toute la fenêtre construite.
+        # Menus subscribed once the whole window is built.
         self._connect_app_actions(self.app_actions)
         self.project.refresh_recent_projects()
 
     def _connect_app_actions(self, actions):
-        """Abonne les parties de la fenêtre aux signaux du menu et de la barre d'outils (AppActions)."""
+        """Subscribe the parts of the window to the signals of the menu and toolbar (AppActions)."""
         controller = self.window_controller
-        # Fichier
+        # File
         actions.new_project_requested.connect(self.project.new)
         actions.save_project_requested.connect(self.project.save)
         actions.save_project_as_requested.connect(self.project.save_as)
@@ -379,14 +386,13 @@ class FullLaserStudio(QMainWindow):
         self.tab_vector_editor.empty_hint.recent_requested.connect(self.project.open_path)
         self.tab_vector_editor.empty_hint.open_requested.connect(self.project.open)
         actions.quit_requested.connect(self.close)
-        # Paramètres et outils
+        # Settings and tools
         actions.settings_window_requested.connect(controller.show_settings_window)
         self.main_toolbar.customize_requested.connect(
             lambda: controller.show_settings_window("toolbar")
         )
         actions.language_selected.connect(controller.select_language)
         actions.theme_selected.connect(controller.change_theme)
-        actions.stencil_studio_requested.connect(lambda: controller.stencil().open())
         actions.main_tab_requested.connect(controller.show_main_tab)
         in_editor, generators = controller.run_in_vector_editor, self.vector_generators
         actions.vector_import_requested.connect(lambda: in_editor(self.vector_editor.importer.open_dialog))
@@ -394,12 +400,12 @@ class FullLaserStudio(QMainWindow):
         actions.camera_requested.connect(lambda: controller.show_settings_window("camera"))
         actions.camera_live_requested.connect(controller.open_camera_live)
         actions.history_requested.connect(controller.show_job_history)
-        # Affichage
+        # View
         actions.fullscreen_requested.connect(self.tabs.toggle_current_fullscreen)
         panel = self.bottom_panel
         actions.job_queue_requested.connect(lambda: self.tabs.show_bottom_page("queue"))
-        # Ctrl+J : action de la fenêtre (plus de menu Affichage), comme dans VS Code ; ailleurs que dans
-        # « Graver », celui-ci s'affiche d'abord.
+        # Ctrl+J: window action (no more "Affichage" menu), as in VS Code; elsewhere than in
+        # "Graver", the latter is shown first.
         self.addAction(actions.bottom_panel)
         actions.bottom_panel_toggled.connect(lambda shown: (
             self.tabs.toggle_bottom_panel(shown), actions.bottom_panel.setChecked(not panel.is_collapsed())))
@@ -407,8 +413,10 @@ class FullLaserStudio(QMainWindow):
         panel.collapsed_changed.connect(lambda collapsed: actions.bottom_panel.setChecked(not collapsed))
         self.statusBar().machine_clicked.connect(lambda: self.tabs.show_bottom_page("machine"))
         self.tab_vector_editor.vectorize_requested.connect(lambda: self.tabs.show(self.tab_png2svg))
-        # Aide
-        actions.documentation_requested.connect(controller.show_documentation)
+        # Help
+        # F1: the help page of the shown tab if it has one (HELP_PAGE), otherwise the help home page.
+        actions.documentation_requested.connect(lambda: controller.show_documentation(
+            getattr(self.main_tabs_view.currentWidget(), "HELP_PAGE", HELP_HOME)))
         self.first_steps = FirstStepsController(self.connection, {
             "machine": self.tab_machine_params.catalog_requested.emit,
             "connect": lambda: (self.tabs.show_bottom_page("machine"), self.engraver.ensure_connected()),
@@ -417,11 +425,12 @@ class FullLaserStudio(QMainWindow):
         }, ui_preferences(), parent=self)
         self.action_search = ActionSearchController(
             SearchEntries(self).all, lambda entries: controller.forms.action_search(
-                entries, [actions.emergency_stop, actions.job_actions[4]]),            # F9 et F7 (pause)
+                entries, [actions.emergency_stop, actions.job_actions[4]]),            # F9 and F7 (pause)
             status=self.show_status_message, parent=self)
         actions.search_requested.connect(self.action_search.toggle)
         actions.first_steps_requested.connect(lambda: open_first_steps(self, self.first_steps))
-        # Bloc de lancement de « Graver » : chaque étape appelle l'action des boutons existants.
+        actions.videos_requested.connect(controller.show_videos)
+        # Launch block of "Graver": each step calls the action of the existing buttons.
         self.auto_compute = AutoComputeController(
             self.job, current_gcode=self.tab_console_gcode.gcode, visible=self.tab_vector_2d.isVisible,
             burning=lambda: self.connection.is_streaming() or self.follows.local_active(), parent=self)
@@ -431,7 +440,7 @@ class FullLaserStudio(QMainWindow):
                                        is_empty=lambda: self.auto_compute.state == auto_state.EMPTY, parent=self)
         self.launch.changed.connect(self.launch_box.set_step)
         self.launch_box.set_step(self.launch.step)
-        # Pause / Reprendre de l'en-tête : toutes les gravures, sur toutes les pages, et rien d'autre.
+        # Pause / Resume of the header: all engravings, on all pages, and nothing else.
         self.pause_all = PauseAllController(self.launch, self.follows, parent=self)
         self.pause_all.changed.connect(self.header.set_pause_action)
         self.header.set_pause_action(self.pause_all.action())
@@ -443,7 +452,7 @@ class FullLaserStudio(QMainWindow):
         self.launch.resume_pending.connect(self.launch_box.set_resume_pending)
         self.launch.resume_second.connect(self.launch_box.set_resume_second)
         self.launch_box.resume_requested.connect(self.launch.resume_outdated_job)
-        # Calcul automatique du G-Code quand « Graver » s'affiche, et après chaque changement.
+        # Automatic computation of the G-Code when "Graver" is shown, and after each change.
         self.auto_compute.changed.connect(self.launch_box.set_auto)
         self.auto_compute.changed.connect(self.launch.refresh)
         for signal in (self.main_tabs_view.currentChanged, self.launch.changed, self.follows.changed):
@@ -451,17 +460,17 @@ class FullLaserStudio(QMainWindow):
         self.tab_console_gcode.console_edit.textChanged.connect(self.auto_compute.console_edited)
         self.launch_box.cancel_requested.connect(self.auto_compute.cancel)
         self.launch_box.compute_requested.connect(self.generate_current)
-        # Pastille d'état du graveur dans l'en-tête ; un clic : « Graver », ou l'onglet de la gravure suivie.
+        # Engraver status badge in the header; one click: "Graver", or the tab of the followed engraving.
         self.engraver_badge = EngraverBadgeController(self.connection, self.follows,
                                                       machine_name=self.machines.current_name, parent=self)
         self.engraver_badge.changed.connect(self.header.set_engraver_badge)
         self.header.badge_clicked.connect(self.show_engraver_badge_target)
         self.engraver_badge.refresh()
-        # Problème du calcul dans le bloc, et son bouton vers la page où le régler.
+        # Computation problem in the block, and its button to the page where it is fixed.
         self.job.problem_changed.connect(self.launch_box.set_problem)
         self.launch_box.go_requested.connect(self.show_problem_target)
-        # « Générer » depuis une autre page : on passe à « Graver », où le problème et son bouton se voient.
-        # Jamais pour un calcul automatique, que l'utilisateur n'a pas demandé.
+        # "Générer" (generate) from another page: we switch to "Graver", where the problem and its button are visible.
+        # Never for an automatic computation, which the user did not ask for.
         self.job.problem_changed.connect(
             lambda text, _target: text and not self.job.automatic and self.tabs.show(self.tab_vector_2d))
         job_actions = self.machine_panel.job_actions_panel
@@ -479,21 +488,21 @@ class FullLaserStudio(QMainWindow):
         actions.send_job_requested.connect(lambda: self.engraver.send_job())
         actions.frame_requested.connect(self.engraver.frame)
         actions.frame_contour_requested.connect(lambda: self.engraver.frame(contour=True))
-        # F7 / F8 comme le bouton Pause de l'en-tête : une gravure part dans son onglet de suivi, qui prend la
-        # liaison ; le panneau seul n'a plus rien à mettre en pause. F8 sans gravure en pause : reprise d'un job.
+        # F7 / F8 like the header Pause button: an engraving leaves in its follow-up tab, which takes the
+        # link; the panel alone has nothing left to pause. F8 without a paused engraving: resume a job.
         actions.pause_requested.connect(self.pause_all.pause)
         actions.resume_requested.connect(lambda: self.pause_all.resume() or self.engraver.resume())
         actions.emergency_stop_requested.connect(self.engraver.emergency_stop)
-        actions.emergency_stop_requested.connect(self.follows.emergency_stop_all)     # et toutes les gravures suivies
-        # G-Code à régénérer : mention cliquable dans la barre d'état.
+        actions.emergency_stop_requested.connect(self.follows.emergency_stop_all)     # and all followed engravings
+        # G-Code to regenerate: clickable mention in the status bar.
         self.job.gcode_stale_changed.connect(self.statusBar().set_gcode_stale)
         self.statusBar().regenerate_clicked.connect(self.generate_current)
         actions.gcode_import_requested.connect(self.job.import_gcode)
 
     def _build_app_menus(self):
-        """Menu et barre d'outils : AppActions crée les actions partagées et
-        émet les signaux, AppMenuBar et AppToolBar ne font que les ranger
-        (abonnés par _connect_app_actions)."""
+        """Menu and toolbar: AppActions creates the shared actions and emits the signals, AppMenuBar and AppToolBar
+        only arrange them (subscribed by _connect_app_actions).
+        """
         self.app_actions = AppActions(self)
         self.app_menu_bar = AppMenuBar(self.app_actions)
         self.setMenuBar(self.app_menu_bar)
@@ -501,9 +510,9 @@ class FullLaserStudio(QMainWindow):
         self.addToolBar(Qt.ToolBarArea.TopToolBarArea, self.main_toolbar)
 
     def _build_job_display(self):
-        """Affichage des résultats du job (JobController) : barre d'état,
-        console, statistiques et aperçu 2D ; l'état du graveur s'y ajoute
-        (JobDisplay.connect_machine)."""
+        """Display of the results of the job (JobController): status bar, console, statistics and 2D preview; the
+        engraver state is added to it (JobDisplay.connect_machine).
+        """
         self.job_display = JobDisplay(
             self.statusBar(), self.tab_console_gcode, self.tab_vector_2d, self.machine_panel,
             self.app_actions, self.dialogs,
@@ -528,49 +537,54 @@ class FullLaserStudio(QMainWindow):
         self.tab_vector_2d.display_options_changed.connect(display.redraw)
 
     def _add_image_floating_toolbars(self):
-        """Barres flottantes des onglets d'image ouverts par le menu Outils : mêmes actions partagées (état actif
-        partagé, voir ImageToolbarActions.update_state), masquées tant que l'onglet n'a pas d'image. Séparation,
-        PNG ⇒ SVG et relief : pivoter, supprimer (les miroirs et les réglages de l'image gravée sont ceux de l'image
-        du canevas)."""
+        """Floating bars of the image tabs opened by the Tools menu: same shared actions (shared enabled state, see
+        ImageToolbarActions.update_state), hidden as long as the tab has no image. Separation, PNG ⇒ SVG and
+        relief: rotate, delete (mirrors and settings of the engraved image are those of the canvas image).
+        """
         a = self.app_actions
         rotate = [a.image_rotate_left, a.image_rotate_right]
         self.separation_floating_toolbar = FloatingToolBar(
-            [*rotate, None, a.image_delete], self.tab_separation.preview_tabs, top_margin=34)
+            [*rotate, None, a.image_delete], self.tab_separation.preview, top_margin=8)
         self.png2svg_floating_toolbar = FloatingToolBar(
             [*rotate, None, a.image_delete], self.tab_png2svg.converter.splitter)
         self.relief_floating_toolbar = FloatingToolBar(
             [*rotate, None, a.image_delete], self.tab_relief.preview_area, top_margin=34)
-        # Sans image, rien à pivoter ni supprimer : la barre ne cache pas le titre de l'aperçu.
+        # Without an image, nothing to rotate or delete: the bar does not hide the preview title.
         for bar in (self.separation_floating_toolbar, self.png2svg_floating_toolbar, self.relief_floating_toolbar):
             bar.setVisible(a.image_delete.isEnabled())
             a.image_delete.changed.connect(lambda bar=bar: bar.setVisible(a.image_delete.isEnabled()))
 
     def _build_machine_panel(self):
-        """Panneau machine (build_machine_panel), dans une zone qui défile : l'onglet « Graveur » du panneau
-        du bas, sous les onglets dans `center_v_splitter`. Renvoie la zone de défilement."""
+        """Machine panel (build_machine_panel), in a scrolling area: the "Engraver" tab of the bottom panel, under
+        the tabs in `center_v_splitter`. Return the scroll area.
+
+        Returns:
+            The scroll area that holds the machine panel.
+        """
         self.machine_panel = build_machine_panel(
             self.engraver, self.connection, self.machine.max_speed,
             max_speed_changed=self.tab_machine_params.max_speed_changed, help_parent=self)
         self.main_tabs_view.setMinimumHeight(150)
-        # Le panneau machine (DRO, jog, console directe) demande ~400 px.
-        # Réduit plus bas avec le séparateur, il défile au lieu d'écraser ses
-        # cadres jusqu'à n'en laisser que les titres.
+        # The machine panel (DRO, jog, direct console) needs ~400 px.
+        # Reduced further down with the splitter, it scrolls instead of crushing its
+        # frames until only their titles remain.
         center_bottom_scroll = QScrollArea()
         center_bottom_scroll.setWidget(self.machine_panel)
         center_bottom_scroll.setWidgetResizable(True)
         center_bottom_scroll.setFrameShape(QScrollArea.Shape.NoFrame)
         center_bottom_scroll.setMinimumHeight(100)
         self.center_v_splitter = QSplitter(Qt.Orientation.Vertical)
-        self.center_v_splitter.addWidget(self.main_tabs_view)       # puis le panneau du bas (init_ui)
+        self.center_v_splitter.addWidget(self.main_tabs_view)       # then the bottom panel (init_ui)
         self.center_v_splitter.setStretchFactor(0, 3)
         self.center_v_splitter.setStretchFactor(1, 1)
         return center_bottom_scroll
 
     def _build_settings_pages(self):
-        """Pages des fenêtres du menu Paramètres (WindowController.show_settings_window) : Paramètres du
-        graveur (profils machine), Matrice de test, Configuration GRBL. La matrice suit les lignes/mm
-        par défaut des images (WindowController.sync_matrix_lines_mm)."""
-        # Le contrôleur de la fenêtre est créé à la fin d'init_ui : les boutons l'appellent au moment du clic.
+        """Pages of the windows of the Settings menu (WindowController.show_settings_window): Engraver settings
+        (machine profiles), Test matrix, GRBL configuration. The matrix follows the default lines/mm of the
+        images (WindowController.sync_matrix_lines_mm).
+        """
+        # The window controller is created at the end of init_ui: the buttons call it at click time.
         self.tab_machine_params, self.machines = build_machine_params_page(
             self.machine, self.state, self.dialogs, self,
             link_layers_to_focal=lambda: self.layers_tab.link_all_to_focal(),
@@ -580,14 +594,14 @@ class FullLaserStudio(QMainWindow):
             loaded_image=lambda: self.vector_editor.images.matrix_image(),
             image_settings=lambda: self.vector_editor.images.matrix_settings())
         self.tab_grbl_config = build_grbl_config_page(self.grbl, self.job, self.engraver, self.machines)
-        # Résolution par défaut des images reprise par la matrice de test (même densité de lignes).
+        # Default resolution of images taken up by the test matrix (same line density).
         self.placement.changed.connect(
             lambda changes: self.tab_matrix.set_lines_mm(changes["lines_mm"]) if "lines_mm" in changes else None)
 
     def _build_center_tabs(self):
-        """Onglets du centre, dans l'ordre : Gravure en relief, Vectorisation, Séparation, éditeur
-        vectoriel, Calques, Visualisation 2D (la console et la file d'attente viennent après le panneau
-        machine, dont elles dépendent)."""
+        """Central tabs, in order: Relief engraving, Vectorization, Separation, vector editor, Layers, 2D view (the
+        console and the queue come after the machine panel, on which they depend).
+        """
         tabs = self.main_tabs_view
         self.tab_relief, self.relief = build_relief_tab(
             self.job, self.placement, self.machine, self.dialogs, self.image_actions, self)
@@ -606,33 +620,36 @@ class FullLaserStudio(QMainWindow):
         self.tab_vector_editor, self.vector_canvas = editor.tab, editor.canvas
         self.vector_editor, self.vector_properties = editor.controller, editor.properties
         self.vector_generators, self.vector_layout = editor.generators, editor.layout
-        # Fond caméra de l'éditeur : capture et image projetée sur le canevas (WindowController, caméra créée à
-        # la première utilisation).
+        # Camera background of the editor: capture and image projected on the canvas (WindowController, camera created
+        # on first use).
+        # Hint of the editor tool in the status bar (one line), as long as the editor is shown.
+        editor.tab.hint_shown.connect(self.statusBar().set_hint)
         editor.tab.camera_background_toggled.connect(
             lambda enabled: self.window_controller.set_camera_background_enabled(enabled))
         editor.tab.camera_refresh_requested.connect(lambda: self.window_controller.refresh_camera_clicked())
         editor.tab.camera_settings_requested.connect(lambda: self.window_controller.camera_settings_clicked())
-        # Séparation : sa tonalité devient une image du canevas (SeparationImage).
+        # Separation: its tone becomes an image of the canvas (SeparationImage).
         self.separation_image = SeparationImage(self.vector_editor, overscan_margin=self.job.overscan_margin,
                                                 parent=self)
         self.tab_separation, self.separation = build_separation_tab(
-            self.separation_image, self.job, self.dialogs, self.image_actions, self)
+            self.separation_image, self.job, self.dialogs, self.image_actions, self,
+            current_gcode=lambda: self.tab_console_gcode.gcode())
         tabs.addTab(self.tab_separation, tr("sep.tab_title"))
         tabs.addTab(self.tab_vector_editor, tr("ui.tab_vector_editor"))
         tabs.addTab(self.layers_tab, tr("tab.layers"))
-        # Visualisation 2D : G-Code généré ou importé (JobDisplay.plot), position de la tête et traits
-        # déjà gravés pendant un job ; un clic sur une case de la matrice de test l'applique.
+        # 2D view: generated or imported G-Code (JobDisplay.plot), head position and strokes
+        # already engraved during a job; a click on a cell of the test matrix applies it.
         self.launch_box = LaunchBox()
         self.tab_vector_2d = Preview2DTab(self.job_position_box, launch_box=self.launch_box)
         bind(self.tab_vector_2d.optimize_path_check, self.placement, "optimize_path")
-        # Plateau de la machine dans l'aperçu 2D : repère tant qu'aucun job n'est généré.
+        # Machine bed in the 2D preview: a reference as long as no job is generated.
         self.tab_vector_2d.set_bed(self.machine.bed_w, self.machine.bed_h)
         self.machine.changed.connect(lambda changes: self.tab_vector_2d.set_bed(self.machine.bed_w, self.machine.bed_h)
                                      if {"bed_w", "bed_h"} & set(changes) else None)
         self.tab_vector_2d.plot_clicked.connect(self.job.apply_matrix_cell)
-        # Matériau : le profil matériau de Configurer, choisi aussi dans « Préparer » (même choix, les deux listes
-        # suivent le modèle). « Graver » montre ses couleurs ; les images jamais retouchées prennent le préréglage
-        # qu'il propose. Le canevas de « Préparer » reste neutre.
+        # Material: the profile of "Configurer" (configure), also chosen in "Préparer" (prepare) (same choice, both
+        # lists follow the model). "Graver" shows its colours; images never retouched take the preset
+        # it offers. The canvas of "Préparer" stays neutral.
         materials, images = self.materials, self.vector_editor.images
         for show in (lambda: self.tab_vector_editor.show_materials(materials.model.names(), materials.model.current),
                      lambda: self.tab_vector_2d.show_material(material_label(materials.model.current or ""),
@@ -647,14 +664,14 @@ class FullLaserStudio(QMainWindow):
         tabs.addTab(self.tab_vector_2d, tr("ui.tab_2d_preview"))
 
     def _build_compagnon_tab(self):
-        """Onglet « Compagnon » : fichiers et gravures d'un Compagnon appairé (controllers/compagnon_files.py)."""
+        """"Compagnon" tab: files and engravings of a paired Compagnon (controllers/compagnon_files.py)."""
         tab = CompagnonTab()
         files = self.compagnon_files = CompagnonFilesController(
             self.compagnon, self.dialogs, current_gcode=lambda: self.tab_console_gcode.gcode(),
             confirm_gcode=self.engraver.confirm_safe_gcode, thumbnail=lambda: preview_thumbnail(self.tab_vector_2d),
             parent=self)
         self.job.generated.connect(files.remember_estimate)
-        self.connection.remote_upload_info = files.upload_info       # « Envoyer au laser » sur un Compagnon
+        self.connection.remote_upload_info = files.upload_info       # "Envoyer au laser" on a Compagnon
         tab.upload_requested.connect(files.upload)
         tab.compagnon_selected.connect(files.refresh)
         tab.start_requested.connect(files.start)
@@ -670,30 +687,45 @@ class FullLaserStudio(QMainWindow):
         return tab
 
     def _build_job_tabs(self):
-        """Console / G-Code et File d'attente (onglets du panneau du bas), qui envoie ses jobs par le
-        contrôleur du graveur et suit l'envoi dans le panneau machine."""
+        """Console / G-Code and Queue (tabs of the bottom panel), which sends its jobs through the engraver
+        controller and follows the sending in the machine panel.
+        """
         self.tab_console_gcode = ConsoleTab()
         self.tab_job_queue, self.job_queue = build_job_queue_tab(
             self.connection, self.engraver, self.dialogs, self,
             current_gcode=self.tab_console_gcode.gcode, log=self.log_message,
             sent_log=self.machine_panel.sent_gcode_log)
+        # Drawing on several plates: all computed, then sent to the queue (bar above the canvas).
+        self.plate_queue = connect_plate_queue(
+            self.tab_vector_editor, self.vector_editor.plates, self.job, self.job_queue, self.dialogs, self,
+            show_queue=lambda: self.tabs.show_bottom_page("queue"))
 
-    # -- Événements de la fenêtre
+    # -- Window events
 
     def showEvent(self, event):
+        """Offer to recover the automatic save once the window is shown.
+
+        Args:
+            event: Qt show event.
+        """
         super().showEvent(event)
         if getattr(self, "_autosave_recovery_pending", False):
             self._autosave_recovery_pending = False
             QTimer.singleShot(0, self.project.offer_autosave_recovery)
 
     def closeEvent(self, event):
+        """Save the settings, ask about an unsaved project, then stop the threads and close.
+
+        Args:
+            event: Qt close event, ignored if the user keeps the unsaved project open.
+        """
         self.state.save_machine_settings()
         self.tabs.save_splitter_sizes()
-        if not self.project.confirm_leave():       # annulé, ou enregistrement annulé ou en échec : on reste ouvert
+        if not self.project.confirm_leave():       # cancelled, or saving cancelled or failed: we stay open
             event.ignore()
             return
-        # Fermeture voulue : la sauvegarde automatique ne doit pas être proposée en récupération au prochain
-        # démarrage.
+        # Intentional close: the automatic save must not be offered for recovery at the next
+        # startup.
         self.project.discard_autosave()
         self._flush_background_writes()
         if getattr(self, "power_inhibit", None) is not None:
@@ -704,9 +736,9 @@ class FullLaserStudio(QMainWindow):
         event.accept()
 
     def _flush_background_writes(self):
-        """Attend (au plus quelques secondes) la fin des sauvegardes en
-        arrière-plan — file d'attente, sauvegarde automatique — avant que le
-        processus ne s'arrête, sinon une écriture en cours serait perdue."""
+        """Wait (a few seconds at most) for the end of the background saves — queue, automatic save — before the
+        process stops, otherwise a write in progress would be lost.
+        """
         try:
             from laser_common.files import get_background_writer
             get_background_writer().wait_idle(10)
@@ -714,32 +746,47 @@ class FullLaserStudio(QMainWindow):
             log.warning("Fermeture : écritures en arrière-plan non attendues", exc_info=True)
 
     def dragEnterEvent(self, event: QDragEnterEvent):
+        """Accept dragged files.
+
+        Args:
+            event: drag event, accepted if it carries URLs.
+        """
         if event.mimeData().hasUrls():
             event.acceptProposedAction()
 
     def dropEvent(self, event: QDropEvent):
+        """Open the dropped project, or import the dropped files.
+
+        Args:
+            event: drop event: opens a project file, or imports the first drawing or image.
+        """
         for url in event.mimeData().urls():
             file_path = url.toLocalFile()
-            if file_path.lower().endswith(PROJECT_EXTENSION):     # projet : ouvert comme par Fichier › Ouvrir
+            if file_path.lower().endswith(PROJECT_EXTENSION):     # project: opened as with File › Open
                 self.project.open_path(file_path)
                 break
-            # Dessin ou image : sur le canevas de « Préparer » (import_objects affiche l'onglet).
+            # Drawing or image: on the canvas of "Préparer" (import_objects shows the tab).
             if file_path.lower().endswith(('.svg', '.dxf') + IMAGE_EXTENSIONS):
                 self.vector_editor.importer.import_file(file_path)
                 break
 
     def resume_followed_job(self, tab, follow):
-        """« Reprendre depuis Graver » d'un onglet de suivi arrêté avant la fin : l'onglet se ferme comme par sa
-        croix ; USB, il rend la liaison série au panneau avec le point de reprise (EngraverController.take_back) ;
-        Compagnon, le panneau se connecte à la machine et y relit sa dernière gravure interrompue. « Graver »
-        s'ouvre, où le bloc Lancement mène à Déverrouiller, Origine, puis « Reprendre le job » (F8).
-        Refusé, avec la raison, si le panneau tient un autre graveur ou si le port USB n'est pas rouvert : la
-        croix fermerait alors la liaison et le job serait perdu."""
+        """"Resume from Engrave" of a follow tab stopped before the end: the tab closes as with its cross; over USB,
+        it gives the serial link back to the panel with the resume point (EngraverController.take_back);
+        Compagnon, the panel connects to the machine and reads there its last interrupted engraving. "Graver"
+        opens, where the Launch block leads to Unlock, Homing, then "Reprendre le job" (resume the job, F8).
+        Refused, with the reason, if the panel holds another engraver or if the USB port is not reopened: the
+        cross would then close the link and the job would be lost.
+
+        Args:
+            tab: follow tab of the stopped engraving.
+            follow: followed engraving (USB or Compagnon).
+        """
         if self.connection.is_connected():
             self.dialogs.warning(tr("follow.resume_title"), tr("follow.resume_panel_busy"))
             return
         if not follow.local:
-            # La gravure reste dans l'historique du Compagnon : fermer l'onglet ne perd rien.
+            # The engraving stays in the Compagnon's history: closing the tab loses nothing.
             if self.tabs.close(tab):
                 self.engraver.connect_to(follow.port)
                 self.tabs.show(self.tab_vector_2d)
@@ -751,7 +798,7 @@ class FullLaserStudio(QMainWindow):
             self.tabs.show(self.tab_vector_2d)
 
     def show_engraver_badge_target(self):
-        """Clic sur la pastille d'état : l'onglet de la gravure suivie qu'elle montre, sinon « Graver »."""
+        """Click on the state pill: the tab of the followed engraving it shows, otherwise "Graver"."""
         follow = self.engraver_badge.shown_follow()
         view = self.main_tabs_view
         tabs = [view.widget(i) for i in range(view.count())]
@@ -760,28 +807,40 @@ class FullLaserStudio(QMainWindow):
         self.tabs.show(tab)
 
     def show_problem_target(self, target):
-        """Bouton d'un problème du bloc Lancement : la page où le régler."""
+        """Button of a problem of the Launch block: the page where to solve it.
+
+        Args:
+            target: "grbl" (settings window), "prepare" or "layers" (tab).
+        """
         if target == "grbl":
             self.window_controller.show_settings_window("grbl")
         else:
             self.tabs.show({"prepare": self.tab_vector_editor, "layers": self.layers_tab}[target])
 
     def generate_current(self):
-        """« Générer » : le relief quand l'onglet « Gravure en relief » est affiché, sinon le job."""
+        """"Générer" (generate): the relief when the "Relief engraving" tab is displayed, otherwise the job."""
         if self.main_tabs_view.currentWidget() is self.tab_relief:
             self.relief.generate()
         else:
             self.job.generate()
 
-    # -- Messages : barre d'état et journal
+    # -- Messages: status bar and log
 
     def show_status_message(self, text, tooltip=None):
-        """Raccourci vers StatusBar.show_info, utilisé par les contrôleurs et Stencil Studio."""
+        """Shortcut to StatusBar.show_info, used by the controllers and Stencil Studio.
+
+        Args:
+            text: message shown in the status bar.
+            tooltip: tooltip of the message, or None.
+        """
         self.statusBar().show_info(text, tooltip)
 
     def log_message(self, text):
-        """Message d'une action (connexion, GRBL, file, projet…) : barre d'état, et journal de
-        débogage pour l'historique. Jamais dans la console : elle ne contient que le G-Code
-        généré, relu par l'export et la file d'attente."""
+        """Message of an action (connection, GRBL, queue, project…): status bar, and debug log for the history.
+        Never in the console: it only contains the generated G-Code, read back by export and queue.
+
+        Args:
+            text: message, shown in the status bar and written in the debug log.
+        """
         log.info("Message : %s", str(text).strip())
         self.statusBar().show_log(text)

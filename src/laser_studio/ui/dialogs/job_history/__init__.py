@@ -1,8 +1,8 @@
-"""Fenêtre « Historique des gravures ».
+""""Engraving history" window.
 
-    from laser_studio.ui.dialogs.job_history import JobHistoryDialog
+from laser_studio.ui.dialogs.job_history import JobHistoryDialog
 
-    JobHistoryDialog(history, window).show()
+JobHistoryDialog(history, window).show()
 """
 
 from laser_studio.ui.dialogs.job_history.dialog import JobHistoryDialog

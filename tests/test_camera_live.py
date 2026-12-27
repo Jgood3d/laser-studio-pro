@@ -1,19 +1,15 @@
 """Vue caméra en direct : images lues en arrière-plan et affichées, correction de l'objectif, erreurs, et caméra
 fermée à la fermeture de la fenêtre. Caméra factice : aucune webcam du poste n'est ouverte."""
-import os
-import sys
 import time
 import unittest
 from types import SimpleNamespace
 
 import numpy as np
 
-ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(ROOT, "src"))
-os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QWidget
+    from PyQt6.QtWidgets import QWidget
     from laser_studio.controllers.camera_live import CameraLiveFeed
     from laser_studio.ui.app.window_forms import WindowForms
 except ImportError:
@@ -46,7 +42,7 @@ def fake_camera(capture, lens=None):
 class CameraLiveTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def wait(self, predicate, timeout=5.0):
         deadline = time.monotonic() + timeout
@@ -65,13 +61,13 @@ class CameraLiveTests(unittest.TestCase):
         forms.camera_live(feed)
         window = forms._camera_live
         self.assertIn("Webcam", window.windowTitle())
-        self.assertFalse(window.chk_undistort.isEnabled())           # objectif pas calibré
+        self.assertFalse(window.chk_undistort.isEnabled())           # lens not calibrated
         self.assertTrue(self.wait(lambda: window._pixmap is not None))
         self.assertIn("64 × 48", window.lbl_status.text())
-        forms.camera_live(feed)                                       # déjà ouverte : pas de seconde fenêtre
+        forms.camera_live(feed)                                       # already open: no second window
         self.assertIs(forms._camera_live, window)
         window.close()
-        self.assertTrue(self.wait(lambda: capture.closed))            # caméra fermée avec la fenêtre
+        self.assertTrue(self.wait(lambda: capture.closed))            # camera closed with the window
 
     def test_errors_are_shown(self):
         for capture in (FakeCapture(opens=False), FakeCapture(frames=2)):

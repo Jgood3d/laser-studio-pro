@@ -8,7 +8,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent / "src" / "laser_studio"
 PATTERNS = (
     r'(?:palette_icon|bundled_icon|tool_button|_action)\(\s*"([a-z0-9-]+)"',
     r'icon_name="([a-z0-9-]+)"',
-    r'\(\s*"[a-z_]+",\s*"[a-z_.]+",\s*"([a-z0-9-]+)"\s*\)',      # tables (commande, clé, icône)
+    r'\(\s*"[a-z_]+",\s*"[a-z_.]+",\s*"([a-z0-9-]+)"\s*\)',      # tables (command, key, icon)
 )
 
 

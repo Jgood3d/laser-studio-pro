@@ -1,23 +1,20 @@
-"""Lecteur de fichiers DXF (format texte ASCII), sans dépendance externe ni Qt.
+"""Reader of DXF files (ASCII text format), without external dependency or Qt.
 
-Transforme les entités géométriques d'un dessin en tracés (listes de points en
-mm, ouverts ou fermés) que l'éditeur vectoriel sait importer, comme il le fait
-pour un SVG.
+Turns the geometric entities of a drawing into paths (lists of points in mm, open or closed) that the vector
+editor can import, as it does for an SVG.
 
-Entités prises en charge : LINE, LWPOLYLINE et POLYLINE (avec arrondis « bulge »),
-CIRCLE, ARC, ELLIPSE, SPLINE (B-splines rationnelles, sinon points d'ajustage) et
-INSERT (blocs, imbriqués, avec rotation, échelle, symétrie et réseaux).
-Les autres entités (TEXT, MTEXT, HATCH, DIMENSION, POINT, SOLID...) sont ignorées
-et comptées dans `DxfDrawing.skipped` pour pouvoir le signaler à l'utilisateur.
+Supported entities: LINE, LWPOLYLINE and POLYLINE (with "bulge" rounding), CIRCLE, ARC, ELLIPSE, SPLINE (rational
+B-splines, otherwise fit points) and INSERT (blocks, nested, with rotation, scale, symmetry and arrays). The
+other entities (TEXT, MTEXT, HATCH, DIMENSION, POINT, SOLID...) are ignored and counted in `DxfDrawing.skipped`
+so that the user can be told.
 
-Repère : celui du fichier (Y vers le haut), ramené en millimètres grâce à
-$INSUNITS (mm si l'unité est absente). Les courbes sont découpées en segments avec
-une flèche maximale de `tolerance` mm.
+Coordinates: those of the file (Y upwards), brought to millimetres thanks to $INSUNITS (mm if the unit is
+absent). Curves are cut into segments with a maximum sagitta of `tolerance` mm.
 """
 import math
 from dataclasses import dataclass, field
 
-# Facteur vers le millimètre selon $INSUNITS (0 = sans unité : on suppose des mm).
+# Factor to millimeters according to $INSUNITS (0 = unitless: mm assumed).
 INSUNITS_TO_MM = {
     0: 1.0, 1: 25.4, 2: 304.8, 3: 1609344.0, 4: 1.0, 5: 10.0, 6: 1000.0, 7: 1000000.0,
     8: 0.0000254, 9: 0.0254, 10: 914.4, 11: 1e-7, 12: 1e-6, 13: 0.001, 14: 100.0,
@@ -28,7 +25,7 @@ _ARRAY_LIMIT = 10000
 
 
 class DxfError(ValueError):
-    """Fichier illisible ; `code` identifie le cas pour le message affiché."""
+    """Unreadable file; `code` identifies the case for the displayed message."""
 
     def __init__(self, code, **info):
         super().__init__(code)
@@ -38,21 +35,28 @@ class DxfError(ValueError):
 
 @dataclass
 class DxfPath:
-    points: list            # [(x, y), ...] en mm
+    """A path read from a DXF: its points in mm, closed or not, and its layer."""
+    points: list            # [(x, y), ...] in mm
     closed: bool
     layer: str = "0"
-    kind: str = ""          # type d'entité d'origine (LINE, ARC...)
+    kind: str = ""          # type of the source entity (LINE, ARC...)
 
 
 @dataclass
 class DxfDrawing:
+    """The paths of a DXF file and its unit."""
     paths: list = field(default_factory=list)
     units_code: int = 0
     scale_to_mm: float = 1.0
     skipped: dict = field(default_factory=dict)      # {"TEXT": 3, ...}
-    layers: list = field(default_factory=list)       # noms de calques DXF rencontrés, dans l'ordre
+    layers: list = field(default_factory=list)       # DXF layer names encountered, in order
 
     def bounds(self):
+        """(x min, y min, x max, y max) of the paths, or None without points.
+
+        Returns:
+            (x min, y min, x max, y max), or None.
+        """
         xs = [p[0] for path in self.paths for p in path.points]
         ys = [p[1] for path in self.paths for p in path.points]
         if not xs:
@@ -61,10 +65,20 @@ class DxfDrawing:
 
 
 # ----------------------------------------------------------------------
-# Lecture des balises
+# Reading of the tags
 # ----------------------------------------------------------------------
 def decode_dxf(data):
-    """Décode le contenu binaire d'un fichier DXF texte (UTF-8, sinon Windows-1252)."""
+    """Decode the binary content of a text DXF file (UTF-8, otherwise Windows-1252).
+
+    Args:
+        data: file content.
+
+    Returns:
+        The text.
+
+    Raises:
+        DxfError: binary DXF.
+    """
     if data.startswith(b"AutoCAD Binary DXF"):
         raise DxfError("binary")
     for encoding in ("utf-8-sig", "cp1252"):
@@ -76,7 +90,17 @@ def decode_dxf(data):
 
 
 def read_tags(text):
-    """Liste de (code, valeur) : le DXF alterne une ligne « code de groupe » et une ligne « valeur »."""
+    """List of (code, value): DXF alternates a "group code" line and a "value" line.
+
+    Args:
+        text: DXF text.
+
+    Returns:
+        [(code, value), …].
+
+    Raises:
+        DxfError: not a DXF file.
+    """
     lines = text.splitlines()
     tags = []
     for i in range(0, len(lines) - 1, 2):
@@ -106,7 +130,14 @@ def _int(value, default=0):
 
 
 def split_sections(tags):
-    """{"HEADER": [...], "BLOCKS": [...], "ENTITIES": [...]} : balises de chaque section (sans SECTION/ENDSEC)."""
+    """`{"HEADER": [...], "BLOCKS": [...], "ENTITIES": [...]}`: tags of each section (without SECTION/ENDSEC).
+
+    Args:
+        tags: (code, value) pairs.
+
+    Returns:
+        {section name: tags}.
+    """
     sections = {}
     i, n = 0, len(tags)
     while i < n:
@@ -123,6 +154,14 @@ def split_sections(tags):
 
 
 def header_units(header_tags):
+    """Unit code of the drawing ($INSUNITS) read from the header, 0 if absent.
+
+    Args:
+        header_tags: tags of the HEADER section.
+
+    Returns:
+        The unit code.
+    """
     for i, (code, value) in enumerate(header_tags):
         if code == 9 and value.upper() == "$INSUNITS":
             for c2, v2 in header_tags[i + 1:i + 3]:
@@ -132,7 +171,14 @@ def header_units(header_tags):
 
 
 def split_records(tags):
-    """Découpe une liste de balises en enregistrements [(0, TYPE), (code, valeur), ...]."""
+    """Cut a list of tags into records [(0, TYPE), (code, value), ...].
+
+    Args:
+        tags: (code, value) pairs.
+
+    Returns:
+        The records.
+    """
     records, current = [], None
     for code, value in tags:
         if code == 0:
@@ -147,7 +193,14 @@ def split_records(tags):
 
 
 def parse_blocks(block_tags):
-    """{nom: (point_de_base, [enregistrements])} depuis la section BLOCKS."""
+    """{name: (base_point, [records])} from the BLOCKS section.
+
+    Args:
+        block_tags: tags of the BLOCKS section.
+
+    Returns:
+        {name: (base_point, records)}.
+    """
     blocks = {}
     records = split_records(block_tags)
     i = 0
@@ -173,7 +226,14 @@ def parse_blocks(block_tags):
 
 
 def group_polylines(records):
-    """Rattache chaque VERTEX à son POLYLINE (jusqu'à SEQEND) : ("POLYLINE", tags, [vertex_tags])."""
+    """Attach each VERTEX to its POLYLINE (up to SEQEND): ("POLYLINE", tags, [vertex_tags]).
+
+    Args:
+        records: records from `split_records`.
+
+    Returns:
+        The records, vertices attached.
+    """
     out, i = [], 0
     while i < len(records):
         rec = records[i]
@@ -195,13 +255,21 @@ def group_polylines(records):
 
 
 # ----------------------------------------------------------------------
-# Géométrie
+# Geometry
 # ----------------------------------------------------------------------
 IDENTITY = (1.0, 0.0, 0.0, 1.0, 0.0, 0.0)      # x' = a x + c y + tx ; y' = b x + d y + ty
 
 
 def mat_mul(m, n):
-    """Applique n d'abord, puis m."""
+    """Apply n first, then m.
+
+    Args:
+        m: affine matrix (a, b, c, d, e, f), applied second.
+        n: matrix applied first.
+
+    Returns:
+        The product matrix.
+    """
     a1, b1, c1, d1, e1, f1 = m
     a2, b2, c2, d2, e2, f2 = n
     return (a1 * a2 + c1 * b2, b1 * a2 + d1 * b2,
@@ -210,12 +278,21 @@ def mat_mul(m, n):
 
 
 def mat_apply(m, p):
+    """Point `p` transformed by the affine matrix `m` = (a, b, c, d, e, f).
+
+    Args:
+        m: affine matrix.
+        p: (x, y).
+
+    Returns:
+        (x, y).
+    """
     a, b, c, d, e, f = m
     return (a * p[0] + c * p[1] + e, b * p[0] + d * p[1] + f)
 
 
 def _segments_for(radius, sweep, tol):
-    """Nombre de segments pour décrire `sweep` radians d'un cercle de rayon `radius` avec une flèche <= tol."""
+    """Number of segments to describe `sweep` radians of a circle of radius `radius` with a sagitta <= tol."""
     if radius <= tol:
         step = math.pi / 2
     else:
@@ -225,18 +302,40 @@ def _segments_for(radius, sweep, tol):
 
 
 def arc_points(cx, cy, r, a0, sweep, tol):
-    """Points d'un arc de centre (cx, cy), rayon r, de l'angle a0 (rad) sur `sweep` rad (signé)."""
+    """Points of an arc of centre (cx, cy), radius r, from angle a0 (rad) over `sweep` rad (signed).
+
+    Args:
+        cx: X of the centre.
+        cy: Y of the centre.
+        r: radius.
+        a0: start angle in radians.
+        sweep: signed sweep in radians.
+        tol: allowed chord deviation.
+
+    Returns:
+        The points, both ends included.
+    """
     n = _segments_for(r, sweep, tol)
     return [(cx + r * math.cos(a0 + sweep * k / n), cy + r * math.sin(a0 + sweep * k / n)) for k in range(n + 1)]
 
 
 def bulge_arc(p0, p1, bulge, tol):
-    """Points intermédiaires + p1 de l'arc défini par un « bulge » (tan(angle/4)) entre p0 et p1."""
+    """Intermediate points + p1 of the arc defined by a "bulge" (tan(angle/4)) between p0 and p1.
+
+    Args:
+        p0: start (x, y).
+        p1: end (x, y).
+        bulge: tan(angle / 4), signed.
+        tol: allowed chord deviation.
+
+    Returns:
+        The points after `p0`, `p1` included.
+    """
     c = math.hypot(p1[0] - p0[0], p1[1] - p0[1])
     if c < 1e-12 or abs(bulge) < 1e-12:
         return [p1]
     ux, uy = (p1[0] - p0[0]) / c, (p1[1] - p0[1]) / c
-    nr = (uy, -ux)                                     # normale à droite de p0 -> p1
+    nr = (uy, -ux)                                     # right normal of p0 -> p1
     mid = ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2)
     off = (c / 2) * (bulge * bulge - 1) / (2 * bulge)
     center = (mid[0] + nr[0] * off, mid[1] + nr[1] * off)
@@ -282,7 +381,18 @@ def _basis(span, t, p, knots):
 
 
 def nurbs_points(degree, knots, ctrl, weights, samples):
-    """Échantillonne une B-spline rationnelle ; None si les données sont incohérentes."""
+    """Sample a rational B-spline; None if the data is inconsistent.
+
+    Args:
+        degree: degree of the spline.
+        knots: knot vector.
+        ctrl: control points.
+        weights: one per control point, or None.
+        samples: sampling density.
+
+    Returns:
+        The points, or None.
+    """
     n = len(ctrl) - 1
     if degree < 1 or n < degree or len(knots) != n + degree + 2:
         return None
@@ -310,7 +420,16 @@ def nurbs_points(degree, knots, ctrl, weights, samples):
 
 
 def catmull_rom(points, closed, per_segment=12):
-    """Courbe passant par des points d'ajustage (spline sans points de contrôle)."""
+    """Curve going through fit points (spline without control points).
+
+    Args:
+        points: fit points.
+        closed: closed curve.
+        per_segment: samples per segment.
+
+    Returns:
+        The points.
+    """
     n = len(points)
     if n < 3:
         return list(points)
@@ -333,7 +452,7 @@ def catmull_rom(points, closed, per_segment=12):
 
 
 # ----------------------------------------------------------------------
-# Entités -> tracés (dans le repère du dessin, avant mise à l'échelle)
+# Entities -> paths (in the drawing frame, before scaling)
 # ----------------------------------------------------------------------
 def _layer(tags):
     for code, value in tags:
@@ -343,7 +462,7 @@ def _layer(tags):
 
 
 def _mirrored(tags):
-    """Extrusion (0, 0, -1) : le repère de l'entité est retourné autour de Y (x -> -x)."""
+    """Extrusion (0, 0, -1): the coordinates of the entity are flipped around Y (x -> -x)."""
     return any(code == 230 and _float(value, 1.0) < 0 for code, value in tags)
 
 
@@ -359,7 +478,17 @@ def _first(tags, code, default=0.0):
 
 
 def entity_paths(kind, tags, vertices, tol):
-    """[(points, fermé), ...] pour une entité ; None si le type n'est pas géré."""
+    """[(points, closed), ...] for an entity; None if the type is not handled.
+
+    Args:
+        kind: entity type.
+        tags: its (code, value) pairs.
+        vertices: VERTEX records of a POLYLINE.
+        tol: allowed chord deviation.
+
+    Returns:
+        [(points, closed), …], or None.
+    """
     mirror = _mirrored(tags)
     flip = (lambda p: (-p[0], p[1])) if mirror else (lambda p: p)
 
@@ -397,7 +526,7 @@ def entity_paths(kind, tags, vertices, tol):
             return []
         sweep = (t1 - t0) % (2 * math.pi) or 2 * math.pi
         n = max(8, _segments_for(major, sweep, tol))
-        nx, ny = -my * ratio, mx * ratio                 # demi petit axe : grand axe tourné de 90°, x ratio
+        nx, ny = -my * ratio, mx * ratio                 # semi-minor axis: major axis rotated by 90°, x ratio
         pts = [(cx + mx * math.cos(t0 + sweep * k / n) + nx * math.sin(t0 + sweep * k / n),
                 cy + my * math.cos(t0 + sweep * k / n) + ny * math.sin(t0 + sweep * k / n)) for k in range(n + 1)]
         full = abs(sweep - 2 * math.pi) < 1e-9
@@ -417,13 +546,13 @@ def entity_paths(kind, tags, vertices, tol):
 
     if kind == "POLYLINE":
         flags = _int(next((v for c, v in tags if c == 70), 0))
-        if flags & (16 | 64):                            # maillage 3D / polyface : pas un tracé 2D
+        if flags & (16 | 64):                            # 3D mesh / polyface: not a 2D path
             return None
         verts = []
         for rec in vertices or []:
             vt = rec[1:]
             vflags = _int(next((v for c, v in vt if c == 70), 0))
-            if vflags & (16 | 128):                      # points de contrôle de spline / index de polyface
+            if vflags & (16 | 128):                      # spline control points / polyface indices
                 continue
             verts.append((flip((_first(vt, 10), _first(vt, 20))), -_first(vt, 42) if mirror else _first(vt, 42)))
         return [_polyline_path(verts, bool(flags & 1), tol)]
@@ -435,7 +564,7 @@ def entity_paths(kind, tags, vertices, tol):
 
 
 def _polyline_path(verts, closed, tol):
-    """verts : [((x, y), bulge), ...] -> (points, fermé), arrondis développés."""
+    """verts: [((x, y), bulge), ...] -> (points, closed), roundings expanded."""
     if len(verts) < 2:
         return ([v[0] for v in verts], False)
     pts = [verts[0][0]]
@@ -456,12 +585,12 @@ def _spline_path(tags, tol):
     knots = _values(tags, 40)
     weights = _values(tags, 41)
     ctrl = []
-    for code, value in tags:                  # points de contrôle : codes 10 / 20
+    for code, value in tags:                  # control points: codes 10 / 20
         if code == 10:
             ctrl.append([_float(value), 0.0])
         elif code == 20 and ctrl:
             ctrl[-1][1] = _float(value)
-    # points d'ajustage : codes 11 / 21
+    # fit points: codes 11 / 21
     fx = [_float(v) for c, v in tags if c == 11]
     fy = [_float(v) for c, v in tags if c == 21]
     fit = list(zip(fx, fy))
@@ -482,7 +611,7 @@ def _spline_path(tags, tol):
 
 
 # ----------------------------------------------------------------------
-# Dessin complet
+# Whole drawing
 # ----------------------------------------------------------------------
 class _Reader:
     def __init__(self, blocks, tol_units):
@@ -546,7 +675,15 @@ class _Reader:
 
 
 def join_paths(paths, tol=0.01):
-    """Réunit bout à bout les tracés ouverts d'un même calque (des LINE séparées deviennent un contour fermé)."""
+    """Join end to end the open paths of a same layer (separate LINEs become a closed contour).
+
+    Args:
+        paths: paths of one layer.
+        tol: distance under which two ends meet.
+
+    Returns:
+        The joined paths.
+    """
     result = [p for p in paths if p.closed]
     grid = max(tol, 1e-6)
 
@@ -584,7 +721,7 @@ def join_paths(paths, tol=0.01):
             kinds = {p.kind}
             for grow_tail in (True, False):
                 if not grow_tail:
-                    chain.reverse()                  # on prolonge maintenant l'autre extrémité
+                    chain.reverse()                  # now we extend the other end
                 while True:
                     hit = find(chain[-1])
                     if hit is None:
@@ -596,7 +733,7 @@ def join_paths(paths, tol=0.01):
                         nxt.reverse()
                     chain += nxt[1:]
                     kinds.add(items[j].kind)
-            chain.reverse()                          # retour au sens d'origine du premier tracé
+            chain.reverse()                          # back to the original direction of the first path
             closed = len(chain) > 2 and math.hypot(chain[0][0] - chain[-1][0], chain[0][1] - chain[-1][1]) <= tol
             if closed:
                 chain.pop()
@@ -613,7 +750,19 @@ def _clean(points, eps=1e-9):
 
 
 def parse_dxf_text(text, tolerance=0.01, join=True):
-    """Analyse le texte d'un DXF et renvoie un DxfDrawing en millimètres."""
+    """Analyze the text of a DXF and return a DxfDrawing in millimetres.
+
+    Args:
+        text: DXF text.
+        tolerance: allowed chord deviation in mm.
+        join: join the open paths end to end.
+
+    Returns:
+        A `DxfDrawing`.
+
+    Raises:
+        DxfError: not a DXF or no ENTITIES section.
+    """
     sections = split_sections(read_tags(text))
     if "ENTITIES" not in sections:
         raise DxfError("no_entities")
@@ -634,7 +783,16 @@ def parse_dxf_text(text, tolerance=0.01, join=True):
 
 
 def read_dxf(path, tolerance=0.01, join=True):
-    """Lit un fichier DXF (ASCII) et renvoie un DxfDrawing en millimètres."""
+    """Read a DXF (ASCII) file and return a DxfDrawing in millimetres.
+
+    Args:
+        path: DXF file.
+        tolerance: allowed chord deviation in mm.
+        join: join the open paths end to end.
+
+    Returns:
+        A `DxfDrawing`.
+    """
     with open(path, "rb") as f:
         data = f.read()
     return parse_dxf_text(decode_dxf(data), tolerance=tolerance, join=join)
@@ -644,7 +802,14 @@ _UNIT_LABELS = {1: "in", 2: "ft", 4: "mm", 5: "cm", 6: "m", 9: "mil", 13: "µm",
 
 
 def units_label(drawing):
-    """Libellé court de l'unité du fichier (« mm » si aucune unité n'est indiquée)."""
+    """Short label of the unit of the file ("mm" if no unit is given).
+
+    Args:
+        drawing: a `DxfDrawing`.
+
+    Returns:
+        The label.
+    """
     if drawing.units_code in _UNIT_LABELS:
         return _UNIT_LABELS[drawing.units_code]
     if drawing.units_code == 0:

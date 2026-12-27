@@ -1,7 +1,7 @@
-"""Fenêtre « À propos et soutien » : présentation du logiciel (bannière, version, description, licence), puis trois
-cartes pour écrire au support, rejoindre la communauté WhatsApp et soutenir le projet sur ko-fi.
+""""À propos et soutien" (about and support) window: presentation of the software (banner, version, description,
+licence), then three cards to write to the support, join the WhatsApp community and support the project on ko-fi.
 
-    AboutDialog(window, on_documentation=lambda: forms.help()).exec()
+    AboutDialog(window, on_documentation=forms.help).exec()
 """
 
 from PyQt6.QtCore import QRect, Qt, QUrl
@@ -15,11 +15,12 @@ from laser_studio.core.paths import find_resource
 from laser_studio.core.version import APP_VERSION
 from laser_studio.i18n import tr
 from laser_studio.ui.about.banner_pixmap import AboutBannerPixmap
+from laser_studio.ui.widgets.screen_fit import fit_to_screen
 
 COFFEE_IMAGE = "buy_me_a_coffee.png"
-QR_SIZE = 110                    # côté du QR code (px)
-COFFEE_SIZE = 40                 # logo de la tasse (px)
-# Cartes et badge : couleurs de la palette du thème choisi, pour suivre tous les thèmes.
+QR_SIZE = 110                    # side of the QR code (px)
+COFFEE_SIZE = 40                 # logo of the cup (px)
+# Cards and badge: colours from the chosen theme's palette, to follow every theme.
 CARD_STYLE = ("QFrame#aboutCard { border: 1px solid palette(mid); border-radius: 8px;"
               " background: palette(alternate-base); }")
 BADGE_STYLE = ("background: palette(highlight); color: palette(highlighted-text); border-radius: 9px;"
@@ -27,7 +28,7 @@ BADGE_STYLE = ("background: palette(highlight); color: palette(highlighted-text)
 
 
 def _label(text, *, bold=False, scale=1.0, muted=False):
-    """Texte replié ; `scale` : taille par rapport à la police du système, pour suivre une grande police."""
+    """Wrapped text; `scale`: size relative to the system font, to follow a large font."""
     label = QLabel(text)
     label.setWordWrap(True)
     font = label.font()
@@ -40,7 +41,7 @@ def _label(text, *, bold=False, scale=1.0, muted=False):
 
 
 def _image(filename, size, accessible_name=""):
-    """Image carrée de `size` px ; absente (paquet incomplet), un QLabel vide : le texte et le bouton suffisent."""
+    """Square image of `size` px; missing (incomplete package), an empty QLabel: the text and the button are enough."""
     label = QLabel()
     label.setAccessibleName(accessible_name)
     path = find_resource(filename)
@@ -51,21 +52,22 @@ def _image(filename, size, accessible_name=""):
 
 
 class AboutDialog(QDialog):
-    """Fenêtre « À propos et soutien », à ouvrir avec exec(). `on_documentation()` ouvre la documentation (lien du
-    bas) ; sans elle, le lien n'est qu'un texte."""
+    """"À propos et soutien" window, to open with exec(). `on_documentation()` opens the documentation (link at the
+    bottom); without it, the link is only text.
+    """
 
     MIN_WIDTH = 800
     BANNER_HEIGHT = 170
-    MARGIN = 24                  # marges gauche et droite de la fenêtre
-    CARD_MARGIN = 16             # marges intérieures d'une carte
+    MARGIN = 24                  # left and right margins of the window
+    CARD_MARGIN = 16             # inner margins of a card
     CARD_SPACING = 12
 
     def __init__(self, parent=None, on_documentation=None):
         super().__init__(parent)
         self.setWindowTitle(tr("ui.about_title"))
         self._on_documentation = on_documentation
-        # La largeur suit la police du système : une carte doit tenir l'adresse du support sur une ligne, et ses
-        # deux boutons côte à côte (plus large qu'on ne le croit avec une grande police).
+        # The width follows the system font: a card must fit the support address on one line, and its
+        # two buttons side by side (wider than one would think with a large font).
         metrics = self.fontMetrics()
         buttons = (metrics.horizontalAdvance(tr("dialog.about.write"))
                    + metrics.horizontalAdvance(tr("dialog.about.copy")) + 3 * 24)
@@ -92,15 +94,16 @@ class AboutDialog(QDialog):
         body.addSpacing(6)
         body.addLayout(self._footer())
         layout.addLayout(body)
-        # Hauteur des textes repliés à cette largeur : sans elle, Qt peut couper les cartes.
+        # Height of the wrapped texts at this width: without it, Qt may clip the cards.
         height = layout.totalHeightForWidth(self.width_px)
         self.setMinimumSize(self.width_px, height)
         self.resize(self.width_px, height)
+        fit_to_screen(self)                    # never bigger than the screen (laptop at 150 %)
 
-    # -- haut de la fenêtre
+    # -- top of the window
 
     def _banner_label(self):
-        """La bannière en bandeau (le milieu de l'image), ou un message en rouge si elle est introuvable."""
+        """The banner as a strip (the middle of the image), or a message in red if it cannot be found."""
         screen_owner = self.parentWidget() or self
         banner = AboutBannerPixmap(self.width_px, screen_owner.devicePixelRatioF())
         label = QLabel()
@@ -120,7 +123,7 @@ class AboutDialog(QDialog):
 
     @staticmethod
     def _identity():
-        """Nom du logiciel et badge de version."""
+        """Name of the software and version badge."""
         row = QHBoxLayout()
         row.setSpacing(12)
         row.addWidget(_label("Laser Studio Pro", bold=True, scale=1.5))
@@ -130,14 +133,14 @@ class AboutDialog(QDialog):
         row.addStretch(1)
         return row
 
-    # -- cartes
+    # -- cards
 
     @staticmethod
     def _card(title, text, *widgets):
-        """Carte : titre, texte, puis `widgets` (le dernier, son bouton, reste en bas)."""
+        """Card: title, text, then `widgets` (the last one, its button, stays at the bottom)."""
         card = QFrame()
         card.setObjectName("aboutCard")
-        # Largeur ignorée : les trois cartes se partagent la place à parts égales, quel que soit leur texte.
+        # Width ignored: the three cards share the space equally, whatever their text.
         card.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         card.setStyleSheet(CARD_STYLE)
         column = QVBoxLayout(card)
@@ -150,7 +153,7 @@ class AboutDialog(QDialog):
         column.addStretch(1)
         column.addWidget(widgets[-1])
         for button in card.findChildren(QPushButton):
-            button.setAutoDefault(False)        # Entrée ne déclenche pas un e-mail ou une page web par mégarde
+            button.setAutoDefault(False)        # Enter does not trigger an e-mail or a web page by mistake
         return card
 
     def _support_card(self):
@@ -160,7 +163,7 @@ class AboutDialog(QDialog):
         self.copy_button.setToolTip(tr("dialog.about.copy_tip"))
         self.copy_button.clicked.connect(self.copy_address)
         self.email_button = QPushButton(tr("dialog.about.write"))
-        self.email_button.setProperty("role", "primary")       # couleurs du thème (theme.py)
+        self.email_button.setProperty("role", "primary")       # theme colours (theme.py)
         self.email_button.clicked.connect(lambda: self.open_url(f"mailto:{SUPPORT_EMAIL}"))
         buttons = QWidget()
         row = QHBoxLayout(buttons)
@@ -184,10 +187,10 @@ class AboutDialog(QDialog):
         return self._card(tr("dialog.about.coffee_title"), tr("dialog.about.coffee_text"),
                           _image(COFFEE_IMAGE, COFFEE_SIZE), link, self.coffee_button)
 
-    # -- bas de la fenêtre
+    # -- bottom of the window
 
     def _footer(self):
-        """Renvoi vers la documentation et bouton Fermer."""
+        """Link to the documentation and Close button."""
         row = QHBoxLayout()
         if self._on_documentation is not None:
             text = tr("dialog.about.doc_hint").format(
@@ -205,11 +208,15 @@ class AboutDialog(QDialog):
     # -- actions
 
     def copy_address(self):
-        """Copie l'adresse du support dans le presse-papiers et le dit dans une bulle."""
+        """Copy the support address to the clipboard and say so in a bubble."""
         QApplication.clipboard().setText(SUPPORT_EMAIL)
         QToolTip.showText(QCursor.pos(), tr("dialog.about.copied"), self.copy_button)
 
     @staticmethod
     def open_url(url):
-        """Ouvre `url` (page web ou e-mail) avec l'application du système."""
+        """Open `url` (web page or e-mail) with the application of the system.
+
+        Args:
+            url: web address or "mailto:" link.
+        """
         QDesktopServices.openUrl(QUrl(url))

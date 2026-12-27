@@ -1,5 +1,6 @@
-"""Écriture sûre des fichiers de données (autosave, file d'attente...) :
-atomique, et en arrière-plan pour ne pas figer l'interface."""
+"""Safe writing of data files (autosave, job queue...): atomic, and in the background so that the interface does not
+freeze.
+"""
 import collections
 import json
 import os
@@ -8,12 +9,16 @@ import time
 
 
 def atomic_write_text(path, text, encoding="utf-8"):
-    """Écrit `text` dans `path` de façon atomique : le contenu est d'abord
-    écrit et vidé sur disque dans un fichier voisin « .tmp », puis ce fichier
-    REMPLACE l'ancien d'un seul coup (os.replace). Un plantage, une coupure de
-    courant ou un disque plein en cours d'écriture laisse donc l'ancien
-    fichier intact au lieu d'un fichier tronqué — précieux pour l'autosave et
-    la file d'attente, qui servent justement à se remettre d'un incident."""
+    """Write `text` to `path` atomically: the content is first written and flushed to disk in a neighbouring ".tmp"
+    file, then that file REPLACES the old one in a single step (os.replace). A crash, a power cut or a full disk
+    during the write therefore leaves the old file intact instead of a truncated one — valuable for the autosave
+    and the job queue, whose very purpose is to recover from an incident.
+
+    Args:
+        path: file to write, as a string.
+        text: whole new content.
+        encoding: encoding of the file.
+    """
     tmp_path = path + ".tmp"
     try:
         with open(tmp_path, "w", encoding=encoding) as f:
@@ -30,21 +35,33 @@ def atomic_write_text(path, text, encoding="utf-8"):
 
 
 def atomic_write_json(path, data, **dump_kwargs):
-    """Sérialise `data` en JSON puis l'écrit de façon atomique (voir
-    atomic_write_text). La sérialisation se fait AVANT toute écriture : une
-    donnée non sérialisable ne touche donc jamais au fichier existant."""
+    """Serialize `data` to JSON then write it atomically (see atomic_write_text). Serialization happens BEFORE any
+    write: non serializable data therefore never touches the existing file.
+
+    Args:
+        path: file to write, as a string.
+        data: JSON serializable value.
+        **dump_kwargs: passed to `json.dumps`.
+    """
     atomic_write_text(path, json.dumps(data, **dump_kwargs))
 
 
-# Éléments mis en forme d'un coup par json_pieces, et rythme de background_json (s) : travail, puis pause.
+# Items formatted in one go by json_pieces, and pace of background_json (s): work, then pause.
 PIECE_ITEMS = 1000
 WORK_S, PAUSE_S = 0.004, 0.004
 
 
 def json_pieces(value):
-    """Le texte de json.dumps(value), par petits morceaux : json.dumps garde le verrou de Python du début à la
-    fin, et figerait l'interface même dans un thread. Une valeur peut être une fonction sans argument, appelée
-    ici (valeur longue à calculer)."""
+    """The text of json.dumps(value), in small pieces: json.dumps holds the Python lock from start to end, and would
+    freeze the interface even from a thread. A value may be a function without arguments, called here (value that
+    takes long to compute).
+
+    Args:
+        value: JSON serializable value, or a function without arguments returning one.
+
+    Yields:
+        Strings which, joined, form the JSON text.
+    """
     if callable(value):
         value = value()
     if isinstance(value, dict) and all(isinstance(key, str) for key in value):
@@ -77,8 +94,15 @@ def json_pieces(value):
 
 
 def background_json(value):
-    """Le texte de json.dumps(value), pour un thread d'arrière-plan : il travaille par petits morceaux et fait des
-    pauses, pour laisser le verrou de Python à l'interface. Le temps passé à attendre ce verrou ne compte pas."""
+    """The text of json.dumps(value), for a background thread: it works in small pieces and pauses, to leave the
+    Python lock to the interface. The time spent waiting for that lock does not count.
+
+    Args:
+        value: as for `json_pieces`.
+
+    Returns:
+        The whole JSON text.
+    """
     pieces, start = [], time.thread_time()
     for piece in json_pieces(value):
         pieces.append(piece)
@@ -89,30 +113,35 @@ def background_json(value):
 
 
 class BackgroundFileWriter:
-    """Écrit des fichiers de données (autosave, file d'attente...) dans un
-    thread à part, un à la fois, pour ne jamais figer l'interface : la mise en
-    forme du contenu (encodage PNG, JSON) ET l'écriture disque se font hors du
-    fil de l'interface. Mesuré : ~0,6 s pour une image de 3000 px, ~1,3 s à
-    5000 px, jusqu'à ~0,4 s à chaque modification d'une file de 60 Mo.
+    """Write data files (autosave, job queue...) in a separate thread, one at a time, so that the interface never
+    freezes: formatting the content (PNG encoding, JSON) AND writing to disk both happen off the interface thread.
+    Measured: ~0.6 s for a 3000 px image, ~1.3 s at 5000 px, up to ~0.4 s on each change of a 60 MB queue.
 
-    - submit(path, produce) : `produce()` (appelée DANS le thread) renvoie le
-      texte à écrire. Si plusieurs demandes arrivent pour un même chemin avant
-      que la première ne démarre, seule la dernière est écrite.
-    - L'écriture est atomique (fichier « .tmp » puis os.replace).
-    - discard(path) : annule l'écriture en attente, invalide celle en cours et
-      supprime le fichier (ex. autosave devenu inutile après un enregistrement).
-    - wait_idle(timeout) : attend la fin des écritures (à appeler à la fermeture).
-    - pop_error(path) : renvoie (une fois) la dernière erreur d'écriture."""
+    - submit(path, produce): `produce()` (called IN the thread) returns the text to write. If several requests
+      arrive for the same path before the first one starts, only the last one is written.
+    - The write is atomic (".tmp" file then os.replace).
+    - discard(path): cancels the pending write, invalidates the running one and deletes the file (e.g. an autosave
+      made useless by a save).
+    - wait_idle(timeout): waits for the writes to finish (to call on closing).
+    - pop_error(path): returns (once) the last write error.
+    """
 
     def __init__(self):
         self._cond = threading.Condition()
-        self._pending = collections.OrderedDict()   # chemin -> (produce, génération)
-        self._generation = {}                       # chemin -> compteur d'annulations
+        self._pending = collections.OrderedDict()   # path -> (produce, generation)
+        self._generation = {}                       # path -> cancellation counter
         self._errors = {}
         self._busy = False
         self._running = False
 
     def submit(self, path, produce):
+        """Request the writing of `path`; `produce()`, called in the writing thread, returns the text. Replaces a
+        pending request on the same path.
+
+        Args:
+            path: file to write.
+            produce: function without arguments returning the text of the file.
+        """
         with self._cond:
             self._pending[path] = (produce, self._generation.get(path, 0))
             if not self._running:
@@ -121,22 +150,43 @@ class BackgroundFileWriter:
             self._cond.notify_all()
 
     def discard(self, path):
+        """Cancel the writes of `path` (pending or running) and delete the file.
+
+        Args:
+            path: file whose writes are cancelled, then deleted.
+        """
         with self._cond:
             self._generation[path] = self._generation.get(path, 0) + 1
             self._pending.pop(path, None)
             self._errors.pop(path, None)
-            # Sous le verrou : l'écrivain ne remplace le fichier que sous ce même
-            # verrou, donc aucune écriture annulée ne peut le recréer après coup.
+            # Under the lock: the writer only replaces the file under this same
+            # lock, so no cancelled write can recreate it afterwards.
             try:
                 os.remove(path)
             except OSError:
                 pass
 
     def wait_idle(self, timeout=None):
+        """Wait for the writes to finish; false if `timeout` (seconds) expires first.
+
+        Args:
+            timeout: longest wait in seconds, None to wait without limit.
+
+        Returns:
+            True if every write is finished, False if the timeout expired.
+        """
         with self._cond:
             return self._cond.wait_for(lambda: not self._pending and not self._busy, timeout)
 
     def pop_error(self, path):
+        """Last write error of `path`, then forget it; None if there is none.
+
+        Args:
+            path: file concerned.
+
+        Returns:
+            The last write error, None if there is none.
+        """
         with self._cond:
             return self._errors.pop(path, None)
 
@@ -161,8 +211,8 @@ class BackgroundFileWriter:
                     if self._generation.get(path, 0) == generation:
                         os.replace(tmp_path, path)
                     else:
-                        os.remove(tmp_path)   # annulé pendant l'écriture
-            except BaseException as exc:  # ne jamais tuer le thread : la sauvegarde suivante doit rester possible
+                        os.remove(tmp_path)   # cancelled during the write
+            except BaseException as exc:  # never kill the thread: the next save must remain possible
                 try:
                     os.remove(tmp_path)
                 except OSError:
@@ -179,5 +229,9 @@ _BACKGROUND_WRITER = BackgroundFileWriter()
 
 
 def get_background_writer():
-    """Écrivain de fichiers en arrière-plan partagé par toute l'application."""
+    """Background file writer shared by the whole application.
+
+    Returns:
+        The shared `BackgroundFileWriter`.
+    """
     return _BACKGROUND_WRITER

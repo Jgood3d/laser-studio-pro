@@ -1,18 +1,18 @@
-"""Durée d'un G-Code sur une machine GRBL, calculée comme GRBL planifie ses déplacements (sans Qt).
+"""Duration of a G-Code on a GRBL machine, computed the way GRBL plans its moves (without Qt).
 
-Ce qui compte, et que la somme « distance ÷ vitesse » ignorait :
-- les déplacements rapides G0, à la vitesse maximale de la machine ;
-- l'accélération : chaque déplacement suit un trapèze (accélère, palier, freine) ;
-- la vitesse de passage d'un segment au suivant, d'après l'angle entre les deux (« déviation de
-  jonction » de GRBL, $11) : un demi-tour en bout de ligne s'arrête complètement, une ligne droite
-  découpée en morceaux (changements de puissance d'une image) ne ralentit pas ;
-- le tampon de GRBL, qui ne prévoit que quelques déplacements à l'avance : sur une image très fine,
-  la machine doit toujours pouvoir freiner avant la fin de ce qu'elle voit, et n'atteint pas sa vitesse ;
-- les vitesses et accélérations propres à X et à Y ($110, $111, $120, $121) ;
-- les pauses G4.
+What matters, and that the "distance ÷ speed" sum ignored:
+- G0 rapid moves, at the maximum speed of the machine;
+- acceleration: each move follows a trapezoid (accelerate, cruise, brake);
+- the speed at which one segment passes into the next, based on the angle between the two (GRBL's "junction
+  deviation", $11): a U-turn at the end of a line stops completely, a straight line cut into pieces (power changes
+  of an image) does not slow down;
+- GRBL's buffer, which only plans a few moves ahead: on a very fine image, the machine must always be able to brake
+  before the end of what it sees, and does not reach its speed;
+- the speeds and accelerations specific to X and Y ($110, $111, $120, $121);
+- G4 pauses.
 
-    limits = MachineLimits.from_grbl_settings(parse_grbl_settings(texte_de_$$), max_speed, accel)
-    secondes = estimate_seconds(gcode_text, limits)
+    limits = MachineLimits.from_grbl_settings(parse_grbl_settings(text_of_$$), max_speed, accel)
+    seconds = estimate_seconds(gcode_text, limits)
 """
 import math
 import re
@@ -23,14 +23,15 @@ import numpy as np
 from laser_common.cancel import checked, checkpoint
 
 _WORD_RE = re.compile(r"([A-Z])\s*([-+]?\d*\.?\d+)")
-# Déplacements plus courts : négligés (pas de bloc dans GRBL).
+# Shorter moves: neglected (no block in GRBL).
 _MIN_LENGTH_MM = 1e-6
 
 
 @dataclass
 class MachineLimits:
-    """Vitesses maximales (mm/min) et accélérations (mm/s²) par axe, déviation de jonction (mm) et nombre
-    de déplacements que GRBL prévoit à l'avance (taille utile de son tampon de planification)."""
+    """Maximum speeds (mm/min) and accelerations (mm/s²) per axis, junction deviation (mm) and number of moves GRBL
+    plans ahead (usable size of its planner buffer).
+    """
     max_rate_x: float = 6000.0
     max_rate_y: float = 6000.0
     accel_x: float = 500.0
@@ -40,8 +41,17 @@ class MachineLimits:
 
     @classmethod
     def from_grbl_settings(cls, settings, max_speed=None, accel=None):
-        """Réglages lus avec « $$ » ({"$110": "6000", ...}) ; à défaut, `max_speed` (mm/min) et `accel`
-        (mm/s²) de « Paramètres du graveur » ; à défaut, les valeurs par défaut."""
+        """Settings read with "$$" (`{"$110": "6000", ...}`); failing that, `max_speed` (mm/min) and `accel` (mm/s²)
+        from "Paramètres du graveur" (engraver settings); failing that, the default values.
+
+        Args:
+            settings: GRBL settings, `"$n"` to text value; None or missing and non positive values are ignored.
+            max_speed: fallback maximum speed in mm/min.
+            accel: fallback acceleration in mm/s².
+
+        Returns:
+            A new `MachineLimits`.
+        """
         def value(key, fallback):
             try:
                 number = float((settings or {}).get(key, ""))
@@ -57,21 +67,33 @@ class MachineLimits:
                    junction_deviation=value("$11", base.junction_deviation))
 
     def to_dict(self):
+        """The limits as a {field: value} dictionary.
+
+        Returns:
+            A copy of the fields.
+        """
         return dict(self.__dict__)
 
 
 def _segments(gcode_text, limits):
-    """Déplacements du G-Code, en tableaux NumPy : (longueurs mm, vitesses de croisière mm/s, accélérations mm/s²,
-    composantes X et Y du vecteur unitaire, total des pauses G4 en s). Les déplacements plus courts que
-    _MIN_LENGTH_MM sont écartés."""
+    """Moves of the G-Code, as NumPy arrays: (lengths mm, cruise speeds mm/s, accelerations mm/s², X and Y components
+    of the unit vector, total of the G4 pauses in s). Moves shorter than _MIN_LENGTH_MM are discarded.
+
+    Args:
+        gcode_text: the whole program.
+        limits: `MachineLimits` of the machine.
+
+    Returns:
+        The tuple (lengths, speeds, accels, ux, uy, dwell_total): five arrays (one value per move) and the pauses in s.
+    """
     x = y = 0.0
     absolute = True
     motion = 0
     feed = None
     dwell_total = 0.0
     lengths, speeds, accels, uxs, uys = [], [], [], [], []
-    # Une photo donne des millions de lignes : le plus courant (ligne horizontale ou verticale) évite min() et
-    # les divisions, et le retrait des commentaires entre parenthèses n'est fait que s'il y en a.
+    # A photo yields millions of lines: the most common one (horizontal or vertical line) avoids min() and
+    # the divisions, and comments in parentheses are only removed if there are any.
     rate_x, rate_y = limits.max_rate_x / 60.0, limits.max_rate_y / 60.0
     for raw in checked(gcode_text.splitlines()):
         line = raw.split(";", 1)[0]
@@ -128,8 +150,8 @@ def _segments(gcode_text, limits):
             if length < _MIN_LENGTH_MM:
                 continue
             ux, uy = dx / length, dy / length
-            # Limites de la machine ramenées à la direction du déplacement (comme GRBL) : l'axe le plus
-            # contraint décide.
+            # Machine limits projected onto the move direction (like GRBL): the most
+            # constrained axis decides.
             rate = min(rate_x / abs(ux), rate_y / abs(uy))
             accel = min(limits.accel_x / abs(ux), limits.accel_y / abs(uy))
         lengths.append(length)
@@ -142,17 +164,25 @@ def _segments(gcode_text, limits):
 
 
 def estimate_seconds(gcode_text, limits=None):
-    """Durée estimée (secondes) du G-Code `gcode_text` sur une machine de limites `limits`.
+    """Estimated duration (seconds) of the G-Code `gcode_text` on a machine with limits `limits`.
 
-    Les passes de GRBL sont calculées d'un bloc avec NumPy : avec des vitesses au carré, « au plus la vitesse
-    de la jonction suivante plus ce que le freinage permet » devient un minimum cumulé."""
+    GRBL's passes are computed all at once with NumPy: with squared speeds, "at most the speed of the next junction
+    plus what braking allows" becomes a cumulative minimum.
+
+    Args:
+        gcode_text: the whole program.
+        limits: `MachineLimits` of the machine, None for the default values.
+
+    Returns:
+        The duration in seconds, pauses included.
+    """
     limits = limits or MachineLimits()
     length, speed, accel, ux, uy, dwell_total = _segments(gcode_text, limits)
     n = len(length)
     if n == 0:
         return dwell_total
     checkpoint()
-    # Vitesse maximale à chaque jonction j (entre les déplacements j-1 et j) ; départ et fin à l'arrêt.
+    # Maximum speed at each junction j (between moves j-1 and j); start and end at rest.
     junction = np.zeros(n + 1)
     if n > 1:
         cos_theta = -(ux[:-1] * ux[1:] + uy[:-1] * uy[1:])
@@ -160,26 +190,26 @@ def estimate_seconds(gcode_text, limits=None):
         corner_accel = np.minimum(accel[:-1], accel[1:])
         with np.errstate(divide="ignore", invalid="ignore"):
             corner = np.sqrt(corner_accel * limits.junction_deviation * sin_half / (1.0 - sin_half))
-        corner = np.where(cos_theta >= 0.999999, 0.0, corner)        # demi-tour : arrêt complet
-        corner = np.where(cos_theta <= -0.999999, np.inf, corner)    # tout droit : pas de limite due à l'angle
+        corner = np.where(cos_theta >= 0.999999, 0.0, corner)        # U-turn: full stop
+        corner = np.where(cos_theta <= -0.999999, np.inf, corner)    # straight on: no limit due to the angle
         junction[1:n] = np.minimum(np.minimum(corner, speed[:-1]), speed[1:])
-    # Tampon limité : à chaque jonction, la machine doit pouvoir s'arrêter avant la fin des
-    # `planner_blocks` déplacements suivants.
+    # Limited buffer: at each junction, the machine must be able to stop before the end of the
+    # next `planner_blocks` moves.
     horizon = max(1, int(limits.planner_blocks))
     cumulated = np.concatenate(([0.0], np.cumsum(length)))
     window = cumulated[np.minimum(np.arange(n) + horizon, n)] - cumulated[:n]
     squared = junction ** 2
     squared[:n] = np.minimum(squared[:n], 2 * accel * window)
-    # Passe arrière puis passe avant, sur les carrés des vitesses : v²[j] <= v²[j+1] + 2 a L (freiner vers la
-    # jonction suivante) et v²[j+1] <= v²[j] + 2 a L (accélérer depuis la précédente). Avec D le cumul des 2 a L,
-    # la passe arrière est un minimum cumulé de v² + D pris depuis la fin, la passe avant de v² - D.
+    # Backward pass then forward pass, on the squared speeds: v²[j] <= v²[j+1] + 2 a L (brake towards the
+    # next junction) and v²[j+1] <= v²[j] + 2 a L (accelerate from the previous one). With D the running sum of 2 a L,
+    # the backward pass is a running minimum of v² + D taken from the end, the forward pass of v² - D.
     gain = np.concatenate(([0.0], np.cumsum(2 * accel * length)))
     squared = np.minimum.accumulate((squared + gain)[::-1])[::-1] - gain
     squared = np.minimum.accumulate(squared - gain) + gain
     v = np.sqrt(np.maximum(squared, 0.0))
     v_entry, v_exit = np.minimum(v[:-1], speed), np.minimum(v[1:], speed)
-    # Trapèze de chaque déplacement : accélère de v_entry, palier à la vitesse de croisière si la distance le
-    # permet, freine jusqu'à v_exit ; sinon triangle, au sommet `peak`.
+    # Trapezoid of each move: accelerates from v_entry, cruises at cruise speed if the distance
+    # allows it, brakes down to v_exit; otherwise a triangle, with its top at `peak`.
     accel_dist = np.maximum(0.0, (speed ** 2 - v_entry ** 2) / (2 * accel))
     decel_dist = np.maximum(0.0, (speed ** 2 - v_exit ** 2) / (2 * accel))
     plateau = accel_dist + decel_dist <= length
@@ -191,16 +221,25 @@ def estimate_seconds(gcode_text, limits=None):
 
 
 def straight_lines_seconds(lengths_mm, feed_mm_min, accel_mm_s2):
-    """Temps total de lignes droites parcourues chacune départ et arrivée arrêtés (lignes d'une image,
-    demi-tour à chaque bout), à `feed_mm_min` : estimation rapide sans G-Code (bouton « Estimer »)."""
+    """Total time of straight lines each travelled starting and ending at a standstill (lines of an image, U-turn at
+    each end), at `feed_mm_min`: quick estimate without G-Code ("Estimer" (estimate) button).
+
+    Args:
+        lengths_mm: length of each line in mm; non positive ones are ignored.
+        feed_mm_min: cruise speed in mm/min.
+        accel_mm_s2: acceleration in mm/s².
+
+    Returns:
+        The total time in seconds.
+    """
     lengths = np.asarray(lengths_mm, dtype=float)
     lengths = lengths[lengths > 0]
     if lengths.size == 0:
         return 0.0
     v = max(float(feed_mm_min), 1.0) / 60.0
     a = max(float(accel_mm_s2), 1.0)
-    ramp = v * v / a                                   # distance pour accélérer puis freiner (2 × v²/2a)
+    ramp = v * v / a                                   # distance to accelerate then brake (2 × v²/2a)
     full = lengths >= ramp
-    t_full = (lengths[full] / v + v / a).sum()         # palier + (accélération + freinage) - distance gagnée
+    t_full = (lengths[full] / v + v / a).sum()         # cruise + (acceleration + braking) - distance covered
     t_short = (2.0 * np.sqrt(lengths[~full] / a)).sum()
     return float(t_full + t_short)

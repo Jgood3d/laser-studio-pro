@@ -1,15 +1,21 @@
-"""Ouverture d'une image à graver et sa taille d'origine (sans Qt), d'après la résolution (DPI) enregistrée dans
-le fichier."""
+"""Opening of an image to engrave and its original size (without Qt), from the resolution (DPI) recorded in the file."""
 from PIL import Image
 
-DEFAULT_DPI = 96.0       # sans indication dans le fichier : résolution d'écran courante (celle de Inkscape, Paint...)
-MIN_VALID_DPI = 10.0     # en dessous (ex. 1 dpi écrit par certains outils), la valeur n'est pas une vraie résolution
+DEFAULT_DPI = 96.0       # no indication in the file: common screen resolution (that of Inkscape, Paint...)
+MIN_VALID_DPI = 10.0     # below this (e.g. 1 dpi written by some tools), the value is not a real resolution
 MAX_VALID_DPI = 20000.0
 MM_PER_INCH = 25.4
 
 
 def read_dpi(info):
-    """DPI horizontal lu dans le dictionnaire `info` de Pillow ; None si absent ou invalide."""
+    """Horizontal DPI read from the Pillow `info` dictionary; None if absent or invalid.
+
+    Args:
+        info: `Image.info` of Pillow.
+
+    Returns:
+        The DPI, or None.
+    """
     value = None
     dpi = info.get("dpi")
     if dpi:
@@ -17,7 +23,7 @@ def read_dpi(info):
     else:
         unit, density = info.get("jfif_unit"), info.get("jfif_density")
         if density and unit in (1, 2):
-            value = density[0] * (2.54 if unit == 2 else 1.0)     # unité 2 : points par centimètre
+            value = density[0] * (2.54 if unit == 2 else 1.0)     # unit 2: dots per centimeter
     try:
         value = float(value)
     except (TypeError, ValueError):
@@ -26,9 +32,20 @@ def read_dpi(info):
 
 
 def natural_size_mm(width_px, height_px, dpi=None, max_w=None, max_h=None, default_dpi=DEFAULT_DPI):
-    """(largeur mm, hauteur mm, dpi utilisés, réduite ?). Les proportions de l'image sont toujours conservées ;
-    si max_w / max_h (zone de travail de la machine) sont donnés et que l'image est plus grande, elle est
-    réduite pour y tenir."""
+    """(width mm, height mm, dpi used, reduced?). The proportions of the image are always kept; if max_w / max_h (work
+    area of the machine) are given and the image is larger, it is reduced to fit.
+
+    Args:
+        width_px: image width in pixels.
+        height_px: image height in pixels.
+        dpi: recorded DPI, None for `default_dpi`.
+        max_w: work area width in mm, None for no limit.
+        max_h: work area height in mm, None for no limit.
+        default_dpi: DPI used without a recorded one.
+
+    Returns:
+        (width mm, height mm, dpi used, reduced).
+    """
     used = dpi or default_dpi
     w_mm = width_px / used * MM_PER_INCH
     h_mm = height_px / used * MM_PER_INCH
@@ -44,13 +61,19 @@ def natural_size_mm(width_px, height_px, dpi=None, max_w=None, max_h=None, defau
 
 
 def open_grayscale_image(path):
-    """(image en niveaux de gris, DPI enregistrés ou None) de `path`. Les PNG avec
-    transparence (RGBA, LA, ou palette avec canal alpha) sont aplatis sur un fond
-    blanc avant la conversion : sinon PIL garde les valeurs RGB brutes des pixels
-    transparents (souvent noires), qui se retrouveraient gravées comme si elles
-    étaient opaques. Lève une exception si le fichier est illisible."""
+    """(grayscale image, recorded DPI or None) of `path`. PNGs with transparency (RGBA, LA, or palette with alpha
+    channel) are flattened on a white background before conversion: otherwise PIL keeps the raw RGB values of the
+    transparent pixels (often black), which would end up engraved as if they were opaque. Raise an exception if the
+    file is unreadable.
+
+    Args:
+        path: image file.
+
+    Returns:
+        (grayscale image, DPI or None).
+    """
     img = Image.open(path)
-    file_dpi = read_dpi(img.info)          # lu avant les conversions, qui perdent les métadonnées
+    file_dpi = read_dpi(img.info)          # read before the conversions, which lose the metadata
     if img.mode in ("RGBA", "LA") or (img.mode == "P" and "transparency" in img.info):
         img = img.convert("RGBA")
         background = Image.new("RGBA", img.size, (255, 255, 255, 255))

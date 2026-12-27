@@ -1,18 +1,17 @@
 """Laser Studio Compagnon, socle (lot 2a) : configuration, identifiant stable, /api/1/discover, /health,
 Swagger et format des erreurs."""
 import os
-import sys
 import tempfile
 import unittest
 import uuid
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
+import support  # noqa: F401
 
 from laser_compagnon.config import ConfigError, compagnon_id, load_config
 
 try:
     from laser_compagnon.app import create_app, shutdown
-except ImportError:  # APIFlask absent : pip install -r requirements-compagnon.txt
+except ImportError:  # APIFlask absent: pip install -r requirements-compagnon.txt
     create_app = None
 
 
@@ -30,7 +29,7 @@ class ConfigTests(unittest.TestCase):
     def test_defaults_without_file(self):
         config = load_config(os.path.join(self.tmp.name, "absent.toml"))
         self.assertEqual(config["port"], 8443)
-        self.assertTrue(config["name"])                       # nom de la machine par défaut
+        self.assertTrue(config["name"])                       # default machine name
 
     def test_file_overrides_defaults(self):
         config = load_config(self.write('name = "Atelier"\nport = 9443\n'))
@@ -73,9 +72,9 @@ class ApiTests(unittest.TestCase):
         body = self.client.get("/api/1/discover").get_json()
         self.assertEqual(body["name"], "Atelier")
         self.assertEqual(body["api_version"], 1)
-        self.assertIn("resume_checks", body["features"])     # les clients s'y fient pour la reprise
+        self.assertIn("resume_checks", body["features"])     # the clients rely on it for the resume
         self.assertEqual(body["id"], compagnon_id(self.tmp.name))
-        # Rien de sensible.
+        # Nothing sensitive.
         self.assertEqual(set(body), {"id", "name", "version", "api_version", "features", "cert_sha256"})
 
     def test_health(self):

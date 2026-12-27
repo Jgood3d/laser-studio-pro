@@ -1,12 +1,12 @@
-"""Vue laser de l'éditeur : calcule ce que la machine fera du dessin et le donne au canevas
-(ui/vector_editor/laser_view.py), recalculé peu après chaque changement tant que la vue est affichée.
+"""Laser view of the vector editor: compute what the machine will do with the drawing and give it to the canvas
+(ui/vector_editor/laser_view.py), computed again shortly after each change while the view is shown.
 
-- ordre et sens de découpe, kerf compensé et ponts de maintien : les mêmes calculs que le G-Code
-  (gcode/vector.contour_preview, sur vector/layer_data.extract_vector_layer_data) ;
-- problèmes de géométrie par objet (vector/geometry_check.py) : hors plateau, tracé ouvert sur un remplissage,
-  doublon, contours de découpe croisés.
+- cutting order and direction, compensated kerf and holding tabs: the same computations as the G-Code
+  (gcode/vector.contour_preview, on vector/layer_data.extract_vector_layer_data);
+- geometry problems per object (vector/geometry_check.py): off the bed, open path on a fill, duplicate, crossed
+  cutting outlines.
 
-    laser = LaserViewController(editor, grbl)      # editor : VectorEditorController ; grbl : GrblConfig ou None
+    laser = LaserViewController(editor, grbl)      # editor: VectorEditorController; grbl: GrblConfig or None
     laser.set_enabled(True)
 """
 from PyQt6.QtCore import QObject, QTimer
@@ -16,16 +16,18 @@ from laser_studio.i18n import tr
 from laser_studio.vector import geometry_check, path_ops
 from laser_studio.vector.layer_data import extract_vector_layer_data
 
-REFRESH_DELAY_MS = 200       # après une rafale de changements (glisser, frappe), un seul calcul
+REFRESH_DELAY_MS = 200       # after a burst of changes (drag, typing), a single computation
 
 
 class LaserViewController(QObject):
+    """Computation and display of the laser view of the vector editor."""
+
     def __init__(self, editor, grbl, parent=None):
         super().__init__(parent)
         self.editor = editor
         self.grbl = grbl
         self.enabled = False
-        self.issues = []             # [(objet, code)] du dernier calcul
+        self.issues = []             # [(object, code)] of the last computation
         self._timer = QTimer(self)
         self._timer.setSingleShot(True)
         self._timer.setInterval(REFRESH_DELAY_MS)
@@ -33,10 +35,15 @@ class LaserViewController(QObject):
 
     @property
     def view(self):
+        """Laser view of the canvas of the editor."""
         return self.editor.canvas.laser_view
 
     def set_enabled(self, on):
-        """Case « Vue laser » de l'onglet."""
+        """"Vue laser" (laser view) box of the tab.
+
+        Args:
+            on: state of the box.
+        """
         self.enabled = bool(on)
         if self.enabled:
             self.refresh()
@@ -45,7 +52,11 @@ class LaserViewController(QObject):
             self.view.clear()
 
     def schedule(self, *_args):
-        """Le dessin, un calque ou le plateau a changé : recalcul bientôt (si la vue est affichée)."""
+        """The drawing, a layer or the bed changed: computation again soon (if the view is shown).
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         if self.enabled:
             self._timer.start()
 
@@ -56,7 +67,7 @@ class LaserViewController(QObject):
             layer = layers.get(obj.layer_id)
             try:
                 polylines = [[(p.x(), p.y()) for p in line] for line in path_ops.path_to_polylines(obj.world_path())]
-            except Exception:   # objet sans tracé (image sans cadre) : rien à contrôler
+            except Exception:   # object without path (image without frame): nothing to check
                 polylines = []
             points = [p for line in polylines for p in line]
             box = (min(x for x, _y in points), min(y for _x, y in points),
@@ -65,12 +76,12 @@ class LaserViewController(QObject):
         return entries
 
     def refresh(self):
-        """Recalcule et redessine la vue laser ; dit combien de problèmes elle montre."""
+        """Compute and redraw the laser view; say how many problems it shows."""
         if not self.enabled:
             return
         editor = self.editor
-        # Un objet masqué est gravé quand même (le masquage ne joue que sur l'affichage) ; un objet ignoré ou de
-        # construction ne l'est pas.
+        # A hidden object is engraved anyway (hiding only affects the display); an ignored or construction object
+        # is not.
         objects = [obj for obj in editor.document.closed_objects() if not (obj.is_ignored() or obj.is_construction())]
         layers_data = extract_vector_layer_data(objects, editor.layers)
         preview = contour_preview(layers_data, safe_cut_order=getattr(self.grbl, "safe_cut_order", True),

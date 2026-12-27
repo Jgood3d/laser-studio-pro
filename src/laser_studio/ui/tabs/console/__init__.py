@@ -1,6 +1,6 @@
-"""Onglet « Console / G-Code » : G-Code généré ou importé.
+""""Console / G-Code" tab: generated or imported G-Code.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.tabs.console import ConsoleTab
 

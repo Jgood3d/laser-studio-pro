@@ -1,10 +1,10 @@
-"""Pastille d'état du graveur dans l'en-tête : réunit l'état du graveur du panneau et des gravures suivies
-(onglets de suivi, USB ou Compagnon), déjà connus, en une sorte de pastille (models/engraver_badge.py). Ne sonde
-rien et n'envoie aucune commande : elle écoute les signaux qui existent.
+"""Status pill of the engraver in the header: gathers the state of the panel engraver and of the followed engravings
+(follow tabs, USB or Compagnon), already known, into one kind of pill (models/engraver_badge.py). Polls nothing
+and sends no command: it listens to the existing signals.
 
     badge = EngraverBadgeController(connection, follows, machine_name=machines.current_name)
-    badge.changed.connect(header.set_engraver_badge)      # (sorte, pourcentage, infobulle), ou None
-    badge.shown_follow()                                   # gravure suivie montrée (clic : son onglet), ou None
+    badge.changed.connect(header.set_engraver_badge)      # (kind, percentage, tooltip), or None
+    badge.shown_follow()                                   # followed engraving shown (click: its tab), or None
 """
 from PyQt6.QtCore import QObject, pyqtSignal
 
@@ -13,6 +13,8 @@ from laser_studio.models import engraver_badge as eb
 
 
 class EngraverBadgeController(QObject):
+    """Compute the pill of the header and emit changed."""
+
     changed = pyqtSignal(object)
 
     def __init__(self, connection, follows, *, machine_name=lambda: None, parent=None):
@@ -20,8 +22,8 @@ class EngraverBadgeController(QObject):
         self.connection = connection
         self.follows = follows
         self._machine_name = machine_name
-        self._percent = None              # avancement de la gravure du panneau (stream_progress)
-        self._shown = None                # (sorte, pourcentage, infobulle) émis en dernier
+        self._percent = None              # progress of the panel's engraving (stream_progress)
+        self._shown = None                # (kind, percentage, tooltip) last emitted
         self._follow = None
         for signal in (connection.state_changed, connection.status_updated, connection.connection_changed,
                        follows.changed):
@@ -39,10 +41,19 @@ class EngraverBadgeController(QObject):
         self.refresh()
 
     def shown_follow(self):
-        """Gravure suivie que montre la pastille (un clic ouvre son onglet), ou None (graveur du panneau)."""
+        """Followed engraving shown by the pill (a click opens its tab), or None (panel engraver).
+
+        Returns:
+            The job follower, or None.
+        """
         return self._follow
 
     def refresh(self, *_args):
+        """Recompute the pill and emit changed.
+
+        Args:
+            _args: arguments of the signal, ignored.
+        """
         connection = self.connection
         active = [follow for follow in self.follows.follows if follow.active]
         badge = eb.engraver_badge(

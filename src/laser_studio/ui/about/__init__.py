@@ -1,6 +1,6 @@
-"""Fenêtre « À propos et soutien » (présentation, support, communauté WhatsApp, ko-fi).
+""""À propos et soutien" (about and support) window: presentation, support, WhatsApp community, ko-fi.
 
-Utilisation :
+Usage:
 
     from laser_studio.ui.about import AboutDialog
 

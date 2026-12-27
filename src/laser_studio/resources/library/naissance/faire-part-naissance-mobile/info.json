@@ -5,13 +5,6 @@
     "de": "Geburtsanzeige - Mobile",
     "es": "Anuncio de nacimiento - móvil"
   },
-  "author": "Laser Studio Pro",
-  "license": {
-    "fr": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/) : utilisation et modification libres, y compris commerciales, en citant l'auteur et en partageant à l'identique.",
-    "en": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): free use and modification, including commercial, with attribution and share-alike.",
-    "de": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): freie Nutzung und Änderung, auch kommerziell, mit Namensnennung und Weitergabe unter gleichen Bedingungen.",
-    "es": "CC BY-SA 4.0 (https://creativecommons.org/licenses/by-sa/4.0/): uso y modificación libres, incluso comerciales, citando al autor y compartiendo igual."
-  },
   "description": {
     "fr": "Forme à accrocher à un ruban (lune, ourson ou nuage) avec le prénom gravé, pour un mobile de chambre ou un cadeau de naissance.",
     "en": "Shape to hang from a ribbon (moon, teddy bear or cloud) with the name engraved, for a nursery mobile or a birth gift.",
@@ -42,5 +35,16 @@
     "nuage",
     "moon",
     "cloud"
-  ]
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "À préciser",
+    "en": "To be specified",
+    "de": "Noch anzugeben",
+    "es": "Por precisar"
+  },
+  "added": "2026-12-13"
 }

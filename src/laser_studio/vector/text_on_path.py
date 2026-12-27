@@ -1,12 +1,11 @@
-"""Texte le long d'un tracé quelconque : position et rotation de chaque lettre (sans Qt).
+"""Text along any path: position and rotation of each letter (without Qt).
 
-Repère : mathématique, Y vers le haut, en mm. Le tracé est une suite de points (polyligne) ; l'appelant
-l'obtient en aplatissant le contour d'un objet existant (cercle, ellipse, courbe, rectangle...).
+Coordinates: mathematical, Y upwards, in mm. The path is a series of points (polyline); the caller obtains it by
+flattening the contour of an existing object (circle, ellipse, curve, rectangle...).
 
-Le texte se lit dans le sens du tracé, la ligne de base posée dessus, le haut des lettres à GAUCHE du sens de
-marche. Pour un contour fermé orienté dans le sens horaire (voir `orient_path`), c'est donc du texte à
-l'extérieur, lu dans le sens des aiguilles d'une montre. Inverser le sens (`reverse`) met le texte de l'autre
-côté du trait.
+The text reads in the direction of the path, the baseline on it, the top of the letters to the LEFT of the
+direction of travel. For a closed contour oriented clockwise (see `orient_path`), it is therefore text outside,
+read clockwise. Reversing the direction (`reverse`) puts the text on the other side of the stroke.
 """
 import math
 
@@ -14,12 +13,27 @@ CLOSE_TOL_MM = 0.02
 
 
 def is_closed(points, tol=CLOSE_TOL_MM):
-    """Vrai si le premier et le dernier point coïncident (contour fermé)."""
+    """True if the first and last points coincide (closed contour).
+
+    Args:
+        points: (x, y) points.
+        tol: distance in mm.
+
+    Returns:
+        True if closed.
+    """
     return len(points) > 2 and math.hypot(points[0][0] - points[-1][0], points[0][1] - points[-1][1]) <= tol
 
 
 def signed_area(points):
-    """Aire signée (formule du lacet) : > 0 pour un contour anti-horaire en Y vers le haut."""
+    """Signed area (shoelace formula): > 0 for a counterclockwise contour with Y upwards.
+
+    Args:
+        points: (x, y) points.
+
+    Returns:
+        The area.
+    """
     area = 0.0
     n = len(points)
     for i in range(n):
@@ -37,12 +51,27 @@ def _cumulative(points):
 
 
 def path_length(points):
+    """Length of a broken line, 0 with fewer than two points.
+
+    Args:
+        points: (x, y) points.
+
+    Returns:
+        The length.
+    """
     return _cumulative(points)[-1] if len(points) > 1 else 0.0
 
 
 def orient_path(points):
-    """Sens de lecture naturel : un contour fermé est mis dans le sens horaire, un tracé ouvert va de la
-    gauche vers la droite (à largeur égale, du bas vers le haut). Renvoie une nouvelle liste."""
+    """Natural reading direction: a closed contour is set clockwise, an open path goes from left to right (at equal
+    width, from bottom to top). Return a new list.
+
+    Args:
+        points: (x, y) points.
+
+    Returns:
+        A new list.
+    """
     pts = [tuple(p) for p in points]
     if len(pts) < 2:
         return pts
@@ -59,9 +88,20 @@ _SIDE_TOL_MM = 0.01
 
 
 def side_center_fraction(points, side):
-    """Fraction (0 à 1) de la longueur du tracé au point le plus haut / bas / à gauche / à droite
-    (`side` : "top", "bottom", "left", "right"). Plusieurs sommets à égalité (côté plat) : le milieu de la
-    série. Sert à poser le texte « en haut », « en bas »... d'un contour."""
+    """Fraction (0 to 1) of the length of the path at its highest / lowest / leftmost / rightmost point (`side`:
+    "top", "bottom", "left", "right"). Several vertices tied (flat side): the middle of the series. Used to place
+    the text "at the top", "at the bottom"... of a contour.
+
+    Args:
+        points: (x, y) points.
+        side: "top", "bottom", "left" or "right".
+
+    Returns:
+        The fraction.
+
+    Raises:
+        ValueError: unknown side.
+    """
     if side not in SIDES:
         raise ValueError(side)
     pts = [tuple(p) for p in points]
@@ -78,7 +118,7 @@ def side_center_fraction(points, side):
     best = pick(p[axis] for p in pts[:n])
     spots = [cum[i] for i in range(n) if abs(pts[i][axis] - best) <= _SIDE_TOL_MM]
     if closed:
-        # Série à cheval sur le départ du contour : on ramène les positions de la fin avant 0.
+        # Run straddling the contour start: positions from the end are brought before 0.
         if min(spots) < total / 4 and max(spots) > 3 * total / 4:
             spots = [x - total if x > total / 2 else x for x in spots]
         return ((min(spots) + max(spots)) / 2.0 / total) % 1.0
@@ -86,8 +126,17 @@ def side_center_fraction(points, side):
 
 
 def place_for_fraction(points, fraction, tol=0.002):
-    """Nom du côté ("top"...) dont la fraction correspond à `fraction` (à `tol` près, circulaire si fermé),
-    sinon None : c'est le choix « position libre »."""
+    """Name of the side ("top"...) whose fraction matches `fraction` (within `tol`, circular if closed), otherwise
+    None: this is the "free position" choice.
+
+    Args:
+        points: (x, y) points.
+        fraction: position, 0 to 1.
+        tol: tolerance.
+
+    Returns:
+        The side name, or None.
+    """
     closed = is_closed([tuple(p) for p in points])
     for side in SIDES:
         d = abs(side_center_fraction(points, side) - fraction)
@@ -99,20 +148,38 @@ def place_for_fraction(points, fraction, tol=0.002):
 
 
 def default_center_fraction(points, inside=False):
-    """Fraction (0 à 1) de la longueur où centrer le texte par défaut : le point le plus haut d'un contour
-    fermé (légende du haut d'une médaille), le milieu d'un tracé ouvert.
+    """Fraction (0 to 1) of the length where to centre the text by default: the highest point of a closed contour
+    (top legend of a medal), the middle of an open path.
 
-    `inside` (texte de l'autre côté du trait) : le point le plus BAS d'un contour fermé. Le haut des
-    lettres est alors tourné vers le centre, donc le texte n'est à l'endroit qu'en bas (légende du bas
-    d'une médaille) ; en haut il serait à l'envers."""
+    `inside` (text on the other side of the stroke): the LOWEST point of a closed contour. The top of the letters
+    is then turned towards the centre, so the text is only the right way up at the bottom (bottom legend of a
+    medal); at the top it would be upside down.
+
+    Args:
+        points: (x, y) points.
+        inside: text on the inner side.
+
+    Returns:
+        The fraction.
+    """
     if len(points) < 2 or not is_closed(points):
         return 0.5
     return side_center_fraction(points, "bottom" if inside else "top")
 
 
 def _locate(points, cum, closed, s):
-    """Point du tracé à l'abscisse curviligne `s` : (x, y). Un tracé fermé boucle ; un tracé ouvert se
-    prolonge en ligne droite au-delà de ses extrémités."""
+    """Point of the path at curvilinear abscissa `s`: (x, y). A closed path loops; an open path is extended in a
+    straight line beyond its ends.
+
+    Args:
+        points: (x, y) points.
+        cum: cumulated lengths.
+        closed: closed path.
+        s: abscissa in mm.
+
+    Returns:
+        (x, y).
+    """
     total = cum[-1]
     if closed:
         s %= total
@@ -134,18 +201,32 @@ def _locate(points, cum, closed, s):
     seg = cum[i + 1] - cum[i]
     if seg <= 1e-12:
         return x1, y1
-    t = (s - cum[i]) / seg      # < 0 ou > 1 hors du tracé ouvert : prolongement
+    t = (s - cum[i]) / seg      # < 0 or > 1 outside the open path: extension
     return x1 + (x2 - x1) * t, y1 + (y2 - y1) * t
 
 
 def path_placements(advances_mm, points, center_fraction=None, spacing_mm=0.0, reverse=False, gap_mm=0.0):
-    """Pour chaque lettre : (x, y, rotation_deg), comme `text_on_arc.arc_placements`.
+    """For each letter: (x, y, rotation_deg), like `text_on_arc.arc_placements`.
 
-    (x, y) est le milieu de la ligne de base de la lettre, posé sur le tracé ; rotation_deg la rotation à
-    appliquer à la lettre (dessinée de gauche à droite, ligne de base sur l'axe X, centrée sur son origine).
-    Le texte entier est centré sur `center_fraction` de la longueur du tracé (`default_center_fraction` si
-    None). `reverse` lit le tracé à l'envers ; `gap_mm` décale les lettres du tracé, vers le haut des lettres
-    si positif."""
+    (x, y) is the middle of the baseline of the letter, placed on the path; rotation_deg the rotation to apply to
+    the letter (drawn left to right, baseline on the X axis, centred on its origin). The whole text is centred on
+    `center_fraction` of the length of the path (`default_center_fraction` if None). `reverse` reads the path
+    backwards; `gap_mm` offsets the letters from the path, towards the top of the letters if positive.
+
+    Args:
+        advances_mm: width of each letter.
+        points: path points.
+        center_fraction: position of the middle, or None.
+        spacing_mm: spacing between letters.
+        reverse: read the path backwards.
+        gap_mm: distance from the path.
+
+    Returns:
+        [(x, y, rotation_deg), …].
+
+    Raises:
+        ValueError: unusable path.
+    """
     pts = [tuple(p) for p in points]
     if len(pts) < 2:
         raise ValueError("path")
@@ -166,7 +247,7 @@ def path_placements(advances_mm, points, center_fraction=None, spacing_mm=0.0, r
     for adv in advances_mm:
         s = center_fraction * total + cursor + adv / 2.0 - text_len / 2.0
         half = max(adv / 2.0, 1e-3)
-        # Direction : corde sous la largeur de la lettre, plus stable qu'une tangente sur un tracé aplati.
+        # Direction: chord under the letter width, more stable than a tangent on a flattened path.
         xa, ya = _locate(pts, cum, closed, s - half)
         xb, yb = _locate(pts, cum, closed, s + half)
         x, y = _locate(pts, cum, closed, s)
@@ -180,25 +261,59 @@ def path_placements(advances_mm, points, center_fraction=None, spacing_mm=0.0, r
 
 
 def relative_points(points, origin):
-    """Points décalés de `origin` (x, y) : le tracé est mémorisé relativement à l'objet texte."""
+    """Points offset from `origin` (x, y): the path is stored relative to the text object.
+
+    Args:
+        points: (x, y) points.
+        origin: (x, y).
+
+    Returns:
+        The shifted points.
+    """
     ox, oy = origin
     return [(x - ox, y - oy) for x, y in points]
 
 
 def scaled_points(points, factor_x, factor_y):
+    """Points scaled in X and Y from the origin.
+
+    Args:
+        points: (x, y) points.
+        factor_x: horizontal factor.
+        factor_y: vertical factor.
+
+    Returns:
+        The scaled points.
+    """
     return [(x * factor_x, y * factor_y) for x, y in points]
 
 
 def point_at_fraction(points, fraction):
-    """Point (x, y) du tracé à `fraction` (0 à 1) de sa longueur, comme le voit le texte."""
+    """Point (x, y) of the path at `fraction` (0 to 1) of its length, as the text sees it.
+
+    Args:
+        points: path points.
+        fraction: 0 to 1.
+
+    Returns:
+        (x, y).
+    """
     pts = [tuple(p) for p in points]
     cum = _cumulative(pts)
     return _locate(pts, cum, is_closed(pts), fraction * cum[-1])
 
 
 def project_fraction(points, point):
-    """Fraction (0 à 1) de la longueur du tracé au point du tracé le plus proche de `point` (x, y) : sert à
-    faire glisser le texte à la souris le long de son contour."""
+    """Fraction (0 to 1) of the length of the path at the point of the path closest to `point` (x, y): used to slide
+    the text with the mouse along its contour.
+
+    Args:
+        points: path points.
+        point: (x, y).
+
+    Returns:
+        The fraction.
+    """
     pts = [tuple(p) for p in points]
     cum = _cumulative(pts)
     total = cum[-1]
@@ -218,8 +333,17 @@ def project_fraction(points, point):
 
 
 def spacing_to_span(advances_mm, span_mm, wrap=False):
-    """Espacement entre les lettres pour que le texte couvre `span_mm` de tracé. `wrap` : le texte fait le
-    tour d'un contour fermé, il y a donc aussi un espace entre la dernière lettre et la première."""
+    """Spacing between letters so that the text covers `span_mm` of path. `wrap`: the text goes around a closed
+    contour, so there is also a space between the last letter and the first.
+
+    Args:
+        advances_mm: width of each letter.
+        span_mm: length to cover.
+        wrap: closed contour.
+
+    Returns:
+        The spacing in mm.
+    """
     n = len(advances_mm)
     if n == 0:
         return 0.0
@@ -229,15 +353,22 @@ def spacing_to_span(advances_mm, span_mm, wrap=False):
     return extra / (n - 1) if n > 1 else 0.0
 
 
-# Position du texte par rapport au trait : décalage de la ligne de base, en fraction de la hauteur des
-# capitales, le long du haut des lettres (positif = vers le haut des lettres).
+# Text position relative to the line: baseline offset, as a fraction of the capital
+# height, along the top of the letters (positive = towards the top of the letters).
 ANCHORS = ("above", "center", "below")
 _ANCHOR_FACTOR = {"above": 0.0, "center": -0.5, "below": -1.0}
 
 
 def anchor_offset_mm(anchor, cap_height_mm):
-    """Décalage de la ligne de base : « above » la pose sur le trait (lettres au-dessus), « center » centre
-    les lettres sur le trait, « below » les accroche sous le trait (texte à l'intérieur d'un contour fermé,
-    à l'endroit en haut)."""
+    """Offset of the baseline: "above" places it on the stroke (letters above), "center" centres the letters on the
+    stroke, "below" hangs them under the stroke (text inside a closed contour, the right way up at the top).
+
+    Args:
+        anchor: "above", "center" or "below".
+        cap_height_mm: height of the capitals.
+
+    Returns:
+        The offset in mm.
+    """
     return _ANCHOR_FACTOR.get(anchor, 0.0) * cap_height_mm
 

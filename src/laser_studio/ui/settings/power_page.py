@@ -1,6 +1,6 @@
-"""Page « Alimentation » de la fenêtre Paramètres : empêcher la mise en veille.
+""""Power" page of the Settings window: prevent sleep.
 
-    page = PowerPage(power_controller)
+page = PowerPage(power_controller)
 """
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -21,7 +21,7 @@ from laser_studio.i18n import tr
 
 
 class PowerPage(QWidget):
-    """`power_controller` : PowerInhibitController."""
+    """`power_controller`: PowerInhibitController."""
 
     def __init__(self, power_controller, parent=None):
         super().__init__(parent)

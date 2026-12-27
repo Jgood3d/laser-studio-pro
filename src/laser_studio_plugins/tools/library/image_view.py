@@ -1,10 +1,11 @@
-"""Cadrage d'une image dans la zone image d'un modèle de la bibliothèque (voir vector/library_image.py).
+"""Framing of an image in the image zone of a library model (see vector/library_image.py).
 
-`ImageFraming` montre la zone (sa forme, le reste de l'image assombri) : on fait glisser l'image avec la souris,
-on zoome avec la molette (autour du pointeur) ou le curseur, un double-clic recentre. La partie visible est
-exactement celle qui sera gravée : le calcul est celui de `library_image.crop_window`.
+`ImageFraming` shows the zone (its shape, the rest of the image darkened): the image is dragged with the mouse,
+zoomed with the wheel (around the pointer) or the slider, a double click recentres. The visible part is exactly
+the one which will be engraved: the computation is that of `library_image.crop_window`.
 """
 import math
+import os
 
 from PyQt6.QtCore import QRectF, Qt, pyqtSignal
 from PyQt6.QtGui import QColor, QImage, QPainter, QPainterPath, QPen, QTransform
@@ -12,20 +13,47 @@ from PyQt6.QtWidgets import QHBoxLayout, QPushButton, QSizePolicy, QSlider, QVBo
 
 from laser_studio.plugin_api import library_image, tr
 
-PREVIEW_MAX_PX = 700          # côté maximum de l'image gardée pour le cadrage (l'import relit le fichier)
-CANVAS_MAX = 340              # taille maximum de la zone montrée, en pixels
-SLIDER_STEPS = 100            # curseur de zoom : centièmes de puissance de 2 (le zoom 1 est au quart du curseur)
+PREVIEW_MAX_PX = 700          # maximum side of the image kept for framing (import re-reads the file)
+CANVAS_MAX = 340              # maximum size of the area shown, in pixels
+SLIDER_STEPS = 100            # zoom slider: hundredths of a power of 2 (zoom 1 is at a quarter of the slider)
+
+
+_REDUCED = {}                  # (file, date) -> (actual size, reduced QImage): a photo is only read once
+
+
+def _reduced(path):
+    """(real size in pixels, gray image reduced to PREVIEW_MAX_PX) of `path`, kept while the application runs:
+    cropping again or reopening the sheet does not read a 4000 × 3000 photo again.
+
+    Args:
+        path: image file.
+
+    Returns:
+        The pair ((width, height) in pixels of the file, grayscale `QImage` reduced).
+    """
+    try:
+        key = (path, os.path.getmtime(path))
+    except OSError:
+        key = (path, None)
+    if key not in _REDUCED:
+        picture = library_image.open_image(path)
+        small = picture.copy()
+        small.thumbnail((PREVIEW_MAX_PX, PREVIEW_MAX_PX))
+        image = QImage(small.tobytes(), small.width, small.height, small.width, QImage.Format.Format_Grayscale8)
+        _REDUCED.clear()          # a single photo kept: that of the open sheet
+        _REDUCED[key] = (picture.size, image.copy())
+    return _REDUCED[key]
 
 
 class _Canvas(QWidget):
-    changed = pyqtSignal()        # pendant un geste
-    committed = pyqtSignal()      # geste terminé (relâché, molette, double-clic)
+    changed = pyqtSignal()        # during a gesture
+    committed = pyqtSignal()      # gesture finished (release, wheel, double-click)
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self._image = None            # QImage en niveaux de gris (réduite)
-        self._size = (1, 1)           # taille réelle de l'image, en pixels
-        self._shape = QPainterPath()  # forme de la zone, dans un carré de côté 1
+        self._image = None            # QImage in greyscale (reduced)
+        self._size = (1, 1)           # actual size of the image, in pixels
+        self._shape = QPainterPath()  # shape of the area, in a square of side 1
         self._aspect = 1.0
         self.zoom, self.cx, self.cy = 1.0, 0.5, 0.5
         self._drag = None
@@ -41,12 +69,7 @@ class _Canvas(QWidget):
         self.update()
 
     def set_image(self, path):
-        picture = library_image.open_image(path)
-        self._size = picture.size
-        small = picture.copy()
-        small.thumbnail((PREVIEW_MAX_PX, PREVIEW_MAX_PX))
-        data = small.tobytes()
-        self._image = QImage(data, small.width, small.height, small.width, QImage.Format.Format_Grayscale8).copy()
+        self._size, self._image = _reduced(path)
         self.zoom, self.cx, self.cy = 1.0, 0.5, 0.5
         self.update()
 
@@ -62,9 +85,9 @@ class _Canvas(QWidget):
         self._normalize()
         self.update()
 
-    # -- géométrie
+    # -- geometry
     def _frame(self):
-        """Rectangle de la zone dans le widget (les proportions de la zone, centré)."""
+        """Rectangle of the zone in the widget (the proportions of the zone, centred)."""
         room = QRectF(self.rect()).adjusted(4, 4, -4, -4)
         width = min(room.width(), CANVAS_MAX, room.height() * self._aspect)
         height = width / self._aspect
@@ -74,13 +97,15 @@ class _Canvas(QWidget):
         return library_image.crop_window(*self._size, self._aspect, self.zoom, self.cx, self.cy)
 
     def _normalize(self):
-        """Ramène le centre dans ce que permet l'image (la fenêtre ne sort pas de l'image au zoom 1 ou plus)."""
+        """Bring the centre back within what the image allows (the window does not leave the image at zoom 1 or
+        more).
+        """
         self.zoom = min(library_image.MAX_ZOOM, max(library_image.MIN_ZOOM, self.zoom))
         left, top, width, height = self._window()
         self.cx = (left + width / 2) / self._size[0]
         self.cy = (top + height / 2) / self._size[1]
 
-    # -- dessin
+    # -- drawing
     def paintEvent(self, _event):
         painter = QPainter(self)
         painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
@@ -93,7 +118,7 @@ class _Canvas(QWidget):
             painter.drawText(frame, Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, tr("library.image_none"))
             return
         left, top, width, height = self._window()
-        k = frame.width() / width                                   # pixels du widget par pixel de l'image
+        k = frame.width() / width                                   # widget pixels per image pixel
         painter.save()
         painter.setClipRect(frame)
         painter.drawImage(QRectF(frame.left() - left * k, frame.top() - top * k, self._size[0] * k, self._size[1] * k),
@@ -107,7 +132,7 @@ class _Canvas(QWidget):
         painter.setBrush(Qt.BrushStyle.NoBrush)
         painter.drawPath(shape)
 
-    # -- gestes
+    # -- gestures
     def mousePressEvent(self, event):
         if event.button() == Qt.MouseButton.LeftButton and self._image is not None:
             self._drag = (event.position(), self.cx, self.cy)
@@ -121,7 +146,7 @@ class _Canvas(QWidget):
         _left, _top, width, height = self._window()
         k = frame.width() / width
         delta = event.position() - start
-        self.cx = cx - delta.x() / k / self._size[0]               # glisser l'image à droite = fenêtre à gauche
+        self.cx = cx - delta.x() / k / self._size[0]               # dragging the image right = window to the left
         self.cy = cy - delta.y() / k / self._size[1]
         self._normalize()
         self.update()
@@ -149,14 +174,19 @@ class _Canvas(QWidget):
         event.accept()
 
     def zoom_at(self, zoom, point=None):
-        """Zoom de `zoom` en gardant sous `point` (widget ; None : le centre) le même point de l'image."""
+        """Zoom by `zoom` keeping the same point of the image under `point` (widget; None: the centre).
+
+        Args:
+            zoom: new zoom, kept within the limits of `library_image`.
+            point: `QPointF` of the widget, None for the centre.
+        """
         frame = self._frame()
         if point is None:
             point = frame.center()
         u = min(1.0, max(0.0, (point.x() - frame.left()) / frame.width()))
         v = min(1.0, max(0.0, (point.y() - frame.top()) / frame.height()))
         left, top, width, height = self._window()
-        px, py = left + u * width, top + v * height                  # point de l'image sous le pointeur
+        px, py = left + u * width, top + v * height                  # image point under the pointer
         self.zoom = min(library_image.MAX_ZOOM, max(library_image.MIN_ZOOM, zoom))
         _l, _t, new_w, new_h = self._window()
         self.cx = (px - u * new_w + new_w / 2) / self._size[0]
@@ -167,7 +197,7 @@ class _Canvas(QWidget):
 
 
 class ImageFraming(QWidget):
-    """La zone et ses commandes : curseur de zoom, « Recentrer »."""
+    """The zone and its controls: zoom slider, "Recentre"."""
     changed = pyqtSignal()
     committed = pyqtSignal()
 
@@ -194,11 +224,21 @@ class ImageFraming(QWidget):
         self.reset.clicked.connect(self._reset)
 
     def set_slot(self, shape, aspect):
-        """Forme de la zone (QPainterPath dans un carré de côté 1) et ses proportions (largeur / hauteur)."""
+        """Shape of the zone (QPainterPath in a square of side 1) and its proportions (width / height).
+
+        Args:
+            shape: `QPainterPath` of the zone.
+            aspect: width / height of the zone.
+        """
         self.canvas.set_slot(shape, aspect)
 
     def set_image(self, path, view=None):
-        """Montre `path` ; `view` : (zoom, cx, cy) à reprendre, sinon image remplissant la zone."""
+        """Show `path`; `view`: (zoom, cx, cy) to take back, otherwise image filling the zone.
+
+        Args:
+            path: image file.
+            view: (zoom, cx, cy) to restore, or None.
+        """
         self.canvas.set_image(path)
         if view:
             self.canvas.set_view(*view)
@@ -206,10 +246,16 @@ class ImageFraming(QWidget):
         self.setVisible(True)
 
     def clear(self):
+        """Remove the image and hide the widget."""
         self.canvas.clear()
         self.setVisible(False)
 
     def view(self):
+        """(zoom, cx, cy) of the current framing.
+
+        Returns:
+            The tuple (zoom, cx, cy).
+        """
         return self.canvas.view()
 
     def _sync_slider(self):
@@ -223,10 +269,10 @@ class ImageFraming(QWidget):
 
     def _slider_moved(self, value):
         zoom = 2.0 ** (value / SLIDER_STEPS)
-        if abs(math.log2(zoom) - math.log2(self.canvas.zoom)) * SLIDER_STEPS >= 0.5:      # pas un écho de _sync_slider
+        if abs(math.log2(zoom) - math.log2(self.canvas.zoom)) * SLIDER_STEPS >= 0.5:      # not an echo of _sync_slider
             self.canvas.zoom_at(zoom)
             if not self.slider.isSliderDown():
-                self.committed.emit()                                 # clavier ou clic dans la glissière
+                self.committed.emit()                                 # keyboard or click in the groove
 
     def _reset(self):
         self.canvas.set_view(1.0, 0.5, 0.5)

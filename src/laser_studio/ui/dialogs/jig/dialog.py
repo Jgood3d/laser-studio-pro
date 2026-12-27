@@ -1,5 +1,8 @@
-"""Fenêtre du gabarit de placement : dimensions de l'objet, jeu, nombre de poches, espacements, position de la
-plaque et calque de découpe. Les calculs sont dans vector/jig.py, la création des objets dans vector/importers.py."""
+"""Window of the placement jig: dimensions of the object, clearance, number of pockets, spacings, position of the
+plate and cutting layer. The computations are in vector/jig.py, the creation of objects in vector/importers.py.
+"""
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QKeySequence, QShortcut
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QDialogButtonBox, QFormLayout, QLabel, QScrollArea, QVBoxLayout, QWidget,
 )
@@ -9,25 +12,47 @@ from laser_studio.i18n.errors import generator_error_text
 from laser_studio.models.layer_modes import MODE_CUT
 from laser_studio.vector import jig as jg
 from laser_studio.ui.widgets.spin_boxes import int_spin, mm_spin
+from laser_studio.ui.help import open_documentation
 
 
 def error_message(error):
-    """Texte (traduit) d'une JigError."""
+    """(Translated) text of a JigError.
+
+    Args:
+        error: JigError to explain.
+
+    Returns:
+        The translated text.
+    """
     return generator_error_text("jig", error, generic_key=f"jig.err.{error.code}")
 
 
 
 
 class JigDialog(QDialog):
-    """Lit : `jig_params()`, `position_mode()`, `position_xy()`, `with_base()`, `cut_layer_id()`, `settings()`."""
+    """Read: `jig_params()`, `position_mode()`, `position_xy()`, `with_base()`, `cut_layer_id()`, `settings()`."""
+
+    HELP_PAGE = "aide/gabarit/"
 
     def __init__(self, parent, layers, obj_w, obj_h, has_selection, bed_w_mm, bed_h_mm, initial=None):
-        """obj_w / obj_h : dimensions de la sélection (mm), utilisées si has_selection ; sinon valeurs mémorisées."""
+        """obj_w / obj_h: dimensions of the selection (mm), used if has_selection; otherwise remembered values.
+
+        Args:
+            parent: parent widget.
+            layers: layers of the document, to choose the cutting layer.
+            obj_w: width of the selection in mm.
+            obj_h: height of the selection in mm.
+            has_selection: False to use the remembered dimensions instead.
+            bed_w_mm: bed width in mm.
+            bed_h_mm: bed height in mm.
+            initial: settings remembered from the last time, or None.
+        """
         super().__init__(parent)
         init = initial or {}
         self._layers = list(layers)
         self._has_selection = bool(has_selection)
         self.setWindowTitle(tr("jig.title"))
+        QShortcut(QKeySequence(Qt.Key.Key_F1), self, activated=lambda: open_documentation(self.HELP_PAGE, self))
         self.setMinimumWidth(460)
         outer = QVBoxLayout(self)
         scroll = QScrollArea()
@@ -94,7 +119,7 @@ class JigDialog(QDialog):
             self.combo_position.addItem(tr("jig.pos_beside"), "beside")
             self.combo_position.addItem(tr("jig.pos_around"), "around")
         self.combo_position.addItem(tr("jig.pos_manual"), "manual")
-        # Libellés longs : la liste ne doit pas imposer sa largeur à la fenêtre (voir tests/test_widget_widths.py).
+        # Long labels: the list must not impose its width on the window (see tests/test_widget_widths.py).
         self.combo_position.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
         self.combo_position.setMinimumContentsLength(16)
         self.combo_position.setCurrentIndex(max(0, self.combo_position.findData(init.get("position", "beside"))))
@@ -168,8 +193,13 @@ class JigDialog(QDialog):
         self.label_info.setText(text)
         self.label_info.setStyleSheet("color: #c0392b;" if (warn or too_big) else "")
 
-    # -- résultats ----------------------------------------------------------------------------------------------
+    # -- results ----------------------------------------------------------------------------------------------
     def jig_params(self):
+        """Parameters of the jig entered in the window.
+
+        Returns:
+            The JigParams entered in the window, lengths in mm.
+        """
         return jg.JigParams(
             obj_w=self.spin_obj_w.value(), obj_h=self.spin_obj_h.value(), cols=self.spin_cols.value(),
             rows=self.spin_rows.value(), clearance=self.spin_clearance.value(), gap_x=self.spin_gap_x.value(),
@@ -178,20 +208,44 @@ class JigDialog(QDialog):
             plate_radius=self.spin_plate_radius.value(), upward=bool(self.combo_dir.currentData()))
 
     def position_mode(self):
-        """"beside" | "around" | "manual" (les deux premiers seulement s'il y a une sélection)."""
+        """"beside" | "around" | "manual" (the first two only if there is a selection).
+
+        Returns:
+            "beside", "around" or "manual".
+        """
         return self.combo_position.currentData()
 
     def position_xy(self):
+        """(x, y) of the manual position.
+
+        Returns:
+            The pair (x, y) of the manual position, in mm.
+        """
         return self.spin_x.value(), self.spin_y.value()
 
     def with_base(self):
+        """True if the base plate is wanted.
+
+        Returns:
+            True if the base plate is wanted.
+        """
         return self.check_base.isChecked()
 
     def cut_layer_id(self):
+        """Identifier of the chosen cutting layer.
+
+        Returns:
+            The identifier of the cutting layer.
+        """
         return self.combo_layer.currentData()
 
     def settings(self):
-        """Réglages à mémoriser pour la prochaine ouverture."""
+        """Settings to remember for the next opening.
+
+        Returns:
+            Dictionary of the values to give back as `initial`; the object size is only kept without
+            selection.
+        """
         s = {
             "clearance": self.spin_clearance.value(), "shape": self.combo_shape.currentData(),
             "pocket_radius": self.spin_pocket_radius.value(), "cols": self.spin_cols.value(),
@@ -201,6 +255,6 @@ class JigDialog(QDialog):
             "position": self.combo_position.currentData(), "x": self.spin_x.value(), "y": self.spin_y.value(),
             "layer": self.combo_layer.currentData(),
         }
-        if not self._has_selection:                      # sans sélection, les dimensions saisies sont mémorisées
+        if not self._has_selection:                      # without a selection, the entered dimensions are stored
             s["obj_w"], s["obj_h"] = self.spin_obj_w.value(), self.spin_obj_h.value()
         return s

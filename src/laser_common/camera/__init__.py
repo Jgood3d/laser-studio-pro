@@ -1,2 +1,3 @@
-"""Caméras, sans Qt : liste des webcams et capture d'images BGR (OpenCV). Partagé par Laser Studio et le
-Compagnon, qui sert leurs images sur le réseau."""
+"""Cameras, without Qt: list of webcams and capture of BGR images (OpenCV). Shared by Laser Studio and the Compagnon,
+which serves their images over the network.
+"""

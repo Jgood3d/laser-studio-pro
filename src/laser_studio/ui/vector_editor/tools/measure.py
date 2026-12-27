@@ -1,5 +1,6 @@
-"""Outil mesure : distance entre deux points (deux clics, ou un trait tiré), affichée pendant qu'on
-tire puis gardée en annotation (distance, ΔX, ΔY) jusqu'à ce qu'on les efface."""
+"""Measure tool: distance between two points (two clicks, or a pulled line), shown while pulling then kept as an
+annotation (distance, ΔX, ΔY) until erased.
+"""
 import math
 
 from PyQt6.QtCore import Qt
@@ -10,12 +11,12 @@ from laser_studio.i18n import tr
 from laser_studio.ui.vector_editor.tools.base import CanvasTool
 from laser_studio.ui.vector_editor.tools.dimensions import DimensionInput, polar_target
 
-# Glissé minimal (pixels écran) pour qu'un relâchement termine la mesure.
+# Minimum drag (screen pixels) for a release to end the measure.
 DRAG_MIN_PX = 8
 
 
 class MeasureTool(CanvasTool):
-    """`canvas` : VectorCanvasView ; `snap` : EndpointSnap ; `pen()` : stylo du trait provisoire."""
+    """`canvas`: VectorCanvasView; `snap`: EndpointSnap; `pen()`: pen of the temporary line."""
 
     def __init__(self, canvas, snap, pen):
         super().__init__(canvas)
@@ -23,38 +24,62 @@ class MeasureTool(CanvasTool):
         self._pen = pen
         self.p1 = None
         self.preview = None
-        self.labels = []       # annotations persistantes jusqu'à nouvel outil
-        self.last_length = None  # longueur (mm) de la dernière mesure : « Mettre à l'échelle d'après la mesure »
-        self.text = None       # texte qui suit le trait pendant qu'on le tire
-        self.press_px = None   # position écran du premier appui (pour reconnaître un glissé)
-        self.fields = DimensionInput(["length", "angle"])   # longueur et angle tapés : le second point
+        self.labels = []       # annotations persisting until a new tool
+        self.last_length = None  # last measure (mm): "Mettre à l'échelle d'après la mesure" (scale)
+        self.text = None       # text that follows the stroke while it is being pulled
+        self.press_px = None   # screen position of the first press (to recognise a drag)
+        self.fields = DimensionInput(["length", "angle"])   # typed length and angle: the second point
         self.cursor = None
 
-    # -- contrat des outils (tools/base.py)
+    # -- tools contract (tools/base.py)
 
     def in_progress(self):
+        """True if a first point has been set.
+
+        Returns:
+            True if a first point has been set.
+        """
         return self.p1 is not None
 
     def cancel(self):
+        """Abandon the measure in progress."""
         self.clear_temp()
 
     def hint(self):
+        """Hint of the measure tool.
+
+        Returns:
+            The translated hint of the current step.
+        """
         return f"{tr('hint.measure_2')} {tr('hint.fields')}" if self.p1 is not None else tr("hint.measure_1")
 
     def commit(self):
-        """Entrée : longueur ou angle tapés, la mesure se termine au point qu'ils donnent."""
+        """Enter: typed length or angle, the measure ends at the point they give.
+
+        Returns:
+            True if the measure was ended at the typed length or angle, False otherwise.
+        """
         if self.p1 is None or not self.fields.typed() or self.cursor is None:
             return False
         self.end(polar_target(self.canvas, self.p1, self.cursor, self.fields)[0])
         return True
 
     def undo_step(self):
+        """Remove the last typed character, otherwise abandon the measure."""
         if self.fields.backspace():
             self._follow(self.cursor)
         else:
             self.cancel()
 
     def key(self, event):
+        """Typed length and angle; True if the key is taken.
+
+        Args:
+            event: Qt key event.
+
+        Returns:
+            True if the key is taken.
+        """
         if self.p1 is None:
             return False
         if event.key() == Qt.Key.Key_Tab:
@@ -67,6 +92,7 @@ class MeasureTool(CanvasTool):
         return True
 
     def clear_temp(self):
+        """Forget the measure in progress."""
         self.p1 = None
         self.press_px = None
         self.cursor = None
@@ -81,6 +107,7 @@ class MeasureTool(CanvasTool):
                 setattr(self, attr, None)
 
     def clear_labels(self):
+        """Remove the measure annotations from the canvas."""
         for it in self.labels:
             try:
                 self.canvas.scene_obj.removeItem(it)
@@ -89,10 +116,14 @@ class MeasureTool(CanvasTool):
         self.labels = []
         self.last_length = None
 
-    # -- événements
+    # -- events
 
     def press(self, event):
-        """Clic gauche : premier point, ou fin de la mesure."""
+        """Left click: first point, or end of the measure.
+
+        Args:
+            event: Qt mouse event.
+        """
         canvas = self.canvas
         pt, snapped = self.snap.snap(canvas.mapToScene(event.position().toPoint()))
         if snapped:
@@ -108,7 +139,14 @@ class MeasureTool(CanvasTool):
         event.accept()
 
     def move(self, event):
-        """Trait et distance provisoires vers le curseur. Renvoie True si l'événement est traité."""
+        """Temporary line and distance to the cursor. Return True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if self.canvas.draw_tool != "measure" or self.p1 is None:
             return False
         self._follow(self.snap.follow(self.canvas.mapToScene(event.position().toPoint())))
@@ -116,7 +154,7 @@ class MeasureTool(CanvasTool):
         return True
 
     def _follow(self, cursor):
-        """Trait provisoire jusqu'au curseur (ou au point des cotes tapées), et sa mesure à côté."""
+        """Temporary line to the cursor (or to the point of the typed dimensions), and its measure beside it."""
         self.cursor = cursor
         if self.p1 is None or cursor is None:
             return
@@ -129,8 +167,15 @@ class MeasureTool(CanvasTool):
         self.update_text(self.p1, end)
 
     def release(self, event):
-        """Un trait tiré (appui, glissé, relâché) se termine au relâchement. Un simple clic ne termine
-        rien : le second clic donne l'autre extrémité. Renvoie True si l'événement est traité."""
+        """A pulled line (press, drag, release) ends on release. A plain click ends nothing: the second click gives
+        the other end. Return True if the event is handled.
+
+        Args:
+            event: Qt mouse event.
+
+        Returns:
+            True if the event is handled.
+        """
         if (event.button() != Qt.MouseButton.LeftButton or self.canvas.draw_tool != "measure"
                 or self.p1 is None or self.press_px is None):
             return False
@@ -145,7 +190,15 @@ class MeasureTool(CanvasTool):
     # -- annotations
 
     def label_text(self, p1_scene, p2_scene):
-        """Texte d'une mesure : distance, puis ΔX / ΔY."""
+        """Text of a measure: distance, then ΔX / ΔY.
+
+        Args:
+            p1_scene: start of the measure, scene point.
+            p2_scene: end of the measure.
+
+        Returns:
+            The distance in mm, followed by ΔX and ΔY when not zero.
+        """
         x1, y1 = self.canvas.scene_to_mm(p1_scene)
         x2, y2 = self.canvas.scene_to_mm(p2_scene)
         dx, dy = x2 - x1, y2 - y1
@@ -155,7 +208,13 @@ class MeasureTool(CanvasTool):
         return label
 
     def place_text(self, text_item, p1_scene, p2_scene):
-        """Taille constante à l'écran ; centré au-dessus du milieu du trait, ou à droite s'il est presque vertical."""
+        """Constant size on screen; centred above the middle of the line, or to the right if it is almost vertical.
+
+        Args:
+            text_item: text item to place.
+            p1_scene: start of the line, scene point.
+            p2_scene: end of the line.
+        """
         view_scale = max(abs(self.canvas.transform().m11()), 0.01)
         text_item.setScale(1.0 / view_scale)
         rect = text_item.boundingRect()
@@ -168,7 +227,12 @@ class MeasureTool(CanvasTool):
             text_item.setPos(mx - w / 2, my - h - gap)
 
     def update_text(self, p1_scene, p2_scene):
-        """Met à jour (en le créant au besoin) le texte de mesure qui accompagne le trait en cours."""
+        """Update (creating it if needed) the measure text which goes with the current line.
+
+        Args:
+            p1_scene: start of the line, scene point.
+            p2_scene: end of the line.
+        """
         if self.text is None:
             self.text = QGraphicsSimpleTextItem()
             self.text.setBrush(QBrush(QColor("#ffcc66")))
@@ -178,7 +242,11 @@ class MeasureTool(CanvasTool):
         self.place_text(self.text, p1_scene, p2_scene)
 
     def end(self, p2_scene):
-        """Termine la mesure : l'annotation reste affichée, le trait et le texte provisoires disparaissent."""
+        """End the measure: the annotation stays shown, the temporary line and text disappear.
+
+        Args:
+            p2_scene: end of the measure, scene point.
+        """
         p1_scene = self.p1
         self.clear_temp()
         self.snap.hide()
@@ -186,7 +254,12 @@ class MeasureTool(CanvasTool):
             self.finalize(p1_scene, p2_scene)
 
     def finalize(self, p1_scene, p2_scene):
-        """Ajoute une annotation de mesure (distance + ΔX / ΔY) sur le canevas."""
+        """Add a measure annotation (distance + ΔX / ΔY) on the canvas.
+
+        Args:
+            p1_scene: start of the measure, scene point.
+            p2_scene: end of the measure.
+        """
         scene = self.canvas.scene_obj
         path = QPainterPath()
         path.moveTo(p1_scene)

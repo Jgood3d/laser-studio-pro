@@ -1,12 +1,9 @@
 """Puzzle : chaque arête est découpée UNE seule fois (pas de contour fermé par pièce, qui doublait les
 arêtes internes), et un tracé ouvert n'est plus refermé par le G-Code (aller-retour)."""
 import math
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-sys.path.insert(0, os.path.join(REPO, "src"))
+import support  # noqa: F401
 from laser_studio_plugins.tools.puzzle import geometry as pg  # noqa: E402
 
 try:
@@ -14,7 +11,6 @@ try:
     HAS_BUILD = callable(build_vector_layers_gcode) and not str(type(build_vector_layers_gcode)).endswith("MagicMock'>")
 except ImportError:
     HAS_BUILD = False
-sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from gcode_reader import burn_paths  # noqa: E402
 
 
@@ -58,7 +54,7 @@ class PuzzleCutsOnceTests(unittest.TestCase):
         once = length(r.outline) + sum(length(e) for e in r.edges)
         per_piece = sum(length(p.cut) for p in r.pieces)
         self.assertLess(once, per_piece * 0.65)
-        # Chaque arête interne est comptée deux fois dans les pièces, une fois dans le tracé unique.
+        # Each inner edge is counted twice in the pieces, once in the single path.
         perimeter = 2 * (100.0 + 60.0)
         self.assertAlmostEqual(per_piece - perimeter, 2 * (once - perimeter), delta=0.5)
 
@@ -125,8 +121,8 @@ class OpenPathsAreNotClosedTests(unittest.TestCase):
 
     def test_contour_with_a_rounding_gap_is_still_closed(self):
         sq = [(0, 0), (10, 0), (10, 10), (0, 10), (0, 1e-6)]
-        # Refermé : retour au point de départ ; (0, 1e-6) et (0, 0) sont le même point au millième près,
-        # ce déplacement nul n'est pas écrit (GRBL l'ignorerait).
+        # Closed: back to the start point; (0, 1e-6) and (0, 0) are the same point to the thousandth,
+        # this zero move is not written (GRBL would ignore it).
         paths = burn_paths(self.build([sq]))
         self.assertEqual((len(paths), paths[0][0], paths[0][-1]), (1, (0.0, 0.0), (0.0, 0.0)))
 

@@ -1,7 +1,7 @@
-"""Calibration optique (distorsion d'objectif) via damier ou AprilTag.
+"""Optical calibration (lens distortion) with a chessboard or AprilTags.
 
-Produit une LensCalibration (matrice intrinsèque + coefficients de
-distorsion) réutilisable tant que l'objectif ne change pas.
+Produces a LensCalibration (intrinsic matrix + distortion coefficients) reusable as long as the lens does not
+change.
 """
 from __future__ import annotations
 
@@ -14,16 +14,21 @@ import numpy as np
 
 @dataclass
 class LensCalibration:
-    """Résultat d'une calibration optique."""
+    """Result of an optical calibration."""
     camera_matrix: np.ndarray          # 3×3
-    dist_coeffs: np.ndarray            # 1×N ou N×1
-    image_size: tuple[int, int]        # (width, height) des images de calib
-    reprojection_error: float = 0.0    # erreur RMS moyenne (px)
-    # Cartes de remap précalculées (remplies au premier undistort)
+    dist_coeffs: np.ndarray            # 1×N or N×1
+    image_size: tuple[int, int]        # (width, height) of the calib images
+    reprojection_error: float = 0.0    # mean RMS error (px)
+    # Precomputed remap maps (filled at the first undistort)
     _map1: np.ndarray | None = field(default=None, repr=False)
     _map2: np.ndarray | None = field(default=None, repr=False)
 
     def to_dict(self) -> dict:
+        """The calibration as a JSON serializable dictionary.
+
+        Returns:
+            The camera matrix, distortion coefficients, image size and reprojection error.
+        """
         return {
             "camera_matrix": self.camera_matrix.tolist(),
             "dist_coeffs": self.dist_coeffs.reshape(-1).tolist(),
@@ -33,6 +38,14 @@ class LensCalibration:
 
     @classmethod
     def from_dict(cls, data: dict) -> LensCalibration:
+        """Calibration read back from a to_dict() dictionary.
+
+        Args:
+            data: dictionary written by to_dict().
+
+        Returns:
+            The calibration.
+        """
         return cls(
             camera_matrix=np.array(data["camera_matrix"], dtype=np.float64),
             dist_coeffs=np.array(data["dist_coeffs"], dtype=np.float64).reshape(-1, 1),
@@ -41,8 +54,16 @@ class LensCalibration:
         )
 
     def _matrix_for(self, w: int, h: int) -> np.ndarray:
-        """Matrice de la caméra à la taille (w, h) : calibrée à une résolution, utilisée à une autre,
-        elle suit l'échelle (même champ de vision)."""
+        """Camera matrix at size (w, h): calibrated at one resolution, used at another, it follows the scale (same
+        field of view).
+
+        Args:
+            w: target width in pixels.
+            h: target height in pixels.
+
+        Returns:
+            The 3×3 camera matrix at that size.
+        """
         mtx = self.camera_matrix.copy()
         iw, ih = self.image_size
         if (w, h) != (iw, ih) and iw > 0 and ih > 0:
@@ -51,13 +72,24 @@ class LensCalibration:
         return mtx
 
     def new_camera_matrix(self, size: tuple[int, int] | None = None) -> np.ndarray:
-        """Matrice de la caméra REDRESSÉE (celle des images renvoyées par `undistort`) à la taille demandée."""
+        """Matrix of the RECTIFIED camera (that of the images returned by `undistort`) at the requested size.
+
+        Args:
+            size: (width, height) in pixels, None for the calibration size.
+
+        Returns:
+            The 3×3 matrix of the rectified camera.
+        """
         w, h = size or self.image_size
         new_mtx, _ = cv2.getOptimalNewCameraMatrix(self._matrix_for(w, h), self.dist_coeffs, (w, h), 1, (w, h))
         return new_mtx
 
     def ensure_maps(self, size: tuple[int, int] | None = None) -> None:
-        """Prépare les cartes de remap pour la taille demandée (ou image_size)."""
+        """Prepare the remap tables for the requested size (or image_size).
+
+        Args:
+            size: (width, height) in pixels, None for the calibration size.
+        """
         w, h = size or self.image_size
         if self._map1 is not None and self._map1.shape[:2] == (h, w):
             return
@@ -69,7 +101,15 @@ class LensCalibration:
 
 
 def undistort(image: np.ndarray, calib: LensCalibration) -> np.ndarray:
-    """Corrige la distorsion d'une image BGR ou grise."""
+    """Correct the distortion of a BGR or grayscale image.
+
+    Args:
+        image: BGR or grayscale image.
+        calib: lens calibration of the camera.
+
+    Returns:
+        The rectified image, same size.
+    """
     h, w = image.shape[:2]
     calib.ensure_maps((w, h))
     return cv2.remap(image, calib._map1, calib._map2, interpolation=cv2.INTER_LINEAR)
@@ -78,7 +118,7 @@ def undistort(image: np.ndarray, calib: LensCalibration) -> np.ndarray:
 def _find_chessboard(
     gray: np.ndarray, pattern_size: tuple[int, int]
 ) -> np.ndarray | None:
-    """Coins d'un damier (pattern_size = colonnes intérieures × lignes)."""
+    """Corners of a chessboard (pattern_size = inner columns × rows)."""
     flags = cv2.CALIB_CB_ADAPTIVE_THRESH | cv2.CALIB_CB_NORMALIZE_IMAGE
     found, corners = cv2.findChessboardCorners(gray, pattern_size, flags)
     if not found:
@@ -92,13 +132,23 @@ def calibrate_lens_from_images(
     pattern_size: tuple[int, int] = (9, 6),
     square_size_mm: float = 25.0,
 ) -> LensCalibration:
-    """Calibre l'objectif à partir d'images d'un damier imprimé.
+    """Calibrate the lens from images of a printed chessboard.
 
-    `pattern_size` : nombre de coins intérieurs (colonnes, lignes).
-    `square_size_mm` : côté d'une case (mm) — n'influence que l'échelle
-    relative des extrinsèques, pas la matrice intrinsèque.
+    `pattern_size`: number of inner corners (columns, rows). `square_size_mm`: side of a square (mm) — only affects
+    the relative scale of the extrinsics, not the intrinsic matrix.
 
-    Lève ValueError s'il n'y a pas assez de vues exploitables (< 4).
+    Raise ValueError if there are not enough usable views (< 4).
+
+    Args:
+        images: views of the chessboard, BGR or grayscale.
+        pattern_size: inner corners (columns, rows).
+        square_size_mm: side of a square in mm.
+
+    Returns:
+        The lens calibration.
+
+    Raises:
+        ValueError: no image, or fewer than 4 usable views.
     """
     if not images:
         raise ValueError("Aucune image fournie pour la calibration optique")
@@ -145,9 +195,17 @@ def generate_chessboard_image(
     square_px: int = 80,
     margin_px: int = 40,
 ) -> np.ndarray:
-    """Image imprimable d'un damier (noir/blanc) pour la calibration optique.
+    """Printable image of a chessboard (black/white) for the optical calibration.
 
-    `pattern_size` = coins intérieurs → le damier a (cols+1) × (rows+1) cases.
+    `pattern_size` = inner corners → the board has (cols+1) × (rows+1) squares.
+
+    Args:
+        pattern_size: inner corners (columns, rows).
+        square_px: side of a square in pixels.
+        margin_px: white margin around the board in pixels.
+
+    Returns:
+        The grayscale image of the board.
     """
     cols, rows = pattern_size[0] + 1, pattern_size[1] + 1
     w = cols * square_px + 2 * margin_px

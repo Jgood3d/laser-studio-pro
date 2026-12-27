@@ -3,13 +3,10 @@
 Photo -> silhouette de découpe laser (pochoir avec ponts), export SVG / DXF en mm.
 
 ## Lancer
-Double-clic sur `lancer_studio.bat` (installe les dépendances la première fois), ou, depuis le dossier
-qui **contient** `stencil_studio/` :
-
-    py -m pip install -r stencil_studio/requirements.txt
-    py -m stencil_studio
-
-Le navigateur s'ouvre sur http://127.0.0.1:8765 (tout reste sur ton PC).
+Dans Laser Studio Pro : **Outils › Stencil Studio…** (outil `stencil` de la fenêtre des générateurs, page
+Qt de `ui/qt/`). La version web (page `studio.html` affichée par QtWebEngine, ou seule dans le navigateur
+avec `python -m stencil_studio`) a été retirée le 2026-12-27 : les notes de version ci-dessous qui en
+parlent sont gardées pour l'histoire.
 
 ## Utiliser
 1. **Ouvrir une image** (ou la déposer sur la fenêtre).
@@ -22,20 +19,12 @@ Le navigateur s'ouvre sur http://127.0.0.1:8765 (tout reste sur ton PC).
 
 ## Fichiers
 - `core/`, `lightbox.py`, `engrave.py`, `subject_ai.py` : calcul (sans interface, réutilisable dans le logiciel). `core/` est rangé par métier : params (réglages, résultat), framing (cadrage), subject (sujet, visage), tones (tons -> matière), plate (formes, anneau, œillet, ponts, contours), halftone (trame), engraving (gravure), lowpoly, qr, colors (palette), layers (multicouche), pipeline (`process`), render (aperçus), export (SVG, DXF) ; `core/__init__.py` expose les noms utilisés ailleurs (`core.process`, `core.Params`…), la version est dans `core/params.py`
-- `server.py` : serveur local (127.0.0.1) qui sert la page et son API ; `python -m stencil_studio` le lance avec le navigateur. Seule sa page peut l'appeler : nom d'hôte 127.0.0.1 ou localhost exigé, et jeton tiré à chaque lancement (glissé dans la page, exigé sur chaque route `/api/`), pour qu'un autre site ouvert dans le navigateur ne puisse ni écrire ni lire
 - `models/` : données sans interface — `session.py` (photo, repères peints), `presets.py` (réglages enregistrés)
-- `controllers/` : `api.py` (aperçu, visage, export demandés par la page), `studio.py` (fenêtre du Studio dans LSP : ouverture, repli, thème)
-- `ui/` : `studio.html` (la page), `dialog.py` (fenêtre Qt qui l'affiche), `window.py` (fenêtre en processus séparé), `themes.py` (couleurs)
+- `controllers/` : `service.py` (`StudioService` : aperçu, visage, export)
+- `ui/qt/` : la page Qt (`StencilPage`) ; `settings_spec.py` et `spec.py` : réglages, modes, styles et bulles d'aide
 - `resources/` : police DejaVu et modèle de détourage (`models/u2netp.onnx`, téléchargé au premier usage si absent)
 - `lasercut_stencil.py` : version ligne de commande
 - `i18n.py` + `locales/*.json` : traductions (`tr("English text")`). Ajouter une langue = ajouter un `xx.json`.
-
-## Structure modèle / vue / contrôleur
-- `studio.py` est découpé : serveur HTTP (`server.py`), API de calcul (`controllers/api.py`), photo et repères (`models/session.py`), réglages enregistrés (`models/presets.py`). Les réponses de l'API sont identiques (vérifié sur 38 requêtes : aperçus et exports de chaque type de sortie, caisson, test de flexion, langues).
-- `studio_dialog.py` devient la vue `ui/dialog.py` (`StudioDialog`) et le contrôleur `controllers/studio.py` (`StencilStudioController`). Le Studio n'importe plus rien de Laser Studio Pro : LSP lui passe ses couleurs, sa langue et ses boîtes de dialogue, et reçoit chaque export SVG / DXF par le signal `export_ready(chemin)`.
-- `lsp_bridge.py` part dans LSP (`laser_studio/controllers/stencil_import.py`) : le rangement dans les calques (CUT, FRAME, ENGRAVE, LAYER_n) passe par le modèle des calques de LSP.
-- `studio_window.py` devient `ui/window.py` ; `studio.html` passe dans `ui/`, la police et le modèle de détourage dans `resources/`. Les copies `fr.json`, `de.json`, `es.json` à la racine (identiques à `locales/`) sont supprimées.
-- Lancement seul : `python -m stencil_studio` (depuis le dossier qui contient `stencil_studio/`).
 
 ## Démarrage rapide
 Ouvrir l'image, choisir un **style** (menu « Partir d'un style »), puis corriger le sujet avec le pinceau
@@ -56,11 +45,6 @@ Ouvrir l'image, choisir un **style** (menu « Partir d'un style »), puis corrig
 - **Photo avec décor chargé** : tracer d'abord le *Rectangle sujet*, puis resserrer le cadre sur le sujet.
 - *Épaisseur des traits* : plus de matière = découpe plus robuste, moins de ponts nécessaires.
 - *Résolution de l'aperçu* : monter à 900 ou 1200 pour voir des bords lisses (plus lent).
-
-## Vérifier que tous les fichiers sont à jour
-Au lancement, la console affiche : `Versions : core 2026.10.27 | studio.html 2026.10.27`.
-Les deux numéros doivent être **identiques**. Sinon (ou si l'interface affiche un bandeau rouge « ATTENTION »),
-remplacer **tout** le dossier `stencil_studio/`.
 
 ## Autotest
 `py selftest.py` vérifie que OpenCV / numpy / scipy de ce PC donnent les résultats attendus (image synthétique).
@@ -290,14 +274,13 @@ Angles très aigus (jusqu'à 178°) : la paroi est séparée à chaque sommet, y
 - Ligne de commande : `--style lowpoly --lp-points 120 --lp-beam 1.5 --lp-render wire`.
 
 ## Dépendances
-- `requirements.txt` / `requirements-windows.txt` / `requirements-linux.txt` : Studio utilisé seul (numpy, opencv, Pillow, scipy). `lancer_studio.bat` (Windows) et `lancer_studio.sh` (Linux) installent puis lancent.
-- `requirements-lsp-ajouts.txt` : lignes à ajouter aux requirements de Laser Studio Pro pour la fenêtre intégrée (`PyQt6-WebEngine`, `scipy`).
+- Celles de Laser Studio Pro (`requirements-*.txt` à la racine du dépôt) : numpy, OpenCV, Pillow, scipy, et onnxruntime (facultatif) pour le détourage par IA.
 
 ## v2026.10.59
 - Correction : en mode low poly, les réglages disparaissaient à chaque changement d'un paramètre (l'affichage était inversé au lieu d'être recalculé).
 
 ## v2026.10.60 — couleurs de LSP
-- La page expose `window.setTheme({bg, panel, panel2, line, fg, mut, acc, acc2, onacc})`. Dans la fenêtre intégrée, `StencilStudioController` l'appelle avec les couleurs du thème de LSP (`laser_studio.ui.app.theme.page_colors`, fonction `theme()` passée au contrôleur), et à chaque changement de thème (`set_theme`). Le Studio seul garde son thème sombre/orange.
+- (Version web, retirée depuis.) La page exposait `window.setTheme({bg, panel, panel2, line, fg, mut, acc, acc2, onacc})`. Dans la fenêtre intégrée, `StencilStudioController` l'appelait avec les couleurs du thème de LSP (`laser_studio.ui.app.theme.page_colors`, fonction `theme()` passée au contrôleur), et à chaque changement de thème (`set_theme`). Le Studio seul gardait son thème sombre/orange.
 
 ## v2026.10.61
 - Le style de départ « Décor mural low poly » n'active plus l'isolation du sujet : sur les dessins à aplats clairs, la détection automatique du sujet rejetait les zones claires (message « Le masque ne couvre que x % du cadre »). À activer à la main (avec un Rectangle sujet) si besoin.

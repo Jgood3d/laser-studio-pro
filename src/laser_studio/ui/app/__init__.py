@@ -1,1 +1,1 @@
-"""Éléments de la fenêtre principale de l'application."""
+"""Elements of the main window of the application."""

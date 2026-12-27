@@ -1,11 +1,9 @@
-"""Journal des changements des modèles (LASER_STUDIO_DEBUG=1).
+"""Log of the model changes (LASER_STUDIO_DEBUG=1).
 
-Les réglages saisis au clavier dans un champ texte (G-Code de début et de
-fin, réglages $$, nom d'un calque) changent à chaque frappe : le modèle est
-bien mis à jour à chaque fois (la génération lit toujours la bonne valeur),
-mais le journal n'écrit qu'UNE ligne, une fois la saisie terminée
-(DELAY_MS sans frappe), avec la valeur d'avant la saisie et la valeur
-finale.
+Settings typed on the keyboard in a text field (start and end G-Code, $$ settings, name of a layer) change at
+each keystroke: the model is indeed updated every time (generation always reads the right value), but the log
+writes only ONE line, once typing is over (DELAY_MS without keystroke), with the value before typing and the
+final value.
 """
 from PyQt6.QtCore import QCoreApplication, QObject, QTimer
 
@@ -16,15 +14,21 @@ log = exchange_logger(f"{LOGGER_NAME}.modeles")
 
 
 def short(value, limit=60):
-    """Valeur lisible dans le journal (les longs textes sont coupés, les
-    retours à la ligne restent visibles sous la forme \\n)."""
+    r"""Readable value in the log (long texts are cut, newlines stay visible as \n).
+
+    Args:
+        value: anything.
+        limit: maximum length.
+
+    Returns:
+        The text.
+    """
     text = repr(value)
     return text if len(text) <= limit else text[: limit - 1] + "…"
 
 
 class ChangeLog(QObject):
-    """Écrit les changements d'un modèle : tout de suite (now) ou regroupés
-    jusqu'à la fin de la saisie (later)."""
+    """Write the changes of a model: right away (now) or grouped until the end of typing (later)."""
 
     DELAY_MS = 1500
 
@@ -35,22 +39,35 @@ class ChangeLog(QObject):
 
     @staticmethod
     def now(prefix, changes, before):
-        """Écrit « préfixe réglage ancien -> nouveau, … » sur une ligne."""
+        """Write "prefix setting old -> new, …" on one line.
+
+        Args:
+            prefix: start of the line.
+            changes: {setting: new value}.
+            before: {setting: old value}.
+        """
         if changes:
             log.info("%s %s", prefix,
                      ", ".join(f"{k} {short(before[k])} -> {short(v)}" for k, v in changes.items()))
 
     def later(self, key, prefix, field, old, new):
-        """Retient un changement de `field`, écrit à la fin de la saisie.
-        `key` regroupe les frappes successives d'un même champ ; `prefix` est
-        une fonction appelée au moment d'écrire (le nom a pu changer)."""
+        """Keep a change of `field`, written at the end of typing. `key` groups the successive keystrokes of a same
+        field; `prefix` is a function called at writing time (the name may have changed).
+
+        Args:
+            key: groups the changes of a same field.
+            prefix: function giving the start of the line.
+            field: setting name.
+            old: value before.
+            new: value after.
+        """
         entry = self._pending.get(key)
         if entry is None:
             self._pending[key] = [prefix, field, old, new]
         else:
             entry[0], entry[3] = prefix, new
         if QCoreApplication.instance() is None:
-            # Pas de boucle d'événements (script, test sans application) : tout de suite.
+            # No event loop (script, test without application): right away.
             self.flush()
             return
         if self._timer is None:
@@ -61,7 +78,7 @@ class ChangeLog(QObject):
         self._timer.start()
 
     def flush(self):
-        """Écrit tout de suite les changements retenus (fin de saisie)."""
+        """Write the kept changes right away (end of typing)."""
         pending, self._pending = self._pending, {}
         for prefix, field, old, new in pending.values():
             if old != new:

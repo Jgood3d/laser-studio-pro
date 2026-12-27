@@ -1,54 +1,65 @@
-"""Zone d'aperçu commune des outils (fenêtre des générateurs), prêtée aux plugins par plugin_ui.
+"""Common preview area of the tools (generators window), lent to plugins by plugin_ui.
 
-    class MonApercu(ZoomablePreview):          # zoom, déplacement et cadrage déjà là
-        def paintEvent(self, event): ...       # dessine avec self.zoom (1 : la pièce cadrée) et self.pan (px)
+    class MyPreview(ZoomablePreview):          # zoom, panning and framing already there
+        def paintEvent(self, event): ...       # draw with self.zoom (1: the framed part) and self.pan (px)
 
-    self.preview = MonApercu()
+    self.preview = MyPreview()
     self.pane = PreviewPane(self.preview, fit_tip=tr("outil.zoom_fit"))
-    self.pane.set_legend([(couleur, tr("outil.legend.cut")), ...])
-    self.pane.follow(worker)                   # BackgroundPreview : pane.busy, signal busy_shown
+    self.pane.set_legend([(color, tr("outil.legend.cut")), ...])
+    self.pane.follow(worker)                   # BackgroundPreview: pane.busy, signal busy_shown
     self.pane.size_label.setText("80,0 × 40,0 mm")
 
-En haut : légende en pastilles, widgets de l'outil (`add_tool`), zoom −, +, cadrer (et Ctrl++ / Ctrl+-) ; au
-milieu : l'aperçu ; en bas : une ligne discrète (dimensions), qui garde sa place vide.
+At the top: legend as swatches, widgets of the tool (`add_tool`), zoom −, +, fit (and Ctrl++ / Ctrl+-); in the
+middle: the preview; at the bottom: a discreet line (dimensions), which keeps its room when empty.
 """
-from PyQt6.QtCore import QPointF, QTimer, pyqtSignal
+from PyQt6.QtCore import QPointF, QRectF, Qt, QTimer, pyqtSignal
+from PyQt6.QtGui import QPainter
 from PyQt6.QtWidgets import QHBoxLayout, QLabel, QToolButton, QVBoxLayout, QWidget
 
 from laser_studio.i18n import tr
+from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.utils import palette_icon, zoom_shortcuts
 
-ZOOM_STEP = 1.25             # un cran de zoom (boutons, molette, Ctrl++ / Ctrl+-)
+ZOOM_STEP = 1.25             # one zoom step (buttons, wheel, Ctrl++ / Ctrl+-)
 ZOOM_MAX = 16.0
-BUSY_DELAY_MS = 150          # « Calcul de l'aperçu… » n'apparaît qu'au-delà de ce délai
-MUTED = "color: palette(placeholder-text);"     # texte discret, couleur du thème
+BUSY_DELAY_MS = 150          # "Calcul de l'aperçu…" (computing the preview) only appears past this delay
+MUTED = "color: palette(placeholder-text);"     # discreet text, theme colour
 
 
 class ZoomablePreview(QWidget):
-    """Aperçu qui se zoome : `zoom_in` / `zoom_out` / `fit` (boutons), molette (le point sous la souris reste en
-    place), glisser pour déplacer (zoom > 1), double-clic pour cadrer. Chaque changement de vue (et de taille)
-    repeint et émet `view_changed`."""
+    """Preview which zooms: `zoom_in` / `zoom_out` / `fit` (buttons), wheel (the point under the mouse stays in
+    place), drag to move (zoom > 1), double click to fit. Each change of view (and of size) repaints and emits
+    `view_changed`.
+    """
 
     view_changed = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
-        self.zoom = 1.0                     # 1 : la pièce entière, cadrée
-        self.pan = QPointF()                # déplacement de la vue (px), zoom > 1 seulement
+        self.zoom = 1.0                     # 1: the whole part, framed
+        self.pan = QPointF()                # view offset (px), zoom > 1 only
         self._drag = None
 
     def zoom_in(self):
+        """Zoom in."""
         self.set_zoom(self.zoom * ZOOM_STEP)
 
     def zoom_out(self):
+        """Zoom out."""
         self.set_zoom(self.zoom / ZOOM_STEP)
 
     def fit(self):
+        """Frame the whole part."""
         self.set_zoom(1.0)
 
     def set_zoom(self, zoom, anchor=None):
-        """Zoom borné ; `anchor` (px) reste sous la souris, sinon le centre de l'aperçu."""
-        zoom = min(max(zoom, 1.0), ZOOM_MAX)     # jamais plus petit que la pièce cadrée
+        """Bounded zoom; `anchor` (px) stays under the mouse, otherwise the centre of the preview.
+
+        Args:
+            zoom: zoom factor, brought between 1 and ZOOM_MAX.
+            anchor: point in pixels that stays in place, None for the centre.
+        """
+        zoom = min(max(zoom, 1.0), ZOOM_MAX)     # never smaller than the framed part
         if zoom == 1.0:
             self.pan = QPointF()
         else:
@@ -63,41 +74,117 @@ class ZoomablePreview(QWidget):
         self.view_changed.emit()
 
     def wheelEvent(self, event):
+        """Zoom with the mouse wheel.
+
+        Args:
+            event: Qt wheel event.
+        """
         step = event.angleDelta().y()
         if step:
             self.set_zoom(self.zoom * (ZOOM_STEP if step > 0 else 1 / ZOOM_STEP), event.position())
         event.accept()
 
     def mousePressEvent(self, event):
+        """Start panning.
+
+        Args:
+            event: Qt mouse event.
+        """
         self._drag = event.position()
 
     def mouseMoveEvent(self, event):
+        """Pan while dragging a zoomed preview.
+
+        Args:
+            event: Qt mouse event.
+        """
         if self._drag is not None and self.zoom > 1.0:
             self.pan += event.position() - self._drag
             self._drag = event.position()
             self._view_changed()
 
     def mouseReleaseEvent(self, _event):
+        """Stop panning.
+
+        Args:
+            _event: Qt mouse event.
+        """
         self._drag = None
 
     def mouseDoubleClickEvent(self, _event):
+        """Fit the view.
+
+        Args:
+            _event: Qt mouse event.
+        """
         self.fit()
 
     def resizeEvent(self, event):
+        """Signal the change of size.
+
+        Args:
+            event: Qt resize event.
+        """
         super().resizeEvent(event)
         self.view_changed.emit()
 
 
+class ImagePreview(ZoomablePreview):
+    """Preview of an image (QImage) framed on the canvas background; without image, `placeholder` in the centre. An
+    image of the same size as the previous one keeps the zoom (setting being changed), another size frames again.
+    """
+
+    def __init__(self, placeholder="", parent=None):
+        super().__init__(parent)
+        self.image = None
+        self.placeholder = placeholder
+        self.setMinimumSize(200, 160)
+
+    def set_image(self, image):
+        """Show this image, or none.
+
+        Args:
+            image: QImage, None or null to show the placeholder.
+        """
+        image = image if image is not None and not image.isNull() else None
+        if image is None or self.image is None or image.size() != self.image.size():
+            self.zoom, self.pan = 1.0, QPointF()
+        self.image = image
+        self._view_changed()
+
+    def paintEvent(self, _event):
+        """Draw the image or the placeholder.
+
+        Args:
+            _event: Qt paint event.
+        """
+        painter = QPainter(self)
+        painter.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
+        if self.image is None:
+            painter.setPen(self.palette().placeholderText().color())
+            painter.drawText(self.rect().adjusted(12, 12, -12, -12),
+                             Qt.AlignmentFlag.AlignCenter | Qt.TextFlag.TextWordWrap, self.placeholder)
+            return
+        pad = 12
+        w, h = self.image.width(), self.image.height()
+        scale = min((self.width() - 2 * pad) / w, (self.height() - 2 * pad) / h) * self.zoom
+        center = QPointF(self.width() / 2, self.height() / 2) + self.pan
+        painter.setRenderHint(QPainter.RenderHint.SmoothPixmapTransform, True)
+        painter.drawImage(QRectF(center.x() - w * scale / 2, center.y() - h * scale / 2, w * scale, h * scale),
+                          self.image)
+
+
 class PreviewPane(QWidget):
-    """`preview` : un ZoomablePreview ; `fit_tip` : infobulle de « Cadrer » ; `shortcuts` : widget où Ctrl++ /
-    Ctrl+- marchent (la page entière, par exemple), la zone elle-même par défaut."""
+    """`preview`: a ZoomablePreview; `fit_tip`: tooltip of "Fit"; `shortcuts`: widget where Ctrl++ / Ctrl+- work
+    (the whole page, for instance), the area itself by default.
+    """
 
     busy_shown = pyqtSignal(bool)
 
     def __init__(self, preview, legend=(), fit_tip="", shortcuts=None, parent=None):
         super().__init__(parent)
         self.preview = preview
-        self.busy = False                   # calcul en cours, et qui dure (au-delà de BUSY_DELAY_MS)
+        self.busy = False                   # computation running, and lasting (beyond BUSY_DELAY_MS)
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         self._head = QHBoxLayout()
@@ -119,25 +206,38 @@ class PreviewPane(QWidget):
         layout.addWidget(preview, 1)
         self.size_label = QLabel()
         self.size_label.setStyleSheet(MUTED)
-        self.size_label.setMinimumHeight(self.size_label.fontMetrics().height())    # vide (erreur), garde sa place
+        self.size_label.setMinimumHeight(self.size_label.fontMetrics().height())    # empty (error), keeps its room
         layout.addWidget(self.size_label)
         self._busy_timer = QTimer(self)
         self._busy_timer.setSingleShot(True)
         self._busy_timer.setInterval(BUSY_DELAY_MS)
-        # « Calcul… » seulement si le calcul dure : quelques ms ne doivent pas faire clignoter l'état
+        # "Calcul…" only if the computation lasts: a few ms must not make the state blink
         self._busy_timer.timeout.connect(lambda: self._set_busy(True))
 
     def add_tool(self, widget):
-        """Un widget de l'outil dans l'en-tête, entre la légende et le zoom (case « Image dessous »…)."""
+        """A widget of the tool in the header, between the legend and the zoom ("Image below" box…).
+
+        Args:
+            widget: widget of the tool.
+        """
         self._head.insertWidget(self._head.count() - 3, widget)
 
     def set_legend(self, items):
-        """Pastilles de la légende : [(couleur, texte)]."""
+        """Swatches of the legend: [(colour, text)].
+
+        Args:
+            items: list of (CSS colour, text).
+        """
         self.legend.setText("&nbsp;&nbsp;&nbsp;".join(
             f'<span style="color:{color}">\u25cf</span>&nbsp;{text}' for color, text in items))
 
     def follow(self, worker):
-        """Suit un BackgroundPreview : `busy_shown(True)` si son calcul dure, `busy_shown(False)` dès qu'il finit."""
+        """Follow a BackgroundPreview: `busy_shown(True)` if its computation lasts, `busy_shown(False)` as soon as
+        it ends.
+
+        Args:
+            worker: BackgroundPreview whose computations are signalled.
+        """
         worker.busy_changed.connect(self._worker_busy)
 
     def _worker_busy(self, busy):

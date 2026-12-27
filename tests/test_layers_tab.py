@@ -1,17 +1,13 @@
 """Onglet « Calques » (LayersTab) : relais du signal et accès aux calques."""
-import os
-import sys
 import unittest
 
-REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-ROOT = os.path.join(REPO, "src", "laser_studio")
-sys.path.insert(0, os.path.dirname(ROOT))
+import support  # noqa: F401
 
 try:
-    from PyQt6.QtWidgets import QApplication, QLineEdit
+    from PyQt6.QtWidgets import QLineEdit
     from laser_studio.ui.tabs.layers import LayersTab
     from laser_studio.models.layers import LayersModel
-except ImportError:  # PyQt6 manquant
+except ImportError:  # PyQt6 missing
     LayersTab = None
 
 
@@ -19,7 +15,7 @@ except ImportError:  # PyQt6 manquant
 class LayersTabTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.app = QApplication.instance() or QApplication([])
+        cls.app = support.qapp()
 
     def make(self):
         manager = LayersModel()
@@ -29,7 +25,7 @@ class LayersTabTests(unittest.TestCase):
 
     def test_editing_a_layer_emits_layers_changed(self):
         tab, manager = self.make()
-        manager.add_layer()                            # calque ajouté : nom modifiable
+        manager.add_layer()                            # layer added: editable name
         tab.refresh()
         received = []
         tab.layers_changed.connect(lambda: received.append(manager.layers[3].name))
@@ -50,7 +46,7 @@ class LayersTabTests(unittest.TestCase):
         self.assertIs(tab.actions_toolbar.parentWidget(), widget)
         self.assertLess(bar.left() - table.right(), 12)
         self.assertLessEqual(bar.right(), panel.left())
-        self.assertLess(bar.top() - table.top(), 12)                    # en haut, à côté des premières lignes
+        self.assertLess(bar.top() - table.top(), 12)                    # at the top, next to the first rows
 
     def test_focal_getter_is_shared_with_the_layer_list(self):
         tab, _ = self.make()
