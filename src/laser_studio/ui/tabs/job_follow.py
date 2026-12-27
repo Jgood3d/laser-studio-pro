@@ -16,6 +16,7 @@ from PyQt6.QtWidgets import QHBoxLayout, QLabel, QMessageBox, QProgressBar, QPus
 
 from laser_studio.i18n import tr
 from laser_studio.ui.tabs.preview_2d import Preview2DTab
+from laser_studio.ui.user_dialogs import material_change_box
 
 # States of controllers/job_follow.py -> key of the displayed text.
 STATE_KEYS = {"starting": "follow.state_starting", "running": "follow.state_running",
@@ -148,26 +149,14 @@ class JobFollowTab(QWidget):
         self.done_box = box
 
     def show_change_material(self):
-        """Queue: the material must be changed before the next job. Window that blocks nothing (the emergency stop of
-        another engraver stays reachable); "Later" leaves the queue waiting, the button of the tab launches it.
+        """Queue: the material must be changed before the next job (material_change_box, which blocks nothing);
+        "Later" leaves the queue waiting, the button of the tab launches it.
         """
-        box = QMessageBox(QMessageBox.Icon.Warning, tr("follow.material_title"),
-                          tr("follow.material_text").format(name=self._job_name), parent=self)
-        ready = box.addButton(tr("follow.material_ready"), QMessageBox.ButtonRole.AcceptRole)
-        later = box.addButton(tr("follow.material_later"), QMessageBox.ButtonRole.RejectRole)
-        box.setDefaultButton(later)                          # Enter by mistake never starts the laser
-        box.setEscapeButton(later)
-        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
-        box.setModal(False)
-
-        def closed(_result):
-            clicked = box.clickedButton() is ready
+        def closed(ready):
             self.material_box = None
-            if clicked and self.state == "waiting":
+            if ready and self.state == "waiting":
                 self.continue_requested.emit()
-        box.finished.connect(closed)
-        self.material_box = box
-        box.show()
+        self.material_box = material_change_box(self, self._job_name, closed)
 
     def set_progress(self, acked, total):
         """Lines of the G-Code engraved (acknowledged by GRBL) out of `total`.

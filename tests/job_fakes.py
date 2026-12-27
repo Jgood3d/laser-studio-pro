@@ -91,6 +91,11 @@ class FakeDialogs:
         self._record("ask_yes_no", title, text)
         return self.answer
 
+    def ask_material_change(self, name, on_answer):
+        """Répond tout de suite `self.answer` (la vraie fenêtre ne bloque rien et répond plus tard)."""
+        self._record("ask_material_change", None, name)
+        on_answer(self.answer)
+
     def choose(self, title, text, choices):
         """Renvoie `self.choice` (clé), sinon la première proposée."""
         self._record("choose", title, text)

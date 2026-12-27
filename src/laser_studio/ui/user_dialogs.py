@@ -21,6 +21,32 @@ _NO = QMessageBox.StandardButton.No
 _CANCEL = QMessageBox.StandardButton.Cancel
 
 
+def material_change_box(parent, name, on_closed):
+    """"Change the material" before the job `name` of a queue: window that blocks nothing (the emergency stop of
+    another engraver stays reachable). "Plus tard" (later) is the default button: Enter by mistake never starts the
+    laser.
+
+    Args:
+        parent: parent widget, or None.
+        name: name of the next job.
+        on_closed: called with True for "Matière en place : continuer", False for "Plus tard" or Esc.
+
+    Returns:
+        The box, already shown.
+    """
+    box = QMessageBox(QMessageBox.Icon.Warning, tr("follow.material_title"),
+                      tr("follow.material_text").format(name=name), parent=parent)
+    ready = box.addButton(tr("follow.material_ready"), QMessageBox.ButtonRole.AcceptRole)
+    later = box.addButton(tr("follow.material_later"), QMessageBox.ButtonRole.RejectRole)
+    box.setDefaultButton(later)
+    box.setEscapeButton(later)
+    box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+    box.setModal(False)
+    box.finished.connect(lambda _result: on_closed(box.clickedButton() is ready))
+    box.show()
+    return box
+
+
 class UserDialogs:
     """Modal dialog boxes, centred on `parent`."""
 
@@ -305,6 +331,19 @@ class UserDialogs:
         """
         answer = MaterialDialog(title, None, material_color, burn_color, self.parent, reset_colors).answer()
         return None if answer is None else answer[1:]
+
+    def ask_material_change(self, name, on_answer):
+        """Queue: the material must be changed before the job `name`. Unlike the other questions, the box blocks
+        nothing (see material_change_box): `on_answer` receives the answer later.
+
+        Args:
+            name: name of the next job.
+            on_answer: called with True for "Matière en place : continuer", False for "Plus tard" or Esc.
+
+        Returns:
+            The box, already shown.
+        """
+        return material_change_box(self.parent, name, on_answer)
 
     def choose(self, title, text, choices):
         """Choice between several answers, plus Cancel. `choices`: list of (key, label), the first being the default

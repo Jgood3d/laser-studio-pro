@@ -354,13 +354,21 @@ class JobQueueController:
             return
         self._running_index += 1
         if self._running_index < len(self.jobs) and self.jobs[self._running_index].get("confirm"):
-            name = self.jobs[self._running_index]["name"]
-            if not (self._dialogs.confirm_default_no(tr("follow.material_title"),
-                                                     tr("follow.material_text").format(name=name))
-                    and self._engraver.countdown()):
-                self._stop()
-                return
+            # Non blocking: the emergency stop of another engraver stays reachable while the material is changed.
+            self._dialogs.ask_material_change(self.jobs[self._running_index]["name"], self._on_material_changed)
+            return
         self._run_next()
+
+    def _on_material_changed(self, ready):
+        """Answer to "change the material": the next job, after the countdown; otherwise the queue stops.
+
+        Args:
+            ready: True if the material is in place.
+        """
+        if ready and self._engraver.countdown():
+            self._run_next()
+        else:
+            self._stop()
 
     def _stop(self):
         """The queue stops before its end; the jobs left stay in it."""
