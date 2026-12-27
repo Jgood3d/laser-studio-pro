@@ -82,6 +82,9 @@ Code : `stencil_studio/ui/qt/`, `stencil_studio/core/quality.py`, `laser_studio_
 **Stencil Studio (nouvelle version) : relief en couches complet.** La pipette choisit les couleurs des plaques en cliquant sur la photo, une plaque se change d'un clic sur sa couleur et les flèches changent leur ordre. À l'import, chaque plaque arrive sur son propre calque, de sa couleur. L'onglet Rendu montre aussi les plaques empilées, et la couleur de la lumière se choisit à côté du rétroéclairage.
 Code : `stencil_studio/ui/qt/layer_colors.py`, `stencil_studio/ui/qt/page.py`. Tests : `test_stencil_qt_page.py`, `test_stencil_import.py`.
 
+**Vidéos de présentation sur YouTube.** Aide › Vidéos (YouTube) ouvre la chaîne Laser Studio Pro dans le navigateur. Sur le site de documentation, la vidéo de prise en main se regarde depuis l'accueil et le guide de démarrage, et la chaîne est citée dans « Obtenir de l'aide » et en pied de page.
+Code : `core/constants.py`, `ui/help/__init__.py`, `ui/app/menu/`. Tests : `test_about_dialog.py`.
+
 ### Modifié
 **Aide en ligne dans la langue du logiciel.** F1, Aide › Documentation et le bouton « ? » des outils ouvrent la documentation en anglais, en allemand ou en espagnol quand l'interface est dans cette langue.
 

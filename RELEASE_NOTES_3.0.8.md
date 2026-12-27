@@ -14,6 +14,7 @@ Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, ajoute le
 - **La colonne de droite se replie** (Ctrl+B) pour laisser toute la largeur au dessin.
 - **Compagnon** : l'alimentation du Raspberry Pi est surveillée, avec une alerte en cas de sous-tension.
 - **Documentation** : tout le site en anglais, en allemand et en espagnol, de nouvelles pages (caméra, macros, graveuses en parallèle, série CSV, gabarit, glossaire, mise à jour…), et une référence du code pour les développeurs.
+- **Vidéos de présentation** : Aide › Vidéos (YouTube) ouvre la chaîne Laser Studio Pro, et la vidéo de prise en main se regarde depuis la documentation.
 - **Un dossier de réglages à part** (`--config-dir`), pour essayer une version ou faire une démonstration sans toucher à ses réglages.
 
 ### Modifications
