@@ -4,17 +4,17 @@ import time
 import unittest
 from types import SimpleNamespace
 
-import support  # noqa: F401
-
-from PyQt6.QtWidgets import QApplication
+import support
 
 from laser_studio.plugin_api import generator_error_text, tr
 from laser_studio.ui.app.theme import THEMES, contrast_ratio, warning_color
+from laser_studio.ui.fonts import load_bundled_fonts
 from laser_studio_plugins.tools.coaster import build as cb
 from laser_studio_plugins.tools.coaster import generator as cg
 from laser_studio_plugins.tools.coaster.generator import CoasterError, CoasterParams, build_coaster
 
-_app = QApplication.instance() or QApplication([])
+_app = support.qapp()
+load_bundled_fonts()          # file run alone (RPM %check): the texts are measured with our fonts
 
 
 def setUpModule():

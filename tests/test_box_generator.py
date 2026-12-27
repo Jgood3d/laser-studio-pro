@@ -358,7 +358,8 @@ class HingedLidTests(unittest.TestCase):
         end = centre - math.sqrt(2 * r * t)                              # where the arc reaches the top of the sides
         u = np.linspace(0.0, end, 200001)
         arc_top = floor + np.sqrt(np.maximum(big * big - (centre - u) ** 2, 0.0))
-        return float(np.trapezoid(floor + (r - t / 2.0) - arc_top, u))
+        height = floor + (r - t / 2.0) - arc_top
+        return float(np.sum((height[1:] + height[:-1]) / 2.0 * np.diff(u)))  # np.trapezoid needs numpy 2
 
     def test_the_rounded_corner_removes_the_exact_area(self):
         from unittest import mock
