@@ -40,6 +40,7 @@ Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, **répart
 - **« Afficher l'originale »** montre de nouveau l'effet des réglages de la photo.
 - **Une file d'attente envoyée au Compagnon ne reste plus bloquée** sur un job très court.
 - **Survoler un calque ne le choisit plus.**
+- **Un émoji que l'ordinateur ne sait pas dessiner** n'est plus gravé en petit rectangle vide dans le texte des outils.
 - **Dans une interface en anglais, allemand ou espagnol**, les noms des formes et la description de la sélection ne restent plus en français.
 - **Bibliothèque** : les modèles tirés de fichiers DXF citent leur auteur, Julien (Jgood3d).
 

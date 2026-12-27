@@ -5,10 +5,11 @@ Qt (QFont, QPainterPath) but no widget: usable in the computation thread of a pr
 (typing often recomputes the same text); the returned paths are copies, the caller may transform them.
 """
 import threading
+import unicodedata
 from functools import lru_cache
 
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QPainterPath, QTransform
+from PyQt6.QtGui import QFont, QPainterPath, QTextLayout, QTransform
 
 TEXT_REF_PX = 200          # font reference size: large, for accurate curves
 LINE_SPACING = 1.15        # line spacing, in font sizes
@@ -43,6 +44,20 @@ def _glyph_path(text, font):
     return path
 
 
+@lru_cache(maxsize=2048)
+def _has_glyph(char, family, bold, italic):
+    """False if neither the font nor its fallback fonts know the character: Qt then draws glyph 0, an empty box that
+    would be engraved (emoji on a computer without an emoji font).
+    """
+    if unicodedata.category(char) in ("Mn", "Mc", "Me", "Cf"):      # accent, joiner: drawn with its neighbour
+        return True
+    layout = QTextLayout(char, make_font(family, bold, italic))
+    layout.beginLayout()
+    layout.createLine()
+    layout.endLayout()
+    return all(index != 0 for run in layout.glyphRuns() for index in run.glyphIndexes())
+
+
 @lru_cache(maxsize=64)
 def _cap_height(family, bold, italic):
     height = _glyph_path("H", make_font(family, bold, italic)).boundingRect().height()
@@ -75,6 +90,7 @@ def _text_path(text, family, cap_height_mm, bold, italic, letter_spacing, line_s
     scale = cap_height_mm / _cap_height(family, bold, italic)
     step = TEXT_REF_PX * line_spacing
     for index, line in enumerate(lines):
+        line = "".join(ch for ch in line if _has_glyph(ch, family, bold, italic))
         path = QTransform(1, 0, 0, -1, 0, 0).map(_glyph_path(line, font))      # Y upwards
         rect = path.boundingRect()
         if rect.isEmpty():
@@ -111,12 +127,12 @@ def text_path(text, family, cap_height_mm, bold=False, italic=False, letter_spac
 
 @lru_cache(maxsize=2048)
 def _missing(char, family, bold, italic):
-    return _glyph_path(char, make_font(family, bold, italic)).isEmpty()
+    return not _has_glyph(char, family, bold, italic) or _glyph_path(char, make_font(family, bold, italic)).isEmpty()
 
 
 def missing_glyphs(text, family, bold=False, italic=False):
-    """Visible characters of the text that the font (and its fallback fonts) cannot draw as outlines, color emoji
-    for instance: they disappear from the engraving. String without duplicates, in text order.
+    """Visible characters of the text that the font (and its fallback fonts) cannot draw as outlines, emoji for
+    instance: they disappear from the engraving. String without duplicates, in text order.
 
     Args:
         text: content.

@@ -289,6 +289,9 @@ Code : `laser_studio_plugins/tools/library/catalog.py`, `laser_studio_plugins/to
 **Plusieurs plateaux : finitions.** À l'import, « Remplacer » ne vide plus que le plateau affiché, comme l'annonce la question ; les autres plateaux restent. Un puzzle avec sa photo n'est jamais réparti sur plusieurs plateaux : la photo et la découpe restent ensemble. Quand la file d'attente s'arrête, seuls les plateaux déjà gravés en sont retirés : les jobs ajoutés à la main restent, comme avant. Sans onglet de gravure, la question « Changez la matière » entre deux plateaux ne bloque plus la fenêtre : l'arrêt d'urgence d'un autre graveur reste accessible.
 Code : `controllers/vector_editor.py`, `laser_studio_plugins/tools/puzzle/build.py`, `controllers/job_queue.py`, `ui/user_dialogs.py`, `ui/tabs/job_follow.py`. Tests : `test_plates.py`, `test_puzzle_image.py`, `test_controllers.py`.
 
+**Un caractère que la police ne connaît pas n'est plus gravé en rectangle vide.** Sur un ordinateur sans police d'émojis, un « 🎄 » dans le texte d'un dessous de verre, d'une boule de Noël, d'une guirlande ou d'un porte-clés devenait un petit rectangle, sans avertissement. Il est maintenant laissé de côté, et les outils qui signalent les caractères absents le signalent aussi dans ce cas.
+Code : `vector/text_outline.py`, `laser_studio_plugins/tools/garland/generator.py`. Tests : `test_text_height_rule.py`.
+
 ## [3.0.7] — 2026-12-23
 
 ### Ajouté
