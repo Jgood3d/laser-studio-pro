@@ -88,6 +88,9 @@ Code : `core/constants.py`, `ui/help/__init__.py`, `ui/app/menu/`. Tests : `test
 **Un dessin plus grand que le plateau se grave sur plusieurs plateaux.** Quand un modèle de la bibliothèque, une boîte ou un autre générateur (ou un SVG / DXF importé) dépasse du plateau, l'éditeur propose de répartir ses pièces sur 2 plateaux ou plus, ou de les ranger sur un seul si cela suffit. Une barre au-dessus du canevas passe de l'un à l'autre ; « Tout mettre en file d'attente » calcule tous les plateaux. À la fin de chacun, la file attend que vous ayez changé la matière et confirmé. Pour un dessin déjà présent : Disposer › « Répartir sur plusieurs plateaux… ». Les plateaux sont enregistrés dans le projet, et Ctrl+Z annule la répartition.
 Code : `vector/plates.py`, `controllers/plates.py`, `ui/vector_editor/plates_bar.py`, `models/vector_document.py`, `controllers/job_queue.py`, `controllers/job_follow.py`. Tests : `test_plates.py`, `test_job_follow.py`.
 
+**Bibliothèque : bac de rangement à façade basse** (catégorie Bureau). Un bac ouvert en cinq pièces assemblées par des tenons courts, dont les côtés descendent en pente vers l'avant. Longueur, largeur, hauteurs avant et arrière, pente, tenons, jeu et épaisseur du bois (2,5 à 6 mm) se règlent dans la fiche ; les tenons se répartissent tout seuls. La fiche montre un rendu 3D monté et éclaté.
+Code : `laser_studio_plugins/tools/library/bac_rangement.py`, `tools/library_photo.py`, `resources/library/bureau/bac-rangement/`. Tests : `test_library_builders.py`.
+
 ### Modifié
 **Aide en ligne dans la langue du logiciel.** F1, Aide › Documentation et le bouton « ? » des outils ouvrent la documentation en anglais, en allemand ou en espagnol quand l'interface est dans cette langue.
 
