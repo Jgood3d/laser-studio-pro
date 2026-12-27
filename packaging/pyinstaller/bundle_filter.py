@@ -23,9 +23,16 @@ installé sur la machine de compilation l'importerait encore.
 Les noms sont comparés sans préfixe ni extension, pour que la même liste
 serve sous Linux (libQt6Quick3D.so.6), Windows (Qt6Quick3D.dll) et macOS
 (QtQuick3D.framework).
+
+check_modules fait l'inverse : il arrête la compilation si un module de
+l'application n'est pas embarqué.
 """
 
+import os
 import re
+
+# Paquets de l'application dont chaque module doit être dans l'exécutable.
+APP_PACKAGES = ("laser_common", "laser_studio", "laser_studio_plugins")
 
 # Modules Qt (nom sans « Qt6 » ni « Qt ») dont aucune bibliothèque utilisée
 # ne dépend. Chaque nom couvre aussi ceux qui le prolongent : « Quick »
@@ -71,3 +78,24 @@ def is_unused(dest):
 def prune(toc):
     """Liste PyInstaller (a.binaries, a.datas) sans les fichiers inutiles."""
     return [entry for entry in toc if not is_unused(entry[0])]
+
+
+def app_modules(src):
+    """Noms des modules de l'application (APP_PACKAGES) trouvés dans le dossier `src`, sans les __main__."""
+    names = set()
+    for package in APP_PACKAGES:
+        for folder, _folders, files in os.walk(os.path.join(src, package)):
+            parts = os.path.relpath(folder, src).split(os.sep)
+            for file in files:
+                stem, extension = os.path.splitext(file)
+                if extension == ".py" and stem != "__main__":
+                    names.add(".".join(parts if stem == "__init__" else [*parts, stem]))
+    return names
+
+
+def check_modules(pure, src):
+    """Arrête la compilation (SystemExit) si un module de l'application manque dans la liste PyInstaller `pure`
+    (a.pure) : un module importé par son nom est invisible pour l'analyse, et l'exécutable démarre quand même."""
+    missing = sorted(app_modules(src) - {entry[0] for entry in pure})
+    if missing:
+        raise SystemExit("Modules de l'application absents de l'exécutable : " + ", ".join(missing))

@@ -5,7 +5,7 @@ import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "packaging", "pyinstaller"))
-from bundle_filter import is_unused, prune  # noqa: E402
+from bundle_filter import app_modules, check_modules, is_unused, prune  # noqa: E402
 
 
 class BundleFilterTests(unittest.TestCase):
@@ -49,7 +49,8 @@ class BundleFilterTests(unittest.TestCase):
                 return f.read()
         self.assertIn("packaging/pyinstaller/LaserStudioPro.spec", read("packaging", "linux", "build-linux.sh"))
         self.assertIn("packaging\\pyinstaller\\LaserStudioPro.spec", read("packaging", "windows", "build.bat"))
-        self.assertIn("from bundle_filter import prune", read("packaging", "macos", "LaserStudioPro.spec"))
+        self.assertIn("from bundle_filter import check_modules, prune",
+                      read("packaging", "macos", "LaserStudioPro.spec"))
         for name in ("requirements-linux.txt", "requirements-windows.txt"):
             self.assertIn("opencv-contrib-python-headless", read(name), name)
 
@@ -61,6 +62,27 @@ class BundleFilterTests(unittest.TestCase):
         src = spec.find('sys.path.insert(0, os.path.join(REPO_ROOT, "src"))')
         self.assertNotEqual(src, -1)
         self.assertLess(src, spec.index('hiddenimports += collect_submodules("laser_studio_plugins")'))
+
+    def test_every_application_module_is_declared_in_both_specs(self):
+        """Les modules prêtés aux plugins (plugin_api.LENT_MODULES) sont importés par leur nom : sans
+        collect_submodules, porte-clés et dessous de verre ne s'ouvraient pas dans l'exécutable 3.0.8."""
+        for folder in ("pyinstaller", "macos"):
+            with open(os.path.join(REPO, "packaging", folder, "LaserStudioPro.spec"), encoding="utf-8") as f:
+                spec = f.read().replace("'", '"')
+            with self.subTest(spec=folder):
+                self.assertIn('hiddenimports += collect_submodules("laser_studio")', spec)
+                self.assertIn('check_modules(a.pure, os.path.join(REPO_ROOT, "src"))', spec)
+
+    def test_a_missing_application_module_stops_the_build(self):
+        src = os.path.join(REPO, "src")
+        names = app_modules(src)
+        self.assertIn("laser_studio.vector.plate_texture", names)
+        self.assertIn("laser_studio_plugins.tools.keychain", names)
+        self.assertNotIn("laser_studio.__main__", names)
+        pure = [(name, "", "PYMODULE") for name in names]
+        check_modules(pure, src)
+        with self.assertRaisesRegex(SystemExit, "laser_studio.vector.plate_texture"):
+            check_modules([entry for entry in pure if entry[0] != "laser_studio.vector.plate_texture"], src)
 
 
 if __name__ == "__main__":
