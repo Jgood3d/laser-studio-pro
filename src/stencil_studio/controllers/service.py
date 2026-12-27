@@ -175,8 +175,8 @@ def version_info(req):
 class StudioService:
     """Computation of Stencil Studio on the image of the session, without interface.
 
-    Called by the Qt window. One computation at a time (lock); a preview overtaken by a newer request is not computed ("stale"); the last
-    result stays cached as long as the request does not change.
+    Called by the Qt window. One computation at a time (lock); a preview overtaken by a newer request is not
+    computed ("stale"); the last result stays cached as long as the request does not change.
     """
 
     def __init__(self, session):

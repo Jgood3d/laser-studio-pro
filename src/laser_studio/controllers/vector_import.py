@@ -6,7 +6,7 @@ VectorEditorController.import_objects.
     importer = VectorImporter(editor)        # editor.importer
     importer.open_dialog()                   # "Import SVG / DXF"
     importer.import_file(path)               # drag and drop
-    importer.import_stencil_export(path)     # export_ready signal of Stencil Studio
+    importer.stencil_objects(path)           # Stencil Studio export, read for the "stencil" tool
 """
 import io
 import os
@@ -17,7 +17,7 @@ import numpy as np
 from laser_studio.image.size import open_grayscale_image
 from laser_studio.controllers.image_object_actions import remembered_algorithm
 from laser_studio.controllers.stencil_import import (
-    import_summary, neutral_plate_strokes, remove_temporary_export, route_objects, route_tree, svg_layer_colors,
+    neutral_plate_strokes, route_objects, route_tree, svg_layer_colors,
 )
 from laser_studio.gcode.raster_objects import encode_image
 from laser_studio.i18n import tr
@@ -195,7 +195,7 @@ class VectorImporter:
     def stencil_objects(self, path):
         """SVG or DXF exported by Stencil Studio: (objects, statistics of route_objects), objects stored into the
         layers according to their original layer (LAYER_n layers created if needed), not laid yet. Raises an
-        error if the file is unreadable or empty. Used by import_stencil_export and by the Stencil Studio tool
+        error if the file is unreadable or empty. Used by the Stencil Studio tool
         (plugin_api.stencil_export_objects).
 
         Args:
@@ -223,30 +223,6 @@ class VectorImporter:
             raise ValueError(tr("vector.svg_empty"))
         colors = {} if route is route_objects else svg_layer_colors(path)
         return objects, route(objects, editor.layers, default_layer.id, focal=editor.machine.focal, colors=colors)
-
-    def import_stencil_export(self, path):
-        """SVG or DXF file exported by Stencil Studio: objects stored into the LSP layers according to their
-        original layer (controllers/stencil_import.py), in one undo step. On failure, standard import
-        (import_file), which explains the problem. The temporary file is then deleted.
-
-        Args:
-            path: SVG or DXF file of Stencil Studio.
-        """
-        editor = self.editor
-        try:
-            stats = None
-            if path.lower().endswith((".dxf", ".svg")) and editor.layers.layers:
-                objects, stats = self.stencil_objects(path)
-                if not editor.import_objects(objects):
-                    return
-            else:
-                self.import_file(path)
-            editor.status.emit(import_summary(path, stats))
-        except Exception as e:  # unreadable or empty file: the standard import shows the error
-            editor.status.emit(tr("stencil.import_fallback").format(error=e))
-            self.import_file(path)
-        finally:
-            remove_temporary_export(path)
 
     def _import_dxf(self, path, default_layer):
         """Import of a DXF (ASCII text): paths grouped by DXF layer, default LSP layer."""

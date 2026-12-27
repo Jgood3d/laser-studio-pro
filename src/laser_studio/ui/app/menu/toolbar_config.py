@@ -155,7 +155,7 @@ def load_toolbar_actions():
     cleaned = []
     for item in raw:
         item = RENAMED_ACTION_IDS.get(str(item), str(item))
-        if item == SEPARATOR or item in KNOWN_ACTION_IDS:
+        if item == SEPARATOR or (item in KNOWN_ACTION_IDS and item not in cleaned):
             cleaned.append(item)
     return cleaned or list(DEFAULT_ACTIONS)
 
