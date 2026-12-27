@@ -47,6 +47,9 @@ Para separar las placas por color (sección **Detalles**, «Separar las placas p
 **Cuentagotas** permite elegir los colores haciendo clic en la foto (ocho como máximo). Haga clic en el color
 de una placa para cambiarlo; las flechas cambian el orden de las placas. **Esc** detiene el cuentagotas.
 
+La pestaña **Representación** muestra entonces cada placa en su color, no en madera. El orden va del fondo hacia
+delante; «Las zonas claras son las más profundas» o una nueva imagen restablece el orden automático.
+
 Al importar, cada placa llega a su propia capa (LAYER_1, LAYER_2…), cada una de su color: puede cortarlas una
 tras otra.
 

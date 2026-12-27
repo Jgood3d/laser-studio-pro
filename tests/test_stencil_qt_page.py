@@ -370,6 +370,42 @@ class StencilPageTests(unittest.TestCase):
         self.assertFalse(view.picking)                                 # Escape stops the eyedropper
         self.assertTrue(page.isVisible())                              # without closing the page
 
+    def test_shaded_photo_split_by_colour_shows_its_colours_and_can_be_reordered(self):
+        folder = tempfile.mkdtemp(prefix="stencil-photo-")
+        self.addCleanup(shutil.rmtree, folder, True)
+        path = os.path.join(folder, "photo.png")
+        # Shaded photo: red to blue across, with strong shading (used to switch to tones, therefore to wood).
+        image = QImage(300, 300, QImage.Format.Format_RGB888)
+        for y in range(300):
+            for x in range(300):
+                light = 0.35 + 0.65 * abs((x + 2 * y) % 60 - 30) / 30
+                red, blue = (220, 40) if x < 150 else (40, 220)
+                image.setPixelColor(x, y, QColor(int(red * light), int(40 * light), int(blue * light)))
+        self.assertTrue(image.save(path))
+        page = self.page()
+        page.open_path(path)
+        page.mode_buttons.setCurrentIndex(page.mode_buttons.findData("layers"))
+        page.column.widgets["ml_sep"].setCurrentIndex(page.column.widgets["ml_sep"].findData("color"))
+        page.tabs.setCurrentIndex(2)
+        for view in ("render", "assembled"):
+            page.render_views.setCurrentIndex(page.render_views.findData(view))
+            self.settle(page)
+            shown = page.render_view.image
+            pixels = [shown.pixelColor(x, y) for x in range(0, shown.width(), 9) for y in range(0, shown.height(), 9)]
+            self.assertTrue(any(c.blue() > c.red() + 60 for c in pixels), view)      # no blue in wood
+            self.assertTrue(page.material_combo.isHidden())
+        palette = page.last_stats["ml_palette"]
+        self.assertGreaterEqual(len(palette), 2)
+        page.colors_panel.arrows[1].click()                            # first plate moved one step forward
+        self.settle(page)
+        self.assertEqual(page.last_stats["ml_palette"], [palette[1], palette[0]] + palette[2:])
+        page._changed("ml_invert", True)                               # gives the automatic order back
+        self.settle(page)
+        self.assertEqual(page.last_stats["ml_palette"], palette[::-1])
+        page.colors_panel.arrows[1].click()
+        page.open_path(IMAGE)                                          # another photo: its own order
+        self.assertEqual(page.state["ml_order"], "")
+
     def test_manual_bridge_added_moved_removed_and_undone(self):
         page = self.page()
         page.open_path(IMAGE)

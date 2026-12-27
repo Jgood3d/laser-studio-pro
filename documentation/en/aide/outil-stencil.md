@@ -45,6 +45,9 @@ To separate the plates by colour (**Details** section, "Separate the plates by":
 **Colour picker** lets you choose the colours by clicking on the photo (eight at most). Click a plate's
 colour to change it; the arrows change the order of the plates. **Esc** stops the picker.
 
+The **Render** tab then shows each plate in its own colour, not in wood. The order goes from back to front;
+"Light areas are the deepest" or a new image brings the automatic order back.
+
 On import, each plate lands on its own layer (LAYER_1, LAYER_2…), each with its own colour: you can cut
 them one after the other.
 

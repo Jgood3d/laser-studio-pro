@@ -1,4 +1,4 @@
-"""Colour analysis: flat or shaded image, palette, grouping of hues, pixel classes.
+"""Colour analysis: flat image, palette, grouping of hues, pixel classes.
 
 Part of the Stencil Studio computation (see `core/__init__.py`).
 """
@@ -29,38 +29,6 @@ def is_flat_image(rgb, valid=None, top=6, share=0.85):
             code = code[vm]
     cnt = np.sort(np.bincount(code.ravel()))[::-1]
     return float(cnt[:top].sum()) / max(1, code.size) >= share
-
-
-def is_shaded_image(rgb, valid=None):
-    """Tell whether the image is a shaded photo or figurine: many small variations, few plain areas.
-
-    Splitting by tones then usually works better than by dominant colours.
-
-    Args:
-        rgb: Image as an RGB uint8 array.
-        valid: Mask of the pixels that come from the photo, or None for all of them.
-
-    Returns:
-        True for a shaded image.
-    """
-    if is_flat_image(rgb, valid, top=8, share=0.78):
-        return False
-    small = cv2.resize(rgb, None, fx=min(1.0, 280.0 / max(rgb.shape[:2])), fy=min(1.0, 280.0 / max(rgb.shape[:2])),
-                       interpolation=cv2.INTER_AREA)
-    lab = cv2.cvtColor(small, cv2.COLOR_RGB2LAB)
-    L = lab[:, :, 0].astype(np.float32)
-    if valid is not None:
-        vm = cv2.resize(valid.astype(np.uint8), (small.shape[1], small.shape[0]), interpolation=cv2.INTER_NEAREST) > 0
-        if not vm.any():
-            return False
-    else:
-        vm = np.ones(L.shape, bool)
-    # high average local gradient + many distinct L levels → shading / photo
-    gx = cv2.Sobel(L, cv2.CV_32F, 1, 0, ksize=3)
-    gy = cv2.Sobel(L, cv2.CV_32F, 0, 1, ksize=3)
-    gmag = np.hypot(gx, gy)[vm]
-    levels = len(np.unique((L[vm] / 4.0).astype(np.int32)))
-    return float(np.median(gmag)) > 6.5 and levels >= 28
 
 
 def _chroma_boost(cen_lab, counts, total):

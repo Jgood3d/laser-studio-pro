@@ -94,7 +94,7 @@ EXPECTED = {
     'couleur : îlots gardés (pièces libres)': 1.0,
     'couleur : logo plein cadre (fond = couleur dominante)': 1.0,
     'multicouche : fond à part + gravure': 1.0,
-    'multicouche couleur : photo ombrée -> tons': 1.0,
+    'multicouche couleur : photo ombrée -> couleurs': 1.0,
     "couleur : pipette complétée jusqu'au nombre de plaques": 1.0,
 }
 TOL = {"default": 3.0, "grabcut": 12.0}
@@ -241,7 +241,7 @@ def measure():
     m["multicouche : 4 plaques + repères"] = float(len(ml.layers) == 4 and ml.stats.get("ml_pins") == 3
                                                   and len(ml.layer_polys) == 4 and ml.stats["contours"] > 8)
     # Colour separation: a flat-colour image (three clean bands). A gradient (shaded photo)
-    # switches to tone separation, checked separately.
+    # is also split by colour, as chosen: checked separately.
     bands = np.zeros((600, 600, 3), np.uint8)
     bands[:, :200], bands[:, 200:400], bands[:, 400:] = (200, 40, 40), (40, 150, 60), (40, 70, 190)
     mc = core.process(bands, core.Params(size_mm=100, output="layers", shape="circle", ring_mm=6, ml_layers=3,
@@ -252,8 +252,8 @@ def measure():
                                          ml_sep="color", ml_bg="own", ml_engrave=True))
     mt = core.process(np.dstack([np.tile(np.linspace(0, 255, 600, dtype=np.uint8), (600, 1))] * 3),
                       core.Params(size_mm=100, output="layers", shape="circle", ring_mm=6, ml_layers=3, ml_sep="color"))
-    m["multicouche couleur : photo ombrée -> tons"] = float(mt.stats.get("ml_sep_fallback") == "tone"
-                                                           and len(mt.layers) == 3)
+    m["multicouche couleur : photo ombrée -> couleurs"] = float(
+        len(mt.layers) == 3 and len(mt.stats.get("ml_palette", [])) == 3)
     _lg = np.zeros((120, 200, 3), np.uint8); _lg[:] = 255; _lg[30:90, 40:160] = (178, 58, 50)
     _lg = cv2.GaussianBlur(_lg, (0, 0), 1.2)
     _lr = core.layers_result(_lg, core.replace(core.Params(), output="layers", ml_sep="color", ml_layers=4))

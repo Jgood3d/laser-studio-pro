@@ -59,6 +59,10 @@ couleurs en cliquant sur la photo (huit au plus). Cliquez sur la couleur
 d'une plaque pour la changer ; les flèches changent l'ordre des plaques.
 **Échap** arrête la pipette.
 
+L'onglet **Rendu** montre alors chaque plaque dans sa couleur, et non en bois.
+L'ordre va du fond vers l'avant ; « Les zones claires sont les plus profondes »
+ou une nouvelle image remet l'ordre automatique.
+
 À l'import, chaque plaque arrive sur son propre calque (LAYER_1,
 LAYER_2…), chacun de sa couleur : vous pouvez les découper l'une après
 l'autre.
