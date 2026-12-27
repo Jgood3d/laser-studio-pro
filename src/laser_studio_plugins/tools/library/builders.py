@@ -23,6 +23,7 @@ from .cadre_eclaire import CADRE_DEFAULTS, cadre_photo_10x15_eclaire
 from .chevalet import CHEVALET_DEFAULTS, chevalet_photo
 from .horloge import HORLOGE_DEFAULTS, horloge_personnalisable
 from .lampe_tele import LAMPE_TELE_DEFAULTS, lampe_tele_retro
+from .marque_page import MARQUE_PAGE_DEFAULTS, marque_page
 
 
 # Generators by name (`parametric.builder` of an info.json) and default SVG they return.
@@ -34,6 +35,7 @@ BUILDERS = {
     "boite-lumineuse-led": boite_led_svg,
     "banc-coffre": banc_coffre,
     "bac-rangement": bac_rangement,
+    "marque-page-personnalisable": marque_page,
     "horloge-personnalisable": horloge_personnalisable,
     "arbre-de-vie-prenoms": arbre_de_vie_personnalisable,
 }
@@ -45,6 +47,7 @@ DEFAULTS = {
     "boite-lumineuse-led": BOITE_LED_DEFAULTS,
     "banc-coffre": BANC_DEFAULTS,
     "bac-rangement": BAC_DEFAULTS,
+    "marque-page-personnalisable": MARQUE_PAGE_DEFAULTS,
     "horloge-personnalisable": HORLOGE_DEFAULTS,
     "arbre-de-vie-prenoms": ARBRE_DEFAULTS,
 }

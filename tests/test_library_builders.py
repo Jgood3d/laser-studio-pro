@@ -10,7 +10,7 @@ import support  # noqa: F401
 from test_library import LIBRARY   # noqa: E402
 
 from laser_studio_plugins.tools.library import (   # noqa: E402
-    bac_rangement, bloc_note, boite_led, builders, cadre_eclaire, lampe_tele)
+    bac_rangement, bloc_note, boite_led, builders, cadre_eclaire, lampe_tele, marque_page)
 from laser_studio_plugins.tools.library.catalog import load_catalog, _unit   # noqa: E402
 
 try:
@@ -41,6 +41,7 @@ LOCATION = {
     "lampe-tele-retro": "lampes",
     "chevalet-photo": "bureau",
     "bac-rangement": "bureau",
+    "marque-page-personnalisable": "bureau",
     "boite-lumineuse-led": "lampes",
     "arbre-de-vie-prenoms": "maison",
 }
@@ -90,6 +91,71 @@ class ShippedDrawingsTests(unittest.TestCase):
                 for parameter in item.parameters:
                     with self.subTest(model=item.key, parameter=parameter.key):
                         self.assertEqual(parameter.default, builders.DEFAULTS[item.builder][parameter.key])
+
+
+class BookmarkTests(unittest.TestCase):
+    """Marque-pages : chaque forme, disposition et liseré mesure ce qu'elle doit et garde tout dans la matière."""
+
+    @staticmethod
+    def _svg(**values):
+        return marque_page.marque_page({**marque_page.MARQUE_PAGE_DEFAULTS, **values})
+
+    @staticmethod
+    def _outline(corners, inset=0.0, steps=24):
+        path = parse_path(marque_page.contour(corners, inset))
+        return [(p.real, p.imag) for segment in path for p in (segment.point(k / steps) for k in range(steps))]
+
+    def test_the_sheet_offers_every_shape(self):
+        item = next(i for c in load_catalog([LIBRARY]) for i in c.items
+                    if i.key == "bureau/marque-page-personnalisable")
+        shape = next(p for p in item.parameters if p.key == "shape")
+        self.assertEqual([int(v) for v in shape.choices], list(marque_page.SHAPES))
+
+    @unittest.skipIf(parse_path is None, "svg.path absent")
+    def test_shapes_measure_140_by_50(self):
+        for number in marque_page.SHAPES:
+            points = self._outline(marque_page.shape_corners(number))
+            xs, ys = zip(*points)
+            with self.subTest(shape=number):
+                # The rounded tip of the original drawing of shape 2 stops at 137.8 mm.
+                height = 137.84 if number == 2 else 140.0
+                self.assertAlmostEqual(max(xs) - min(xs), 50.0, delta=0.05)
+                self.assertAlmostEqual(max(ys) - min(ys), height, delta=0.05)
+
+    @unittest.skipIf(parse_path is None, "svg.path absent")
+    def test_hole_area_and_borders_stay_in_the_material(self):
+        for number, shape in marque_page.SHAPES.items():
+            corners = marque_page.shape_corners(number)
+            outline = self._outline(corners)
+            borders = [self._outline(corners, inset) for inset in (1.6, 2.0, 3.0)]
+            hole = 3.0
+            with self.subTest(shape=number):
+                self.assertGreater(min(abs(complex(x - 25, y - shape.hole_y)) for x, y in outline) - hole, 2.5)
+                self.assertGreater(min(abs(complex(x - 25, y - shape.hole_y)) for x, y in borders[-1]) - hole, 0.2)
+                self.assertGreater(shape.area[1] - shape.hole_y - hole, 2.0, "le trou touche l'image")
+                x0, y0, x1, y1 = shape.area
+                for k in range(11):
+                    x, y = x0 + (x1 - x0) * k / 10, y0 + (y1 - y0) * k / 10
+                    for point in ((x, y0), (x, y1), (x0, y), (x1, y)):
+                        self.assertTrue(_inside(*point, borders[-1]), f"zone hors du liseré : {point}")
+                for border, inset in zip(borders, (1.6, 2.0, 3.0)):
+                    for x, y in border:
+                        self.assertTrue(_inside(x, y, outline), "liseré hors du contour")
+                        near = min(abs(complex(x - a, y - b)) for a, b in outline)
+                        self.assertGreater(near, inset - 0.05)
+
+    def test_layouts_give_the_expected_texts_and_image(self):
+        for number in marque_page.SHAPES:
+            for layout, texts, image in ((1, 2, 1), (2, 0, 1), (3, 2, 0)):
+                with self.subTest(shape=number, layout=layout):
+                    svg = self._svg(shape=number, layout=layout)
+                    self.assertEqual(svg.count("<text "), texts)
+                    self.assertEqual(svg.count('data-image="Image"'), image)
+
+    def test_hole_and_border_choices(self):
+        self.assertNotIn("trou_ruban", self._svg(hole=0))
+        self.assertIn('r="3"', self._svg(hole=6))
+        self.assertEqual([self._svg(border=b).count('id="filet_') for b in (0, 1, 2)], [0, 1, 2])
 
 
 class LampTests(unittest.TestCase):

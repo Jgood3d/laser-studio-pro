@@ -1,0 +1,323 @@
+{
+  "title": {
+    "fr": "Marque-page personnalisable",
+    "en": "Customizable bookmark",
+    "de": "Personalisierbares Lesezeichen",
+    "es": "Marcapáginas personalizable"
+  },
+  "description": {
+    "fr": "Marque-page de 140 x 50 mm à votre image : dix formes au choix (rectangle, pointe, onglet, arche, ruban, étiquette, crayon, chat, cœur, fusée), une photo ou un dessin, un prénom et un message. Trois dispositions, liseré gravé simple ou double, trou pour un ruban ou un pompon.",
+    "en": "A 140 x 50 mm bookmark of your own: ten shapes (rectangle, point, tab, arch, ribbon, label, pencil, cat, heart, rocket), a photo or a drawing, a name and a message. Three layouts, single or double engraved border, hole for a ribbon or a tassel.",
+    "de": "Ein eigenes Lesezeichen, 140 x 50 mm: zehn Formen (Rechteck, Spitze, Lasche, Bogen, Band, Etikett, Bleistift, Katze, Herz, Rakete), ein Foto oder eine Zeichnung, ein Name und eine Nachricht. Drei Anordnungen, einfache oder doppelte gravierte Randlinie, Loch für ein Band oder eine Quaste.",
+    "es": "Marcapáginas de 140 x 50 mm a su gusto: diez formas (rectángulo, punta, pestaña, arco, cinta, etiqueta, lápiz, gato, corazón, cohete), una foto o un dibujo, un nombre y un mensaje. Tres disposiciones, filete grabado simple o doble, agujero para una cinta o una borla."
+  },
+  "tags": [
+    "marque-page",
+    "bookmark",
+    "signet",
+    "livre",
+    "book",
+    "lecture",
+    "reading",
+    "photo",
+    "image",
+    "prénom",
+    "name",
+    "texte",
+    "text",
+    "cadeau",
+    "gift",
+    "chat",
+    "cat",
+    "cœur",
+    "heart",
+    "crayon",
+    "pencil",
+    "fusée",
+    "rocket",
+    "école",
+    "school"
+  ],
+  "authors": [
+    "Communauté Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Trois formes d'après des fichiers DXF d'origine (source à préciser), les autres dessinées pour Laser Studio Pro",
+    "en": "Three shapes based on original DXF files (source to be specified), the others drawn for Laser Studio Pro",
+    "de": "Drei Formen nach Original-DXF-Dateien (Quelle noch anzugeben), die anderen für Laser Studio Pro gezeichnet",
+    "es": "Tres formas según archivos DXF originales (fuente por precisar), las demás dibujadas para Laser Studio Pro"
+  },
+  "added": "2026-12-27",
+  "thumbnail": "photo",
+  "labels": {
+    "Message": {
+      "fr": "Message",
+      "en": "Message",
+      "de": "Nachricht",
+      "es": "Mensaje"
+    }
+  },
+  "parametric": {
+    "builder": "marque-page-personnalisable",
+    "parameters": [
+      {
+        "key": "shape",
+        "label": {
+          "fr": "Forme",
+          "en": "Shape",
+          "de": "Form",
+          "es": "Forma"
+        },
+        "default": 1.0,
+        "min": 1.0,
+        "max": 10.0,
+        "step": 1.0,
+        "unit": "",
+        "section": "dimensions",
+        "choices": [
+          {
+            "value": 1.0,
+            "label": {
+              "fr": "Rectangle arrondi",
+              "en": "Rounded rectangle",
+              "de": "Abgerundetes Rechteck",
+              "es": "Rectángulo redondeado"
+            }
+          },
+          {
+            "value": 2.0,
+            "label": {
+              "fr": "Pointe",
+              "en": "Point",
+              "de": "Spitze",
+              "es": "Punta"
+            }
+          },
+          {
+            "value": 3.0,
+            "label": {
+              "fr": "Onglet",
+              "en": "Tab",
+              "de": "Lasche",
+              "es": "Pestaña"
+            }
+          },
+          {
+            "value": 4.0,
+            "label": {
+              "fr": "Arche",
+              "en": "Arch",
+              "de": "Bogen",
+              "es": "Arco"
+            }
+          },
+          {
+            "value": 5.0,
+            "label": {
+              "fr": "Ruban",
+              "en": "Ribbon",
+              "de": "Band",
+              "es": "Cinta"
+            }
+          },
+          {
+            "value": 6.0,
+            "label": {
+              "fr": "Étiquette",
+              "en": "Label",
+              "de": "Etikett",
+              "es": "Etiqueta"
+            }
+          },
+          {
+            "value": 7.0,
+            "label": {
+              "fr": "Crayon",
+              "en": "Pencil",
+              "de": "Bleistift",
+              "es": "Lápiz"
+            }
+          },
+          {
+            "value": 8.0,
+            "label": {
+              "fr": "Chat",
+              "en": "Cat",
+              "de": "Katze",
+              "es": "Gato"
+            }
+          },
+          {
+            "value": 9.0,
+            "label": {
+              "fr": "Cœur",
+              "en": "Heart",
+              "de": "Herz",
+              "es": "Corazón"
+            }
+          },
+          {
+            "value": 10.0,
+            "label": {
+              "fr": "Fusée",
+              "en": "Rocket",
+              "de": "Rakete",
+              "es": "Cohete"
+            }
+          }
+        ]
+      },
+      {
+        "key": "hole",
+        "label": {
+          "fr": "Trou pour le ruban",
+          "en": "Ribbon hole",
+          "de": "Loch für das Band",
+          "es": "Agujero para la cinta"
+        },
+        "default": 5.0,
+        "min": 0.0,
+        "max": 6.0,
+        "step": 1.0,
+        "unit": "",
+        "section": "dimensions",
+        "choices": [
+          {
+            "value": 0.0,
+            "label": {
+              "fr": "Sans trou",
+              "en": "No hole",
+              "de": "Ohne Loch",
+              "es": "Sin agujero"
+            }
+          },
+          {
+            "value": 3.0,
+            "label": {
+              "fr": "3 mm",
+              "en": "3 mm",
+              "de": "3 mm",
+              "es": "3 mm"
+            }
+          },
+          {
+            "value": 4.0,
+            "label": {
+              "fr": "4 mm",
+              "en": "4 mm",
+              "de": "4 mm",
+              "es": "4 mm"
+            }
+          },
+          {
+            "value": 5.0,
+            "label": {
+              "fr": "5 mm",
+              "en": "5 mm",
+              "de": "5 mm",
+              "es": "5 mm"
+            }
+          },
+          {
+            "value": 6.0,
+            "label": {
+              "fr": "6 mm",
+              "en": "6 mm",
+              "de": "6 mm",
+              "es": "6 mm"
+            }
+          }
+        ]
+      },
+      {
+        "key": "layout",
+        "label": {
+          "fr": "Disposition",
+          "en": "Layout",
+          "de": "Anordnung",
+          "es": "Disposición"
+        },
+        "default": 1.0,
+        "min": 1.0,
+        "max": 3.0,
+        "step": 1.0,
+        "unit": "",
+        "section": "decor",
+        "choices": [
+          {
+            "value": 1.0,
+            "label": {
+              "fr": "Image et textes",
+              "en": "Image and texts",
+              "de": "Bild und Texte",
+              "es": "Imagen y textos"
+            }
+          },
+          {
+            "value": 2.0,
+            "label": {
+              "fr": "Grande image",
+              "en": "Large image",
+              "de": "Großes Bild",
+              "es": "Imagen grande"
+            }
+          },
+          {
+            "value": 3.0,
+            "label": {
+              "fr": "Textes en long",
+              "en": "Texts lengthwise",
+              "de": "Texte längs",
+              "es": "Textos a lo largo"
+            }
+          }
+        ]
+      },
+      {
+        "key": "border",
+        "label": {
+          "fr": "Liseré gravé",
+          "en": "Engraved border",
+          "de": "Gravierte Randlinie",
+          "es": "Filete grabado"
+        },
+        "default": 0.0,
+        "min": 0.0,
+        "max": 2.0,
+        "step": 1.0,
+        "unit": "",
+        "section": "decor",
+        "choices": [
+          {
+            "value": 0.0,
+            "label": {
+              "fr": "Aucun",
+              "en": "None",
+              "de": "Keine",
+              "es": "Ninguno"
+            }
+          },
+          {
+            "value": 1.0,
+            "label": {
+              "fr": "Simple",
+              "en": "Single",
+              "de": "Einfach",
+              "es": "Simple"
+            }
+          },
+          {
+            "value": 2.0,
+            "label": {
+              "fr": "Double",
+              "en": "Double",
+              "de": "Doppelt",
+              "es": "Doble"
+            }
+          }
+        ]
+      }
+    ]
+  }
+}
