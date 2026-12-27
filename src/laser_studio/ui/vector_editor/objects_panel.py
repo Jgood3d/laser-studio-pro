@@ -37,6 +37,25 @@ TOP_ROLE = Qt.ItemDataRole.UserRole + 2        # document object containing it (
 MAX_TEXT_CHARS = 28
 
 
+# Stored shape type (kept as is in the projects) -> translation key of its displayed name.
+SHAPE_KEYS = {"Rectangle": "objects.shape.rectangle", "Ellipse": "objects.shape.ellipse",
+              ShapeObject.POLYGON: "objects.shape.polygon", ShapeObject.STAR: "objects.shape.star",
+              ShapeObject.SPIRAL: "objects.shape.spiral", "Ligne": "objects.shape.line"}
+
+
+def shape_label(shape_type):
+    """Displayed name of a shape type, in the language of the interface.
+
+    Args:
+        shape_type: stored type of the shape ("Rectangle", ShapeObject.POLYGON…).
+
+    Returns:
+        The translated name; an unknown type is shown as stored.
+    """
+    key = SHAPE_KEYS.get(shape_type)
+    return tr(key) if key else shape_type
+
+
 def object_label(obj):
     """Displayed name: that given by the user, otherwise what the object is.
 
@@ -55,9 +74,9 @@ def object_label(obj):
         text = " ".join(str(obj.text).split())
         if len(text) > MAX_TEXT_CHARS:
             text = text[:MAX_TEXT_CHARS - 1] + "…"
-        return f"« {text} »"
+        return tr("objects.quoted_text").format(text=text)
     if isinstance(obj, ShapeObject):
-        return obj.shape_type
+        return shape_label(obj.shape_type)
     if isinstance(obj, SvgPathObject):
         return tr("objects.path")
     if isinstance(obj, RasterObject):
