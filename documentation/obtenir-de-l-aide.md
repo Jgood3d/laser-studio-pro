@@ -5,6 +5,7 @@
 - [Questions fréquentes](faq.md) : gratuité, compatibilité, fichiers, réglages.
 - [Ça ne marche pas, que faire](guide/depannage.md) : les problèmes les plus courants, par symptôme.
 - [Erreurs et alarmes GRBL](materiel/erreurs-grbl.md) : ce que veulent dire `error:N` et `ALARM:N`.
+- [Les vidéos de présentation](https://www.youtube.com/@LaserStudioPro) sur la chaîne YouTube Laser Studio Pro : prise en main, outils, gravure pas à pas.
 - Dans le logiciel, **F3** retrouve une commande par son nom, et **F1** ouvre cette documentation.
 
 ## Demander de l'aide

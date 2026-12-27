@@ -6,10 +6,10 @@ from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QMessageBox
 
-from laser_studio.core.constants import DOC_LANGUAGES, DOC_URL, HELP_HOME
+from laser_studio.core.constants import DOC_LANGUAGES, DOC_URL, HELP_HOME, YOUTUBE_URL
 from laser_studio.i18n import get_current_language, tr
 
-__all__ = ["doc_url", "open_documentation"]
+__all__ = ["doc_url", "open_documentation", "open_videos"]
 
 
 def doc_url(page=HELP_HOME, language=None):
@@ -38,11 +38,37 @@ def open_documentation(page=HELP_HOME, parent=None):
     Returns:
         True if the browser opened, False after showing the address to copy.
     """
-    url = doc_url(page)
+    return _open_in_browser(doc_url(page), tr("menu.help.documentation"), "help.open_failed", parent)
+
+
+def open_videos(parent=None):
+    """Open the YouTube channel of the project in the browser; if it does not open, give the address to copy.
+
+    Args:
+        parent: parent of the message box.
+
+    Returns:
+        True if the browser opened, False after showing the address to copy.
+    """
+    return _open_in_browser(YOUTUBE_URL, tr("menu.help.videos"), "help.videos_open_failed", parent)
+
+
+def _open_in_browser(url, title, failed_key, parent):
+    """Open `url` in the browser; if it does not open, show the message `failed_key` with the address to copy.
+
+    Args:
+        url: web address.
+        title: title of the message box.
+        failed_key: translation key of the message, with an {url} field.
+        parent: parent of the message box.
+
+    Returns:
+        True if the browser opened, False after showing the address to copy.
+    """
     if QDesktopServices.openUrl(QUrl(url)):
         return True
-    box = QMessageBox(QMessageBox.Icon.Warning, tr("menu.help.documentation"),
-                      tr("help.open_failed").format(url=f'<a href="{url}">{url}</a>'), parent=parent)
+    box = QMessageBox(QMessageBox.Icon.Warning, title,
+                      tr(failed_key).format(url=f'<a href="{url}">{url}</a>'), parent=parent)
     box.setTextFormat(Qt.TextFormat.RichText)
     box.setTextInteractionFlags(Qt.TextInteractionFlag.TextBrowserInteraction)
     box.exec()

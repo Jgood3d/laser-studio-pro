@@ -1,5 +1,5 @@
-"""Help menu: version, action search, documentation, first steps, diagnostic log, then "À propos et soutien" (about
-and support: support, community, ko-fi).
+"""Help menu: version, action search, documentation, videos (YouTube), first steps, diagnostic log, then
+"À propos et soutien" (about and support: support, community, ko-fi).
 """
 
 from PyQt6.QtWidgets import QMenu
@@ -16,6 +16,7 @@ class HelpMenu(QMenu):
         self.addSeparator()
         self.addAction(actions.search)
         self.addAction(actions.documentation)
+        self.addAction(actions.videos)
         self.addAction(actions.first_steps)
         self.addAction(actions.diagnostic_log)
         self.addSeparator()

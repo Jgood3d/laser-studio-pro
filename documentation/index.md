@@ -19,6 +19,14 @@ un seul logiciel, sous Windows, macOS et Linux.
 
 ![L'étape Préparer : une photo tramée sur le plateau, prête à graver](images/screenshots/04-onglet-preparer.png)
 
+## Voir en vidéo
+
+La prise en main de Laser Studio Pro en quelques minutes. D'autres vidéos sont sur la [chaîne YouTube Laser Studio Pro](https://www.youtube.com/@LaserStudioPro).
+
+<div class="lsp-video">
+<iframe src="https://www.youtube-nocookie.com/embed/aAe80fY_a7U?start=38" title="Prise en main de Laser Studio Pro" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
 ## Ce que vous pouvez faire
 
 <div class="grid cards" markdown>

@@ -13,7 +13,7 @@ from laser_studio.core.constants import HELP_HOME
 from laser_studio.ui.about import AboutDialog
 from laser_studio.ui.app.theme import apply_app_theme
 from laser_studio.ui.dialogs.action_search import ActionSearchPanel
-from laser_studio.ui.help import open_documentation
+from laser_studio.ui.help import open_documentation, open_videos
 from laser_studio.ui.settings.categories import SettingsCategories
 from laser_studio.ui.settings.window import SettingsWindow
 from laser_studio.ui.utils import busy_cursor
@@ -49,6 +49,10 @@ class WindowForms:
             page: page of the documentation site, as a relative link.
         """
         open_documentation(page, self.parent)
+
+    def videos(self):
+        """YouTube channel of the project (presentation videos), in the browser."""
+        open_videos(self.parent)
 
     # -- tools
 

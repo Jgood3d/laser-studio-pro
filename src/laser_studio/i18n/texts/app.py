@@ -347,6 +347,14 @@ TEXTS = {
     "menu.help.version": {"fr": "Version", "en": "Version", "de": "Version", "es": "Versión"},
     "menu.help.documentation": {"fr": "Documentation", "en": "Documentation",
                                  "de": "Dokumentation", "es": "Documentación"},
+    "menu.help.videos": {"fr": "Vidéos (YouTube)", "en": "Videos (YouTube)",
+                         "de": "Videos (YouTube)", "es": "Vídeos (YouTube)"},
+    "help.videos_open_failed": {
+        "fr": "Le navigateur ne s'est pas ouvert. Les vidéos sont à l'adresse :<br>{url}",
+        "en": "The web browser did not open. The videos are at:<br>{url}",
+        "de": "Der Browser wurde nicht geöffnet. Die Videos finden Sie unter:<br>{url}",
+        "es": "El navegador no se ha abierto. Los vídeos están en:<br>{url}",
+    },
     "help.open_failed": {
         "fr": "Le navigateur ne s'est pas ouvert. La documentation est à l'adresse :<br>{url}",
         "en": "The web browser did not open. The documentation is at:<br>{url}",

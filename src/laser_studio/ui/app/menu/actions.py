@@ -99,6 +99,7 @@ class AppActions(QObject):
     # Help
     documentation_requested = pyqtSignal()
     first_steps_requested = pyqtSignal()
+    videos_requested = pyqtSignal()           # YouTube channel of the project, in the browser
     search_requested = pyqtSignal()           # search for an action by its name (F3)
     diagnostic_log_requested = pyqtSignal()   # startup and connection log, to copy for support
     about_requested = pyqtSignal()      # "À propos et soutien" (about): presentation, support, community, ko-fi
@@ -420,6 +421,8 @@ class AppActions(QObject):
             self.documentation_requested,
         )
         self.documentation.setShortcut(QKeySequence.StandardKey.HelpContents)
+        # Presentation videos: YouTube channel of the project, in the browser.
+        self.videos = self._action(QIcon(), tr("menu.help.videos"), self.videos_requested)
         # Action search (controllers/action_search.py). Shortcut for the whole application: the full screen
         # tab and the settings windows are other windows.
         self.search = self._action(

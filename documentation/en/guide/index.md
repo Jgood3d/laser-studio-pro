@@ -1,5 +1,11 @@
 # Getting started guide
 
+Getting started with Laser Studio Pro in a few minutes (in French). More videos are on the [Laser Studio Pro YouTube channel](https://www.youtube.com/@LaserStudioPro).
+
+<div class="lsp-video">
+<iframe src="https://www.youtube-nocookie.com/embed/aAe80fY_a7U?start=38" title="Getting started with Laser Studio Pro" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
 Never engraved before? This guide takes you step by step: set up your engraver once and for all,
 understand layers and materials, then make your first pieces through concrete examples.
 
