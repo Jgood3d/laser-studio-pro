@@ -75,14 +75,6 @@ Pour sortir la version X.Y.Z :
    `git diff`, lancer les tests, commiter (`chore(release): version X.Y.Z`),
    puis MR de `release/X.Y.Z` vers `Dev` ;
 3. une fois fusionnée, MR de `Dev` vers `main`.
-   **Une seule fois, à la première version qui publie la documentation
-   Zensical** : avant de fusionner cette MR, le propriétaire du dépôt (Julien,
-   seul à pouvoir changer ce réglage) passe *Settings › Pages › Build and
-   deployment › Source* sur **GitHub Actions** (au lieu de « Deploy from a
-   branch », `main` / `docs/`). Sinon le job `deploy` du workflow
-   Documentation échoue. Après la fusion, vérifier que le workflow
-   Documentation est vert sur `main` et ouvrir
-   https://jgood3d.github.io/laser-studio-pro/.
    Après la fusion, sur `main`,
    poser et pousser le tag : `git tag -a vX.Y.Z -m "Version X.Y.Z"` puis
    `git push origin vX.Y.Z` (le tag doit être égal à `APP_VERSION`) ;

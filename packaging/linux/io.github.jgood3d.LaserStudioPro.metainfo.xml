@@ -91,6 +91,11 @@
   <content_rating type="oars-1.1"/>
 
   <releases>
+    <release version="3.0.8" date="2026-12-27">
+      <description>
+        <p>An unexpected error no longer closes the application: a window offers to copy a report and open the log. The vector editor gains QR codes and can convert any object, including shapes, sketches and groups, to a path (Ctrl+Shift+C). The box, Christmas ornament, garland and coaster tools are redesigned, Stencil Studio joins the tools, the image engraving adds a charcoal filter and crop formats, the camera background remembers a correction for each part thickness, and the whole documentation is available in English, German and Spanish.</p>
+      </description>
+    </release>
     <release version="3.0.7" date="2026-12-23">
       <description>
         <p>The G-Code is now computed automatically when opening the Engrave page, and an outdated G-Code is never sent. The editor toolbar follows the selected object, the key ring, puzzle and generators windows are redesigned and keep their settings, each material profile can have its own preview colors, and a new documentation website gathers installation, guide and help. F7 and F8 pause and resume engravings again.</p>
