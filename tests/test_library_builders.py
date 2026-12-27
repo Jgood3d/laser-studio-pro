@@ -9,7 +9,8 @@ import xml.etree.ElementTree as ET
 import support  # noqa: F401
 from test_library import LIBRARY   # noqa: E402
 
-from laser_studio_plugins.tools.library import bloc_note, boite_led, builders, cadre_eclaire, lampe_tele   # noqa: E402
+from laser_studio_plugins.tools.library import (   # noqa: E402
+    bac_rangement, bloc_note, boite_led, builders, cadre_eclaire, lampe_tele)
 from laser_studio_plugins.tools.library.catalog import load_catalog, _unit   # noqa: E402
 
 try:
@@ -39,6 +40,7 @@ LOCATION = {
     "cadre-photo-10x15-eclaire": "cadres",
     "lampe-tele-retro": "lampes",
     "chevalet-photo": "bureau",
+    "bac-rangement": "bureau",
     "boite-lumineuse-led": "lampes",
     "arbre-de-vie-prenoms": "maison",
 }
@@ -143,6 +145,86 @@ def _to_piece(name, values, point):
     }
     found, coords = slabs[name]
     return coords if found else None
+
+
+class TrayTests(unittest.TestCase):
+    """Bac de rangement (bac_rangement.py), repris de cinq DXF."""
+
+    @staticmethod
+    def values(**kw):
+        return dict(bac_rangement.BAC_DEFAULTS, clearance=0.0, **kw)
+
+    @staticmethod
+    def area(outline):
+        return abs(sum(a[0] * b[1] - b[0] * a[1] for a, b in zip(outline, outline[1:] + outline[:1]))) / 2
+
+    def test_the_default_model_is_that_of_the_original_files(self):
+        pieces = bac_rangement.bac_pieces(self.values())
+        self.assertEqual({name: size for name, (_o, *size) in pieces.items()}, {
+            "Cote_gauche": [200.0, 100.0], "Cote_droit": [200.0, 100.0], "Dessous": [200.0, 86.0],
+            "Arriere": [86.0, 100.0], "Avant": [86.0, 70.0]})
+        side = pieces["Cote_gauche"][0]
+        self.assertEqual(side[:3], [(0.0, 30.0), (80.0, 0.0), (200.0, 0.0)])
+        tenons = [a for a, _b in bac_rangement.bac_tenons(0.0, 200.0, 5.0)]
+        self.assertEqual(tenons, [10.0, 31.875, 53.75, 75.625, 97.5, 119.375, 141.25, 163.125, 185.0])
+
+    def test_the_parts_fill_the_walls_without_overlap_or_gap(self):
+        rng = random.Random(5)
+        for kw in ({}, {"thickness": 6.0, "length": 300.0, "width": 120.0, "finger": 8.0},
+                   {"thickness": 2.5, "length": 80.0, "width": 50.0, "height_back": 40.0, "height_front": 30.0,
+                    "slope": 580.0},
+                   {"height_front": 400.0, "height_back": 60.0}):
+            values = self.values(**kw)
+            t, length, width, back, front, slope, _finger = bac_rangement.bac_sizes(values)
+            pieces = bac_rangement.bac_pieces(values)
+            inverse = {"Cote_gauche": lambda x, y, z: (y >= width - t, (x, back - z)),
+                       "Cote_droit": lambda x, y, z: (y <= t, (length - x, back - z)),
+                       "Dessous": lambda x, y, z: (z <= t, (x, y)),
+                       "Arriere": lambda x, y, z: (x >= length - t, (y, back - z)),
+                       "Avant": lambda x, y, z: (x <= t, (y, front - z))}
+            for _ in range(6000):
+                x, y, z = rng.uniform(0, length), rng.uniform(0, width), rng.uniform(0, back)
+                hits = [name for name, local in inverse.items()
+                        if local(x, y, z)[0] and _inside(*local(x, y, z)[1], pieces[name][0])]
+                top = min(back, front + (back - front) * x / slope)
+                in_side = y < t or y > width - t
+                low_front = x < t and not in_side
+                shell = z < (top if in_side else front if low_front else back) and (
+                    in_side or z < t or x < t or x > length - t)
+                with self.subTest(kw=kw, point=(x, y, z)):
+                    self.assertEqual(len(hits), 1 if shell else 0, hits)
+            for name, (outline, _w, _h) in pieces.items():            # the drawing goes where the picture shows it
+                place = bac_rangement.bac_placement(name, values)
+                for u, v in outline[::7]:
+                    slab, local = inverse[name](*place(u, v, 0.5))
+                    self.assertTrue(slab)
+                    self.assertAlmostEqual(local[0], u)
+                    self.assertAlmostEqual(local[1], v)
+
+    def test_every_setting_gives_whole_parts(self):
+        info = next(i for c in load_catalog([LIBRARY]) for i in c.items if i.key.endswith("/bac-rangement"))
+        ranges = {p.key: p for p in info.parameters}
+        ends = {key: (p.minimum, p.maximum) for key, p in ranges.items()}
+        self.assertEqual(set(ends), set(bac_rangement.BAC_DEFAULTS))
+        rng = random.Random(9)
+        for _ in range(400):
+            values = {key: rng.choice(bounds) for key, bounds in ends.items()}
+            with self.subTest(values=values):
+                t = values["thickness"]
+                for name, (outline, w, h) in bac_rangement.bac_pieces(values).items():
+                    xs, ys = [p[0] for p in outline], [p[1] for p in outline]
+                    self.assertAlmostEqual(min(xs), 0.0)
+                    self.assertAlmostEqual(max(xs), w)
+                    self.assertAlmostEqual(max(ys), h)
+                    for a, b in zip(outline, outline[1:] + outline[:1]):
+                        self.assertGreater(abs(a[0] - b[0]) + abs(a[1] - b[1]), 1.0, name)   # no crossed tenon
+                    self.assertGreater(self.area(outline), (w - 2 * t) * (h - 2 * t) * 0.5)
+
+    def test_the_clearance_widens_the_notches_only(self):
+        tight, loose = (bac_rangement.bac_pieces(dict(self.values(), clearance=c)) for c in (0.0, 0.4))
+        for name in ("Arriere", "Avant"):
+            self.assertEqual(tight[name], loose[name])
+        self.assertLess(self.area(loose["Cote_gauche"][0]), self.area(tight["Cote_gauche"][0]))
 
 
 class LightBoxTests(unittest.TestCase):

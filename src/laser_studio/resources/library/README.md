@@ -78,7 +78,7 @@ Un modèle ordinaire est un SVG fixe. Quand ses **dimensions** doivent se régle
 - **Assemblages** (fentes, tenons) : l'épaisseur du bois (`thickness`) va de 2,5 à 6 mm par pas de 0,1 mm pour tous les modèles, et le **jeu des fentes** (`clearance`, 0,1 mm par défaut, de 0 à 0,4 mm) s'ajoute à l'épaisseur dans chaque fente ; il est commun aux modèles assemblés (la fiche le retient d'un modèle à l'autre).
 - Le générateur rend un SVG qui suit la convention ci-dessus (calques `Cut` / `Engrave`, textes remplaçables) : aperçu, textes, options et import sont ceux des autres modèles. La fiche recalcule l'aperçu à chaque changement.
 - Le **SVG du dossier** est le dessin aux dimensions par défaut (vignette de la grille, import direct sans passer par la fiche). Il est produit par le générateur : le régénérer avec `python -m laser_studio_plugins.tools.library.builders` après toute modification de celui-ci (`tests/test_library_parametric.py` le vérifie).
-- Exemple : « Support bloc-note et stylo » (catégorie Bureau). Chaque générateur a son module dans `laser_studio_plugins/tools/library/` (`bloc_note.py`, `cadre_eclaire.py`, `lampe_tele.py`, `chevalet.py`, `boite_led.py`, `banc_coffre.py`, `horloge.py`, `arbre_de_vie.py`), `builders.py` les réunit.
+- Exemple : « Support bloc-note et stylo » (catégorie Bureau). Chaque générateur a son module dans `laser_studio_plugins/tools/library/` (`bloc_note.py`, `cadre_eclaire.py`, `lampe_tele.py`, `chevalet.py`, `boite_led.py`, `bac_rangement.py`, `banc_coffre.py`, `horloge.py`, `arbre_de_vie.py`), `builders.py` les réunit.
 
 ## Préparer le SVG : la convention
 

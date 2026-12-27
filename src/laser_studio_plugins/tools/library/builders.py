@@ -15,6 +15,7 @@ import os
 import sys
 
 from .arbre_de_vie import ARBRE_DEFAULTS, arbre_de_vie_personnalisable
+from .bac_rangement import BAC_DEFAULTS, bac_rangement
 from .banc_coffre import BANC_DEFAULTS, banc_coffre
 from .bloc_note import NOTEPAD_DEFAULTS, notepad_holder_svg
 from .boite_led import BOITE_LED_DEFAULTS, boite_led_svg
@@ -32,6 +33,7 @@ BUILDERS = {
     "chevalet-photo": chevalet_photo,
     "boite-lumineuse-led": boite_led_svg,
     "banc-coffre": banc_coffre,
+    "bac-rangement": bac_rangement,
     "horloge-personnalisable": horloge_personnalisable,
     "arbre-de-vie-prenoms": arbre_de_vie_personnalisable,
 }
@@ -42,6 +44,7 @@ DEFAULTS = {
     "chevalet-photo": CHEVALET_DEFAULTS,
     "boite-lumineuse-led": BOITE_LED_DEFAULTS,
     "banc-coffre": BANC_DEFAULTS,
+    "bac-rangement": BAC_DEFAULTS,
     "horloge-personnalisable": HORLOGE_DEFAULTS,
     "arbre-de-vie-prenoms": ARBRE_DEFAULTS,
 }

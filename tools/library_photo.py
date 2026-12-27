@@ -24,7 +24,7 @@ import numpy as np   # noqa: E402
 import mapbox_earcut   # noqa: E402
 from PIL import Image, ImageDraw, ImageFilter, ImageFont   # noqa: E402
 
-from laser_studio_plugins.tools.library import boite_led   # noqa: E402
+from laser_studio_plugins.tools.library import bac_rangement, boite_led   # noqa: E402
 
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
 FONT_FILE = os.path.join(REPO, "src", "laser_studio", "resources", "fonts", "Rubik-Regular.ttf")
@@ -381,7 +381,35 @@ def box_photo(values):
     return compose(left, right, ("Monté, ruban LED allumé", "Vue éclatée"), size)
 
 
+# ----------------------------------------------------------------------
+# Model: desk tray with a low front
+# ----------------------------------------------------------------------
+def tray_meshes(values, explode):
+    """Maillages du bac, éclaté de `explode` mm (0 = monté)."""
+    shift = {"Dessous": (0, 0, -explode), "Avant": (-explode, 0, 0), "Arriere": (explode, 0, 0),
+             "Cote_gauche": (0, explode, 0), "Cote_droit": (0, -explode, 0)}
+    meshes = []
+    for name, (contour, _w, _h) in bac_rangement.bac_pieces(values).items():
+        base = bac_rangement.bac_placement(name, values)
+
+        def place(u, v, f, base=base, move=shift[name]):
+            return tuple(a + b for a, b in zip(base(u, v, f), move))
+
+        meshes.append(plate_mesh(name, [contour], place, values["thickness"]))
+    return meshes
+
+
+def tray_photo(values):
+    values = dict(values, clearance=0.0)                    # joints closed on the picture
+    size = (780, 560)
+    angles = math.radians(52), math.radians(32)             # the low front on the left, the inside visible
+    left = view(tray_meshes(values, 0.0), *angles, size, glow_on=False)
+    right = view(tray_meshes(values, 0.45 * values["width"]), *angles, size, glow_on=False)
+    return compose(left, right, ("Monté", "Vue éclatée"), size)
+
+
 MODELS = {
+    "bac-rangement": (tray_photo, bac_rangement.BAC_DEFAULTS, os.path.join("bureau", "bac-rangement")),
     "boite-lumineuse-led": (box_photo, boite_led.BOITE_LED_DEFAULTS, os.path.join("lampes", "boite-lumineuse-led")),
 }
 

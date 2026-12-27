@@ -1,0 +1,2 @@
+**Bibliothèque : bac de rangement à façade basse** (catégorie Bureau). Un bac ouvert en cinq pièces assemblées par des tenons courts, dont les côtés descendent en pente vers l'avant. Longueur, largeur, hauteurs avant et arrière, pente, tenons, jeu et épaisseur du bois (2,5 à 6 mm) se règlent dans la fiche ; les tenons se répartissent tout seuls. La fiche montre un rendu 3D monté et éclaté.
+Code : `laser_studio_plugins/tools/library/bac_rangement.py`, `tools/library_photo.py`, `resources/library/bureau/bac-rangement/`. Tests : `test_library_builders.py`.
