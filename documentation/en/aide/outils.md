@@ -223,7 +223,3 @@ the console is refused: stopping goes through **Pause** or **Emergency stop**.
 
 If the engraver is **paused** on connection ("Hold" state), the console says so: click **Resume** (green
 button, F8). Its settings are read afterwards (while paused, GRBL refuses to give them).
-
----
-
-*The previous version of Stencil Studio (menu **Tools › Stencil Studio**), the workshop for stencils and light effects, has its own separate documentation.*

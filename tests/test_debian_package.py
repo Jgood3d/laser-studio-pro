@@ -12,7 +12,7 @@ DEBIAN_NAMES = {
     "numpy": "python3-numpy", "opencv-contrib-python-headless": "python3-opencv", "pillow": "python3-pil",
     # Fedora package build: the spec renames opencv-contrib-python-headless to opencv in pyproject.toml.
     "opencv": "python3-opencv",
-    "PyQt6": "python3-pyqt6", "PyQt6-WebEngine": "python3-pyqt6.qtwebengine", "pyqtgraph": "python3-pyqtgraph",
+    "PyQt6": "python3-pyqt6", "pyqtgraph": "python3-pyqtgraph",
     "pyserial": "python3-serial", "pyyaml": "python3-yaml", "scipy": "python3-scipy", "svg.path": "python3-svg.path",
 }
 

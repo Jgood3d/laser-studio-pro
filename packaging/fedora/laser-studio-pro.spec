@@ -132,7 +132,6 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.meta
 %pyproject_check_import -e stencil_studio.selftest
 %if %{with tests}
 export QT_QPA_PLATFORM=offscreen
-export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
 # One process per test file: a Qt timer left by one file cannot fire during the next one
 # (Python 3.14 crashed that way on Copr). faulthandler names the line if it crashes.
 for t in tests/test_*.py; do

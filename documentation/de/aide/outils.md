@@ -234,7 +234,3 @@ Während einer Gravur wird die Konsole verweigert: Gestoppt wird über **Pause**
 Ist der Lasergravierer bei der Verbindung **pausiert** (Zustand „Hold“), sagt es die Konsole: Klicken Sie auf
 **Fortsetzen** (grüne Schaltfläche, F8). Seine Einstellungen werden danach gelesen (im Pausenzustand
 verweigert GRBL ihre Herausgabe).
-
----
-
-*Die vorherige Version von Stencil Studio (Menü **Werkzeuge › Stencil Studio**), die Werkstatt für Schablonen und Lichteffekte, hat eine eigene, separate Dokumentation.*

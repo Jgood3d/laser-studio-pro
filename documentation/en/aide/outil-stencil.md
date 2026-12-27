@@ -2,10 +2,10 @@
 
 [‹ Back to the tools](outils.md)
 
-**Tools › Stencil Studio (new version)…** A photo or a drawing becomes a plate to cut: a stencil, a plate
+**Tools › Stencil Studio…** A photo or a drawing becomes a plate to cut: a stencil, a plate
 for a light effect, a dithered photo or a QR code. The tool sits in the generators window, with the others.
 
-The previous version stays in the **Tools › Stencil Studio** menu, unchanged.
+It replaces the former version, a web page shown in the window, removed from the software.
 
 ## Step by step { #pas-à-pas }
 

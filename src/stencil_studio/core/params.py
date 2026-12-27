@@ -7,7 +7,7 @@ from dataclasses import asdict, dataclass, fields
 import numpy as np
 
 
-VERSION = "2026.11.86"  # must be identical in core/params.py and studio.html
+VERSION = "2026.11.86"
 
 
 REF_SIZE = 1200.0  # reference size: pixel settings are expressed for 1200 px

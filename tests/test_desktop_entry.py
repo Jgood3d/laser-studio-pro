@@ -46,7 +46,6 @@ class DesktopEntryTests(unittest.TestCase):
         desktop = read_desktop()
         command = gui_script()
         self.assertEqual(desktop["Desktop Entry"]["Exec"], f"{command} %f")    # %f: double-clicked .lsp project
-        self.assertEqual(desktop["Desktop Action stencil-studio"]["Exec"], f"{command} --stencil-studio")
 
     def test_projects_have_their_file_type(self):
         mime_type = "application/x-laser-studio-project"

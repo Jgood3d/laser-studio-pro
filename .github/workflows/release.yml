@@ -64,8 +64,8 @@ jobs:
           dnf config-manager --set-enabled crb
           dnf -y install python3.12 python3.12-pip findutils binutils file \
             mesa-libEGL mesa-libGL libxkbcommon libxkbcommon-x11 fontconfig \
-            dbus-libs glib2 nss nspr alsa-lib \
-            libXcomposite libXdamage libXrandr libXtst libxkbfile \
+            dbus-libs glib2 \
+            libXcomposite libXdamage libXrandr \
             libxshmfence mesa-libgbm libdrm \
             libxcb xcb-util-cursor xcb-util-wm xcb-util-image xcb-util-keysyms \
             xcb-util-renderutil xorg-x11-server-Xvfb
@@ -90,8 +90,6 @@ jobs:
       - name: Vérifier que l'AppImage démarre
         env:
           NOWARNING: "1"
-          # Le conteneur tourne en root : Chromium (QtWebEngine, Stencil Studio) refuse d'y démarrer avec son bac à sable.
-          QTWEBENGINE_CHROMIUM_FLAGS: "--no-sandbox"
         run: |
           set +e
           xvfb-run -a timeout 30 "dist/LaserStudioPro-$VERSION-x86_64.AppImage" --appimage-extract-and-run

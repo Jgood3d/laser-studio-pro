@@ -265,9 +265,3 @@ l'arrêt passe par **Pause** ou **Arrêt d'urgence**.
 Si le graveur est **en pause** à la connexion (état « Hold »), la console le
 signale : cliquez sur **Reprendre** (bouton vert, F8). Ses réglages sont lus
 ensuite (en pause, GRBL refuse de les donner).
-
----
-
-*La version précédente de Stencil Studio (menu **Outils › Stencil
-Studio**), l'atelier de pochoirs et d'effets lumineux, fait l'objet d'une
-documentation séparée.*

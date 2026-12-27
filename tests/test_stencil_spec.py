@@ -1,21 +1,14 @@
-"""Stencil Studio préparé pour une seconde interface : réglages en Python (settings_spec.py, recopiés de la page web
-par tools/stencil_spec_sync.py), cadre (models/frame.py) et calcul commun aux deux interfaces
+"""Stencil Studio : réglages en Python (settings_spec.py), cadre (models/frame.py) et calcul
 (controllers/service.py)."""
-import contextlib
-import io
 import os
-import re
-import sys
 import tempfile
 import unittest
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import support  # noqa: F401
-sys.path.insert(0, os.path.join(REPO, "tools"))
 
 from stencil_studio import spec  # noqa: E402
 from stencil_studio.models.frame import centered_frame  # noqa: E402
-import stencil_spec_sync  # noqa: E402
 
 try:
     import cv2  # noqa: F401
@@ -28,21 +21,7 @@ IMAGE = os.path.join(REPO, "src", "stencil_studio", "exemple", "girl1.png")
 
 
 class SpecTests(unittest.TestCase):
-    """Le module Python dit la même chose que la page : la fenêtre Qt lit tous ses réglages, avec les mêmes valeurs."""
-
-    def test_python_module_follows_the_page(self):
-        with contextlib.redirect_stdout(io.StringIO()):
-            code = stencil_spec_sync.main(["--check"])
-        self.assertEqual(code, 0,
-                         "studio.html a changé : relancer python tools/stencil_spec_sync.py")
-
-    def test_every_setting_of_the_page_is_read(self):
-        with open(stencil_spec_sync.UI_FILE, encoding="utf-8") as f:
-            html = f.read()
-        block = html[html.index("const SPEC = ["):]
-        block = block[:block.index("\n];")]
-        in_page = re.findall(r'\{k:"(\w+)"', block)
-        self.assertEqual([item["k"] for item in spec.load().items()], in_page)
+    """Réglages lus par la fenêtre Qt, avec leurs valeurs de départ."""
 
     def test_defaults_are_those_of_the_page_not_of_params(self):
         defaults = spec.load().defaults()
@@ -62,10 +41,6 @@ class SpecTests(unittest.TestCase):
         self.assertNotIn("Cleanup and bridges", halftone)
         self.assertNotIn("Subject", [g["g"] for g in s.groups_for("qr")])          # MODE_NOT
         self.assertFalse(s.row_shown("output", "stencil"))
-
-    def test_js_literals(self):
-        self.assertEqual(stencil_spec_sync.js_to_json("{k:'a\"b', n:-1.5, ok:true, fmt:v => v + ' mm', l:[1,2,],}"),
-                         {"k": 'a"b', "n": -1.5, "ok": True, "fmt": "custom", "unit": "mm", "l": [1, 2]})
 
 
 class RowStateTests(unittest.TestCase):

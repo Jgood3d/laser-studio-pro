@@ -10,12 +10,11 @@ TEXTS = {
         "de": "Stencil Studio",
         "es": "Stencil Studio",
     },
-    # The web version keeps "Stencil Studio" (menu.tools.stencil_studio): this one stands apart in the menu.
     "menu.tools.stencil": {
-        "fr": "Stencil Studio (nouvelle version)…",
-        "en": "Stencil Studio (new version)…",
-        "de": "Stencil Studio (neue Version)…",
-        "es": "Stencil Studio (nueva versión)…",
+        "fr": "Stencil Studio…",
+        "en": "Stencil Studio…",
+        "de": "Stencil Studio…",
+        "es": "Stencil Studio…",
     },
     "stencil.description": {
         "fr": "Photo ou dessin à découper",

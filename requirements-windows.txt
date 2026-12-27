@@ -3,7 +3,6 @@
 
 PyQt6>=6.7
 PyQt6-sip>=13.6
-PyQt6-WebEngine>=6.7
 pyserial>=3.5
 # Macros de l'utilisateur (fichier macros.yaml)
 PyYAML>=6.0

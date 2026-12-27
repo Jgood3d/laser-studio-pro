@@ -174,21 +174,6 @@ THEMES = {
 }
 
 
-def page_colors(theme_name):
-    """Colours of an embedded web page (Stencil Studio) for the theme `theme_name`: {bg, panel, panel2, line, fg,
-    mut, acc, acc2, onacc}.
-
-    Args:
-        theme_name: theme code or alias.
-
-    Returns:
-        Dictionary of "#rrggbb" colours by role: bg, panel, panel2, line, fg, mut, acc, acc2, onacc.
-    """
-    c = THEMES[normalize_theme_name(theme_name)]
-    return {"bg": c["base"], "panel": c["window"], "panel2": c["alt"], "line": c["border"], "fg": c["text"],
-            "mut": c["muted"], "acc": c["accent"], "acc2": c["accent_hover"], "onacc": c["on_accent"]}
-
-
 def theme_color(key, default):
     """Colour `key` of the chosen theme (drawing areas: "canvas", "canvas_grid"…), or `default` for a theme which
     does not define it: these themes keep their original colours.

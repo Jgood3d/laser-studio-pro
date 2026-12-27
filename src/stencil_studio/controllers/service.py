@@ -1,6 +1,6 @@
-"""Computation of Stencil Studio, shared by both interfaces: the web API and the Qt window.
+"""Computation of Stencil Studio, used by the Qt window (`ui/qt/`).
 
-The web API is `controllers/api.py`, the Qt window `ui/qt/`. Requests are dictionaries (settings, frame,
+Requests are dictionaries (settings, frame,
 subject…) and the results are raw: preview image as an RGB array, files as text or bytes.
 
     service = StudioService(StudioSession())
@@ -175,8 +175,7 @@ def version_info(req):
 class StudioService:
     """Computation of Stencil Studio on the image of the session, without interface.
 
-    Called by the web API (`controllers/api.py`, which formats the results for the page) and by the Qt window.
-    One computation at a time (lock); a preview overtaken by a newer request is not computed ("stale"); the last
+    Called by the Qt window. One computation at a time (lock); a preview overtaken by a newer request is not computed ("stale"); the last
     result stays cached as long as the request does not change.
     """
 

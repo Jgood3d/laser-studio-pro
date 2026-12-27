@@ -15,28 +15,27 @@ class BundleFilterTests(unittest.TestCase):
                      "PyQt6/Qt6/lib/QtShaderTools.framework/Versions/A/QtShaderTools",  # macOS
                      "libQt6WebEngineQuick.so.6",                         # link at the root of the bundle
                      "PyQt6/Qt6/qml/QtQuick/Controls/qmldir",
-                     "PyQt6/Qt6/resources/qtwebengine_devtools_resources.pak"):
+                     # QtWebEngine and what only it needed (Stencil Studio is now made of Qt widgets)
+                     "PyQt6/Qt6/lib/libQt6WebEngineCore.so.6", "PyQt6\\Qt6\\bin\\Qt6WebEngineWidgets.dll",
+                     "PyQt6/Qt6/libexec/QtWebEngineProcess", "PyQt6/Qt6/bin/Qt6WebChannel.dll",
+                     "PyQt6/Qt6/lib/libQt6Positioning.so.6", "PyQt6/Qt6/lib/libQt6Quick.so.6",
+                     "PyQt6/Qt6/lib/libQt6QuickWidgets.so.6", "PyQt6/Qt6/lib/libQt6Qml.so.6",
+                     "PyQt6/QtQuick.abi3.so", "PyQt6/QtWebEngineWidgets.abi3.so"):
             self.assertTrue(is_unused(path), path)
 
     def test_what_the_application_needs_is_kept(self):
-        for path in ("PyQt6/Qt6/lib/libQt6Core.so.6", "PyQt6/Qt6/lib/libQt6Quick.so.6",
-                     "PyQt6/Qt6/lib/libQt6QuickWidgets.so.6", "PyQt6/Qt6/lib/libQt6Qml.so.6",
-                     "PyQt6/Qt6/lib/libQt6WebEngineCore.so.6", "PyQt6/Qt6/lib/libQt6WebEngineWidgets.so.6",
-                     "PyQt6/Qt6/bin/Qt6WebChannel.dll", "PyQt6/Qt6/lib/libQt6Positioning.so.6",
-                     "PyQt6/Qt6/lib/libQt6Test.so.6", "PyQt6/QtQuick.abi3.so",
-                     "PyQt6/Qt6/resources/qtwebengine_resources.pak", "PyQt6/Qt6/resources/icudtl.dat",
-                     "resources/icons/breeze/22x22/actions/edit-undo.svg", "stencil_studio/ui/studio.html"):
+        for path in ("PyQt6/Qt6/lib/libQt6Core.so.6", "PyQt6/Qt6/lib/libQt6Widgets.so.6",
+                     "PyQt6/Qt6/bin/Qt6Svg.dll", "PyQt6/Qt6/lib/libQt6Test.so.6", "PyQt6/QtWidgets.abi3.so",
+                     "PyQt6/Qt6/lib/libQt6OpenGLWidgets.so.6",
+                     "resources/icons/breeze/22x22/actions/edit-undo.svg", "stencil_studio/locales/fr.json"):
             self.assertFalse(is_unused(path), path)
 
     def test_only_our_four_languages_are_kept(self):
         kept = [p for p in ("PyQt6/Qt6/translations/qtbase_fr.qm", "PyQt6/Qt6/translations/qt_help_de.qm",
-                            "PyQt6/Qt6/translations/qtwebengine_es.qm", "PyQt6/Qt6/translations/qt_en.qm",
-                            "PyQt6/Qt6/translations/qtwebengine_locales/en-US.pak",
-                            "PyQt6/Qt6/translations/qtwebengine_locales/fr.pak") if not is_unused(p)]
-        self.assertEqual(len(kept), 6)
-        for path in ("PyQt6/Qt6/translations/qtbase_ja.qm", "PyQt6/Qt6/translations/qtbase_zh_CN.qm",
-                     "PyQt6/Qt6/translations/qtwebengine_locales/fil.pak",
-                     "PyQt6/Qt6/translations/qtwebengine_locales/pt-BR.pak"):
+                            "PyQt6/Qt6/translations/qtbase_es.qm", "PyQt6/Qt6/translations/qt_en.qm")
+                if not is_unused(p)]
+        self.assertEqual(len(kept), 4)
+        for path in ("PyQt6/Qt6/translations/qtbase_ja.qm", "PyQt6/Qt6/translations/qtbase_zh_CN.qm"):
             self.assertTrue(is_unused(path), path)
 
     def test_prune_keeps_the_toc_format(self):

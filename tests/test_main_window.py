@@ -1,6 +1,6 @@
 """La vraie fenêtre (ui/app/main_window.py), hors écran : onglets, plein écran, panneau du bas,
 outils de dessin, barre d'outils de l'image, génération et affichage du G-Code, résolution et
-focale, thème et langue, fermeture, projet, export de Stencil Studio.
+focale, thème et langue, fermeture, projet, outil Stencil Studio.
 
 Les préférences sont en mémoire pendant toute la classe : rien n'est écrit chez l'utilisateur."""
 import os
@@ -476,26 +476,10 @@ class MainWindowTests(unittest.TestCase):
 
     # -- Stencil Studio
 
-    def test_stencil_studio_export_lands_in_the_vector_editor(self):
-        """L'export téléchargé par la page du Studio est rangé dans les calques, sans moteur web."""
-        w = self.win
-        studio = w.window_controller.stencil()
-        dialog = studio.dialog or studio._new_dialog()
-        svg = os.path.join(tempfile.mkdtemp(prefix="stencil_studio_"), "export.svg")
-        with open(svg, "w", encoding="utf-8") as f:
-            f.write('<svg xmlns="http://www.w3.org/2000/svg" width="20mm" height="20mm" viewBox="0 0 20 20">'
-                    '<g id="CUT"><path d="M1 1 L10 1 L10 10 Z"/></g></svg>')
-        count = len(w.vector_document.objects)
-        dialog.downloaded(svg)
-        self.pump()
-        self.assertGreater(len(w.vector_document.objects), count)
-        self.assertFalse(os.path.exists(svg))                           # temporary file deleted
-        self.assertIn("export.svg", w.statusBar().message_label.text())
-
     def test_stencil_studio_is_a_tool_of_the_generators_window(self):
         """Stencil Studio (version Qt) : un outil de la fenêtre des générateurs comme les autres ; « Importer » pose
         ses contours dans les calques en une étape d'annulation, supprime le SVG temporaire et garde ses réglages
-        sous la clé des outils ; la page web n'est pas ouverte."""
+        sous la clé des outils."""
         from PyQt6.QtCore import QTimer
         from laser_studio.ui.dialogs.generators import GeneratorsDialog
         from stencil_studio.ui.qt import StencilPage
@@ -503,8 +487,6 @@ class MainWindowTests(unittest.TestCase):
         w.vector_document.load(None)                       # empty canvas: no "add / replace" question
         self.addCleanup(w.vector_document.load, None)
         image = os.path.join(REPO, "src", "stencil_studio", "exemple", "girl1.png")
-        web = w.window_controller.stencil_studio
-        web_dialog = web.dialog if web is not None else None
         seen = {}
 
         def drive():
@@ -529,19 +511,7 @@ class MainWindowTests(unittest.TestCase):
         self.assertEqual(w.vector_generators.saved_settings("stencil")["image"], image)
         w.vector_document.undo()                                         # a single undo step
         self.assertFalse(w.vector_document.objects)
-        web = w.window_controller.stencil_studio
-        self.assertIs(web.dialog if web is not None else None, web_dialog)   # the web page was not opened
 
-    def test_stencil_studio_web_version_stays_in_its_menu(self):
-        """La version web reste dans Outils › « Stencil Studio » et ouvre toujours sa page."""
-        w = self.win
-        action = w.app_actions.stencil_studio
-        self.assertEqual(action.text(), tr("menu.tools.stencil_studio"))
-        self.assertIn(action, w.app_actions.tool_actions)
-        studio = mock.Mock()
-        with mock.patch.object(w.window_controller, "stencil", return_value=studio):
-            action.trigger()
-        studio.open.assert_called_once_with()
 
 if __name__ == "__main__":
     unittest.main()

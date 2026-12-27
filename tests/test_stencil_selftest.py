@@ -1,5 +1,5 @@
 """Autotest de Stencil Studio (src/stencil_studio/selftest.py) : mêmes résultats que les valeurs
-attendues (OpenCV, numpy, scipy, moteur du Studio), et page web à la même version que core.py.
+attendues (OpenCV, numpy, scipy, moteur du Studio).
 Lancé ici pour qu'il ne se casse plus sans que personne le voie."""
 import os
 import subprocess

@@ -2,11 +2,11 @@
 
 [‹ Zurück zu den Werkzeugen](outils.md)
 
-**Werkzeuge › Stencil Studio (neue Version)…** Ein Foto oder eine Zeichnung wird zu einer Platte zum
+**Werkzeuge › Stencil Studio…** Ein Foto oder eine Zeichnung wird zu einer Platte zum
 Schneiden: eine Schablone, eine Platte für einen Lichteffekt, ein gerastertes Foto oder ein QR-Code. Das
 Werkzeug hat seinen Platz im Fenster der Generatoren, bei den anderen.
 
-Die vorherige Version bleibt unverändert im Menü **Werkzeuge › Stencil Studio**.
+Es ersetzt die frühere Version, eine im Fenster angezeigte Webseite, die aus der Software entfernt wurde.
 
 ## Schritt für Schritt { #pas-à-pas }
 

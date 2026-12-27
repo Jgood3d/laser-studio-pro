@@ -89,8 +89,6 @@ TEXTS = {
         "de": "Stencil Studio: Import fehlgeschlagen ({error}), stattdessen Standardimport.",
         "es": "Stencil Studio: importación imposible ({error}), se usa la importación estándar.",
     },
-    "menu.tools.stencil_studio": {"fr": "Stencil Studio", "en": "Stencil Studio",
-                                  "de": "Stencil Studio", "es": "Stencil Studio"},
     "menu.tools.import_vector": {
         "fr": "Importer SVG / DXF / image…",
         "en": "Import SVG / DXF / image…",

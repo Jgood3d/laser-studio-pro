@@ -19,8 +19,3 @@ Terminal=false
 StartupNotify=true
 Categories=Graphics;Engineering;
 MimeType=application/x-laser-studio-project;
-Actions=stencil-studio;
-
-[Desktop Action stencil-studio]
-Name=Stencil Studio
-Exec=laser-studio-pro --stencil-studio

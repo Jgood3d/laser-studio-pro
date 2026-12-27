@@ -38,7 +38,7 @@ from bundle_filter import prune
 # Ressources embarquées dans le bundle, dans resources/ (retrouvées au
 # runtime par core.paths.find_resource()). Ce dossier est partagé avec les
 # builds Windows/Linux.
-# Stencil Studio : son dossier est copié en données (ui/studio.html, locales, resources/ : police et modèle
+# Stencil Studio : son dossier est copié en données (locales, resources/ : police et modèle
 # d'IA) ET ses modules sont déclarés en hiddenimports, comme pour Windows et Linux
 # (packaging/pyinstaller/LaserStudioPro.spec).
 datas = [
@@ -49,13 +49,6 @@ datas += collect_data_files('pyqtgraph')
 
 hiddenimports = collect_submodules('pyqtgraph')
 hiddenimports += [
-    'PyQt6.QtWebEngineWidgets',
-    'PyQt6.QtWebEngineCore',
-    'stencil_studio.controllers.studio',
-    'stencil_studio.controllers.api',
-    'stencil_studio.server',
-    'stencil_studio.ui.dialog',
-    'stencil_studio.ui.window',
     'stencil_studio.models.session',
     'stencil_studio.models.presets',
     'stencil_studio.core',

@@ -2,11 +2,11 @@
 
 [‹ Volver a las herramientas](outils.md)
 
-**Herramientas › Stencil Studio (nueva versión)…** Una foto o un dibujo se convierte en una placa para
+**Herramientas › Stencil Studio…** Una foto o un dibujo se convierte en una placa para
 cortar: una plantilla, una placa para un efecto luminoso, una foto tramada o un código QR. La herramienta
 tiene su sitio en la ventana de los generadores, con las demás.
 
-La versión anterior sigue en el menú **Herramientas › Stencil Studio**, sin cambios.
+Sustituye a la versión anterior, una página web mostrada en la ventana, retirada del programa.
 
 ## Paso a paso { #pas-à-pas }
 

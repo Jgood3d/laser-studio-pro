@@ -59,7 +59,6 @@ CATALOG = (
     )),
     ("tools", "menu.tools", (
         ("test_matrix", "tab.test_matrix"),
-        ("stencil_studio", "menu.tools.stencil_studio"),
         ("separation", "sep.tab_title"),
         ("png2svg", "png2svg.tab_title"),
         ("relief", "relief.tab_title"),
@@ -78,6 +77,9 @@ CATALOG = (
         ("bottom_panel", "menu.view.bottom_panel"),
     )),
 )
+
+# Buttons of older versions saved under another identifier: the web Stencil Studio became the "stencil" tool.
+RENAMED_ACTION_IDS = {"stencil_studio": "generator_stencil"}
 
 # Set of all valid action identifiers (excluding the separator).
 KNOWN_ACTION_IDS = frozenset(
@@ -121,7 +123,6 @@ def action_for_id(actions, action_id):
         "open_project": actions.open_project,
         "machine_params": actions.machine_params_window,
         "test_matrix": actions.test_matrix_window,
-        "stencil_studio": actions.stencil_studio,
         "separation": actions.separation_tab,
         "png2svg": actions.png2svg_tab,
         "relief": actions.relief_tab,
@@ -153,7 +154,7 @@ def load_toolbar_actions():
         return list(DEFAULT_ACTIONS)
     cleaned = []
     for item in raw:
-        item = str(item)
+        item = RENAMED_ACTION_IDS.get(str(item), str(item))
         if item == SEPARATOR or item in KNOWN_ACTION_IDS:
             cleaned.append(item)
     return cleaned or list(DEFAULT_ACTIONS)

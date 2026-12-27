@@ -2,7 +2,7 @@
 
     controller = WindowController(window, forms=WindowForms(window), dialogs=dialogs, actions=app_actions, ...)
 
-Theme, language, help, engraving history, Stencil Studio, camera (background of the vector editor), settings
+Theme, language, help, engraving history, camera (background of the vector editor), settings
 windows, test matrix, job resolution following the focal.
 
 It receives at creation what it uses (models, controllers, pages): the window creates it once all its parts are
@@ -19,9 +19,8 @@ from laser_studio.controllers.job_history import clear_history, export_history
 from laser_studio.core.constants import HELP_HOME
 from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import ui_preferences
-from laser_studio.i18n import get_current_language, set_language, tr
-from laser_studio.ui.app.theme import current_theme_name, normalize_theme_name, page_colors
-from stencil_studio.controllers.studio import StencilStudioController
+from laser_studio.i18n import set_language, tr
+from laser_studio.ui.app.theme import normalize_theme_name
 
 log = get_logger()
 
@@ -57,21 +56,6 @@ class WindowController(QObject):
         self.camera = None
         self._camera_live = None           # live camera view (CameraLiveFeed), created on demand
         self.compagnon = compagnon          # CompagnonController: cameras of the Compagnons in the Camera window
-        self.stencil_studio = None
-
-    def stencil(self):
-        """Controller of Stencil Studio, created at the first request. Its SVG / DXF exports arrive in the vector
-        editor, stored into the layers (VectorImporter.import_stencil_export).
-
-        Returns:
-            The Stencil Studio controller.
-        """
-        if self.stencil_studio is None:
-            self.stencil_studio = StencilStudioController(
-                self.window, theme=lambda: page_colors(current_theme_name()), language=get_current_language(),
-                dialogs=self.dialogs, parent=self)
-            self.stencil_studio.export_ready.connect(self.vector.controller.importer.import_stencil_export)
-        return self.stencil_studio
 
     def change_theme(self, theme_name):
         """Switch theme on the fly and remember the code.
@@ -85,10 +69,6 @@ class WindowController(QObject):
         ui_preferences().set("app_theme", theme_name)
         self.forms.apply_theme(theme_name)
         self.actions.set_theme(theme_name)
-
-        # Stencil Studio open: same theme as LSP
-        if self.stencil_studio is not None:
-            self.stencil_studio.set_theme(page_colors(theme_name))
 
     def select_language(self, lang_code):
         """Language chosen in the menu: applied at the next startup.

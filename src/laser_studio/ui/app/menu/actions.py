@@ -82,7 +82,6 @@ class AppActions(QObject):
     settings_window_requested = pyqtSignal(str)
     language_selected = pyqtSignal(str)  # language code: "fr", "en"…
     theme_selected = pyqtSignal(str)  # theme code: "new_dusk", "new_dawn"…
-    stencil_studio_requested = pyqtSignal()
     main_tab_requested = pyqtSignal(str)  # "tab_separation", "tab_png2svg", "tab_relief"
     # Tools of the "Graver une image vectorielle" (engrave a vector image) tab
     vector_import_requested = pyqtSignal()
@@ -330,11 +329,6 @@ class AppActions(QObject):
             self.settings_window_requested,
             "test_matrix",
         )
-        self.stencil_studio = self._action(
-            bundled_icon("applications-graphics", QStyle.StandardPixmap.SP_DesktopIcon),
-            tr("menu.tools.stencil_studio"),
-            self.stencil_studio_requested,
-        )
         # Shortcuts to the central tabs opened on demand (see show_main_tab).
         self.separation_tab = self._action(
             bundled_icon("color-management", QStyle.StandardPixmap.SP_DriveNetIcon),
@@ -356,7 +350,6 @@ class AppActions(QObject):
         )
         self.tool_actions = (
             self.test_matrix_window,
-            self.stencil_studio,
             self.separation_tab,
             self.png2svg_tab,
             self.relief_tab,

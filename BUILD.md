@@ -249,13 +249,18 @@ Mesures du 2026-11-15, compilation Linux en dossier : **1 065 Mo → 894 Mo**
 décompressés (environ 464 → 395 Mo compressés). Notre code et nos images
 pèsent moins de 10 Mo : tout le reste vient des bibliothèques.
 
+Depuis le retrait de la version web de Stencil Studio (2026-12-27),
+**QtWebEngine** (un navigateur Chromium complet) n'est plus embarqué, ni
+QtQuick, QtQml, QtPositioning et QtWebChannel qu'il retenait : le dossier
+Linux passe de 937 à 680 Mo décompressés (−258 Mo, dont 204 Mo pour la
+seule bibliothèque QtWebEngineCore).
+
 Ce qui est retiré :
 
 - **les fichiers inutilisés** (`bundle_filter.py`) : les modules Qt QML
   (Quick 3D, styles QML, multimédia, synthèse vocale… ; l'application
-  n'utilise que des widgets), le dossier `qml/`, les outils de développement
-  de Chromium, et les traductions de Qt et de QtWebEngine autres que
-  français, anglais, allemand et espagnol ;
+  n'utilise que des widgets), le dossier `qml/`, et les traductions de Qt
+  autres que français, anglais, allemand et espagnol ;
 - **`opencv-contrib-python-headless`** au lieu d'`opencv-contrib-python` : le
   même OpenCV (avec le module `ximgproc` de la vectorisation « ligne
   centrale »), sans ses fenêtres (`cv2.imshow`…), que le code n'utilise pas.
@@ -267,8 +272,6 @@ Ce qui reste, et pourquoi :
   image de 100 × 100 mm passe de 5–8 ms à 0,5–1,1 s, et de 12–20 ms à
   1–2,4 s pour 150 × 150 mm. Il se recalcule à chaque réglage de l'onglet
   « Graver une image » : on le garde ;
-- **QtWebEngine** (~200 Mo décompressés), un navigateur Chromium complet,
-  qui ne sert qu'à l'interface HTML de Stencil Studio ;
 - **OpenCV**, scipy, numpy, et Qt lui-même.
 
 **À éviter : UPX**, souvent proposé pour compresser les exécutables : il
