@@ -238,6 +238,9 @@ Code : `controllers/separation.py`, `controllers/separation_image.py`. Tests : `
 **Stencil Studio : le relief en couches ne s'ouvre plus sur une erreur.** La bordure s'élargit d'elle-même pour porter les trous de repérage au lieu d'afficher « La bordure est trop étroite pour les trous de repérage ». Vaut pour les deux versions du Studio.
 Code : `stencil_studio/core/pipeline.py`. Tests : `test_stencil_qt_page.py`.
 
+**Stencil Studio : le relief en couches garde vraiment les couleurs dominantes.** Avec une photo nuancée, « Couleurs dominantes » passait sans le dire en séparation par tons : aspect bois, ni couleurs ni flèches pour changer l'ordre. Le choix est maintenant toujours respecté, les couleurs sont cherchées dans toute la photo (sauf sujet isolé ou fond à part), et l'onglet Rendu montre chaque plaque dans sa couleur (vues Plaque et Assemblé). L'ordre automatique revient avec une nouvelle image ou quand on inverse les zones claires et sombres.
+Code : `stencil_studio/core/pipeline.py`, `stencil_studio/core/render.py`, `stencil_studio/ui/qt/page.py`. Tests : `test_stencil_qt_page.py`, `stencil_studio/selftest.py`.
+
 **Stencil Studio : la gravure d'un pochoir en plusieurs couches reste en place quand l'œillet agrandit la plaque.** Quand la languette de l'œillet ajoutait une marge à droite ou en bas, la gravure de la plaque de devant était décalée de toute cette marge, et ne tombait plus sur le motif.
 Code : `stencil_studio/core/pipeline.py`. Tests : `test_stencil_layer_engraving.py`.
 

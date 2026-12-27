@@ -32,7 +32,7 @@ Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, ajoute le
 - **F1 ouvre la bonne page d'aide**, et les boutons des boîtes de dialogue sont traduits.
 - **Boîte** : la hauteur utile saisie est respectée, et les coins de la charnière vivante sont arrondis.
 - **Boule de Noël, guirlande et dessous de verre** : plus rien ne tombe ni ne casse à la découpe.
-- **Stencil Studio** : la gravure d'un pochoir en couches reste en place avec l'œillet, et le calcul est plus rapide.
+- **Stencil Studio** : le relief en couches respecte les couleurs dominantes et l'ordre des plaques se change, la gravure d'un pochoir en couches reste en place avec l'œillet, et le calcul est plus rapide.
 - **« Afficher l'originale »** montre de nouveau l'effet des réglages de la photo.
 - **Une file d'attente envoyée au Compagnon ne reste plus bloquée** sur un job très court.
 - **Survoler un calque ne le choisit plus.**
