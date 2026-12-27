@@ -91,6 +91,9 @@ Code : `vector/plates.py`, `controllers/plates.py`, `ui/vector_editor/plates_bar
 **Bibliothèque : bac de rangement à façade basse** (catégorie Bureau). Un bac ouvert en cinq pièces assemblées par des tenons courts, dont les côtés descendent en pente vers l'avant. Longueur, largeur, hauteurs avant et arrière, pente, tenons, jeu et épaisseur du bois (2,5 à 6 mm) se règlent dans la fiche ; les tenons se répartissent tout seuls. La fiche montre un rendu 3D monté et éclaté.
 Code : `laser_studio_plugins/tools/library/bac_rangement.py`, `tools/library_photo.py`, `resources/library/bureau/bac-rangement/`. Tests : `test_library_builders.py`.
 
+**Bibliothèque : marque-page personnalisable** (catégorie Bureau). Un marque-page de 140 x 50 mm en dix formes : rectangle arrondi, pointe, onglet, arche, ruban, étiquette, crayon, chat, cœur et fusée. La fiche reçoit une photo ou un dessin, un prénom et un message, avec trois dispositions, un liseré gravé simple ou double et un trou de 3 à 6 mm pour un ruban.
+Code : `laser_studio_plugins/tools/library/marque_page.py`, `tools/library_photo.py`, `resources/library/bureau/marque-page-personnalisable/`. Tests : `test_library_builders.py`.
+
 ### Modifié
 **Aide en ligne dans la langue du logiciel.** F1, Aide › Documentation et le bouton « ? » des outils ouvrent la documentation en anglais, en allemand ou en espagnol quand l'interface est dans cette langue.
 
@@ -279,6 +282,12 @@ Code : `image/dithering.py` (`algorithm_label`), `i18n/texts/image.py`, `i18n/te
 
 **Éditeur vectoriel : textes traduits qui restaient en français.** Dans une interface en anglais, en allemand ou en espagnol, la description de la sélection (« 2 objects selected — Area… », texte, forme, élément SVG importé), le nom des formes dans la liste des objets (« Regular polygon », « Star »…) et les guillemets autour d'un texte suivent maintenant la langue ; le bouton « Import SVG / DXF / image (or drag & drop) » affiche bien son « & ». L'étiquette « 0,0 (origine) » du plateau, qui n'apportait rien, est retirée.
 Code : `ui/vector_editor/properties_panel.py`, `ui/vector_editor/objects_panel.py`, `ui/vector_editor/scene_layers.py`. Tests : `test_english_labels.py`.
+
+**Bibliothèque : l'auteur des modèles tirés de fichiers DXF est indiqué.** Les fiches du bac de rangement, du chevalet photo, du support bloc-note et stylo, de la lampe télé rétro, du banc coffre et du marque-page citent maintenant Julien (Jgood3d) comme auteur et source des dessins, au lieu de « source à préciser ». Le message proposé par le marque-page (« Bonne lecture ») suit la langue de l'interface.
+Code : `laser_studio_plugins/tools/library/catalog.py`, `laser_studio_plugins/tools/library/dialog.py`, `resources/library/*/*/info.json`. Tests : `test_library_metadata.py`, `test_library_parametric.py`.
+
+**Plusieurs plateaux : finitions.** À l'import, « Remplacer » ne vide plus que le plateau affiché, comme l'annonce la question ; les autres plateaux restent. Un puzzle avec sa photo n'est jamais réparti sur plusieurs plateaux : la photo et la découpe restent ensemble. Quand la file d'attente s'arrête, seuls les plateaux déjà gravés en sont retirés : les jobs ajoutés à la main restent, comme avant. Sans onglet de gravure, la question « Changez la matière » entre deux plateaux ne bloque plus la fenêtre : l'arrêt d'urgence d'un autre graveur reste accessible.
+Code : `controllers/vector_editor.py`, `laser_studio_plugins/tools/puzzle/build.py`, `controllers/job_queue.py`, `ui/user_dialogs.py`, `ui/tabs/job_follow.py`. Tests : `test_plates.py`, `test_puzzle_image.py`, `test_controllers.py`.
 
 ## [3.0.7] — 2026-12-23
 
