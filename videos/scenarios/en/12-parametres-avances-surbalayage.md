@@ -71,7 +71,7 @@ voix: The edges of the engraving stay nice and sharp.
 
 - zoomer sur « Enable Overscan »
 - pause 2 s
-- encadrer « 2.5 mm »
+- encadrer « 2,5 mm »
 - pause 2.5 s
 - dézoomer
 

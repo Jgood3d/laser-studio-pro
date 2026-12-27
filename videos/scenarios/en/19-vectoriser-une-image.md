@@ -86,7 +86,7 @@ voix: Smoothing and simplification lighten the paths.
 > Width and height in mm, proportions kept
 voix: Enter the size you want, the proportions are kept.
 
-- cliquer « 50.00 »
+- cliquer « 50,00 »
 - touche Ctrl+A
 - taper « 80 »
 - touche Tab

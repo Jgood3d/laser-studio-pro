@@ -123,14 +123,17 @@ class LecteurTests(unittest.TestCase):
     def test_translations_mirror_the_french_scenarios(self):
         for langue in (d for d in os.listdir(SCENARIOS) if os.path.isdir(os.path.join(SCENARIOS, d))):
             self.assertIn(langue, lecteur.LANGUES)
-            for nom in os.listdir(os.path.join(SCENARIOS, langue)):
+            for nom in (f for f in os.listdir(os.path.join(SCENARIOS, langue)) if f.endswith(".md")):
                 with self.subTest(f"{langue}/{nom}"):
                     traduit = lecteur.lire_fichier(os.path.join(SCENARIOS, langue, nom))
                     francais = lecteur.lire_fichier(os.path.join(SCENARIOS, nom))
                     self.assertEqual(traduit.meta["langue"], langue)
-                    # Same steps and same kinds of actions: only the texts and the labels change.
-                    self.assertEqual([(e.genre, [a.verbe for a in e.actions]) for e in traduit.etapes],
-                                     [(e.genre, [a.verbe for a in e.actions]) for e in francais.etapes])
+                    # Same steps and same kinds of actions: only the texts and the labels change (a "python"
+                    # gesture may stand for a click whose translated label is ambiguous).
+                    def verbes(scenario):
+                        return [(e.genre, [a.verbe.replace("python", "cliquer") for a in e.actions])
+                                for e in scenario.etapes]
+                    self.assertEqual(verbes(traduit), verbes(francais))
 
 
 class CartesTests(unittest.TestCase):

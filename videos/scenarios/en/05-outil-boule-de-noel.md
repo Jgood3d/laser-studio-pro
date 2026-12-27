@@ -82,7 +82,7 @@ voix: Add a pattern: snowflakes, stars, fir trees.
 > Stripes, lattice, knit, waves or leaves
 voix: And finally, a fill: stripes, knit, waves or leaves.
 
-- cliquer « None »
+- python gestes_boule:liste_remplissage
 - cliquer « Knit »
 - pause 2.5 s
 

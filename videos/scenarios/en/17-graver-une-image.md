@@ -43,7 +43,7 @@ voix: Select it, then set its width on the right.
 - pause 1 s
 - encadrer « Keep aspect ratio »
 - pause 1 s
-- cliquer « 300.00 mm »
+- cliquer « 300,00 mm »
 - touche Ctrl+A
 - taper « 60 »
 - touche Enter
