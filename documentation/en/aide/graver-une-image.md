@@ -30,9 +30,25 @@ editing bar, at the top of the canvas, also lets you **rotate** it by 90°, **fl
 vertical mirror) and **delete** it.
 
 **Crop the image** (same bar) opens the whole image: draw the frame to keep, move it by dragging inside
-it, resize it by its corners and edges (**Keep proportions** if you like). The image keeps its place
-and scale: only what is outside the frame disappears. The frame can still be changed: reopen the crop
-to widen it, or click **Whole image** to go back to the full image.
+it, resize it by its corners and edges. The frame size is shown in pixels and millimeters while you
+adjust it. The image keeps its place and scale: only what is outside the frame disappears. The frame can
+still be changed: reopen the crop to widen it, or click **Whole image** to go back to the full image
+(and to the **Free** format).
+
+The **Format** list locks the proportions of the frame:
+
+| Format | Frame |
+|---|---|
+| **Free** | No constraint (default). |
+| **Image proportions** | The width / height ratio of the image. |
+| **Square 1:1**, **5:4**, **4:3**, **3:2** (4 × 6 in photo), **16:9** | The ratio shown. |
+| **Custom…** | Two numbers to type, for example 7 and 5 for 7:5. |
+
+Choosing a format places the largest possible frame at once, centered on the image. The format stays
+locked when you draw, move or resize the frame: it never goes outside the image and never gets
+distorted. When you drag a corner or an edge, the opposite corner or edge stays in place; the frame
+stops at the edge of the image and keeps its format. **Rotate the format** switches between landscape
+and portrait (4:3 becomes 3:4, 16:9 becomes 9:16).
 
 ## The image preset
 
