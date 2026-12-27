@@ -39,10 +39,10 @@ voix: Il s'ouvre dans son propre onglet.
 
 ## 2. Charger l'image
 
-> « Charger une image » (ou glissez-la dans la fenêtre)
-voix: Chargez votre image, ou glissez-la dans la fenêtre.
+> « Choisir… » une photo en couleur (ou glissez-la sur l'onglet)
+voix: Choisissez votre photo en couleur, ou glissez-la sur l'onglet.
 
-- cliquer « Charger une image (ou glisser-déposer) »
+- cliquer « Choisir… »
 - ouvrir le fichier « ../medias/chouette-effraie.jpg »
 - pause 3 s
 
