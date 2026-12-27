@@ -39,6 +39,12 @@ el **Archivo SVG** y la **Licencia**: autores, licencia (lo que permite hacer), 
 instrucciones de montaje. Si el modelo es más grande que la mesa de su grabador, un aviso lo indica (o
 indica que cabe una vez girado): la importación sigue siendo posible.
 
+Si el modelo sobresale de la mesa, la importación propone **repartir sus piezas en varias placas** (u ordenarlas
+en una sola si basta). Cada pieza queda entera, con sus agujeros y grabados. Encima del lienzo, la barra **Placa**
+cambia de una a otra, añade una (**+**) o quita una (**−**). El grabado solo afecta a la placa mostrada; **Poner
+todo en cola** las calcula todas y las añade a la cola de trabajos, que espera entre dos placas a que haya cambiado
+el material. Para un dibujo ya en el editor: **Repartir en varias placas…**, en el menú del anidado.
+
 **Importar** coloca el modelo en el editor, con los ajustes de la ficha; desde la cuadrícula, se importa con
 sus ajustes por defecto. **Restablecer** vuelve a poner los ajustes por defecto del modelo (en la ficha) o
 borra la búsqueda (en la cuadrícula). La ventana recuerda la categoría, la búsqueda, el orden y el último

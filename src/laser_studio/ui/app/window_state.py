@@ -238,6 +238,7 @@ class WindowState(QObject):
             "raw_image_b64": None,  # filled by ProjectController
             "layers": w.layer_manager.to_list(),
             "vector_objects": w.vector_document.serialize(deferred),
+            "vector_plates": w.vector_document.serialize_plates(deferred),
             "vector_guides": [list(guide) for guide in w.vector_document.guides],
             "vector_parameters": dict(w.vector_document.parameters),
         })
@@ -313,7 +314,7 @@ class WindowState(QObject):
             legacy = legacy_image_object(
                 gray, w.job.image_frame_vector(), project_values(data), w.placement.lines_mm,
                 w.layer_manager.layer_for_role("engrave").id)
-        w.vector_document.load(data.get("vector_objects"))
+        w.vector_document.load(data.get("vector_objects"), data.get("vector_plates"))
         if legacy is not None:
             w.vector_canvas.add_object(legacy)
 

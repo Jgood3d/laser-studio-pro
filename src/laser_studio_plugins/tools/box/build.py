@@ -89,7 +89,7 @@ def build(ctx, choice):
         notes.append(tr("box.decor_missing_face").format(face=panel_label(decor.face)))
     message = format_numbers(tr("box.done"), count=len(panels), decor=len(decor_objects),
                              w=float(result.width), h=float(result.height))
-    if not fits_bed(result, ctx.bed_w, ctx.bed_h):
+    if not getattr(ctx, "spread", False) and not fits_bed(result, ctx.bed_w, ctx.bed_h):
         # The sheet overflows: import is still allowed; the parts are selected, ready for nesting.
         select = getattr(ctx, "select", None)
         if select is not None:

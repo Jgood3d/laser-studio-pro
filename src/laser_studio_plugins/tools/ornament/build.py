@@ -100,7 +100,7 @@ def build(ctx, choice):
             notes.append(tr("ornament.batch_warned").format(names=", ".join(warned)))
     if failed:
         notes.append(tr("ornament.batch_failed").format(names=", ".join(failed)))
-    if overflow:
+    if overflow and not getattr(ctx, "spread", False):
         # Larger than the sheet: import still happens; the ornaments are selected, ready for nesting.
         ctx.select(new_items)
         notes.append(format_numbers(tr("ornament.batch_nest"), w=float(sheet_w), h=float(sheet_h)))

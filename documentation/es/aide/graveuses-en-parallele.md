@@ -20,6 +20,10 @@ el primero que falla (parada, alarma, corte de luz) detiene la cola, y la pesta�
 queda ocupado, en gris en la lista de puertos, hasta el final de la cola. Una vez terminada, la cola se
 vacía; si se detiene, se queda en la pestaña *Cola de trabajos*.
 
+Cuando la cola procede de un dibujo repartido en varias placas, se detiene después de cada una: la pestaña
+muestra **Cambie el material**. Coloque la nueva plancha y pulse **Material colocado: continuar**; nada empieza sin
+ese clic. Si detiene la cola en ese momento, solo quedan en ella las placas por grabar.
+
 Un grabado USB detenido antes del final (parada, alarma, corte de luz) se reanuda desde su pestaña:
 **Reanudar desde Grabar** cierra la pestaña, devuelve el grabador al panel inferior con su punto de parada y
 abre **Grabar**, donde el bloque *Lanzamiento* lleva a **Desbloquear**, **Origen** y después **Reanudar el

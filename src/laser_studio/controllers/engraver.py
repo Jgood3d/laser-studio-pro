@@ -736,7 +736,7 @@ class EngraverController(QObject):
         (reported); None: no engraving tabs, the queue sends its jobs itself.
 
         Args:
-            jobs: jobs as dictionaries with `name` and `gcode`.
+            jobs: jobs as dictionaries with `name` and `gcode`; `confirm`: material to change before it.
 
         Returns:
             The follower, False if a conversion fails, None without engraving tabs.
@@ -749,7 +749,7 @@ class EngraverController(QObject):
             machine_text = self._machine_text(job["gcode"])
             if machine_text is None:
                 return False
-            queue.append((job["name"], job["gcode"], machine_text))
+            queue.append((job["name"], job["gcode"], machine_text, bool(job.get("confirm"))))
         launch = self._launch_in_follow_tab if remote else self._launch_local_in_follow_tab
         return launch(queue[0][1], queue=queue)
 

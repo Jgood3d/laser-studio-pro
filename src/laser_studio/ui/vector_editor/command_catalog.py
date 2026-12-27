@@ -82,9 +82,10 @@ COMMANDS = {
 # Commands without a line of their own: already in the "Outils" menu (import, generators), or canvas keys and messages.
 INTERNAL = {"import", "close_group", "sketch_curves_refused", *(tool.key for tool in tool_plugins())}
 
-ALWAYS = {"generators", "jig", "text", "sketch_toggle", "sketch_new", "zoom_in", "zoom_out", "zoom_plate", "zoom_fit",
-          *(name for name, _key in tab.ALIGN_REFERENCES)}
-NEED_OBJECTS = {"delete_all", "nesting", "select_invert", "select_open", "select_next", "select_previous"}
+ALWAYS = {"generators", "jig", "plate_add", "text", "sketch_toggle", "sketch_new", "zoom_in", "zoom_out",
+          "zoom_plate", "zoom_fit", *(name for name, _key in tab.ALIGN_REFERENCES)}
+NEED_OBJECTS = {"delete_all", "nesting", "plates_split", "select_invert", "select_open", "select_next",
+                "select_previous"}
 NEED_SELECTION = {"edit", "delete", "copy", "cut", "rotate_step_ccw", "rotate_step_cw"}
 # Whole objects: never while the inside of one of them is being modified (like Ctrl+X, Ctrl+Shift+G of the canvas).
 WHOLE_OBJECTS = {"cut", "ungroup", "delete"}

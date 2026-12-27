@@ -23,6 +23,7 @@ from laser_studio.controllers.job import JobController
 from laser_studio.controllers.engraver_badge import EngraverBadgeController
 from laser_studio.controllers.launch import LaunchController
 from laser_studio.controllers.pause_all import PauseAllController
+from laser_studio.controllers.plates import PlateQueueController
 from laser_studio.controllers.separation_image import SeparationImage
 from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
@@ -198,7 +199,8 @@ class FullLaserStudio(QMainWindow):
         connect_follow_tabs(self.follows, self.tabs, layer_colors=self.layer_manager.colors_by_name,
                             log=self.log_message, resume_in_panel=self.resume_followed_job,
                             material=lambda: (material_label(self.materials.model.current or ""),
-                                              self.materials.current_look()))
+                                              self.materials.current_look()),
+                            countdown=self.engraver.countdown)
         # Engravings already running on the Compagnons: one tab each, once their machines are read.
         self.compagnon.machines_changed.connect(
             lambda: self.follows.follow_running_jobs(self.compagnon.running_jobs()))
@@ -695,6 +697,11 @@ class FullLaserStudio(QMainWindow):
             self.connection, self.engraver, self.dialogs, self,
             current_gcode=self.tab_console_gcode.gcode, log=self.log_message,
             sent_log=self.machine_panel.sent_gcode_log)
+        # Drawing on several plates: all computed, then sent to the queue (bar above the canvas).
+        self.plate_queue = PlateQueueController(
+            self.vector_editor.plates, self.job, self.job_queue, self.dialogs,
+            show_queue=lambda: self.tabs.show_bottom_page("queue"), parent=self)
+        self.tab_vector_editor.plates_bar.queue_requested.connect(self.plate_queue.start)
 
     # -- Window events
 

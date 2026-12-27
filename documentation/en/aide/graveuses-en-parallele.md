@@ -19,6 +19,10 @@ fails (stop, alarm, power cut) stops the queue, and the tab shows where. The eng
 out in the port list, until the end of the queue. Once finished, the queue empties; if stopped, it stays
 in the *Job Queue* tab.
 
+When the queue comes from a drawing spread over several plates, it stops after each one: the tab shows
+**Change the material**. Place the new sheet, then click **Material in place: continue**; nothing starts without
+this click. If you stop the queue at that moment, only the plates left to engrave stay in it.
+
 A USB engraving stopped before the end (stop, alarm, power cut) is resumed from its tab: **Resume from
 Engrave** closes the tab, gives the engraver back to the bottom panel with its stopping point, and opens
 **Engrave**, where the *Launch* block leads to **Unlock**, **Home**, then **Resume the job** (F8). The

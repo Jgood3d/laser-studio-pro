@@ -119,7 +119,7 @@ class WindowSearchTests(unittest.TestCase):
 
     def test_every_editor_command_is_listed(self):
         commands = {*self.win.vector_editor.commands(), *self.win.vector_generators.commands(),
-                    *self.win.vector_layout.commands()}
+                    *self.win.vector_layout.commands(), *self.win.vector_editor.plates.commands()}
         self.assertEqual(commands - set(catalog.COMMANDS) - catalog.INTERNAL, set(),
                          "commande de l'éditeur absente de command_catalog.py")
         self.assertEqual((set(catalog.COMMANDS) | catalog.INTERNAL) - commands, set(), "commande qui n'existe plus")

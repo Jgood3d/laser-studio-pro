@@ -21,6 +21,11 @@ Stromausfall), stoppt die Warteschlange, und der Reiter zeigt, wo. Der Lasergrav
 Warteschlange beschäftigt und in der Portliste ausgegraut. Ist sie beendet, leert sich die Warteschlange; bei
 einem Stopp bleibt sie im Reiter *Warteschlange*.
 
+Stammt die Warteschlange von einer auf mehrere Platten verteilten Zeichnung, hält sie nach jeder an: Der Tab
+zeigt **Material wechseln**. Legen Sie das neue Material ein und klicken Sie auf **Material eingelegt: fortsetzen**;
+ohne diesen Klick startet nichts. Stoppen Sie die Warteschlange in diesem Moment, bleiben nur die noch zu
+gravierenden Platten darin.
+
 Eine vor dem Ende gestoppte USB-Gravur (Stopp, Alarm, Stromausfall) wird aus ihrem Reiter fortgesetzt:
 **Von Gravieren aus fortsetzen** schließt den Reiter, gibt den Lasergravierer mit seinem Haltepunkt an den unteren
 Bereich zurück und öffnet **Gravieren**, wo der Block *Start* zu **Entsperren**, **Referenzfahrt** und dann

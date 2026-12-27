@@ -15,7 +15,8 @@ RESUMABLE_USB = ("cancelled", "interrupted")
 RESUMABLE_COMPAGNON = ("interrupted",)
 
 
-def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_panel=None, material=None):
+def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_panel=None, material=None,
+                        countdown=lambda: True):
     """Open a tab for each engraving that `follows` (JobFollowController) announces, and bind it to it. `material`:
     () -> (name, colours) of the material at launch, for the preview of the tab (like "Graver").
 
@@ -27,6 +28,7 @@ def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_pane
         resume_in_panel: function (tab, follow) that resumes a stopped engraving from the Engrave tab,
             None to offer no such button.
         material: function returning the (name, colours) of the material at launch, or None.
+        countdown: countdown before the laser starts again after a change of material; False if cancelled.
     """
 
     def open_tab(follow):
@@ -50,6 +52,7 @@ def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_pane
             follow.job_changed.connect(refresh_title)
         tab.pause_requested.connect(follow.pause)
         tab.resume_requested.connect(follow.resume)
+        tab.continue_requested.connect(lambda: countdown() and follow.continue_queue())
         tab.stop_requested.connect(follow.cancel)
         tab.emergency_stop_requested.connect(follow.emergency_stop)
         follow.state_changed.connect(tab.set_state)
@@ -58,12 +61,15 @@ def connect_follow_tabs(follows, main_tabs, *, layer_colors, log, resume_in_pane
         follow.progress.connect(refresh_title)
         follow.position.connect(tab.set_head_position)
         follow.log.connect(log)
-        follow.state_changed.connect(lambda state: beep_job_done() if state in ENDED else None)
+        follow.state_changed.connect(lambda state: beep_job_done() if state in (*ENDED, "waiting") else None)
 
         def finished(state):
             if state == "finished":                      # clean end: we show it, "OK" frees the engraver
                 main_tabs.show(tab)
                 tab.show_done()
+            elif state == "waiting":                     # queue: material to change before the next job
+                main_tabs.show(tab)
+                tab.show_change_material()
 
         follow.state_changed.connect(finished)
         tab.done_acknowledged.connect(lambda: main_tabs.close(tab))

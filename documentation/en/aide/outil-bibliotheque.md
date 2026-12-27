@@ -37,6 +37,13 @@ piece, the **SVG file** and the **License**: authors, license (what it allows yo
 credits and assembly instructions. If the model is larger than your engraver's bed, a warning says so
 (or says that it fits once rotated): importing is still possible.
 
+If the model overflows the bed, the import offers to **spread its parts over several plates** (or to arrange
+them on a single one if that is enough). Each part stays whole, with its holes and engravings. Above the canvas,
+the **Plate** bar switches between them, adds one (**+**) or removes one (**−**). Engraving only concerns the
+displayed plate; **Queue all plates** computes them all and adds them to the job queue, which waits between two
+plates until you have changed the material. For a drawing already in the editor, use **Spread over several
+plates…** in the menu that holds the nesting.
+
 **Import** places the model in the editor, with the settings of the model page; from the grid, it is
 imported with its default settings. **Reset** puts back the model's default settings (in the model page)
 or clears the search (in the grid). The window remembers the category, the search, the sort and the last

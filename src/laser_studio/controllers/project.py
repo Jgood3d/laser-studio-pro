@@ -27,7 +27,7 @@ MAX_PROJECT_IMAGE_PIXELS = 89_478_485
 MAX_RECENT_PROJECTS = 10
 # Project without file: only what is kept nowhere else counts as work to save (the machine,
 # its layers and materials are memorized with its profile).
-UNSAVED_WORK_KEYS = ("vector_objects", "vector_guides", "vector_parameters", "relief", "raw_image_b64")
+UNSAVED_WORK_KEYS = ("vector_objects", "vector_plates", "vector_guides", "vector_parameters", "relief", "raw_image_b64")
 
 
 class ProjectController:

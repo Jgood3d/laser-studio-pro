@@ -33,11 +33,12 @@ log = get_logger()
 STARTING = "starting"          # file upload, launch requested
 RUNNING = "running"
 PAUSED = "paused"
+WAITING = "waiting"            # queue: job finished, material to change before the next (continue_queue)
 FINISHED = "finished"
 CANCELLED = "cancelled"        # stopped by the user
 INTERRUPTED = "interrupted"    # emergency stop, port lost, error
 REFUSED = "refused"            # the Compagnon did not launch the engraving
-ACTIVE_STATES = (STARTING, RUNNING, PAUSED)
+ACTIVE_STATES = (STARTING, RUNNING, PAUSED, WAITING)
 
 
 class _Follow(QObject):
@@ -47,9 +48,10 @@ class _Follow(QObject):
     log(message); job_changed(): next job of the queue. `gcode_text`: the G-Code shown in the tab (flat); `port`:
     the busy machine.
 
-    Queue (`queue`, [{name, gcode, stream, info}]): its jobs run one after the other in the same follow; each
+    Queue (`queue`, [{name, gcode, stream, info, confirm}]): its jobs run one after the other in the same follow; each
     clean end launches the next, the first failure stops the queue (final state of the engraving). `index`: the
-    current job. Without queue, `queue` is empty.
+    current job. Without queue, `queue` is empty. `confirm`: the material must be changed before this job; the follow
+    stays WAITING, nothing is sent until continue_queue.
     """
 
     state_changed = pyqtSignal(str)
@@ -67,7 +69,13 @@ class _Follow(QObject):
         self.state = STARTING
         self.acked = 0
         self.queue = queue or []
+        self._began = -1                   # last job of the queue really launched
         self.index = 0
+
+    @property
+    def started(self):
+        """False if the current job never began (queue stopped while waiting for the material): nothing to resume."""
+        return self._began == self.index
 
     def _next_job(self):
         """Job of the queue finished cleanly: move to the next (G-Code, total, progress); False if there is none
@@ -83,7 +91,21 @@ class _Follow(QObject):
         self.total, self.acked = len(gcode_lines(self.gcode_text)), 0
         log.info("Suivi : file sur %s, job %d/%d", self.port, self.index + 1, len(self.queue))
         self.job_changed.emit()
+        if self.queue[self.index].get("confirm"):
+            self._set_state(WAITING)
+        else:
+            self._start_job()
         return True
+
+    def _start_job(self):
+        """Launch the current job of the queue."""
+        raise NotImplementedError
+
+    def continue_queue(self):
+        """Material changed (user): launch the waiting job; nothing if the queue is not waiting."""
+        if self.state == WAITING:
+            log.info("Suivi : matière changée sur %s, job %d/%d", self.port, self.index + 1, len(self.queue))
+            self._start_job()
 
     @property
     def active(self):
@@ -158,11 +180,23 @@ class JobFollow(_Follow):
 
     def cancel(self):
         """Ask the Compagnon to cancel the engraving."""
+        if self.state == WAITING:                      # nothing runs on the machine: the queue simply ends
+            self._set_state(CANCELLED)
+            return
         self.remote.job_action("cancel")
 
     def emergency_stop(self):
         """Ask the Compagnon for an emergency stop of the machine."""
         self.remote.emergency_stop()
+        if self.state == WAITING:
+            self._set_state(CANCELLED)
+
+    def _start_job(self):
+        job, self.job_id = self.queue[self.index], None
+        self._offset = 0
+        self._set_state(STARTING)
+        self.remote.start_job(job["stream"], default_file_name(), on_started=self._started.emit,
+                              on_refused=self._refused.emit, **job["info"])
 
     def close(self):
         """Stop following the engraving (it goes on on the Compagnon if not finished)."""
@@ -219,13 +253,10 @@ class JobFollow(_Follow):
         self.acked = record.get("acked", self.acked)
         self.progress.emit(self.acked + self._offset, self.total)
         status = record.get("status")
-        if status == "finished" and self._next_job():
-            self.job_id = None
-            self._set_state(STARTING)
-            job = self.queue[self.index]
-            self.remote.start_job(job["stream"], default_file_name(), on_started=self._started.emit,
-                                  on_refused=self._refused.emit, **job["info"])
-            return
+        if status == "finished":
+            self.job_id = None                         # late events of the finished job: ignored
+            if self._next_job():
+                return
         self._set_state(FINISHED if status == "finished" else CANCELLED if status == "cancelled" else INTERRUPTED)
 
 
@@ -259,6 +290,7 @@ class LocalJobFollow(_Follow):
         """
         if self._recorder is not None:
             self._recorder.job_started(self.gcode_text, resumed_from_line=self._start_line)
+        self._began = self.index
         self._set_state(RUNNING)
         if self._offset > 0:
             self._on_acked(0)                          # lines already engraved: right away in the preview
@@ -276,12 +308,23 @@ class LocalJobFollow(_Follow):
         self._set_state(RUNNING)
 
     def cancel(self):
-        """No soft stop over USB: stop of the sending and reset of GRBL, like the emergency stop."""
+        """No soft stop over USB: stop of the sending and reset of GRBL, like the emergency stop. Queue waiting for
+        the material: nothing runs, it simply ends.
+        """
+        if self.state == WAITING:
+            self._set_state(CANCELLED)
+            return
         self.connection.soft_reset()
 
     def emergency_stop(self):
         """Soft reset of the engraver."""
         self.connection.soft_reset()
+        if self.state == WAITING:
+            self._set_state(CANCELLED)
+
+    def _start_job(self):
+        self._offset, self._start_line = 0, None       # the resume only concerned the first job
+        self.start(self.queue[self.index]["stream"])
 
     def close(self):
         """Engraving finished: the serial link closes, the machine becomes available for the panel again."""
@@ -296,10 +339,9 @@ class LocalJobFollow(_Follow):
         if self._recorder is not None:
             self._recorder.job_ended(clean)
         self.connection.check_position_after_stream()
-        if clean and self._next_job():
-            self.start(self.queue[self.index]["stream"])
-        elif clean:
-            self._set_state(FINISHED)
+        if clean:
+            if not self._next_job():
+                self._set_state(FINISHED)
         else:
             self._set_state(CANCELLED if getattr(streamer, "stopped_by_user", False) else INTERRUPTED)
 
@@ -389,9 +431,11 @@ class JobFollowController(QObject):
 
     @staticmethod
     def _queue(queue, info=lambda _gcode: {}):
-        """Job queue [(name, G-Code, machine text)] -> entries of the follow; `info`: upload_info (Compagnon)."""
-        return [{"name": name, "gcode": gcode, "stream": stream, "info": info(gcode)}
-                for name, gcode, stream in queue or []]
+        """Job queue [(name, G-Code, machine text[, material to change before])] -> entries of the follow; `info`:
+        upload_info (Compagnon).
+        """
+        return [{"name": name, "gcode": gcode, "stream": stream, "info": info(gcode), "confirm": any(confirm)}
+                for name, gcode, stream, *confirm in queue or []]
 
     def follow_running_jobs(self, running):
         """Open a tab for each running engraving of `running` ([(port, job summary)],
@@ -492,7 +536,8 @@ class JobFollowController(QObject):
             return False
         self.follows.remove(follow)                    # no longer busy: the panel can take it back
         if not (follow.local and self.give_back is not None and self.give_back(
-                follow.connection, follow.gcode_text, follow.acked, follow.state == FINISHED)):
+                follow.connection, follow.gcode_text, follow.acked,
+                follow.state == FINISHED or not follow.started)):
             follow.close()
         follow.deleteLater()
         self.changed.emit()

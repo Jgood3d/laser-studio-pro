@@ -19,10 +19,10 @@ from laser_studio.ui.tabs.preview_2d import Preview2DTab
 
 # States of controllers/job_follow.py -> key of the displayed text.
 STATE_KEYS = {"starting": "follow.state_starting", "running": "follow.state_running",
-              "paused": "follow.state_paused", "finished": "follow.state_finished",
+              "paused": "follow.state_paused", "waiting": "follow.state_waiting", "finished": "follow.state_finished",
               "cancelled": "follow.state_cancelled", "interrupted": "follow.state_interrupted",
               "refused": "follow.state_refused"}
-ACTIVE = ("starting", "running", "paused")
+ACTIVE = ("starting", "running", "paused", "waiting")
 
 
 class JobFollowTab(QWidget):
@@ -30,6 +30,7 @@ class JobFollowTab(QWidget):
 
     pause_requested = pyqtSignal()
     resume_requested = pyqtSignal()
+    continue_requested = pyqtSignal()                    # queue: material changed, launch the next job
     stop_requested = pyqtSignal()
     emergency_stop_requested = pyqtSignal()
     resume_in_panel_requested = pyqtSignal()
@@ -41,6 +42,8 @@ class JobFollowTab(QWidget):
         # Compagnon, interrupted only (it does not resume a cancelled engraving).
         self.resumable = resumable
         self.done_box = None                                 # end of engraving dialog open
+        self.material_box = None                             # "Change the material" window open
+        self._job_name = ""
         self.machine_label = machine_label
         self._gcode_text, self._layer_colors = gcode_text, layer_colors
         self.state = "starting"
@@ -80,7 +83,8 @@ class JobFollowTab(QWidget):
         self.preview.show_gcode(self._gcode_text, self._layer_colors)
 
     def _pause_or_resume(self):
-        (self.resume_requested if self.state == "paused" else self.pause_requested).emit()
+        signal = {"paused": self.resume_requested, "waiting": self.continue_requested}
+        signal.get(self.state, self.pause_requested).emit()
 
     def set_job(self, gcode_text, index, count, name):
         """Queue: the job `index` (from 1) out of `count`, named `name`, is running; the preview shows its G-Code.
@@ -91,7 +95,7 @@ class JobFollowTab(QWidget):
             count: number of jobs.
             name: name of the job.
         """
-        self._queue_position = f"{index}/{count}"
+        self._queue_position, self._job_name = f"{index}/{count}", name
         self.queue_label.setText(tr("follow.queue_job").format(index=index, count=count, name=name))
         self.queue_label.show()
         self._gcode_text = gcode_text
@@ -119,8 +123,11 @@ class JobFollowTab(QWidget):
         self.state = state
         self.state_label.setText(tr(STATE_KEYS.get(state, "follow.state_running")))
         active = state in ACTIVE
-        self.pause_button.setText(tr("follow.resume" if state == "paused" else "menu.job.pause"))
-        self.pause_button.setEnabled(state in ("running", "paused"))
+        self.pause_button.setText(tr({"paused": "follow.resume", "waiting": "follow.material_ready"}.get(
+            state, "menu.job.pause")))
+        self.pause_button.setEnabled(state in ("running", "paused", "waiting"))
+        if state != "waiting" and self.material_box is not None:
+            self.material_box.close()
         self.stop_button.setEnabled(active)
         self.emergency_button.setEnabled(active)
         self.resume_in_panel_button.setVisible(state in self.resumable)
@@ -139,6 +146,28 @@ class JobFollowTab(QWidget):
         box.finished.connect(lambda _result: self.done_acknowledged.emit())
         box.open()
         self.done_box = box
+
+    def show_change_material(self):
+        """Queue: the material must be changed before the next job. Window that blocks nothing (the emergency stop of
+        another engraver stays reachable); "Later" leaves the queue waiting, the button of the tab launches it.
+        """
+        box = QMessageBox(QMessageBox.Icon.Warning, tr("follow.material_title"),
+                          tr("follow.material_text").format(name=self._job_name), parent=self)
+        ready = box.addButton(tr("follow.material_ready"), QMessageBox.ButtonRole.AcceptRole)
+        later = box.addButton(tr("follow.material_later"), QMessageBox.ButtonRole.RejectRole)
+        box.setDefaultButton(later)                          # Enter by mistake never starts the laser
+        box.setEscapeButton(later)
+        box.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        box.setModal(False)
+
+        def closed(_result):
+            clicked = box.clickedButton() is ready
+            self.material_box = None
+            if clicked and self.state == "waiting":
+                self.continue_requested.emit()
+        box.finished.connect(closed)
+        self.material_box = box
+        box.show()
 
     def set_progress(self, acked, total):
         """Lines of the G-Code engraved (acknowledged by GRBL) out of `total`.

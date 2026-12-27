@@ -141,8 +141,9 @@ class ToolContext:
 
     - `layers` (list of layers), `bed_w`, `bed_h` (bed, mm);
     - `dialogs`: messages (warning, info, notify, error, confirm_yes_no);
-    - `import_objects(objects, keep_position=False)`: places the parts (one undo step); returns the created items,
-      empty if the user gave up;
+    - `import_objects(objects, keep_position=False, plates=True)`: places the parts (one undo step); returns the
+      created items, empty if the user gave up; `plates`: offers several plates if they overflow the bed; `spread` is
+      then true if the user accepted (nesting is no longer to be advised);
     - `busy()`: wait cursor during a long computation (context manager);
     - `image_frame()`: (x, y, width, height) in mm of the canvas image (selected, or the only one), or None;
     - `image_picture(max_px=1024)`: this image, read only (a QImage copy, at most `max_px` px on a side), placed in
@@ -172,19 +173,27 @@ class ToolContext:
         self._image_frame = image_frame
         self._job_offset = job_offset
         self._set_job_offset = set_job_offset
+        self.spread = False
 
-    def import_objects(self, objects, keep_position=False):
+    def import_objects(self, objects, keep_position=False, plates=True):
         """Place the parts in the editor in one undo step and return the created items (empty list if the user gives
         up). `keep_position`: they already have their place, do not move them.
 
         Args:
             objects: editor objects to place.
             keep_position: keep their coordinates.
+            plates: offer to spread them over several plates if they overflow the bed.
 
         Returns:
-            The created canvas items.
+            The created canvas items (those of the displayed plate).
         """
-        return self.editor.import_objects(objects, keep_position=keep_position)
+        manager = self.editor.plates
+        if manager is not None:
+            manager.spread = False
+        items = self.editor.import_objects(objects, keep_position=keep_position,
+                                           plates=plates and not keep_position)
+        self.spread = bool(items) and manager is not None and manager.spread
+        return items
 
     def image_frame(self):
         """(x, y, width, height) in mm of the canvas image (selected, or the only one); None if there is none or if it
