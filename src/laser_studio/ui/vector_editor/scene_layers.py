@@ -8,10 +8,9 @@ geometry comes from vector.work_area.WorkArea.
     camera.show(image_bgr, 300, 200, area)   # rectified photo, at the scale of the bed of the camera
 """
 from PyQt6.QtCore import QPointF, QRectF, Qt
-from PyQt6.QtGui import QColor, QImage, QPen, QPixmap, QTransform
+from PyQt6.QtGui import QImage, QPen, QPixmap, QTransform
 from PyQt6.QtWidgets import QGraphicsPixmapItem, QGraphicsRectItem
 
-from laser_studio.i18n import tr
 from laser_studio.ui.app.theme import theme_color
 
 # Stacking of backgrounds (objects are at 0 and above, see DocumentItems): bed, camera, secondary
@@ -21,7 +20,6 @@ Z_CAMERA = -97
 Z_GRID_MINOR = -95
 Z_GRID_MAJOR = -90
 Z_LABELS = -80
-ORIGIN_COLOR = "#ff8844"
 
 
 def _cosmetic_pen(color):
@@ -86,7 +84,6 @@ class WorkAreaLayer:
             screen_y = bottom - y * s
             self._line(0, screen_y, area.width_px, screen_y, major_pen, Z_GRID_MAJOR)
             self._label(f"{y:g}", label_color, 2, screen_y - 16)
-        self._label(tr("vector.origin_label"), QColor(ORIGIN_COLOR), 2, bottom - 32)
 
     def _line(self, x1, y1, x2, y2, pen, z):
         line = self.scene.addLine(x1, y1, x2, y2, pen)

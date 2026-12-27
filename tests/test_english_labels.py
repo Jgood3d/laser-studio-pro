@@ -27,10 +27,9 @@ class EnglishLabelsTests(unittest.TestCase):
         self.assertEqual(object_label(TextObject(text="Workshop")), "“Workshop”")
         self.assertEqual(shape_label("Unknown"), "Unknown")       # unknown stored type: shown as stored
 
-    def test_descriptions_and_origin_are_in_english(self):
+    def test_descriptions_are_in_english(self):
         self.assertEqual(tr("objects.selection_desc").format(n=2, w=10, h=5),
                          "2 objects selected — Area: 10.00 × 5.00 mm")
-        self.assertEqual(tr("vector.origin_label"), "0,0 (origin)")
 
     def test_drag_and_drop_ampersand_is_shown(self):
         button = QPushButton(tr("ui.vector_import_drop"))

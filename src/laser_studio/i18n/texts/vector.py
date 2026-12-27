@@ -3163,8 +3163,6 @@ TEXTS = {
     "objects.shape.star": {"fr": "Étoile", "en": "Star", "de": "Stern", "es": "Estrella"},
     "objects.shape.spiral": {"fr": "Spirale", "en": "Spiral", "de": "Spirale", "es": "Espiral"},
     "objects.shape.line": {"fr": "Ligne", "en": "Line", "de": "Linie", "es": "Línea"},
-    "vector.origin_label": {"fr": "0,0 (origine)", "en": "0,0 (origin)", "de": "0,0 (Ursprung)",
-                            "es": "0,0 (origen)"},
     "objects.op.group": {
         "fr": "Groupe",
         "en": "Group",
