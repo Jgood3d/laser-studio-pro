@@ -5,6 +5,7 @@ page des [releases](https://github.com/Jgood3d/laser-studio-pro/releases) ; le d
 le [journal des modifications](CHANGELOG.md), qui remonte aussi aux versions 2.x.
 
 --8<--
+RELEASE_NOTES_3.0.9.md
 RELEASE_NOTES_3.0.8.md
 RELEASE_NOTES_3.0.7.md
 RELEASE_NOTES_3.0.6.md

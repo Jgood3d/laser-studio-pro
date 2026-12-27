@@ -768,96 +768,96 @@
 <text x="1332" y="1313.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.change_theme</text>
 <text x="1634" y="1313.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
 <rect x="978" y="1322" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1335.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">stencil_studio_requested</text>
-<path d="M1278 1331.0 L1316 1331.0" stroke="#95a5a6" stroke-width="2" fill="none"/>
-<path d="M1316 1327.0 L1324 1331.0 L1316 1335.0 Z" fill="#95a5a6"/>
-<rect x="1324" y="1322" width="300" height="18" rx="4" fill="#95a5a6" stroke="none"/>
-<text x="1332" y="1335.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">controller.stencil().open</text>
-<text x="1634" y="1335.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">Qt</text>
+<text x="986" y="1335.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">main_tab_requested</text>
+<path d="M1278 1331.0 L1316 1331.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
+<path d="M1316 1327.0 L1324 1331.0 L1316 1335.0 Z" fill="#5d6d7e"/>
+<rect x="1324" y="1322" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
+<text x="1332" y="1335.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_main_tab</text>
+<text x="1634" y="1335.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
 <rect x="978" y="1344" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1357.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">main_tab_requested</text>
-<path d="M1278 1353.0 L1316 1353.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
-<path d="M1316 1349.0 L1324 1353.0 L1316 1357.0 Z" fill="#5d6d7e"/>
-<rect x="1324" y="1344" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
-<text x="1332" y="1357.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_main_tab</text>
-<text x="1634" y="1357.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
+<text x="986" y="1357.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">vector_import_requested</text>
+<path d="M1278 1353.0 L1316 1353.0" stroke="#95a5a6" stroke-width="2" fill="none"/>
+<path d="M1316 1349.0 L1324 1353.0 L1316 1357.0 Z" fill="#95a5a6"/>
+<rect x="1324" y="1344" width="300" height="18" rx="4" fill="#95a5a6" stroke="none"/>
+<text x="1332" y="1357.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">in_editor</text>
+<text x="1634" y="1357.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">?</text>
 <rect x="978" y="1366" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1379.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">vector_import_requested</text>
+<text x="986" y="1379.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">generator_requested</text>
 <path d="M1278 1375.0 L1316 1375.0" stroke="#95a5a6" stroke-width="2" fill="none"/>
 <path d="M1316 1371.0 L1324 1375.0 L1316 1379.0 Z" fill="#95a5a6"/>
 <rect x="1324" y="1366" width="300" height="18" rx="4" fill="#95a5a6" stroke="none"/>
 <text x="1332" y="1379.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">in_editor</text>
 <text x="1634" y="1379.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">?</text>
 <rect x="978" y="1388" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1401.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">generator_requested</text>
-<path d="M1278 1397.0 L1316 1397.0" stroke="#95a5a6" stroke-width="2" fill="none"/>
-<path d="M1316 1393.0 L1324 1397.0 L1316 1401.0 Z" fill="#95a5a6"/>
-<rect x="1324" y="1388" width="300" height="18" rx="4" fill="#95a5a6" stroke="none"/>
-<text x="1332" y="1401.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">in_editor</text>
-<text x="1634" y="1401.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">?</text>
+<text x="986" y="1401.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">camera_requested</text>
+<path d="M1278 1397.0 L1316 1397.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
+<path d="M1316 1393.0 L1324 1397.0 L1316 1401.0 Z" fill="#5d6d7e"/>
+<rect x="1324" y="1388" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
+<text x="1332" y="1401.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_settings_window</text>
+<text x="1634" y="1401.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
 <rect x="978" y="1410" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1423.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">camera_requested</text>
+<text x="986" y="1423.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">camera_live_requested</text>
 <path d="M1278 1419.0 L1316 1419.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
 <path d="M1316 1415.0 L1324 1419.0 L1316 1423.0 Z" fill="#5d6d7e"/>
 <rect x="1324" y="1410" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
-<text x="1332" y="1423.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_settings_window</text>
+<text x="1332" y="1423.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.open_camera_live</text>
 <text x="1634" y="1423.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
 <rect x="978" y="1432" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1445.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">camera_live_requested</text>
+<text x="986" y="1445.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">history_requested</text>
 <path d="M1278 1441.0 L1316 1441.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
 <path d="M1316 1437.0 L1324 1441.0 L1316 1445.0 Z" fill="#5d6d7e"/>
 <rect x="1324" y="1432" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
-<text x="1332" y="1445.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.open_camera_live</text>
+<text x="1332" y="1445.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_job_history</text>
 <text x="1634" y="1445.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
 <rect x="978" y="1454" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1467.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">history_requested</text>
-<path d="M1278 1463.0 L1316 1463.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
-<path d="M1316 1459.0 L1324 1463.0 L1316 1467.0 Z" fill="#5d6d7e"/>
-<rect x="1324" y="1454" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
-<text x="1332" y="1467.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_job_history</text>
-<text x="1634" y="1467.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
+<text x="986" y="1467.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">fullscreen_requested</text>
+<path d="M1278 1463.0 L1316 1463.0" stroke="#7b8a8b" stroke-width="2" fill="none"/>
+<path d="M1316 1459.0 L1324 1463.0 L1316 1467.0 Z" fill="#7b8a8b"/>
+<rect x="1324" y="1454" width="300" height="18" rx="4" fill="#7b8a8b" stroke="none"/>
+<text x="1332" y="1467.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">tabs.toggle_current_fullscreen</text>
+<text x="1634" y="1467.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7b8a8b">ui/app/tabs.py</text>
 <rect x="978" y="1476" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1489.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">fullscreen_requested</text>
+<text x="986" y="1489.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">job_queue_requested</text>
 <path d="M1278 1485.0 L1316 1485.0" stroke="#7b8a8b" stroke-width="2" fill="none"/>
 <path d="M1316 1481.0 L1324 1485.0 L1316 1489.0 Z" fill="#7b8a8b"/>
 <rect x="1324" y="1476" width="300" height="18" rx="4" fill="#7b8a8b" stroke="none"/>
-<text x="1332" y="1489.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">tabs.toggle_current_fullscreen</text>
+<text x="1332" y="1489.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">tabs.show_bottom_page</text>
 <text x="1634" y="1489.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7b8a8b">ui/app/tabs.py</text>
 <rect x="978" y="1498" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1511.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">job_queue_requested</text>
+<text x="986" y="1511.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">bottom_panel_toggled</text>
 <path d="M1278 1507.0 L1316 1507.0" stroke="#7b8a8b" stroke-width="2" fill="none"/>
 <path d="M1316 1503.0 L1324 1507.0 L1316 1511.0 Z" fill="#7b8a8b"/>
 <rect x="1324" y="1498" width="300" height="18" rx="4" fill="#7b8a8b" stroke="none"/>
-<text x="1332" y="1511.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">tabs.show_bottom_page</text>
+<text x="1332" y="1511.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">tabs.toggle_bottom_panel</text>
 <text x="1634" y="1511.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7b8a8b">ui/app/tabs.py</text>
 <rect x="978" y="1520" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1533.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">bottom_panel_toggled</text>
-<path d="M1278 1529.0 L1316 1529.0" stroke="#7b8a8b" stroke-width="2" fill="none"/>
-<path d="M1316 1525.0 L1324 1529.0 L1316 1533.0 Z" fill="#7b8a8b"/>
-<rect x="1324" y="1520" width="300" height="18" rx="4" fill="#7b8a8b" stroke="none"/>
-<text x="1332" y="1533.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">tabs.toggle_bottom_panel</text>
-<text x="1634" y="1533.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7b8a8b">ui/app/tabs.py</text>
+<text x="986" y="1533.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">documentation_requested</text>
+<path d="M1278 1529.0 L1316 1529.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
+<path d="M1316 1525.0 L1324 1529.0 L1316 1533.0 Z" fill="#5d6d7e"/>
+<rect x="1324" y="1520" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
+<text x="1332" y="1533.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_documentation</text>
+<text x="1634" y="1533.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
 <rect x="978" y="1542" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1555.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">documentation_requested</text>
-<path d="M1278 1551.0 L1316 1551.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
-<path d="M1316 1547.0 L1324 1551.0 L1316 1555.0 Z" fill="#5d6d7e"/>
-<rect x="1324" y="1542" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
-<text x="1332" y="1555.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_documentation</text>
-<text x="1634" y="1555.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
+<text x="986" y="1555.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">search_requested</text>
+<path d="M1278 1551.0 L1316 1551.0" stroke="#95a5a6" stroke-width="2" fill="none"/>
+<path d="M1316 1547.0 L1324 1551.0 L1316 1555.0 Z" fill="#95a5a6"/>
+<rect x="1324" y="1542" width="300" height="18" rx="4" fill="#95a5a6" stroke="none"/>
+<text x="1332" y="1555.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">action_search.toggle</text>
+<text x="1634" y="1555.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">controllers/action_search.py</text>
 <rect x="978" y="1564" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1577.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">search_requested</text>
+<text x="986" y="1577.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">first_steps_requested</text>
 <path d="M1278 1573.0 L1316 1573.0" stroke="#95a5a6" stroke-width="2" fill="none"/>
 <path d="M1316 1569.0 L1324 1573.0 L1316 1577.0 Z" fill="#95a5a6"/>
 <rect x="1324" y="1564" width="300" height="18" rx="4" fill="#95a5a6" stroke="none"/>
-<text x="1332" y="1577.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">action_search.toggle</text>
-<text x="1634" y="1577.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">controllers/action_search.py</text>
+<text x="1332" y="1577.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">open_first_steps</text>
+<text x="1634" y="1577.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/dialogs/first_steps/dialog.py</text>
 <rect x="978" y="1586" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="986" y="1599.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">first_steps_requested</text>
-<path d="M1278 1595.0 L1316 1595.0" stroke="#95a5a6" stroke-width="2" fill="none"/>
-<path d="M1316 1591.0 L1324 1595.0 L1316 1599.0 Z" fill="#95a5a6"/>
-<rect x="1324" y="1586" width="300" height="18" rx="4" fill="#95a5a6" stroke="none"/>
-<text x="1332" y="1599.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">open_first_steps</text>
-<text x="1634" y="1599.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/dialogs/first_steps/dialog.py</text>
+<text x="986" y="1599.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">videos_requested</text>
+<path d="M1278 1595.0 L1316 1595.0" stroke="#5d6d7e" stroke-width="2" fill="none"/>
+<path d="M1316 1591.0 L1324 1595.0 L1316 1599.0 Z" fill="#5d6d7e"/>
+<rect x="1324" y="1586" width="300" height="18" rx="4" fill="#5d6d7e" stroke="none"/>
+<text x="1332" y="1599.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">WindowController.show_videos</text>
+<text x="1634" y="1599.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
 <rect x="978" y="1608" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="1621.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">about_requested</text>
 <path d="M1278 1617.0 L1316 1617.0" stroke="#95a5a6" stroke-width="2" fill="none"/>
