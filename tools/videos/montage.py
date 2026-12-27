@@ -730,7 +730,7 @@ def voix_du_film(tl, titre):
         sys.exit(str(erreur))
     synthese = voix.Synthese(modele, numero, debit=debit, pause=pause)
     print(f"Voix off : {len(textes)} textes ({os.path.basename(modele)}, locuteur {numero}, débit {debit:g})")
-    return {t: synthese(t) for t in textes}, voix.credit(modele, numero)
+    return {t: synthese(t) for t in textes}, voix.credit(modele, numero, titre.get("langue", "fr"))
 
 
 def audio(musique, places, total):
@@ -849,7 +849,8 @@ def monter(film_dir, sortie, musique=None, theme=None, scenario=None):
             f.write(f"{titre['sous_titre']}\n")
         f.write(f"\n{mots['chapitres']}\n")
         f.writelines(f"{minute(t)} {texte}\n" for t, texte in chapitres(reperes))
-        f.write(f"\nLaser Studio Pro — {mots['libre'].lower()} : https://{DEPOT_URL}\n")
+        deux_points = " :" if langue == "fr" else ":"
+        f.write(f"\nLaser Studio Pro — {mots['libre'].lower()}{deux_points} https://{DEPOT_URL}\n")
         if credit:
             f.write(f"{credit}\n")
 

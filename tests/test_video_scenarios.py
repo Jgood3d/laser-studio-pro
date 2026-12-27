@@ -18,6 +18,14 @@ except ImportError:
     montage = gestes = None
 
 EN_TETE = "---\ntitre: Essai\n---\n"
+SCENARIOS = os.path.join(REPO, "videos", "scenarios")
+
+
+def scenarios_du_depot():
+    """Paths of every scenario of the repository: French ones in videos/scenarios/, translations in a subfolder
+    per language (videos/scenarios/en/)."""
+    return sorted(os.path.join(racine, f) for racine, _d, fichiers in os.walk(SCENARIOS)
+                  for f in fichiers if f.endswith(".md"))
 
 
 def actions(*lignes):
@@ -94,15 +102,38 @@ class LecteurTests(unittest.TestCase):
         self.assertEqual(scenario.etapes[1].texte, "")
 
     def test_every_scenario_of_the_repository_reads(self):
-        dossier = os.path.join(REPO, "videos", "scenarios")
-        fichiers = [f for f in os.listdir(dossier) if f.endswith(".md")]
+        fichiers = scenarios_du_depot()
         self.assertTrue(fichiers)
-        for nom in fichiers:
-            with self.subTest(nom):
-                scenario = lecteur.lire_fichier(os.path.join(dossier, nom))
+        for chemin in fichiers:
+            with self.subTest(os.path.relpath(chemin, SCENARIOS)):
+                scenario = lecteur.lire_fichier(chemin)
                 self.assertTrue(scenario.etapes)
+                dossier = os.path.dirname(chemin)
                 for action in (a for e in scenario.etapes for a in e.actions if a.verbe == "ouvrir"):
                     self.assertTrue(os.path.isfile(os.path.join(dossier, action.args["chemin"])), action.texte)
+                for carte in (lecteur.carte(e, dossier) for e in scenario.etapes if e.genre != "logiciel"):
+                    for image in [carte["image"]] + [(carte[k] or {}).get("image") for k in ("avant", "apres")]:
+                        self.assertTrue(image is None or os.path.isfile(image), image)
+
+    def test_output_folder_per_language(self):
+        import tourner
+        self.assertEqual(tourner.sortie_par_defaut("fr"), os.path.join(REPO, "build", "videos"))
+        self.assertEqual(tourner.sortie_par_defaut("en"), os.path.join(REPO, "build", "videos", "en"))
+
+    def test_translations_mirror_the_french_scenarios(self):
+        for langue in (d for d in os.listdir(SCENARIOS) if os.path.isdir(os.path.join(SCENARIOS, d))):
+            self.assertIn(langue, lecteur.LANGUES)
+            for nom in (f for f in os.listdir(os.path.join(SCENARIOS, langue)) if f.endswith(".md")):
+                with self.subTest(f"{langue}/{nom}"):
+                    traduit = lecteur.lire_fichier(os.path.join(SCENARIOS, langue, nom))
+                    francais = lecteur.lire_fichier(os.path.join(SCENARIOS, nom))
+                    self.assertEqual(traduit.meta["langue"], langue)
+                    # Same steps and same kinds of actions: only the texts and the labels change (a "python"
+                    # gesture may stand for a click whose translated label is ambiguous).
+                    def verbes(scenario):
+                        return [(e.genre, [a.verbe.replace("python", "cliquer") for a in e.actions])
+                                for e in scenario.etapes]
+                    self.assertEqual(verbes(traduit), verbes(francais))
 
 
 class CartesTests(unittest.TestCase):
@@ -227,9 +258,9 @@ class CouperTests(unittest.TestCase):
 
     def test_every_caption_of_the_repository_fits_without_shrinking(self):
         from PyQt6.QtGui import QFontMetrics
-        dossier = os.path.join(REPO, "videos", "scenarios")
-        for nom in sorted(f for f in os.listdir(dossier) if f.endswith(".md")):
-            scenario = lecteur.lire_fichier(os.path.join(dossier, nom))
+        for chemin in scenarios_du_depot():
+            nom = os.path.relpath(chemin, SCENARIOS)
+            scenario = lecteur.lire_fichier(chemin)
             if scenario.meta["style"] != "cadre":
                 continue
             for etape in (e for e in scenario.etapes if e.genre == "logiciel"):
@@ -332,6 +363,13 @@ class VoixTests(unittest.TestCase):
         self.assertIn("licence CC BY-SA 4.0", donnees)                  # attribution of the voice
         self.assertIn("Cette vidéo", licence)                           # share-alike: the video too
         self.assertIn("CC BY-SA 4.0", licence)
+        with tempfile.TemporaryDirectory() as dossier:
+            modele = os.path.join(dossier, "en_US-mike-medium.onnx")
+            with open(modele + ".json", "w", encoding="utf-8") as f:
+                f.write('{"dataset": "mike", "num_speakers": 1}')
+            ligne = voix.credit(modele, 0, "en")
+        self.assertEqual(ligne, "Synthetic voice: Piper (github.com/OHF-Voice/piper1-gpl), voice en_US-mike-medium; "
+                                "data: OHF-Voice voice-datasets (github.com/OHF-Voice/voice-datasets), license CC0")
         self.assertAlmostEqual(voix.prolongement(10, 2), 0)
         self.assertAlmostEqual(voix.prolongement(2, 2), voix.DEBUT_S + voix.FIN_S)
 

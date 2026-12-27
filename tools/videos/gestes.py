@@ -36,7 +36,7 @@ TEXTES_GRAVURE = {
            "launch": "Lancer : confirmation de sécurité, puis compte à rebours",
            "running": "Gravure en cours : le trait gravé apparaît en direct",
            "done": "Gravure terminée !"},
-    "en": {"connect": "Connect: the « SIMULATION » port is already selected below",
+    "en": {"connect": "Connect: the “SIMULATION” port is already selected below",
            "home": "Home: the engraver goes back to its zero point (homing)",
            "frame": "Frame: the laser outlines the area to engrave, at very low power",
            "launch": "Start: safety confirmation, then countdown",
