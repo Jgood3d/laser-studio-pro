@@ -17,7 +17,7 @@ from .halftone import halftone
 from .engraving import engrave_result
 from .lowpoly import lowpoly_mask
 from .qr import qr_masks, qr_scan_check
-from .colors import is_flat_image, is_shaded_image
+from .colors import is_flat_image
 from .layers import _layer_domain, _layer_engraving, _pin_points, layers_masks, layers_masks_color, parse_picks
 from .render import _sheet_mask
 from .quality import thicken
@@ -68,18 +68,13 @@ def layers_result(rgb, p, subject=None, valid=None):
     color_meta = {}
     dom = _layer_domain(rgb, p, subject, valid)
     # Logo / flat art: analyse the WHOLE image (including red bands at the edge),
-    # whatever ml_bg is (front or separate plate).
+    # whatever ml_bg is (front or separate plate). Photo without a separate back plate: the same, otherwise the
+    # colours outside the guessed subject would be lost.
     if (p.ml_sep == "color" and subject is None
-            and (parse_picks(p.ml_picks) or is_flat_image(fill_outside(rgb, valid), valid))):
+            and (parse_picks(p.ml_picks) or p.ml_bg == "front"
+                 or is_flat_image(fill_outside(rgb, valid), valid))):
         dom = np.ones((h, w), np.uint8) if valid is None else valid.astype(np.uint8)
-    use_color = (p.ml_sep == "color")
-    picks = parse_picks(p.ml_picks)
-    # Shaded image / photo without eyedropper: switch to tones (better relief)
-    if use_color and not picks and is_shaded_image(fill_outside(rgb, valid), valid):
-        use_color = False
-        color_meta["ml_sep_fallback"] = "tone"
-        color_meta["ml_sep_reason"] = "shaded"
-    if use_color:
+    if p.ml_sep == "color":       # always as chosen, photos included: the user sees and reorders the colours
         masks, colors, corder = layers_masks_color(rgb, p, subject, valid, dom, meta=color_meta)
     else:
         masks = layers_masks(rgb, p, subject, valid, dom)
@@ -138,9 +133,6 @@ def layers_result(rgb, p, subject=None, valid=None):
         info["ml_order_ids"] = [int(v) for v in corder]
         if color_meta.get("ml_ignored"):
             info["ml_ignored"] = color_meta["ml_ignored"]
-    if color_meta.get("ml_sep_fallback"):
-        info["ml_sep_fallback"] = color_meta["ml_sep_fallback"]
-        info["ml_sep_reason"] = color_meta.get("ml_sep_reason", "")
     cols = 1 if n == 1 else (2 if n <= 4 else 3)
     rows = int(np.ceil(n / cols))
     gap = max(2, int(round(p.ml_gap_mm * ppm)))

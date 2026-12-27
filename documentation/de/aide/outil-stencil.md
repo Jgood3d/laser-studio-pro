@@ -49,6 +49,9 @@ können Sie mit der **Farbpipette** die Farben durch Klicken auf das Foto wähle
 auf die Farbe einer Platte, um sie zu ändern; die Pfeile ändern die Reihenfolge der Platten. **Esc** beendet
 die Pipette.
 
+Der Tab **Darstellung** zeigt dann jede Platte in ihrer eigenen Farbe statt in Holz. Die Reihenfolge geht von
+hinten nach vorne; „Helle Bereiche liegen am tiefsten“ oder ein neues Bild stellt die automatische Reihenfolge wieder her.
+
 Beim Import landet jede Platte auf ihrer eigenen Ebene (LAYER_1, LAYER_2…), jede in ihrer Farbe: Sie können
 sie nacheinander schneiden.
 

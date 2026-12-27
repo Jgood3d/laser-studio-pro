@@ -565,6 +565,9 @@ class StencilPage(QDialog):
         w, h = session.img.size
         self.image_label.setText(f"{name}\n{w} × {h} px")
         self.style_auto.clear()
+        if auto_style:                      # new photo: the plate order set by hand belonged to the previous one
+            self.state["ml_order"] = ""
+            self.column.set_value("ml_order", "")
         if auto_style and self.state.get("output") == "stencil":
             style = guess_style(session.disp_rgb)
             self.style_auto.setText(self.tr_("Style chosen from the image: {s}", s=self.tr_(STYLE_LABELS[style])))
@@ -626,6 +629,9 @@ class StencilPage(QDialog):
             self.column.set_value("size_mm", size)
         elif key == "size_mm" and self.state.get("aspect") == "custom" and self.state.get("shape") != "circle":
             self._fill_custom_size(frame_model.aspect(self.state, 1, 1))
+        elif key == "ml_invert" and self.state.get("ml_order"):  # otherwise the order set by hand hides the change
+            self.state["ml_order"] = ""
+            self.column.set_value("ml_order", "")
         if key in FRAME_KEYS and key != "zoom":
             self.source_view.refresh_frame()
         if key == "output" and value == "qr" and not self.service.session.has_image():
@@ -729,7 +735,8 @@ class StencilPage(QDialog):
     def _render_tools(self):
         """Material, backlight and light colour: only in the views where they show."""
         look = self.render_views.currentData() in LOOK_VIEWS
-        self.material_combo.setVisible(look)
+        by_color = self.state.get("output") == "layers" and self.state.get("ml_sep") == "color"
+        self.material_combo.setVisible(look and not by_color)    # each plate then has its own colour
         self.backlight_check.setVisible(look)
         self.light_combo.setVisible(look and bool(self.state.get("backlight")))
 

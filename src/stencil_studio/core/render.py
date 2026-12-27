@@ -135,7 +135,8 @@ def _grain(h, w, strength, seed=7):
 def render_realistic(res, material="wood_light", backlight=False, light="warm"):
     """Realistic preview: plate in the chosen material, holes showing the light or an unlit diffuser.
 
-    The colours are indicative.
+    The colours are indicative. The plates of a relief split by colour are plain, each in its own colour: the
+    material is then ignored.
 
     Args:
         res: `Result` of the computation.
@@ -154,6 +155,9 @@ def render_realistic(res, material="wood_light", backlight=False, light="warm"):
     base_rgb, kind = MATERIALS.get(material, MATERIALS["wood_light"])
     noise = _grain(h, w, 0.10 if kind == "wood" else 0.015)
     base = np.array(base_rgb, np.float32)[None, None, :] * (1.0 + noise[..., None])
+    if res.layers is not None and res.layer_colors:
+        for (x0, y0, tw, th), col in zip(res.layer_boxes, res.layer_colors):
+            base[y0:y0 + th, x0:x0 + tw] = col
     hf = holes.astype(np.float32)
     rim = cv2.GaussianBlur(hf, (0, 0), max(1.0, 0.25 * ppm))
     plate = base * (1.0 - 0.28 * rim[..., None])                 # slight hollow around the holes
