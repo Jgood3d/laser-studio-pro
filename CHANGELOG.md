@@ -7,6 +7,12 @@ versionnage sémantique (`MAJEUR.MINEUR.CORRECTIF`).
 Les changements pas encore publiés sont dans [`changelog.d/`](https://github.com/Jgood3d/laser-studio-pro/tree/Dev/changelog.d), un fichier par
 changement ; `python tools/release.py --apercu` les montre comme ils apparaîtront ici.
 
+## [3.0.9] — 2026-12-27
+
+### Corrigé
+**Porte-clés et dessous de verre : ils s'ouvrent de nouveau dans la version installée.** Deux modules manquaient dans l'application compilée (« No module named 'laser_studio.vector.plate_texture' » et « sheet_raster ») : la page du porte-clés ne s'affichait pas et l'aperçu du dessous de verre restait vide. Tous les modules de l'application sont maintenant embarqués sous Windows, Linux et macOS, et la compilation s'arrête si l'un d'eux manque.
+Code : `packaging/pyinstaller/LaserStudioPro.spec`, `packaging/macos/LaserStudioPro.spec`, `packaging/pyinstaller/bundle_filter.py`. Tests : `test_bundle_filter.py`.
+
 ## [3.0.8] — 2026-12-27
 
 ### Ajouté
