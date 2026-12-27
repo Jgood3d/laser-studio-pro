@@ -29,7 +29,8 @@ CREDITS = {"mls": "Multilingual LibriSpeech (MLS, openslr.org/94), licence CC BY
            "siwis": "SIWIS French Speech Synthesis Database (datashare.is.ed.ac.uk/handle/10283/2353), "
                     "licence CC BY 4.0",
            "upmc": "UPMC Jessica / Pierre (github.com/marytts/upmc-jessica-data, github.com/marytts/upmc-pierre-data), "
-                   "licence CC BY-SA 4.0"}
+                   "licence CC BY-SA 4.0",
+           "mike": "OHF-Voice voice-datasets (github.com/OHF-Voice/voice-datasets), licence CC0"}
 # Share-alike datasets: the video that contains the voice must be published under the same licence.
 PARTAGE = {"upmc": "Cette vidéo, qui contient cette voix, est sous licence CC BY-SA 4.0 "
                    "(creativecommons.org/licenses/by-sa/4.0/) : vous pouvez la partager et la modifier en citant "
@@ -93,20 +94,29 @@ def a_dire(texte):
     return re.sub(r"[*`]", "", texte)
 
 
-def credit(chemin_modele, numero=0):
-    """Crédit de la voix pour la description YouTube (une ligne de plus pour la licence d'un jeu à partage
-    identique)."""
+# Credit line in the language of the video: (voice, speaker, data).
+MOTS_CREDIT = {"fr": ("Voix de synthèse : Piper (github.com/OHF-Voice/piper1-gpl), voix", ", locuteur",
+                      " ; données : "),
+               "en": ("Synthetic voice: Piper (github.com/OHF-Voice/piper1-gpl), voice", ", speaker", "; data: ")}
+
+
+def credit(chemin_modele, numero=0, langue="fr"):
+    """Crédit de la voix pour la description YouTube, dans la langue de la vidéo (français à défaut ; une ligne de
+    plus pour la licence d'un jeu à partage identique)."""
     nom = os.path.basename(chemin_modele).removesuffix(".onnx")
     try:
         with open(chemin_modele + ".json", encoding="utf-8") as f:
             config = json.load(f)
     except (OSError, ValueError):
         config = {}
-    ligne = f"Voix de synthèse : Piper (github.com/OHF-Voice/piper1-gpl), voix {nom}"
+    voix_, locuteur_, donnees = MOTS_CREDIT.get(langue, MOTS_CREDIT["fr"])
+    ligne = f"{voix_} {nom}"
     if config.get("num_speakers", 1) > 1:
-        ligne += f", locuteur {numero}"
+        ligne += f"{locuteur_} {numero}"
     jeu = config.get("dataset", "")
-    ligne += f" ; données : {CREDITS[jeu]}" if jeu in CREDITS else ""
+    if jeu in CREDITS:
+        ligne += donnees + (CREDITS[jeu] if langue == "fr" else CREDITS[jeu].replace("licence", "license"))
+    # shortcut: the share-alike line is in French only, translate it if a share-alike voice is used in another language
     return ligne + (f"\n{PARTAGE[jeu]}" if jeu in PARTAGE else "")
 
 

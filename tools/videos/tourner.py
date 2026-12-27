@@ -39,8 +39,8 @@ REGLAGES_NEUTRES = os.path.join(DEPOT, "videos", "reglages-neutres.ini")
 def arguments():
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("scenario", help="fichier .md du scénario")
-    parser.add_argument("--sortie", default=os.path.join(DEPOT, "build", "videos"),
-                        help="dossier des vidéos (par défaut build/videos du dépôt, ignoré par git)")
+    parser.add_argument("--sortie", help="dossier des vidéos (par défaut build/videos du dépôt, ignoré par git, "
+                                         "et build/videos/<langue> pour une autre langue que le français)")
     parser.add_argument("--ecran", default=os.environ.get("LSP_VIDEO_ECRAN", ":99"),
                         help="écran virtuel Xvfb à créer (par défaut :99)")
     parser.add_argument("--sans-montage", action="store_true", help="filmer seulement, sans monter")
@@ -48,6 +48,11 @@ def arguments():
                         help="capture et liste des widgets au démarrage, sans scénario (pour en écrire un)")
     parser.add_argument("--delai", type=int, default=300, help="durée maximale du tournage, en secondes")
     return parser.parse_args()
+
+
+def sortie_par_defaut(langue):
+    """Default output folder: build/videos for French, build/videos/<language> otherwise (en, de, es)."""
+    return os.path.join(DEPOT, "build", "videos", *([] if langue == "fr" else [langue]))
 
 
 def verifier_outils():
@@ -131,7 +136,7 @@ def tourner(args):
         except voix.VoixIndisponible as erreur:
             sys.exit(str(erreur))
     nom = os.path.splitext(os.path.basename(chemin))[0]
-    sortie = os.path.abspath(args.sortie)
+    sortie = os.path.abspath(args.sortie or sortie_par_defaut(scenario.meta["langue"]))
     dossier = os.path.join(sortie, f"{nom}-tournage")
     shutil.rmtree(dossier, ignore_errors=True)
     os.makedirs(dossier)

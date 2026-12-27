@@ -9,7 +9,8 @@ pour YouTube : MP4 H.264 1920 × 1080 à 30 images/s, son AAC, sous-titres `.srt
 minutés (`-description.txt`).
 
 - `videos/scenarios/` : les scénarios (`.md`), un par vidéo, numérotés dans l'ordre de la série
-  (`01-prise-en-main.md`, `02-outil-bibliotheque.md`…) ;
+  (`01-prise-en-main.md`, `02-outil-bibliotheque.md`…) ; leurs traductions sont dans un sous-dossier par langue,
+  sous le même nom (`videos/scenarios/en/01-prise-en-main.md`, voir « Vidéos dans une autre langue ») ;
 - `videos/medias/` : les images ouvertes pendant les tournages, libres de droits (`SOURCES.md`) ;
 - `videos/reglages-neutres.ini` : les réglages de départ de l'application pendant un tournage ;
 - `tools/videos/` : les outils (`tourner.py` qui fait tout, `lecteur.py`, `touches.py`, `pilote.py`,
@@ -39,7 +40,7 @@ scénario qui n'a que des cartes se monte sans rien filmer. Options :
 
 | Option | Rôle |
 |---|---|
-| `--sortie DOSSIER` | dossier des vidéos (par défaut `build/videos/`) |
+| `--sortie DOSSIER` | dossier des vidéos (par défaut `build/videos/`, et `build/videos/<langue>/` pour un scénario dans une autre langue que le français) |
 | `--ecran :98` | autre écran virtuel, si `:99` est déjà pris |
 | `--sans-montage` | filmer seulement (film brut et timeline dans `build/videos/<nom>-tournage/`) |
 | `--explorer` | capture de l'écran et liste des widgets visibles au démarrage, pour écrire un scénario |
@@ -65,6 +66,22 @@ nature (carte ↔ étape filmée), ou une action modifiée, demande de retourner
 
 En cas d'erreur, le tournage s'arrête avec le numéro de ligne du scénario ; `erreur.png` (capture de l'écran) et
 `widgets-erreur.txt` (widgets visibles et leur texte) sont dans le dossier du tournage.
+
+## Vidéos dans une autre langue
+
+Une vidéo anglaise a son propre scénario, traduit, dans `videos/scenarios/en/` sous le même nom que le scénario
+français. Seuls les textes changent : en-tête `langue: en` (l'application est alors filmée en anglais), titres,
+textes affichés, lignes `voix:` et libellés des actions, écrits **tels que l'application anglaise les affiche**
+(textes de `src/laser_studio/i18n/texts/`, clé `"en"`). Le vocabulaire des actions (`cliquer`, `onglet`,
+`touche`…) et les titres des cartes (`ouverture`, `chapitre`, `avant/après`, `fin`) restent en français.
+`tests/test_video_scenarios.py` vérifie que chaque traduction garde les étapes et les actions du scénario français.
+
+```bash
+python tools/videos/tourner.py videos/scenarios/en/01-prise-en-main.md
+```
+
+La vidéo arrive dans `build/videos/en/`, à part des vidéos françaises ; la description YouTube et le crédit de la
+voix sont en anglais. Les vidéos anglaises utilisent la voix `en_US-mike-medium` (voir « Voix off »).
 
 ## Format d'un scénario
 
@@ -252,6 +269,17 @@ l'attribution est obligatoire, et le partage dans les mêmes conditions aussi. U
 donc elle-même publiée sous **CC BY-SA 4.0** : la description YouTube se termine d'office par le crédit de la voix
 et par une ligne qui l'indique (YouTube ne propose que la licence CC BY : la ligne de la description précise la
 licence exacte).
+
+Pour les vidéos anglaises, `en_US-mike-medium` (masculine, américaine, un seul locuteur : `locuteur: 0`), du jeu
+de données [OHF-Voice/voice-datasets](https://github.com/OHF-Voice/voice-datasets), sous licence **CC0** (aucune
+condition ; le crédit figure quand même dans la description). C'est, parmi les voix anglaises masculines
+publiables, la mieux reconnue par une reconnaissance vocale ; les autres ont une licence non commerciale
+(`en_US-ryan`, `en_US-hfc_male`, `en_GB-alan`) ou à partage identique (`en_GB-northern_english_male`) :
+
+```bash
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/mike/medium/en_US-mike-medium.onnx
+curl -LO https://huggingface.co/rhasspy/piper-voices/resolve/main/en/en_US/mike/medium/en_US-mike-medium.onnx.json
+```
 
 `fr_FR-siwis-medium` (féminine, une seule locutrice enregistrée en studio, jeu de données SIWIS, CC BY 4.0) reste
 utilisable avec `voix: fr_FR-siwis-medium` et `locuteur: 0` ; certaines phrases y sont moins compréhensibles.
