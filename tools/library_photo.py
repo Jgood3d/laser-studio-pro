@@ -13,9 +13,11 @@ Outil de développement : en plus de PyQt6, il demande numpy, Pillow et mapbox-e
 (`pip install numpy pillow mapbox-earcut`). Rendu logiciel (tampon de profondeur), sans OpenGL.
 """
 import argparse
+import io
 import math
 import os
 import sys
+import tempfile
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(REPO, "src"))
@@ -24,7 +26,7 @@ import numpy as np   # noqa: E402
 import mapbox_earcut   # noqa: E402
 from PIL import Image, ImageDraw, ImageFilter, ImageFont   # noqa: E402
 
-from laser_studio_plugins.tools.library import bac_rangement, boite_led   # noqa: E402
+from laser_studio_plugins.tools.library import bac_rangement, boite_led, marque_page   # noqa: E402
 
 LIBRARY = os.path.join(REPO, "src", "laser_studio", "resources", "library")
 FONT_FILE = os.path.join(REPO, "src", "laser_studio", "resources", "fonts", "Rubik-Regular.ttf")
@@ -408,9 +410,65 @@ def tray_photo(values):
     return compose(left, right, ("Monté", "Vue éclatée"), size)
 
 
+# ----------------------------------------------------------------------
+# Model: bookmarks (the ten shapes, as the preview of the sheet shows them)
+# ----------------------------------------------------------------------
+def _landscape(path):
+    """Dessin d'exemple (montagnes et lune) écrit dans `path`, pour la zone image."""
+    width, height = 900, 1500
+    picture = Image.new("L", (width, height), 235)
+    draw = ImageDraw.Draw(picture)
+    draw.ellipse((540, 170, 740, 370), fill=120)
+    for level, (base, swing, phase) in enumerate(((760, 210, 0.4), (960, 160, 2.1), (1160, 110, 4.0))):
+        ridge = [(x, base - swing * abs(math.sin(x / 210 + phase)) - 40 * math.sin(x / 67 + phase))
+                 for x in range(0, width + 1, 6)]
+        draw.polygon([(0, height), *ridge, (width, height)], fill=175 - 60 * level)
+    for x in range(40, width, 95):
+        top = 1090 + 90 * math.sin(x * 1.7)
+        draw.polygon([(x, top), (x + 62, top + 330), (x - 62, top + 330)], fill=12)
+    draw.rectangle((0, 1310, width, height), fill=12)
+    picture.save(path)
+
+
+def bookmark_photo(values):
+    from PyQt6.QtCore import QBuffer
+    from PyQt6.QtWidgets import QApplication
+    from laser_studio.plugin_api import library_image, svg_import
+    from laser_studio.ui.fonts import load_bundled_fonts
+    from laser_studio_plugins.tools.library.thumbnails import details_preview
+    app = QApplication.instance() or QApplication([])
+    load_bundled_fonts()
+    tall, column, margin = 560, 256, 28
+    sheet = Image.new("RGB", (5 * column + margin, 2 * (tall + margin) + margin), BACKGROUND)
+    # (shape, layout, border, name) from left to right, then on the second row.
+    samples = ((1, 1, 1, "Emma"), (2, 1, 0, "Hugo"), (3, 2, 1, ""), (4, 1, 2, "Louise"), (5, 3, 1, "Camille"),
+               (6, 1, 1, "Paul"), (7, 3, 0, "Nathan"), (8, 1, 0, "Zoé"), (9, 1, 1, "Alice"), (10, 1, 0, "Jules"))
+    with tempfile.TemporaryDirectory() as folder:
+        picture, drawing = os.path.join(folder, "image.png"), os.path.join(folder, "marque-page.svg")
+        _landscape(picture)
+        for index, (shape, layout, border, name) in enumerate(samples):
+            with open(drawing, "w", encoding="utf-8") as handle:
+                handle.write(marque_page.marque_page(dict(values, shape=shape, layout=layout, border=border)))
+            texts = {field.key: svg_import.TextChange(text=name) for field in svg_import.find_texts(drawing, {})
+                     if field.label == "Prénom"}
+            image, _size, _pieces = details_preview(drawing, tall, {}, texts,
+                                                    {"Image": library_image.ImageChoice(picture)})
+            buffer = QBuffer()
+            buffer.open(QBuffer.OpenModeFlag.ReadWrite)
+            image.save(buffer, "PNG")
+            tile = Image.open(io.BytesIO(bytes(buffer.data()))).convert("RGBA")
+            row, place = divmod(index, 5)
+            sheet.paste(tile, (margin + place * column + (column - margin - tile.width) // 2,
+                               margin + row * (tall + margin)), tile)
+    del app
+    return sheet
+
+
 MODELS = {
     "bac-rangement": (tray_photo, bac_rangement.BAC_DEFAULTS, os.path.join("bureau", "bac-rangement")),
     "boite-lumineuse-led": (box_photo, boite_led.BOITE_LED_DEFAULTS, os.path.join("lampes", "boite-lumineuse-led")),
+    "marque-page-personnalisable": (bookmark_photo, marque_page.MARQUE_PAGE_DEFAULTS,
+                                    os.path.join("bureau", "marque-page-personnalisable")),
 }
 
 

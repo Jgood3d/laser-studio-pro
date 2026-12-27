@@ -1,0 +1,2 @@
+**Bibliothèque : marque-page personnalisable** (catégorie Bureau). Un marque-page de 140 x 50 mm en dix formes : rectangle arrondi, pointe, onglet, arche, ruban, étiquette, crayon, chat, cœur et fusée. La fiche reçoit une photo ou un dessin, un prénom et un message, avec trois dispositions, un liseré gravé simple ou double et un trou de 3 à 6 mm pour un ruban.
+Code : `laser_studio_plugins/tools/library/marque_page.py`, `tools/library_photo.py`, `resources/library/bureau/marque-page-personnalisable/`. Tests : `test_library_builders.py`.
