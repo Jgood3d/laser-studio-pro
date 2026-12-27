@@ -24,6 +24,7 @@ from laser_studio.models.vector_objects import (IGNORED_LAYER_ID, GroupObject, R
                                                SvgPathObject, TextObject)
 from laser_studio.vector import arrange, group_transform
 from laser_studio.ui.widgets.font_combo import FontComboBox
+from laser_studio.ui.vector_editor.objects_panel import shape_label
 
 
 # Chosen nodes whose X (or Y) differs by more than the display (2 decimals): value of the first, in red.
@@ -411,38 +412,29 @@ class VectorPropertiesPanel(QObject):
         """Description line of the selection (nature, size, layer)."""
         group_left, group_bottom, group_right, group_top = arrange.group_bounds(objects)
         if len(objects) > 1:
-            desc = (
-                f"{len(objects)} objets sélectionnés — "
-                f"Zone : {group_right - group_left:.2f} × "
-                f"{group_top - group_bottom:.2f} mm"
-            )
+            desc = tr("objects.selection_desc").format(n=len(objects), w=group_right - group_left,
+                                                         h=group_top - group_bottom)
         else:
             obj = objects[0]
             layer = self.layers.get(obj.layer_id)
             layer_name = tr("objects.ignored_layer") if obj.is_ignored() else layer.name if layer else "?"
             if isinstance(obj, TextObject):
-                desc = (
-                    f"Texte : « {obj.text} » — "
-                    f"police {obj.font_family}, {obj.size_mm:.1f} mm — "
-                    f"Calque : {layer_name}"
-                )
+                desc = tr("objects.text_desc").format(text=tr("objects.quoted_text").format(text=obj.text),
+                                                      font=obj.font_family, size=obj.size_mm, layer=layer_name)
             elif isinstance(obj, GroupObject):
                 key = "objects.group_desc_one" if len(obj.children) == 1 else "objects.group_desc"
                 desc = tr(key).format(operation=(getattr(obj, "name", "") or "").strip()
                                       or tr(f"objects.op.{obj.operation}"), n=len(obj.children), layer=layer_name)
             elif isinstance(obj, SvgPathObject):
-                desc = f"Élément SVG importé ({obj.source_tag}) — Calque : {layer_name}"
+                desc = tr("objects.svg_desc").format(tag=obj.source_tag, layer=layer_name)
             elif isinstance(obj, RasterObject):
                 desc = tr("objects.raster_desc").format(w=obj.width_mm, h=obj.height_mm, layer=layer_name)
             elif obj.kind == "sketch":
                 desc = tr("sketch.desc").format(lines=len(obj.sketch["lines"]), circles=len(obj.sketch["circles"]),
                                                 constraints=len(obj.sketch["constraints"]), layer=layer_name)
             else:
-                desc = (
-                    f"Forme : {obj.shape_type} "
-                    f"({obj.width_mm:.1f} × {obj.height_mm:.1f} mm) — "
-                    f"Calque : {layer_name}"
-                )
+                desc = tr("objects.shape_desc").format(shape=shape_label(obj.shape_type), w=obj.width_mm,
+                                                       h=obj.height_mm, layer=layer_name)
         return desc
 
     def _apply_size(self):

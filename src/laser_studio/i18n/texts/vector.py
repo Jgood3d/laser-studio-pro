@@ -248,8 +248,8 @@ TEXTS = {
     },
     "ui.vector_import_drop": {
         "fr": "Importer SVG / DXF / image\n(ou glisser-déposer)",
-        "en": "Import SVG / DXF / image\n(or drag & drop)",
-        "de": "SVG / DXF / Bild importieren\n(oder per Drag & Drop)",
+        "en": "Import SVG / DXF / image\n(or drag && drop)",
+        "de": "SVG / DXF / Bild importieren\n(oder per Drag && Drop)",
         "es": "Importar SVG / DXF / imagen\n(o arrastrar y soltar)",
     },
     "ui.vector_vectorize": {
@@ -3129,6 +3129,42 @@ TEXTS = {
         "de": "Objekte kombinieren: Vereinigung, Differenz, Schnitt, Ausschluss",
         "es": "Combinar los objetos: unión, diferencia, intersección, exclusión",
     },
+    "objects.selection_desc": {
+        "fr": "{n} objets sélectionnés — Zone : {w:.2f} × {h:.2f} mm",
+        "en": "{n} objects selected — Area: {w:.2f} × {h:.2f} mm",
+        "de": "{n} Objekte ausgewählt — Bereich: {w:.2f} × {h:.2f} mm",
+        "es": "{n} objetos seleccionados — Zona: {w:.2f} × {h:.2f} mm",
+    },
+    "objects.text_desc": {
+        "fr": "Texte : {text} — police {font}, {size:.1f} mm — Calque : {layer}",
+        "en": "Text: {text} — font {font}, {size:.1f} mm — Layer: {layer}",
+        "de": "Text: {text} — Schrift {font}, {size:.1f} mm — Ebene: {layer}",
+        "es": "Texto: {text} — fuente {font}, {size:.1f} mm — Capa: {layer}",
+    },
+    "objects.svg_desc": {
+        "fr": "Élément SVG importé ({tag}) — Calque : {layer}",
+        "en": "Imported SVG element ({tag}) — Layer: {layer}",
+        "de": "Importiertes SVG-Element ({tag}) — Ebene: {layer}",
+        "es": "Elemento SVG importado ({tag}) — Capa: {layer}",
+    },
+    "objects.shape_desc": {
+        "fr": "Forme : {shape} ({w:.1f} × {h:.1f} mm) — Calque : {layer}",
+        "en": "Shape: {shape} ({w:.1f} × {h:.1f} mm) — Layer: {layer}",
+        "de": "Form: {shape} ({w:.1f} × {h:.1f} mm) — Ebene: {layer}",
+        "es": "Forma: {shape} ({w:.1f} × {h:.1f} mm) — Capa: {layer}",
+    },
+    "objects.quoted_text": {
+        "fr": "« {text} »", "en": "“{text}”", "de": "„{text}“", "es": "«{text}»",
+    },
+    "objects.shape.rectangle": {"fr": "Rectangle", "en": "Rectangle", "de": "Rechteck", "es": "Rectángulo"},
+    "objects.shape.ellipse": {"fr": "Ellipse", "en": "Ellipse", "de": "Ellipse", "es": "Elipse"},
+    "objects.shape.polygon": {"fr": "Polygone régulier", "en": "Regular polygon", "de": "Regelmäßiges Vieleck",
+                              "es": "Polígono regular"},
+    "objects.shape.star": {"fr": "Étoile", "en": "Star", "de": "Stern", "es": "Estrella"},
+    "objects.shape.spiral": {"fr": "Spirale", "en": "Spiral", "de": "Spirale", "es": "Espiral"},
+    "objects.shape.line": {"fr": "Ligne", "en": "Line", "de": "Linie", "es": "Línea"},
+    "vector.origin_label": {"fr": "0,0 (origine)", "en": "0,0 (origin)", "de": "0,0 (Ursprung)",
+                            "es": "0,0 (origen)"},
     "objects.op.group": {
         "fr": "Groupe",
         "en": "Group",
