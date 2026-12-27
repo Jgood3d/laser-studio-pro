@@ -19,6 +19,7 @@ import time
 
 from PyQt6.QtCore import QPoint, QRect
 from PyQt6.QtGui import QAction, QCursor, QKeyEvent, QKeySequence
+from PyQt6.QtTest import QTest
 from PyQt6.QtWidgets import (QAbstractButton, QAbstractItemView, QComboBox, QDialog, QFileDialog, QLabel, QLineEdit,
                              QMenu, QMenuBar, QScrollArea, QTabBar, QTableWidget, QToolButton, QWidget)
 
@@ -397,7 +398,20 @@ class Gestes:
     def a_touche(self, touches):
         self.marque("touche", touches=touches, nom=self.nom_du_raccourci(touches))
         yield 250
-        self.xdo("key", noms_touches.pour_xdotool(touches))
+        if any(re.fullmatch(r"F\d+", t) for t in touches):
+            # xdotool sends F1-F12 with Alt held on Xvfb (their keys are of type CTRL+ALT): Qt key event instead.
+            combinaison = QKeySequence(noms_touches.pour_qt(touches))[0]
+            if self.app.activeWindow() is None:          # nothing clicked yet: no window has the keyboard
+                self.fenetre.activateWindow()
+                yield 200
+            QTest.keyClick(self.app.focusWidget() or self.fenetre, combinaison.key(),
+                           combinaison.keyboardModifiers())
+            # Without a window manager, a window opened by the key (search F3) does not get the keyboard.
+            devant = self.fenetres()[0]
+            if devant is not self.app.activeWindow():
+                devant.activateWindow()
+        else:
+            self.xdo("key", noms_touches.pour_xdotool(touches))
         yield 900
 
     def a_calque(self, libelle):
