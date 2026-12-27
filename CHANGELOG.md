@@ -85,6 +85,9 @@ Code : `stencil_studio/ui/qt/layer_colors.py`, `stencil_studio/ui/qt/page.py`. T
 **Vidéos de présentation sur YouTube.** Aide › Vidéos (YouTube) ouvre la chaîne Laser Studio Pro dans le navigateur. Sur le site de documentation, la vidéo de prise en main se regarde depuis l'accueil et le guide de démarrage, et la chaîne est citée dans « Obtenir de l'aide » et en pied de page.
 Code : `core/constants.py`, `ui/help/__init__.py`, `ui/app/menu/`. Tests : `test_about_dialog.py`.
 
+**Un dessin plus grand que le plateau se grave sur plusieurs plateaux.** Quand un modèle de la bibliothèque, une boîte ou un autre générateur (ou un SVG / DXF importé) dépasse du plateau, l'éditeur propose de répartir ses pièces sur 2 plateaux ou plus, ou de les ranger sur un seul si cela suffit. Une barre au-dessus du canevas passe de l'un à l'autre ; « Tout mettre en file d'attente » calcule tous les plateaux. À la fin de chacun, la file attend que vous ayez changé la matière et confirmé. Pour un dessin déjà présent : Disposer › « Répartir sur plusieurs plateaux… ». Les plateaux sont enregistrés dans le projet, et Ctrl+Z annule la répartition.
+Code : `vector/plates.py`, `controllers/plates.py`, `ui/vector_editor/plates_bar.py`, `models/vector_document.py`, `controllers/job_queue.py`, `controllers/job_follow.py`. Tests : `test_plates.py`, `test_job_follow.py`.
+
 ### Modifié
 **Aide en ligne dans la langue du logiciel.** F1, Aide › Documentation et le bouton « ? » des outils ouvrent la documentation en anglais, en allemand ou en espagnol quand l'interface est dans cette langue.
 
@@ -166,6 +169,12 @@ Code : `ui/tabs/separation/`, `controllers/separation.py`, `controllers/separati
 
 **Porte-clés et Stencil Studio partagent le détourage par IA par le contrat des outils.** Le porte-clés passe par `plugin_api.subject_mask` au lieu d'importer Stencil Studio : rien ne change à l'écran.
 Code : `plugin_api.py`, `laser_studio_plugins/tools/keychain/image.py`. Tests : `test_keychain_image.py`.
+
+**L'anglais devient la langue de référence du projet.** Le `README.md` affiché sur GitHub est désormais en anglais, et sa version française s'appelle `README_FR.md` ; chacun renvoie vers l'autre et donne les mêmes informations (installation par système, documentation, chaîne YouTube, licence, soutien). La documentation anglaise du site a été relue page par page pour dire la même chose que la documentation française. Le paquet RPM installe les deux README.
+Fichiers : `README.md`, `README_FR.md`, `documentation/en/`, `packaging/fedora/laser-studio-pro.spec`.
+
+**Stencil Studio : une seule version, en fenêtre Qt, et une installation plus légère.** L'ancienne version web de Stencil Studio (une page affichée par un navigateur Chromium embarqué, QtWebEngine) est retirée. Outils › **Stencil Studio…** ouvre la version Qt de la fenêtre des générateurs, qui la remplace avec les mêmes réglages et les mêmes calculs ; un bouton « Stencil Studio » déjà placé dans la barre d'outils ouvre désormais cette version. Laser Studio Pro n'a plus besoin de QtWebEngine : les paquets (pip, Debian, Fedora) ne le demandent plus et l'exécutable perd environ 250 Mo une fois installé. L'action « Stencil Studio » du clic droit sur l'icône du menu des applications (Linux) et le lancement seul dans le navigateur (`python -m stencil_studio`) disparaissent avec la version web.
+Code : `ui/app/menu/`, `controllers/window.py`, `main.py`, `stencil_studio/`, `packaging/`. Tests : `test_toolbar_defaults.py`, `test_bundle_filter.py`, `test_stencil_api.py`, `test_stencil_spec.py`.
 
 ### Corrigé
 **« Gravure en relief » peut de nouveau être ajoutée à la barre d'outils.** L'action existait dans le menu Outils mais manquait au catalogue de Paramètres > Barre d'outils : elle n'y était pas proposée, et une barre qui la contenait la perdait au chargement. Elle est maintenant dans le groupe « Outils », après la vectorisation d'image.
@@ -264,6 +273,9 @@ Code : `stencil_studio/ui/qt/page.py`. Tests : `test_stencil_qt_page.py`.
 
 **Noms des tramages traduits, et un seul nom pour le graveur en allemand.** Les tramages descriptifs (« Seuil simple (binaire) », « Niveaux de gris », Bayer « ordonné », Sierra Lite « rapide ») s'affichent maintenant dans la langue de l'interface : réglages de l'image, comparaison des algorithmes, dessous de verre, porte-clés et guirlande. Les noms propres (Floyd-Steinberg, Stucki, Atkinson…) ne changent pas. Les projets, préférences et matières déjà enregistrés se rouvrent avec le même tramage. En allemand, le graveur s'appelle partout « Lasergravierer » (au lieu de « Gravierer », « Graviergerät » ou « Graveur » selon les textes), et un graveur muet est « Reagiert nicht » partout.
 Code : `image/dithering.py` (`algorithm_label`), `i18n/texts/image.py`, `i18n/texts/machine.py`. Tests : `test_image_tab.py`.
+
+**Éditeur vectoriel : textes traduits qui restaient en français.** Dans une interface en anglais, en allemand ou en espagnol, la description de la sélection (« 2 objects selected — Area… », texte, forme, élément SVG importé), le nom des formes dans la liste des objets (« Regular polygon », « Star »…) et les guillemets autour d'un texte suivent maintenant la langue ; le bouton « Import SVG / DXF / image (or drag & drop) » affiche bien son « & ». L'étiquette « 0,0 (origine) » du plateau, qui n'apportait rien, est retirée.
+Code : `ui/vector_editor/properties_panel.py`, `ui/vector_editor/objects_panel.py`, `ui/vector_editor/scene_layers.py`. Tests : `test_english_labels.py`.
 
 ## [3.0.7] — 2026-12-23
 

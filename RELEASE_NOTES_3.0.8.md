@@ -1,8 +1,9 @@
 ## [3.0.8] — 2026-12-27
 
-Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, ajoute le **code QR** et la **conversion en tracé de toutes les formes** à l'éditeur, refait la **boîte**, la **boule de Noël**, la **guirlande** et le **dessous de verre**, intègre **Stencil Studio** aux outils, et traduit **toute la documentation** en anglais, en allemand et en espagnol.
+Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, **répartit un dessin trop grand sur plusieurs plateaux**, ajoute le **code QR** et la **conversion en tracé de toutes les formes** à l'éditeur, refait la **boîte**, la **boule de Noël**, la **guirlande** et le **dessous de verre**, intègre **Stencil Studio** aux outils, et traduit **toute la documentation** en anglais, en allemand et en espagnol. L'installation est aussi **plus légère** d'environ 250 Mo.
 
 ### Nouveautés
+- **Un dessin plus grand que le plateau se grave sur plusieurs plateaux** : l'éditeur propose de répartir les pièces d'un modèle, d'une boîte ou d'un SVG trop grand, une barre passe d'un plateau à l'autre, et la file d'attente attend le changement de matière entre deux plateaux.
 - **Filet anti-plantage** : une erreur inattendue ne ferme plus le logiciel. Une fenêtre propose de copier le rapport (sans données personnelles) et d'ouvrir le journal ; une fermeture brutale est signalée au lancement suivant.
 - **Code QR** (menu Outils) : un lien, un texte ou les accès d'un réseau Wi-Fi deviennent un objet prêt à graver, avec un avertissement si les modules sont trop petits et une relecture comme par un téléphone. « Inverser » sert pour les matières que la gravure éclaircit (ardoise, métal anodisé).
 - **Convertir en tracé** pour tout objet : rectangle, ellipse, polygone, étoile, croquis, groupe et texte, avec **Ctrl+Maj+C**. L'objet garde sa place, sa taille et son calque.
@@ -18,6 +19,8 @@ Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, ajoute le
 - **Un dossier de réglages à part** (`--config-dir`), pour essayer une version ou faire une démonstration sans toucher à ses réglages.
 
 ### Modifications
+- **Stencil Studio n'existe plus qu'en fenêtre Qt** : l'ancienne version web et le navigateur embarqué sont retirés, ce qui allège l'installation d'environ 250 Mo.
+- **Le README principal est en anglais**, avec sa version française dans `README_FR.md`.
 - **Boîte, boule de Noël, guirlande et dessous de verre refaits** sur le modèle du puzzle et du porte-clés : réglages rangés, alertes qui proposent la correction, aperçu de la planche, calcul sans figer la fenêtre.
 - **Menu Outils** : les générateurs sont rangés dans un sous-menu **Générateurs**.
 - **L'aide s'ouvre sur le site de la documentation**, dans la langue du logiciel.
@@ -37,5 +40,6 @@ Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, ajoute le
 - **« Afficher l'originale »** montre de nouveau l'effet des réglages de la photo.
 - **Une file d'attente envoyée au Compagnon ne reste plus bloquée** sur un job très court.
 - **Survoler un calque ne le choisit plus.**
+- **Dans une interface en anglais, allemand ou espagnol**, les noms des formes et la description de la sélection ne restent plus en français.
 
 Le détail complet est dans le [CHANGELOG](CHANGELOG.md).
