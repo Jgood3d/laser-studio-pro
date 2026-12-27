@@ -229,6 +229,12 @@ class ImportTests(EditorTest):
         self.assertEqual((self.dialogs.kinds(), len(self.document.objects)), (["warning"], 2))
         self.assertIn("400 × 60", self.dialogs.last_text("warning"))
 
+    def test_replace_empties_only_the_displayed_plate(self):
+        editor = self.make("plates", "replace")
+        editor.import_objects(self.model(6), plates=True)
+        editor.import_objects([rect(0, 0, 20, 20, self.cut)], plates=True)
+        self.assertEqual(self.document.plate_sizes(), [1, 2])
+
     def test_split_add_and_remove_by_command(self):
         editor = self.make("plates")
         plates = editor.plates

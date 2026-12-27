@@ -397,7 +397,7 @@ class VectorEditorController(QObject):
         self.canvas.push_undo_snapshot()
         if mode == placement.REPLACE:
             self.canvas.nodes.exit()
-            self.canvas.document.load([])
+            self.canvas.document.clear_plate()             # the question counts the displayed plate only
             self.properties_changed.emit(None)
         if spread:
             return self.plates.lay(spread, show)
