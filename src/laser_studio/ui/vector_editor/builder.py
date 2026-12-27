@@ -12,7 +12,7 @@ from PyQt6.QtCore import QTimer
 from laser_studio.controllers.generators import GeneratorsController
 from laser_studio.controllers.laser_view import LaserViewController
 from laser_studio.controllers.layout import LayoutController
-from laser_studio.controllers.plates import PlatesController
+from laser_studio.controllers.plates import PlateQueueController, PlatesController
 from laser_studio.controllers.vector_editor import VectorEditorController
 from laser_studio.models.image_materials import ImageMaterials
 from laser_studio.ui.vector_editor.image.settings_actions import connect_settings_actions
@@ -246,3 +246,24 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
                             if {"bed_w", "bed_h"} & set(fields) else None)
     canvas.set_work_area(machine.bed_w, machine.bed_h)
     return VectorEditor(tab, canvas, controller, generators, layout, properties)
+
+
+def connect_plate_queue(tab, plates, job, queue, dialogs, parent, show_queue):
+    """"Tout mettre en file d'attente" (put all in the queue) of the plates bar: every plate computed, then sent to
+    the queue. Built once the job and the queue exist, after build_vector_editor.
+
+    Args:
+        tab: VectorEditorTab holding the plates bar.
+        plates: PlatesController of the editor.
+        job: JobController that computes the G-Code.
+        queue: JobQueueController that receives the plates.
+        dialogs: UserDialogs used to ask the user.
+        parent: parent of the controller.
+        show_queue: shows the Queue tab.
+
+    Returns:
+        The PlateQueueController.
+    """
+    plate_queue = PlateQueueController(plates, job, queue, dialogs, show_queue=show_queue, parent=parent)
+    tab.plates_bar.queue_requested.connect(plate_queue.start)
+    return plate_queue

@@ -23,7 +23,6 @@ from laser_studio.controllers.job import JobController
 from laser_studio.controllers.engraver_badge import EngraverBadgeController
 from laser_studio.controllers.launch import LaunchController
 from laser_studio.controllers.pause_all import PauseAllController
-from laser_studio.controllers.plates import PlateQueueController
 from laser_studio.controllers.separation_image import SeparationImage
 from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
@@ -85,7 +84,7 @@ from laser_studio.ui.tabs.separation.builder import build_separation_tab
 from laser_studio.ui.dialogs.first_steps import open_first_steps
 from laser_studio.ui.user_dialogs import UserDialogs
 from laser_studio.ui.wheel_guard import install_wheel_guard
-from laser_studio.ui.vector_editor.builder import build_vector_editor
+from laser_studio.ui.vector_editor.builder import build_vector_editor, connect_plate_queue
 from laser_studio.ui.widgets import FloatingToolBar
 
 log = get_logger()
@@ -697,10 +696,9 @@ class FullLaserStudio(QMainWindow):
             current_gcode=self.tab_console_gcode.gcode, log=self.log_message,
             sent_log=self.machine_panel.sent_gcode_log)
         # Drawing on several plates: all computed, then sent to the queue (bar above the canvas).
-        self.plate_queue = PlateQueueController(
-            self.vector_editor.plates, self.job, self.job_queue, self.dialogs,
-            show_queue=lambda: self.tabs.show_bottom_page("queue"), parent=self)
-        self.tab_vector_editor.plates_bar.queue_requested.connect(self.plate_queue.start)
+        self.plate_queue = connect_plate_queue(
+            self.tab_vector_editor, self.vector_editor.plates, self.job, self.job_queue, self.dialogs, self,
+            show_queue=lambda: self.tabs.show_bottom_page("queue"))
 
     # -- Window events
 
