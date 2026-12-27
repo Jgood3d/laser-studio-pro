@@ -26,6 +26,12 @@ la file, et l'onglet montre où. La graveuse reste occupée, grisée dans la
 liste des ports, jusqu'à la fin de la file. Finie, la file se vide ;
 arrêtée, elle reste dans l'onglet *File d'attente*.
 
+Quand la file vient d'un dessin réparti sur plusieurs plateaux, elle s'arrête
+après chacun : l'onglet affiche **Changez la matière**. Placez la nouvelle
+plaque, puis cliquez sur **Matière en place : continuer** ; rien ne démarre
+sans ce clic. Si vous arrêtez la file à ce moment, seuls les plateaux qui
+restent à graver y sont gardés.
+
 Une gravure USB arrêtée avant la fin (arrêt, alarme, coupure) se reprend
 depuis son onglet : **Reprendre depuis Graver** ferme l'onglet, rend le
 graveur au panneau du bas avec son point d'arrêt, et ouvre **Graver**, où le

@@ -32,6 +32,7 @@ from laser_studio.ui.vector_editor.context_menu import add_select_entries, add_s
 from laser_studio.ui.vector_editor.empty_hint import EmptyCanvasHint, _without_emoji
 from laser_studio.ui.vector_editor.tools.snapping import RADIUS_PX
 from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_icon, operation_icon, scissors_icon
+from laser_studio.ui.vector_editor.plates_bar import PlatesBar
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.rulers import Ruler
 from laser_studio.ui.vector_editor.shortcuts import PLAIN_COMMANDS, key_command, list_forwards, with_shortcut
@@ -66,6 +67,8 @@ EDIT_ACTIONS = (
     ("serial", "ui.vector_serial_duplicate", "view-grid"),
     ("circular", "vector.circular_array", "vector-circular-array"),
     ("nesting", "ui.vector_nesting", "object-group"),
+    ("plates_split", "plates.split", "view-split-left-right"),
+    ("plate_add", "plates.add", "list-add"),
     ("jig", "ui.vector_jig", "draw-rectangle"),
     ("union", "objects.op.union", None),
     ("difference", "objects.op.difference", None),
@@ -86,7 +89,8 @@ COMBINE_COMMANDS = (*boolean_ops.BOOLEAN_OPERATIONS, "divide")
 # Tools stored in a named menu button: group -> (label key, icon, commands). The button takes the place
 # of the first tool of the group.
 EDIT_GROUPS = {
-    "arrange": ("vector.group_arrange", "object-columns", ("serial", "circular", "nesting", "jig")),
+    "arrange": ("vector.group_arrange", "object-columns",
+                ("serial", "circular", "nesting", "plates_split", "plate_add", "jig")),
     "combine": ("objects.boolean_menu", None, COMBINE_COMMANDS),
     "paths": ("vector.group_paths", "format-node-curve",
               ("explode", "offset", "cut_around", "nodes", "text_follow", "medal")),
@@ -287,6 +291,8 @@ class VectorEditorTab(QWidget):
         ruled.addWidget(self.rulers[0], 0, 1)
         ruled.addWidget(self.rulers[1], 1, 0)
         ruled.addWidget(canvas, 1, 1)
+        self.plates_bar = PlatesBar()
+        canvas_column.addWidget(self.plates_bar)
         canvas_column.addLayout(ruled, 1)
         canvas_column.addWidget(self.hint_label)
         canvas_row.addLayout(canvas_column, 1)

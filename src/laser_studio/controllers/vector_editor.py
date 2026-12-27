@@ -88,6 +88,7 @@ class VectorEditorController(QObject):
         self.dialogs = dialogs
         self.forms = forms
         self._overscan_margin = overscan_margin
+        self.plates = None                    # PlatesController, set by build_vector_editor
         self._last_nudge_time = -1e9          # arrows: close presses = a single undo step
         self._last_text_edit = (None, None, -1e9)   # (text, settings, time) of the last input (set_text_…)
         self.importer = VectorImporter(self)
@@ -340,17 +341,30 @@ class VectorEditorController(QObject):
         self.canvas.navigation.request_recenter(items)
         return items
 
-    def import_objects(self, objects, show=True, keep_position=False):
+    def overscan_margin(self, width_mm):
+        """Margin on the left (mm) left for overscan in front of a drawing of this width.
+
+        Args:
+            width_mm: width of the drawing in mm.
+
+        Returns:
+            The margin in mm.
+        """
+        return self._overscan_margin(width_mm)
+
+    def import_objects(self, objects, show=True, keep_position=False, plates=False):
         """Add an imported drawing (file, library, generator, Stencil Studio, vectorization), placing it
         (vector/placement.py): bottom-left corner at the overscan margin; if the editor already contains objects,
         the user chooses to add without touching them, to replace them, or to place the drawing to their right or
         above. `keep_position`: the drawing already has its place (puzzle fitted on the image); "add" and
         "replace" do not move it. A single undo step. Return the added items (empty list if the user cancels).
+        `plates`: a drawing that overflows the bed can be spread over several plates (controllers/plates.py).
 
         Args:
             objects: imported objects.
             show: True to show the editor.
             keep_position: True if the drawing already has its place.
+            plates: True to offer several plates if the drawing overflows the bed.
 
         Returns:
             The added items, empty if cancelled.
@@ -374,11 +388,19 @@ class VectorEditorController(QObject):
         for obj in objects:
             obj.x_mm += dx
             obj.y_mm += dy
+        spread = None
+        if plates and self.plates is not None:
+            placed = (new_bounds[0] + dx, new_bounds[1] + dy, new_bounds[2] + dx, new_bounds[3] + dy)
+            spread = self.plates.propose(objects, placed, [] if mode == placement.REPLACE else list(existing))
+            if spread is False:
+                return []
         self.canvas.push_undo_snapshot()
         if mode == placement.REPLACE:
             self.canvas.nodes.exit()
             self.canvas.document.load([])
             self.properties_changed.emit(None)
+        if spread:
+            return self.plates.lay(spread, show)
         return self.add_objects(objects, show, snapshot=False)
 
     # -- insert, modify
@@ -712,7 +734,7 @@ class VectorEditorController(QObject):
             return
         canvas.nodes.exit()
         canvas.push_undo_snapshot()
-        canvas.document.load([])
+        canvas.document.clear_plate()
         self.properties_changed.emit(None)
 
     def set_selected_layer(self, layer_id):

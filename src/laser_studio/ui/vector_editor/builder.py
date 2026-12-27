@@ -12,6 +12,7 @@ from PyQt6.QtCore import QTimer
 from laser_studio.controllers.generators import GeneratorsController
 from laser_studio.controllers.laser_view import LaserViewController
 from laser_studio.controllers.layout import LayoutController
+from laser_studio.controllers.plates import PlatesController
 from laser_studio.controllers.vector_editor import VectorEditorController
 from laser_studio.models.image_materials import ImageMaterials
 from laser_studio.ui.vector_editor.image.settings_actions import connect_settings_actions
@@ -182,6 +183,8 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     controller = VectorEditorController(document, canvas, layers, machine, dialogs, parent, forms=forms,
                                         overscan_margin=overscan_margin)
     layout = LayoutController(controller, forms, busy=busy_cursor, grbl=grbl)
+    plates = PlatesController(controller, busy=busy_cursor, grbl=grbl, job_offset=job_offset)
+    controller.plates = plates
     generators = GeneratorsController(controller, layout, forms, image_frame=image_frame, busy=busy_cursor,
                                       job_offset=job_offset,
                                       set_job_offset=set_job_offset)
@@ -193,7 +196,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     for signal in (document.object_added, document.object_removed, document.objects_changed,
                    document.objects_reset, document.order_changed, layers.changed, machine.changed):
         signal.connect(laser_view.schedule)
-    commands = {**controller.commands(), **generators.commands(), **layout.commands()}
+    commands = {**controller.commands(), **generators.commands(), **layout.commands(), **plates.commands()}
     tab.command.connect(lambda name: commands[name]())
     # Keyboard and right click of the canvas: same commands as the tab buttons.
     canvas.command_requested.connect(lambda name: commands[name]())
@@ -210,6 +213,11 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.tool_requested.connect(controller.choose_draw_tool)  # letter of a tool (R, C, E…)
     canvas.hint_changed.connect(tab.show_hint)
     tab.show_hint(canvas.current_hint())
+    # Bar of the plates, above the canvas (hidden for an ordinary drawing).
+    tab.plates_bar.plate_chosen.connect(plates.show_plate)
+    tab.plates_bar.add_requested.connect(plates.add_plate)
+    tab.plates_bar.remove_requested.connect(plates.remove_plate)
+    document.plates_changed.connect(lambda: tab.plates_bar.show_plates(document.plate_count, document.plate))
     controller.show_editor.connect(lambda: show_tab(tab))
     controller.status.connect(status)
     # Properties panel: filled from the selection, entries passed to the controller.

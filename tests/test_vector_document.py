@@ -114,7 +114,7 @@ class DocumentTests(unittest.TestCase):
         doc, _ = self.make()
         with self.assertRaises(ValueError):
             doc.load([{"kind": "shape"}, {"kind": "inconnu", "x": object()}, None])
-        doc._undo_stack.append(([{"kind": "shape", "x_mm": 1.0}, None], []))   # damaged snapshot
+        doc._undo_stack.append(([{"kind": "shape", "x_mm": 1.0}, None], [], ([None], 0)))   # damaged snapshot
         doc.undo()                                          # the unreadable object is ignored
 
 

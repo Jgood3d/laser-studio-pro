@@ -45,6 +45,15 @@ licence (ce qu'elle vous permet), origine, crédits et notice de montage. Si le
 modèle est plus grand que le plateau de votre graveur, un avertissement le dit
 (ou indique qu'il tient une fois tourné) : l'import reste possible.
 
+Si le modèle dépasse du plateau, l'import propose de **répartir ses pièces sur
+plusieurs plateaux** (ou de les ranger sur un seul si cela suffit). Chaque
+pièce reste entière, avec ses trous et ses gravures. Au-dessus du canevas, la
+barre **Plateau** passe de l'un à l'autre, en ajoute (**+**) ou en retire
+(**−**). **Graver** ne concerne que le plateau affiché ; **Tout mettre en file
+d'attente** les calcule tous et les ajoute à la file, qui attend entre deux
+plateaux que vous ayez changé la matière. Pour un dessin déjà dans l'éditeur :
+**Disposer › Répartir sur plusieurs plateaux…**.
+
 **Importer** place le modèle dans l'éditeur, avec les réglages de la fiche ;
 depuis la grille, il est importé avec ses réglages par défaut.
 **Réinitialiser** remet les réglages par défaut du modèle (dans la fiche) ou

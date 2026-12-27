@@ -82,7 +82,7 @@ class VectorImporter:
             editor.dialogs.info(tr("vector.svg_empty_title"), "\n\n".join(filter(None, (tr("vector.svg_empty"),
                                                                                        warning))))
             return
-        if not editor.import_objects(objects):
+        if not editor.import_objects(objects, plates=True):
             return
         counts = svg_tree_counts(objects, layers)
         message = tr("vector.svg_tree_success").format(**counts)
@@ -249,7 +249,7 @@ class VectorImporter:
                 message += "\n\n" + tr("vector.dxf_skipped").format(skipped=skipped)
             dialogs.info(tr("vector.dxf_title"), message)
             return
-        if not self.editor.import_objects(objects):
+        if not self.editor.import_objects(objects, plates=True):
             return
         message = tr("vector.dxf_success").format(
             count=len(objects), layer=default_layer.name, unit=dxf_import.units_label(drawing))

@@ -827,9 +827,10 @@ class TabCommandsTests(unittest.TestCase):
         from laser_studio.ui.vector_editor.tab import COMMANDS
         from laser_studio.controllers.generators import GeneratorsController
         from laser_studio.controllers.layout import LayoutController
+        from laser_studio.controllers.plates import PlatesController
         layout = LayoutController(self.editor, forms=None)
         parts = [self.editor.commands(), GeneratorsController(self.editor, layout, forms=None).commands(),
-                 layout.commands()]
+                 layout.commands(), PlatesController(self.editor).commands()]
         names = [name for part in parts for name in part]
         self.assertEqual(len(names), len(set(names)))                  # no command handled twice
         # The buttons of the tab, plus the keyboard and right-click commands of the canvas.
@@ -875,7 +876,8 @@ class TabCommandsTests(unittest.TestCase):
                                                                     "exclusion", "divide")])
         self.assertIn(arrange, buttons)
         self.assertEqual([a.text() for a in arrange.menu().actions()],
-                         [self.tab.edit_actions[n].text() for n in ("serial", "circular", "nesting", "jig")])
+                         [self.tab.edit_actions[n].text() for n in ("serial", "circular", "nesting", "plates_split",
+                                                                    "plate_add", "jig")])
         self.assertEqual(len(paths.menu().actions()), 6)             # including Offset, Cut around
         self.assertFalse(any(a.text().startswith("🧩") for a in arrange.menu().actions()))   # no emoji
         self.assertEqual(bar.widgetForAction(arrange).popupMode(), QToolButton.ToolButtonPopupMode.InstantPopup)

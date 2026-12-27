@@ -526,4 +526,34 @@ TEXTS = {
     "compagnon.tab.rename_title": {
         "fr": "Renommer le fichier", "en": "Rename the file", "de": "Datei umbenennen", "es": "Cambiar el nombre del archivo",
     },
+    "follow.state_waiting": {
+        "fr": "Changez la matière",
+        "en": "Change the material",
+        "de": "Material wechseln",
+        "es": "Cambie el material",
+    },
+    "follow.material_title": {
+        "fr": "Changer la matière",
+        "en": "Change the material",
+        "de": "Material wechseln",
+        "es": "Cambiar el material",
+    },
+    "follow.material_text": {
+        "fr": "La gravure précédente est terminée.\n\nRetirez les pièces, placez une nouvelle plaque au même endroit, puis vérifiez la mise au point et la protection.\n\nÀ suivre : {name}",
+        "en": "The previous engraving is finished.\n\nRemove the parts, place a new sheet at the same spot, then check the focus and the protection.\n\nNext: {name}",
+        "de": "Die vorige Gravur ist beendet.\n\nEntnehmen Sie die Teile, legen Sie neues Material an dieselbe Stelle und prüfen Sie Fokus und Schutz.\n\nAls Nächstes: {name}",
+        "es": "El grabado anterior ha terminado.\n\nRetire las piezas, coloque una nueva plancha en el mismo lugar y compruebe el enfoque y la protección.\n\nA continuación: {name}",
+    },
+    "follow.material_ready": {
+        "fr": "Matière en place : continuer",
+        "en": "Material in place: continue",
+        "de": "Material eingelegt: fortsetzen",
+        "es": "Material colocado: continuar",
+    },
+    "follow.material_later": {
+        "fr": "Plus tard",
+        "en": "Later",
+        "de": "Später",
+        "es": "Más tarde",
+    },
 }

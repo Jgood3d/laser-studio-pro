@@ -54,7 +54,8 @@ def build(ctx, choice):
     notes += [garland_generator.warning_text(w) for w in result.warnings]
     sheet_w, sheet_h = ctx.sheet_default()
     w, h = result.width, result.height
-    if not ((w <= sheet_w and h <= sheet_h) or (w <= sheet_h and h <= sheet_w)):
+    if not getattr(ctx, "spread", False) and not (
+            (w <= sheet_w and h <= sheet_h) or (w <= sheet_h and h <= sheet_w)):
         # Larger than the sheet: import still happens; the parts are selected, ready for nesting.
         ctx.select(items)
         notes.append(format_numbers(tr("garland.nest"), w=float(sheet_w), h=float(sheet_h)))

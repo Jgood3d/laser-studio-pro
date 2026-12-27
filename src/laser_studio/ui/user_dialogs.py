@@ -8,9 +8,10 @@ they are given an object which has the same methods and answers instead of the u
         ...
     dialogs.notify(tr("project.save_success"))     # success: status bar, no window to close
 """
+from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QColor
 from PyQt6.QtWidgets import (QColorDialog, QDialog, QDialogButtonBox, QFileDialog, QFormLayout, QInputDialog, QLabel,
-                             QLineEdit, QMessageBox, QPushButton, QVBoxLayout)
+                             QLineEdit, QMessageBox, QProgressDialog, QPushButton, QVBoxLayout)
 
 from laser_studio.i18n import tr
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
@@ -64,6 +65,20 @@ class UserDialogs:
             return True
         from laser_studio.ui.dialogs.countdown import CountdownDialog   # loaded on the first countdown
         return CountdownDialog(seconds, self.parent).exec() == QDialog.DialogCode.Accepted
+
+    def progress(self, title, text, count, cancelled):
+        """Progress window of `count` steps, which blocks the main window until close().
+
+        Args:
+            title: window title.
+            text: what is being done.
+            count: number of steps.
+            cancelled: function called by "Cancel".
+
+        Returns:
+            An object with set_value(done) and close().
+        """
+        return _Progress(self.parent, title, text, count, cancelled)
 
     def warning(self, title, text):
         """Show a warning box.
@@ -304,6 +319,34 @@ class UserDialogs:
             The chosen key, or None if cancelled.
         """
         return ChoiceDialog(title, text, choices, self.parent).choose()
+
+
+class _Progress:
+    """Progress window of UserDialogs.progress."""
+
+    def __init__(self, parent, title, text, count, cancelled):
+        self._box = QProgressDialog(text, tr("common.cancel"), 0, count, parent)
+        self._box.setWindowTitle(title)
+        self._box.setWindowModality(Qt.WindowModality.WindowModal)
+        self._box.setMinimumDuration(0)
+        self._box.setAutoClose(False)
+        self._box.setAutoReset(False)
+        self._box.canceled.connect(cancelled)
+        self._box.setValue(0)
+
+    def set_value(self, done):
+        """Show the progress.
+
+        Args:
+            done: number of finished steps.
+        """
+        self._box.setValue(done)
+
+    def close(self):
+        """Close the window, without calling `cancelled`."""
+        self._box.blockSignals(True)
+        self._box.close()
+        self._box.deleteLater()
 
 
 class ChoiceDialog(QDialog):

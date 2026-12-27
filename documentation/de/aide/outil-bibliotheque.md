@@ -40,6 +40,13 @@ fertigen Stücks, die **SVG-Datei** und die **Lizenz**: Autoren, Lizenz (was sie
 Danksagungen und Montageanleitung. Ist die Vorlage größer als die Arbeitsfläche Ihres Lasergravierers, sagt es
 eine Warnung (oder sagt, dass sie gedreht passt): Der Import bleibt möglich.
 
+Ragt das Modell über den Arbeitsbereich hinaus, bietet der Import an, **seine Teile auf mehrere Platten zu
+verteilen** (oder sie auf einer einzigen anzuordnen, wenn das genügt). Jedes Teil bleibt ganz, mit seinen Löchern
+und Gravuren. Über der Zeichenfläche wechselt die Leiste **Platte** zwischen ihnen, fügt eine hinzu (**+**) oder
+entfernt eine (**−**). Graviert wird nur die angezeigte Platte; **Alle in die Warteschlange** berechnet alle und
+fügt sie der Warteschlange hinzu, die zwischen zwei Platten wartet, bis Sie das Material gewechselt haben. Für eine
+Zeichnung im Editor: **Auf mehrere Platten verteilen…** im Menü mit der Verschachtelung.
+
 **Importieren** legt die Vorlage mit den Einstellungen der Vorlagenseite in den Editor; aus dem Raster wird
 sie mit ihren Standardeinstellungen importiert. **Zurücksetzen** stellt die Standardeinstellungen der
 Vorlage wieder her (auf der Vorlagenseite) oder löscht die Suche (im Raster). Das Fenster merkt sich die

@@ -82,7 +82,8 @@ class VectorDocument(QObject):
     - objects_reset(): the whole list changed (undo, redo, load);
     - order_changed(): the order changed (raise, lower): from bottom (start of the list) to top;
     - guides_changed(): the guides changed;
-    - open_groups_changed(): a group was opened or closed (is_outside changed).
+    - open_groups_changed(): a group was opened or closed (is_outside changed);
+    - plates_changed(): the number of plates or the displayed plate changed.
 
     `open_groups`: open groups, from the largest to the most nested. Opening a group puts its objects in the
     list; the document keeps the identifiers of the OUTSIDE objects. All the others are therefore part of the
@@ -91,6 +92,10 @@ class VectorDocument(QObject):
 
     `guides`: help lines pulled from the canvas rulers, [("v", x mm) or ("h", y mm)]; saved in the project, never
     engraved, outside undo / redo.
+
+    `plate`, `plate_count`: a drawing larger than the bed is spread over several plates (beds engraved one after the
+    other). `objects` are those of plate `plate` (from 0), the only one displayed, engraved and exported; the others
+    wait as dictionaries (show_plate). Undo covers all the plates and goes back to the one that changed.
 
     `objects` is read freely; to modify it, go through add, remove, replace or load, so that the views follow.
     """
@@ -103,6 +108,7 @@ class VectorDocument(QObject):
     order_changed = pyqtSignal()
     guides_changed = pyqtSignal()
     open_groups_changed = pyqtSignal()
+    plates_changed = pyqtSignal()
 
     def __init__(self, parent=None):
         super().__init__(parent)
@@ -121,6 +127,70 @@ class VectorDocument(QObject):
         # Named parameters of the sketches (vector/sketch.py): {name: expression}, saved with the project.
         # shortcut: outside undo (a changed parameter stays changed), to add to it if asked.
         self.parameters = {}
+        # Objects of each plate, as dictionaries; None for the displayed one (its objects are in `objects`).
+        self._plates, self.plate = [None], 0
+
+    # -- plates
+
+    @property
+    def plate_count(self):
+        """Number of plates, at least 1."""
+        return len(self._plates)
+
+    def plate_sizes(self):
+        """Number of objects on each plate.
+
+        Returns:
+            One number per plate.
+        """
+        return [len(self.objects) if data is None else len(data) for data in self._plates]
+
+    def show_plate(self, index):
+        """Display plate `index` in place of the current one, whose open groups are closed. Not an undo step.
+
+        Args:
+            index: plate, from 0.
+        """
+        if index == self.plate or not 0 <= index < len(self._plates):
+            return
+        self._park()
+        self._unpark(index)
+        self.objects_reset.emit()
+        self.plates_changed.emit()
+
+    def insert_plates(self, plates):
+        """Add plates after the displayed one, which stays displayed.
+
+        Args:
+            plates: lists of drawing objects, one per plate.
+        """
+        self._plates[self.plate + 1:self.plate + 1] = [[obj.to_dict() for obj in objects] for objects in plates]
+        self.plates_changed.emit()
+
+    def remove_plate(self):
+        """Remove the displayed plate with its objects; the previous one is displayed. The only plate stays."""
+        if len(self._plates) < 2:
+            return
+        index = self.plate
+        del self._plates[index]
+        self._unpark(max(0, index - 1))
+        self.objects_reset.emit()
+        self.plates_changed.emit()
+
+    def clear_plate(self):
+        """Remove all the objects of the displayed plate; the other plates stay."""
+        self._set_objects([])
+        self.objects_reset.emit()
+
+    def _set_objects(self, objects):
+        self.objects, self.open_groups, self._before_direct, self._converted = objects, [], None, None
+
+    def _park(self):
+        self._plates[self.plate] = [obj.to_dict() for obj in self.closed_objects()]
+
+    def _unpark(self, index):
+        self._set_objects([VectorObject.from_dict(d) for d in self._plates[index] or []])
+        self._plates[index], self.plate = None, index
 
     # -- list
 
@@ -471,13 +541,30 @@ class VectorDocument(QObject):
             deferred: leave long computations to the writing thread.
 
         Returns:
-            One dictionary per object.
+            One dictionary per object of the first plate (the only one, most often).
         """
-        return [o.deferred_dict() if deferred else o.to_dict() for o in self.closed_objects()]
+        return self._serialized_plates(deferred)[0]
+
+    def serialize_plates(self, deferred=False):
+        """Following plates to save, in the format of serialize. The displayed plate is not saved: looking at another
+        plate does not modify the project, which opens on the first.
+
+        Args:
+            deferred: leave long computations to the writing thread.
+
+        Returns:
+            One list of dictionaries per plate after the first, empty for an ordinary drawing.
+        """
+        return self._serialized_plates(deferred)[1:]
+
+    def _serialized_plates(self, deferred):
+        return [[o.deferred_dict() if deferred else o.to_dict() for o in self.closed_objects()] if data is None
+                else data for data in self._plates]
 
     def _state(self):
-        """Snapshot for Undo: the objects and the open groups."""
-        return [o.to_dict() for o in self._with_original()], [dict(level) for level in self.open_groups]
+        """Snapshot for Undo: the objects, the open groups and the plates."""
+        return ([o.to_dict() for o in self._with_original()], [dict(level) for level in self.open_groups],
+                (list(self._plates), self.plate))
 
     def _take_state(self):
         """Snapshot to store in the history: during a direct opening, the first step is the state before the
@@ -489,20 +576,25 @@ class VectorDocument(QObject):
         state, self._before_direct = self._before_direct or self._state(), None
         return state
 
-    def load(self, data):
-        """Replace all objects (opened project, "Tout supprimer" (delete all)). An unreadable object: the error
+    def load(self, data, plates=None):
+        """Replace all objects, on every plate (opened project, "Nouveau" (new)). An unreadable object: the error
         propagates, and the current drawing has not changed.
 
         Args:
-            data: object dictionaries, or None.
+            data: object dictionaries of the first plate, or None.
+            plates: following plates (serialize_plates), or None.
         """
         objects = [VectorObject.from_dict(d) for d in (data or [])]
-        self.objects, self.open_groups, self._before_direct, self._converted = objects, [], None, None
+        others = [[VectorObject.from_dict(d).to_dict() for d in plate] for plate in (plates or [])]
+        self._set_objects(objects)
+        self._plates, self.plate = [None, *others], 0
         self.objects_reset.emit()
+        self.plates_changed.emit()
 
     def _restore(self, snapshot):
         """Replace all objects with a snapshot; an unreadable object is ignored."""
-        dicts, levels = snapshot
+        dicts, levels, (plates, plate) = snapshot
+        self._plates, self.plate = list(plates), plate
         self.objects, self.open_groups, self._before_direct = [], [dict(level) for level in levels], None
         self._converted = None
         for d in dicts:
@@ -512,6 +604,7 @@ class VectorDocument(QObject):
                 log.warning("Annuler / refaire : objet illisible ignoré : %r", d, exc_info=True)
                 continue
         self.objects_reset.emit()
+        self.plates_changed.emit()
 
     # -- undo / redo
 

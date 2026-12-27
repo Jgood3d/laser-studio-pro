@@ -163,6 +163,25 @@ class ParallelJobsTests(unittest.TestCase):
         self.follows.emergency_stop_all()
         self.assertTrue(wait(self.app, lambda: follow.state == other.state == jf.INTERRUPTED))
 
+    def test_a_queue_waits_for_the_material_on_a_compagnon(self):
+        """Plateaux d'un grand dessin : la file attend après chaque job que la matière soit changée ; arrêtée à ce
+        moment, rien n'est envoyé à la machine."""
+        short = LONG[:LONG.index("G1 X0 Y10")] + "M5\n"
+        queue = [(f"Plateau {i}", short, short, True) for i in (1, 2, 3)]
+        follow = self.follows.launch(self.ports[0], short, short, queue=queue)
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.WAITING, timeout=30))
+        self.assertEqual((follow.index, follow.active, follow.job_id), (1, True, None))
+        self.assertFalse(wait(self.app, lambda: follow.state != jf.WAITING, timeout=1))
+        self.follows.resume_all()
+        self.assertEqual(follow.state, jf.WAITING)
+        follow.continue_queue()
+        self.assertTrue(wait(self.app, lambda: follow.state == jf.WAITING and follow.index == 2, timeout=30))
+        follow.cancel()
+        self.assertEqual(follow.state, jf.CANCELLED)
+        follow.continue_queue()                                        # too late: nothing starts
+        self.assertEqual(follow.state, jf.CANCELLED)
+        self.assertTrue(self.follows.close(follow))
+
     def test_a_whole_queue_in_one_follow(self):
         """File d'attente sur une machine du Compagnon : un seul suivi, les jobs l'un après l'autre jusqu'au
         dernier ; la machine reste occupée jusqu'à la fin."""

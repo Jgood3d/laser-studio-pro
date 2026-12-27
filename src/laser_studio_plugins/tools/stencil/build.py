@@ -53,5 +53,6 @@ def build(ctx, choice):
         with suppress(OSError):
             os.remove(path)
             os.rmdir(os.path.dirname(path))
-    if ctx.import_objects(objects):
+    # Never spread: the loose pieces of a layered relief must stay in their openings to be recognised.
+    if ctx.import_objects(objects, plates=False):
         ctx.dialogs.notify(summary)

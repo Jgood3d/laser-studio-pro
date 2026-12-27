@@ -17,7 +17,7 @@ BUSY = "busy"
 KINDS = (CONNECTED, ENGRAVING, PAUSED, ALARM, UNRESPONSIVE, RECONNECTING, HOMING, BUSY)
 
 # States of a followed engraving (controllers/job_follow.py) shown by the badge.
-_FOLLOW_KINDS = {"starting": ENGRAVING, "running": ENGRAVING, "paused": PAUSED}
+_FOLLOW_KINDS = {"starting": ENGRAVING, "running": ENGRAVING, "paused": PAUSED, "waiting": PAUSED}
 
 
 def engraver_badge(state, *, hold, percent, follows):
