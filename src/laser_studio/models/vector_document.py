@@ -546,8 +546,8 @@ class VectorDocument(QObject):
         return self._serialized_plates(deferred)[0]
 
     def serialize_plates(self, deferred=False):
-        """Following plates to save, in the format of serialize. The displayed plate is not saved: looking at another
-        plate does not modify the project, which opens on the first.
+        """Following plates to save, in the format of serialize. Every plate is saved in its place, the displayed one
+        included; only which plate is displayed is not: the project opens on the first.
 
         Args:
             deferred: leave long computations to the writing thread.
