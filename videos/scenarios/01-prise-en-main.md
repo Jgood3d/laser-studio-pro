@@ -1,25 +1,16 @@
 ---
 titre: Prendre en main *Laser Studio Pro*
-sous-titre: Le tour du logiciel en 5 minutes · graveur simulé
+sous-titre: Le tour du logiciel en 3 minutes · graveur simulé
 langue: fr
 simulation: 20
 style: cadre
-voix: fr_FR-upmc-medium
-locuteur: 1
-debit: 1.1
-pause-phrases: 0.3
 ---
 
 # Prise en main
 
-Je vous propose le tour complet du logiciel Laser Studio Pro pour un premier contact : 
-* la page d'accueil du canevas et ses options,
-* la page d'aide pour faire ses Premiers pas,
-* la fenêtre des paramètres et ses différentes pages,
-* puis les trois onglets dans l'ordre du travail : 
-  * Préparer (dessiner),
-  * Configurer (régler les calques),
-  * Graver (aperçu, simulation et gravure avec le graveur simulé).
+Le tour complet pour un premier contact : la page d'accueil du canevas vide et ses options, les Premiers pas, la
+fenêtre des paramètres et ses pages, puis les trois onglets dans l'ordre du travail : Préparer (dessiner),
+Configurer (régler les calques), Graver (aperçu, simulation et gravure avec le graveur simulé).
 
 Durée estimée : 4 min 30 s.
 
