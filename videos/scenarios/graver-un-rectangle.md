@@ -15,10 +15,13 @@ reprend deux photos du dépôt (docs/), d'une gravure sur verre, pour montrer la
 ## ouverture : Graver un rectangle *en 1 minute*
 
 > Au laser, avec Laser Studio Pro
+voix: Gravons un rectangle en une minute.
 
 ## 1. Créer des formes
 
 > Le canevas est vide : « Dessiner texte et formes »
+voix: Le canevas est vide.
+voix: Choisissons de dessiner.
 
 - pause 1 s
 - encadrer « Dessiner texte et formes »
@@ -27,6 +30,8 @@ reprend deux photos du dépôt (docs/), d'une gravure sur verre, pour montrer la
 ## 2. Un rectangle aux cotes exactes
 
 > Un clic pour le premier coin, puis les cotes au clavier : 100, Tab, 60, Entrée
+voix: Un clic place le premier coin.
+voix: La largeur et la hauteur se tapent au clavier.
 
 - outil Rectangle
 - cliquer au plateau 100,130 mm
@@ -40,6 +45,8 @@ reprend deux photos du dépôt (docs/), d'une gravure sur verre, pour montrer la
 ## 3. Annuler, rétablir
 
 > Ctrl+Z annule, Ctrl+Maj+Z rétablit : les raccourcis s'affichent à l'écran
+voix: Une erreur ? Annulez, puis rétablissez.
+voix: Les raccourcis s'affichent à l'écran.
 
 - touche Ctrl+Z
 - pause 0.8 s
@@ -49,6 +56,7 @@ reprend deux photos du dépôt (docs/), d'une gravure sur verre, pour montrer la
 ## 4. Les réglages du calque
 
 > Le rectangle est sur le calque Découpe : puissance, vitesse, passes
+voix: Le rectangle est sur le calque de découpe, avec ses réglages.
 
 - onglet Configurer
 - sélectionner le calque « Découpe »
@@ -59,6 +67,8 @@ reprend deux photos du dépôt (docs/), d'une gravure sur verre, pour montrer la
 ## 5. Graver
 
 > Le trajet du laser s'affiche, il reste à suivre le gros bouton
+voix: Le trajet du laser s'affiche.
+voix: Il ne reste qu'à suivre le gros bouton.
 
 - onglet Graver
 - encadrer « Connecter »
@@ -67,7 +77,11 @@ reprend deux photos du dépôt (docs/), d'une gravure sur verre, pour montrer la
 
 ## avant/après
 
+voix: Et voici un exemple de résultat.
+
 - avant « La gravure seule » ../../docs/result-black-layer.jpg
 - après « Avec la couleur » ../../docs/result-ambient.jpg
 
 ## fin
+
+voix: Laser Studio Pro est gratuit et open source. À vous de graver !

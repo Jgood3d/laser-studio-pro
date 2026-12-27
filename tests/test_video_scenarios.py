@@ -265,8 +265,8 @@ class VoixTests(unittest.TestCase):
     def test_model_and_executable_settings(self):
         ancien = {k: os.environ.pop(k, None) for k in ("LSP_PIPER", "LSP_PIPER_VOIX", "LSP_PIPER_LOCUTEUR")}
         try:
-            self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-mls-medium.onnx"))
-            self.assertEqual(voix.locuteur(), 0)
+            self.assertEqual(voix.modele(), os.path.join(voix.VOIX_DOSSIER, "fr_FR-upmc-medium.onnx"))
+            self.assertEqual(voix.locuteur(), 1)                                     # "pierre"
             os.environ["LSP_PIPER_LOCUTEUR"] = "12"
             self.assertEqual((voix.locuteur(), voix.locuteur("3")), (12, 3))         # the header takes precedence
             self.assertTrue(voix.executable().endswith("/piper-venv/bin/piper"))   # never "piper" from the PATH
@@ -316,8 +316,99 @@ class VoixTests(unittest.TestCase):
             ligne = voix.credit(modele, 7)
         self.assertIn("fr_FR-mls-medium, locuteur 7", ligne)
         self.assertIn("CC BY 4.0", ligne)
+        with tempfile.TemporaryDirectory() as dossier:
+            modele = os.path.join(dossier, "fr_FR-siwis-medium.onnx")
+            with open(modele + ".json", "w", encoding="utf-8") as f:
+                f.write('{"dataset": "siwis", "num_speakers": 1}')
+            self.assertIn("SIWIS", voix.credit(modele))
+            self.assertNotIn("BY-SA", voix.credit(modele))
+        with tempfile.TemporaryDirectory() as dossier:
+            modele = os.path.join(dossier, "fr_FR-upmc-medium.onnx")
+            with open(modele + ".json", "w", encoding="utf-8") as f:
+                f.write('{"dataset": "upmc", "num_speakers": 2}')
+            donnees, licence = voix.credit(modele, 1).split("\n")
+        self.assertIn("fr_FR-upmc-medium, locuteur 1", donnees)
+        self.assertIn("UPMC", donnees)
+        self.assertIn("licence CC BY-SA 4.0", donnees)                  # attribution of the voice
+        self.assertIn("Cette vidéo", licence)                           # share-alike: the video too
+        self.assertIn("CC BY-SA 4.0", licence)
         self.assertAlmostEqual(voix.prolongement(10, 2), 0)
         self.assertAlmostEqual(voix.prolongement(2, 2), voix.DEBUT_S + voix.FIN_S)
+
+    def test_speech_rate(self):
+        self.assertEqual(lecteur.lire("---\ntitre: Essai\ndebit: 1.2\n---\n## Étape\n").meta["debit"], "1.2")
+        for faux in ("3", "vite"):
+            with self.assertRaises(lecteur.ErreurScenario):
+                lecteur.lire(f"---\ntitre: Essai\ndebit: {faux}\n---\n## Étape\n")
+        ancien = os.environ.pop("LSP_PIPER_DEBIT", None)
+        try:
+            self.assertEqual(voix.debit(), 1.1)
+            os.environ["LSP_PIPER_DEBIT"] = "1,1"
+            self.assertEqual((voix.debit(), voix.debit("1.25")), (1.1, 1.25))       # the header wins
+        finally:
+            os.environ.pop("LSP_PIPER_DEBIT", None)
+            if ancien is not None:
+                os.environ["LSP_PIPER_DEBIT"] = ancien
+        import tempfile
+        commandes = []
+        with tempfile.TemporaryDirectory() as cache:
+            synthese = voix.Synthese("/voix/fr.onnx", piper="/bin/piper", cache=cache, debit=1.25,
+                                     lancer=lambda commande, **_kw: commandes.append(commande))
+            with self.assertRaises(OSError):                                        # no WAV: fake Piper
+                synthese("Bonjour.")
+        self.assertIn("--length-scale", commandes[0])
+        self.assertEqual(commandes[0][commandes[0].index("--length-scale") + 1], "0.800")   # 25% faster
+
+    def test_sentence_pause_and_spoken_text(self):
+        self.assertEqual(lecteur.lire("---\ntitre: Essai\npause-phrases: 0,3\n---\n## Étape\n").meta["pause-phrases"],
+                         "0,3")
+        for faux in ("3", "longue"):
+            with self.assertRaises(lecteur.ErreurScenario):
+                lecteur.lire(f"---\ntitre: Essai\npause-phrases: {faux}\n---\n## Étape\n")
+        self.assertEqual((voix.pause_phrases(), voix.pause_phrases("0,3"), voix.pause_phrases("0")), (0.3, 0.3, 0))
+        with self.assertRaises(voix.VoixIndisponible):
+            voix.pause_phrases("-1")
+        self.assertEqual(voix.a_dire("Bienvenue dans *Laser Studio Pro* et `G-code`."),
+                         "Bienvenue dans Laser Studio Pro et G-code.")
+        import tempfile
+        appels = []
+        with tempfile.TemporaryDirectory() as cache:
+            synthese = voix.Synthese("/voix/fr.onnx", piper="/bin/piper", cache=cache, pause=0.3,
+                                     lancer=lambda commande, input, **_kw: appels.append((commande, input)))
+            with self.assertRaises(OSError):                                        # no WAV: fake Piper
+                synthese("Le *canevas*.")
+        commande, texte = appels[0]
+        self.assertEqual(commande[commande.index("--sentence-silence") + 1], "0.3")
+        self.assertEqual(texte, b"Le canevas.")
+
+    @unittest.skipIf(montage is None, "PyQt6 non importable ici")
+    def test_remount_rereads_the_texts_of_the_scenario(self):
+        import tempfile
+        avant = lecteur.lire("---\ntitre: Essai\n---\n## ouverture : Essai\nvoix: Bonjour.\n"
+                             "## 1. Étape\n> Ancien texte\nvoix: Ancienne phrase.\n- pause 1 s\n")
+        tl = [dict(t=0, cle="titre", **lecteur.marque_titre(avant.meta)),
+              dict(t=0, cle="carte", **lecteur.carte(avant.etapes[0])),
+              dict(t=1, cle="etape", texte="Ancien texte", titre="Étape", numero="1", position="bas",
+                   voix="Ancienne phrase."),
+              {"t": 5, "cle": "etape", "texte": "Légende de la gravure", "position": "bas"},    # not a step
+              {"t": 9, "cle": "fin"}]
+        with tempfile.TemporaryDirectory() as dossier:
+            chemin = os.path.join(dossier, "essai.md")
+            with open(chemin, "w", encoding="utf-8") as f:
+                f.write("---\ntitre: Essai\nlocuteur: 40\ndebit: 1.1\n---\n## ouverture : Essai\nvoix: Salut.\n"
+                        "## 1. Étape\n> Nouveau texte\nvoix: Nouvelle phrase.\n- pause 1 s\n")
+            montage.rafraichir(tl, chemin)
+            self.assertEqual((tl[0]["locuteur"], tl[0]["debit"]), ("40", "1.1"))
+            self.assertEqual((tl[1]["voix"], tl[1]["t"], tl[1]["cle"]), ("Salut.", 0, "carte"))
+            self.assertEqual((tl[2]["texte"], tl[2]["voix"], tl[2]["position"]),
+                             ("Nouveau texte", "Nouvelle phrase.", "bas"))
+            with open(chemin, "a", encoding="utf-8") as f:
+                f.write("## 2. Ajoutée\n- pause 1 s\n")
+            with self.assertRaises(ValueError):                                     # one more step: reshoot
+                montage.rafraichir(tl, chemin)
+        # The voice model named in the header is not a text to say.
+        self.assertEqual(montage.voix_du_film([{"t": 0, "cle": "titre", "voix": "fr_FR-siwis-medium"}], {}),
+                         ({}, None))
 
     def test_zoom_view_stays_on_screen(self):
         z, cx, cy = montage.vue_zoom({"x": 1800, "y": 20, "w": 100, "h": 30})
