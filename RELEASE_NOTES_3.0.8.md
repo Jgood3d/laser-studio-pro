@@ -11,7 +11,7 @@ Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, **répart
 - **Stencil Studio rejoint les outils**, dans une nouvelle version intégrée au logiciel : relief en couches, ponts, caisson, réglages enregistrés, recherche dans les réglages.
 - **Gravure d'image** : nouveau filtre **Fusain**, et une liste **Format** (1:1, 4:3, 16:9…) pour recadrer.
 - **Fond caméra** : une correction mémorisée pour chaque épaisseur de pièce, de 1 à 20 mm.
-- **Bibliothèque** : un bac de rangement à façade basse, réglable, recherche par mots, tri, jeu des fentes réglable pour les assemblages, options et notices de montage traduites.
+- **Bibliothèque** : un marque-page personnalisable en dix formes (image, prénom, message), un bac de rangement à façade basse, réglable, recherche par mots, tri, jeu des fentes réglable pour les assemblages, options et notices de montage traduites.
 - **La colonne de droite se replie** (Ctrl+B) pour laisser toute la largeur au dessin.
 - **Compagnon** : l'alimentation du Raspberry Pi est surveillée, avec une alerte en cas de sous-tension.
 - **Documentation** : tout le site en anglais, en allemand et en espagnol, de nouvelles pages (caméra, macros, graveuses en parallèle, série CSV, gabarit, glossaire, mise à jour…), et une référence du code pour les développeurs.
@@ -41,5 +41,6 @@ Laser Studio Pro 3.0.8 **ne se ferme plus sur une erreur inattendue**, **répart
 - **Une file d'attente envoyée au Compagnon ne reste plus bloquée** sur un job très court.
 - **Survoler un calque ne le choisit plus.**
 - **Dans une interface en anglais, allemand ou espagnol**, les noms des formes et la description de la sélection ne restent plus en français.
+- **Bibliothèque** : les modèles tirés de fichiers DXF citent leur auteur, Julien (Jgood3d).
 
 Le détail complet est dans le [CHANGELOG](CHANGELOG.md).

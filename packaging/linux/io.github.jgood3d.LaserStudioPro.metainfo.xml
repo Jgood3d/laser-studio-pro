@@ -93,7 +93,7 @@
   <releases>
     <release version="3.0.8" date="2026-12-27">
       <description>
-        <p>An unexpected error no longer closes the application: a window offers to copy a report and open the log. A drawing larger than the bed can be spread over several plates, engraved one after the other. The vector editor gains QR codes and can convert any object, including shapes, sketches and groups, to a path (Ctrl+Shift+C). The box, Christmas ornament, garland and coaster tools are redesigned, Stencil Studio joins the tools as a native window (the web version and its embedded browser are removed, for a lighter installation), the image engraving adds a charcoal filter and crop formats, the camera background remembers a correction for each part thickness, and the whole documentation is available in English, German and Spanish.</p>
+        <p>An unexpected error no longer closes the application: a window offers to copy a report and open the log. A drawing larger than the bed can be spread over several plates, engraved one after the other. The vector editor gains QR codes and can convert any object, including shapes, sketches and groups, to a path (Ctrl+Shift+C). The library adds a customizable bookmark and a storage tray. The box, Christmas ornament, garland and coaster tools are redesigned, Stencil Studio joins the tools as a native window (the web version and its embedded browser are removed, for a lighter installation), the image engraving adds a charcoal filter and crop formats, the camera background remembers a correction for each part thickness, and the whole documentation is available in English, German and Spanish.</p>
       </description>
     </release>
     <release version="3.0.7" date="2026-12-23">
