@@ -13,7 +13,7 @@
 # L'accueil (index.md, qui sert aussi de page de téléchargement), l'installation et les pages de l'aide
 # (documentation/aide/, ouvertes par F1 et le bouton « ? » des outils) sont écrites ici.
 # Les autres reprennent en grande partie des textes qui vivent ailleurs
-# (README.md, docs/guide/guide-utilisateur.md, CHANGELOG…) par l'extension Snippets :
+# (README_FR.md, docs/guide/guide-utilisateur.md, CHANGELOG…) par l'extension Snippets :
 # une ligne --8<-- "fichier" ou --8<-- "fichier:section" inclut le fichier, ou la partie
 # entre les marqueurs « --8<-- [start:section] » et « --8<-- [end:section] ».
 

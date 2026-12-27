@@ -42,9 +42,9 @@ The screen has two parts: the column of settings on the left, and four previews 
 
 To load the image: the **Load an image (or drag and drop)** button, or drag the file onto the window.
 
-## The "Séparation" image on the canvas
+## The "Separation" image on the canvas
 
-As soon as an image is loaded, an image named **Séparation** appears on the **Prepare** canvas. It is
+As soon as an image is loaded, an image named **Separation** appears on the **Prepare** canvas. It is
 the black layer. It automatically receives the glass settings:
 
 - **black background** and **negative** (**Invert colors (negative)** box): on painted glass, the laser
@@ -65,10 +65,10 @@ settings.
 |---|---|
 | **Keep the image proportions** | When ticked, the plate keeps the width / height ratio of the image. |
 | **Width (mm)** and **Height (mm)** | The size of the plate, and so of the engraved image and the printed image. |
-| **Print DPI** | The fineness of the color file to print. 300 DPI suits most printers. |
+| **Print resolution (DPI)** | The fineness of the color file to print. 300 DPI suits most printers. |
 | **Framing** | When the proportions are free: **Crop to fit** cuts off what sticks out, **Stretch** distorts the image to fill the plate. |
 
-Below, the **Engraving resolution** line recalls that of the "Séparation" image on the canvas. The plate
+Below, the **Engraving resolution** line recalls that of the "Separation" image on the canvas. The plate
 dimensions are those of this image: the two layers thus have exactly the same size.
 
 ### Image crop
@@ -90,17 +90,17 @@ frame of the **Original** preview). **Reset crop** goes back to the whole image.
 |---|---|
 | **Medium** | **Transparent film** or **Tracing paper** set in one go the saturation, the lightness and the light diffusion for this medium; **Custom** keeps your values. |
 | **Saturation** | The vividness of the printed colors. The glass and the film dull them: they are boosted a little. |
-| **Layer lightness** | Lightens or darkens the color layer. |
-| **Horizontal mirror (print)** | Tick it if the film is stuck with the ink facing outwards (the image is then seen through the film). |
+| **Lightness (%)** | Lightens or darkens the color layer. |
+| **Print mirrored** | Tick it if the film is stuck with the ink facing outwards (the image is then seen through the film). |
 
 ### Backlight simulation
 
-**Light diffusion (mm)** and **Backlight intensity** only change the **Simulation** preview: they imitate
+**Light diffusion (mm)** and **Intensity (%)** (**Backlight simulation** frame) only change the **Simulation** preview: they imitate
 the light of your light box, so you can judge the result before engraving.
 
 ### Export
 
-**Export separation…** asks for a folder and writes three files into it, named after the image:
+**Export the print files…** asks for a folder and writes three files into it, named after the image:
 
 - `…_gravure.png`: the black layer, as the laser receives it (for the record);
 - `…_couleur.png`: the color layer, at the print resolution;
@@ -124,9 +124,9 @@ the light of your light box, so you can judge the result before engraving.
 3. **Width (mm)**: 150. With the proportions kept, the height follows; for a 100 mm plate, untick **Keep
    the image proportions**, choose **Crop to fit** and place the frame.
 4. If not done yet, set the **Dot gain (%)** with the test grid.
-5. Go to **Prepare**: set the "Séparation" image (brightness, contrast, dithering) while watching the
+5. Go to **Prepare**: set the "Separation" image (brightness, contrast, dithering) while watching the
    **Simulation** preview of the separation.
-6. Go back to the separation, **Medium**: **Transparent film**, then **Export separation…**.
+6. Go back to the separation, **Medium**: **Transparent film**, then **Export the print files…**.
 7. Print the PDF **at 100 %**, without scaling (the printer's "Fit to page" option must be turned off).
 8. Lay the glass paint side up, run a framing, then engrave from **Engrave**.
 9. Clean the glass, stick the film on the back, carefully aligned with the engraving, and put everything
@@ -134,7 +134,7 @@ the light of your light box, so you can judge the result before engraving.
 
 ## Pitfalls and tips
 
-- **The engraving reads backwards**: the horizontal mirror of the "Séparation" image has been unticked.
+- **The engraving reads backwards**: the horizontal mirror of the "Separation" image has been unticked.
   You engrave the back of the glass: it must stay ticked.
 - **The film does not line up with the engraving**: the PDF was printed with scaling. Print it again at
   100 % and measure the print with a ruler.

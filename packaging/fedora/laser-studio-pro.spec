@@ -146,7 +146,7 @@ done
 %license src/laser_studio/resources/icons/breeze/COPYING.LGPL-3
 %license src/laser_studio/resources/library/LICENCE-material-symbols.txt
 %license src/laser_studio/resources/fonts/OFL-*.txt
-%doc README.md CHANGELOG.md
+%doc README.md README_FR.md CHANGELOG.md
 %{_bindir}/laser-studio-pro
 %{_datadir}/applications/%{app_id}.desktop
 %{_datadir}/icons/hicolor/512x512/apps/%{app_id}.png

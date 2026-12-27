@@ -1,0 +1,2 @@
+**L'anglais devient la langue de référence du projet.** Le `README.md` affiché sur GitHub est désormais en anglais, et sa version française s'appelle `README_FR.md` ; chacun renvoie vers l'autre et donne les mêmes informations (installation par système, documentation, chaîne YouTube, licence, soutien). La documentation anglaise du site a été relue page par page pour dire la même chose que la documentation française. Le paquet RPM installe les deux README.
+Fichiers : `README.md`, `README_FR.md`, `documentation/en/`, `packaging/fedora/laser-studio-pro.spec`.

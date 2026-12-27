@@ -1,6 +1,6 @@
 # Contribuer à Laser Studio Pro
 
-Ce document est destiné aux développeurs : organisation du code, compilation, tests et outils de vérification. Pour installer et utiliser l’application, voir le [README](https://github.com/Jgood3d/laser-studio-pro/blob/Dev/README.md).
+Ce document est destiné aux développeurs : organisation du code, compilation, tests et outils de vérification. Pour installer et utiliser l’application, voir le [README](https://github.com/Jgood3d/laser-studio-pro/blob/Dev/README_FR.md).
 
 Les règles de contribution (mise à jour du dépôt, modèle / vue / contrôleur, PEP 8, documentation à mettre à jour, vérifications avant un commit) sont détaillées dans [`.claude/skills/contribuer/SKILL.md`](https://github.com/Jgood3d/laser-studio-pro/blob/Dev/.claude/skills/contribuer/SKILL.md). Le rôle de chaque dossier et de chaque fichier est dans [ARCHITECTURE.md](ARCHITECTURE.md), la compilation dans [BUILD.md](BUILD.md).
 

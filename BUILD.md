@@ -104,8 +104,9 @@ Release).
    l'équipe (SignPath l'exige) ;
 2. publier une première version **non signée** (tag `v3.0.0`, release
    publiée) : SignPath ne signe que ce qui est déjà publié sous cette forme ;
-3. le `README.md` (page d'accueil du projet) renvoie déjà vers
-   `CODE_SIGNING.md`, dans « Pour les développeurs » ;
+3. le `README.md` (page d'accueil du projet, en anglais) et sa version
+   française `README_FR.md` renvoient déjà vers `CODE_SIGNING.md`, dans
+   « For developers » / « Pour les développeurs » ;
 4. candidater sur [signpath.org/apply](https://signpath.org/apply) ; la
    réponse prend de quelques jours à quelques semaines, sans recours en cas
    de refus ;

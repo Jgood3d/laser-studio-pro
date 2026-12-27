@@ -37,6 +37,7 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     Image presets, brightness, contrast and sharpness, several dithering methods: the photo is
     adjusted and checked before the first board gets warm.
+    [Engrave a photo](guide/graver-une-photo.md)
 
 -   **Cut and engrave vector shapes**
 
@@ -44,6 +45,7 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     A full vector editor: shapes, text, Bézier nodes, boolean operations, SVG and DXF import,
     image vectorization, automatic nesting of parts.
+    [The vector editor](aide/graver-decouper-vectoriel.md)
 
 -   **Create without drawing**
 
@@ -51,6 +53,7 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     Tools build the piece for you: finger-joint box, puzzle, Christmas ornament, keychain,
     coaster, name garland, and a library of ready-made models.
+    [The tools](aide/outils.md)
 
 -   **Find the right settings**
 
@@ -58,6 +61,7 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     Layers and materials remembered for each machine, test matrix to find speed and power,
     catalog of machines on the market.
+    [Layers and materials](guide/calques-et-materiaux.md)
 
 -   **Engrave with confidence**
 
@@ -65,15 +69,17 @@ Getting started with Laser Studio Pro in a few minutes (in French). More videos 
 
     Preview of the laser path in the colors of the material, framing, pause and resume,
     emergency stop button always visible.
+    [During the engraving](guide/pendant-la-gravure.md)
 
 -   **Go further**
 
     ---
 
     Relief engraving, color / glass separation for light boxes, Stencil Studio for stencils,
-    and the Compagnon to engrave remotely from a Raspberry Pi.
+    and the [Compagnon](compagnon.md) to engrave remotely from a Raspberry Pi.
     See also [Relief engraving](reference/gravure-en-relief.md) and
     [Color / glass separation](reference/separation-couleur-verre.md).
+    [Detailed help](aide/index.md)
 
 </div>
 
@@ -129,29 +135,31 @@ its dimensions are set automatically. The team's reference engravers are the Ele
 Longer Ray5 (two axes, no Z) works since version 3.0.6.
 
 Machines that do not speak GRBL (Ruida controllers of CO2 lasers, galvo lasers, recent xTool models
-such as the S1 or F1) are not supported.
+such as the S1 or F1) are not supported. Everything is explained in
+[Compatible engravers](materiel/graveurs-compatibles.md), with the engravers already tried.
 
 ## First steps
 
-1. **[Install](installation.md)** Laser Studio Pro and read the safety rules: a laser engraver must
-   never run unattended, and protective glasses suited to its wavelength are a must.
+1. **[Install](installation.md)** Laser Studio Pro and read the [safety rules](guide/securite.md): a laser
+   engraver must never run unattended, and protective glasses suited to its wavelength are a must.
 2. At first start, the **First steps** window guides you: choose your machine, connect, home the
-   machine, try a framing.
-3. Find the right settings for your material with a test matrix (**Tools › Test matrix**).
-4. Make your first piece: a photo, a medal from the library, or a keychain with a name.
+   machine, try a framing ([First start](guide/premier-demarrage.md)).
+3. Find the right settings for your material with a [test matrix](guide/trouver-les-reglages.md).
+4. Make your first piece: [a photo](guide/graver-une-photo.md),
+   [a medal](guide/creer-une-medaille.md) or [a keychain with a name](guide/porte-cles-prenom.md).
 
-In the software, the **F1** key opens this documentation.
+Something wrong? The [frequently asked questions](faq.md) and the [It doesn't work, what now?](guide/depannage.md)
+page answer the most common questions. In the software, the **F1** key opens this documentation.
 
 ## Why is Laser Studio Pro free, and will it stay free? { #gratuit }
 
-Laser Studio Pro was built by laser engraving enthusiasts for laser engraving enthusiasts, and because
-the reference software, LaserGRBL, has not evolved since early 2025.
-
-Its developers chose the [GNU GPL version 3](https://www.gnu.org/licenses/gpl-3.0.html) free software
-license so that this software stays free and open source. Everyone is free to use it, at no cost, for
-all their projects, to copy its code, to modify it, to improve it and to share the result with the
-community. The GPL also guarantees that it will stay that way: any modified version that is
-redistributed must be published under the same license, with its source code.
+--8<-- "README.md:free"
 
 Need help? Write to [laserstudiopro.support@proton.me](mailto:laserstudiopro.support@proton.me), or
 join the community from **Help › About and support…** in the software.
+
+## License
+
+Laser Studio Pro is free software, under the [GNU General Public License](https://www.gnu.org/licenses/gpl-3.0.html)
+version 3 or (at your option) any later version (GPL-3.0-or-later). The full text is in the
+[LICENSE](https://github.com/Jgood3d/laser-studio-pro/blob/main/LICENSE) file of the repository.

@@ -53,6 +53,6 @@
 | **F11** | Full screen |
 | **Ctrl+Page Down** / **Ctrl+Page Up** | Next / previous tool |
 
-Hover over a button: its tooltip also gives its shortcut. All the canvas shortcuts are in the help
-page [Engrave or cut with a vector image](../aide/graver-decouper-vectoriel.md#command-reference), nodes and sketch
-included.
+Hover over a button: its tooltip also gives its shortcut. All the canvas shortcuts, nodes and sketch included,
+are in the help (F1), page [How to engrave or cut with a vector image](../aide/graver-decouper-vectoriel.md#command-reference),
+section "Command reference".
