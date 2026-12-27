@@ -7,7 +7,7 @@
 
 %global forgeurl https://github.com/Jgood3d/laser-studio-pro
 %global app_id io.github.jgood3d.LaserStudioPro
-%global base_version 3.0.7
+%global base_version 3.0.8
 
 %bcond tests 1
 
@@ -155,6 +155,9 @@ done
 
 
 %changelog
+* Sun Dec 27 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.8-1
+- Version 3.0.8
+
 * Wed Dec 23 2026 Antoine Le Morvan <antoine@le-morvan.com> - 3.0.7-1
 - Version 3.0.7
 

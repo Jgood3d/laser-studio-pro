@@ -37,7 +37,7 @@
 <text x="30" y="170" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#5d6d7e">PAGES DE RÉGLAGES (MENU PARAMÈTRES)</text>
 <rect x="30" y="184" width="896" height="232" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="204" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">GrblConfigPage</text>
-<text x="172.39999999999998" y="204" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Configuration GRBL</text>
+<text x="172.39999999999998" y="204" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;GRBL configuration&quot; page, opened from the Settings menu</text>
 <text x="42" y="221" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/settings/grbl_config/page.py   ·   branché dans build_grbl_config_page</text>
 <rect x="42" y="232" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="245.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">bidir_test_requested</text>
@@ -97,7 +97,7 @@
 <text x="698" y="399.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#8e44ad">controllers/machine_profiles.py</text>
 <rect x="30" y="430" width="896" height="188" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="450" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">MachineParamsPage</text>
-<text x="198.2" y="450" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Paramètres du graveur</text>
+<text x="198.2" y="450" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Engraver settings&quot; page, opened from the Settings menu</text>
 <text x="42" y="467" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/settings/machine_params/page.py   ·   branché dans build_machine_params_page</text>
 <rect x="42" y="478" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="491.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">profile_selected</text>
@@ -143,7 +143,7 @@
 <text x="698" y="601.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">?</text>
 <rect x="30" y="632" width="896" height="144" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="652" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">TestMatrixPage</text>
-<text x="172.39999999999998" y="652" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Matrice de test</text>
+<text x="172.39999999999998" y="652" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Test matrix&quot; page, opened from the Tools menu</text>
 <text x="42" y="669" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/settings/test_matrix/page.py   ·   branché dans build_test_matrix_page</text>
 <rect x="42" y="680" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="693.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">generate_requested</text>
@@ -176,7 +176,7 @@
 <text x="30" y="816" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#5d6d7e">ONGLETS</text>
 <rect x="30" y="830" width="896" height="232" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="850" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">LaunchBox</text>
-<text x="129.39999999999998" y="850" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Graver</text>
+<text x="129.39999999999998" y="850" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Launch block, at the head of the &quot;Engrave&quot; column: a big button whose text says what comes next, a sentence which</text>
 <text x="42" y="867" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/tabs/preview_2d/launch_box.py   ·   branché dans _connect_app_actions</text>
 <rect x="42" y="878" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="891.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">run_requested</text>
@@ -236,7 +236,7 @@
 <text x="698" y="1045.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#34495e">ui/app/main_window.py</text>
 <rect x="30" y="1076" width="896" height="122" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="1096" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">Preview2DTab</text>
-<text x="155.2" y="1096" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Visualisation 2D G-Code</text>
+<text x="155.2" y="1096" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;2D G-Code preview&quot; tab: drawing of the G-Code preview (model: gcode/preview.py), position of the head and</text>
 <text x="42" y="1113" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/tabs/preview_2d/tab.py   ·   branché dans _build_center_tabs, _build_job_display</text>
 <rect x="42" y="1124" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="1137.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">display_options_changed</text>
@@ -261,7 +261,7 @@
 <text x="698" y="1181.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#34495e">ui/app/main_window.py</text>
 <rect x="30" y="1212" width="896" height="210" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="1232" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">CompagnonTab</text>
-<text x="155.2" y="1232" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Compagnon</text>
+<text x="155.2" y="1232" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Compagnon&quot; tab of the bottom panel: choice of the Compagnon, files present (thumbnail, name, date, dimensions,</text>
 <text x="42" y="1249" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/tabs/compagnon/tab.py   ·   branché dans _build_compagnon_tab</text>
 <rect x="42" y="1260" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="1273.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">upload_requested</text>
@@ -314,7 +314,7 @@
 <text x="698" y="1405.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">Qt</text>
 <rect x="30" y="1436" width="896" height="166" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="1456" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">JobQueueTab</text>
-<text x="146.6" y="1456" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— File d&#x27;attente</text>
+<text x="146.6" y="1456" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Queue&quot; tab</text>
 <text x="42" y="1473" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/tabs/job_queue/tab.py   ·   branché dans build_job_queue_tab</text>
 <rect x="42" y="1484" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="1497.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">add_current_requested</text>
@@ -353,7 +353,7 @@
 <text x="698" y="1585.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c3d">controllers/job_queue.py</text>
 <rect x="30" y="1616" width="896" height="188" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="1636" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">LayersTab</text>
-<text x="129.39999999999998" y="1636" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Calques</text>
+<text x="129.39999999999998" y="1636" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Layers&quot; tab: material profiles, list of the layers and of their laser settings</text>
 <text x="42" y="1653" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/tabs/layers/tab.py   ·   branché dans build_layers_tab</text>
 <rect x="42" y="1664" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="1677.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">material_selected</text>
@@ -399,7 +399,7 @@
 <text x="698" y="1787.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#9b59b6">controllers/materials.py</text>
 <rect x="30" y="1818" width="896" height="100" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="1838" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">Png2SvgTab</text>
-<text x="138.0" y="1838" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Vectorisation d&#x27;image</text>
+<text x="138.0" y="1838" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Image vectorization&quot; tab (PNG / JPEG -&gt; SVG)</text>
 <text x="42" y="1855" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/tabs/png2svg/tab.py   ·   branché dans build_png2svg_tab</text>
 <rect x="42" y="1866" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="1879.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">send_to_vector_requested</text>
@@ -417,7 +417,7 @@
 <text x="698" y="1901.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#117a65">ui/app/image_actions.py</text>
 <rect x="30" y="1932" width="896" height="144" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="1952" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">ReliefTab</text>
-<text x="129.39999999999998" y="1952" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Gravure en relief</text>
+<text x="129.39999999999998" y="1952" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Relief engraving&quot; tab: the big &quot;Load an image&quot; button at the top, the source image and the relief map side by</text>
 <text x="42" y="1969" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/tabs/relief/tab.py   ·   branché dans build_relief_tab</text>
 <rect x="42" y="1980" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="1993.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">load_requested</text>
@@ -449,7 +449,7 @@
 <text x="698" y="2059.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">controllers/relief.py</text>
 <rect x="30" y="2090" width="896" height="210" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="42" y="2110" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">SeparationTab</text>
-<text x="163.8" y="2110" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Séparation Couleur / Verre</text>
+<text x="163.8" y="2110" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Colour / glass separation&quot; tab: settings and previews, with the bricks of the tools (Section, with_slider,</text>
 <text x="42" y="2127" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/tabs/separation/tab.py   ·   branché dans build_separation_tab</text>
 <rect x="42" y="2138" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="2151.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">load_requested</text>
@@ -466,32 +466,32 @@
 <text x="396" y="2173.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">SeparationController.load_path</text>
 <text x="698" y="2173.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#6c5ce7">controllers/separation.py</text>
 <rect x="42" y="2182" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="50" y="2195.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">tone_changed</text>
+<text x="50" y="2195.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">gain_test_requested</text>
 <path d="M342 2191.0 L380 2191.0" stroke="#6c5ce7" stroke-width="2" fill="none"/>
 <path d="M380 2187.0 L388 2191.0 L380 2195.0 Z" fill="#6c5ce7"/>
 <rect x="388" y="2182" width="300" height="18" rx="4" fill="#6c5ce7" stroke="none"/>
-<text x="396" y="2195.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">SeparationController.schedule_push</text>
+<text x="396" y="2195.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">SeparationController.request_gain_test</text>
 <text x="698" y="2195.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#6c5ce7">controllers/separation.py</text>
 <rect x="42" y="2204" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="50" y="2217.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">preview_changed</text>
+<text x="50" y="2217.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">export_requested</text>
 <path d="M342 2213.0 L380 2213.0" stroke="#6c5ce7" stroke-width="2" fill="none"/>
 <path d="M380 2209.0 L388 2213.0 L380 2217.0 Z" fill="#6c5ce7"/>
 <rect x="388" y="2204" width="300" height="18" rx="4" fill="#6c5ce7" stroke="none"/>
-<text x="396" y="2217.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">SeparationController.schedule_previews</text>
+<text x="396" y="2217.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">SeparationController.export_files</text>
 <text x="698" y="2217.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#6c5ce7">controllers/separation.py</text>
 <rect x="42" y="2226" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="50" y="2239.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">gain_test_requested</text>
-<path d="M342 2235.0 L380 2235.0" stroke="#e67e22" stroke-width="2" fill="none"/>
-<path d="M380 2231.0 L388 2235.0 L380 2239.0 Z" fill="#e67e22"/>
-<rect x="388" y="2226" width="300" height="18" rx="4" fill="#e67e22" stroke="none"/>
-<text x="396" y="2239.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">JobController.generate_gain_test</text>
-<text x="698" y="2239.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#e67e22">controllers/job.py</text>
+<text x="50" y="2239.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">reset_requested</text>
+<path d="M342 2235.0 L380 2235.0" stroke="#6c5ce7" stroke-width="2" fill="none"/>
+<path d="M380 2231.0 L388 2235.0 L380 2239.0 Z" fill="#6c5ce7"/>
+<rect x="388" y="2226" width="300" height="18" rx="4" fill="#6c5ce7" stroke="none"/>
+<text x="396" y="2239.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">SeparationController.reset_settings</text>
+<text x="698" y="2239.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#6c5ce7">controllers/separation.py</text>
 <rect x="42" y="2248" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
-<text x="50" y="2261.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">export_requested</text>
+<text x="50" y="2261.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">fit_a4_requested</text>
 <path d="M342 2257.0 L380 2257.0" stroke="#6c5ce7" stroke-width="2" fill="none"/>
 <path d="M380 2253.0 L388 2257.0 L380 2261.0 Z" fill="#6c5ce7"/>
 <rect x="388" y="2248" width="300" height="18" rx="4" fill="#6c5ce7" stroke="none"/>
-<text x="396" y="2261.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">SeparationController.export_files</text>
+<text x="396" y="2261.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#ffffff">SeparationController.fit_a4</text>
 <text x="698" y="2261.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#6c5ce7">controllers/separation.py</text>
 <rect x="42" y="2270" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="50" y="2283.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">preview_tab_changed</text>
@@ -503,7 +503,7 @@
 <text x="966" y="170" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#5d6d7e">PANNEAU MACHINE (SOUS LES ONGLETS)</text>
 <rect x="966" y="184" width="896" height="188" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="204" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">ConnectionPanel</text>
-<text x="1117.0" y="204" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Connexion au graveur : liste des ports, actualisation, connexion</text>
+<text x="1117.0" y="204" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Connection to the engraver: list of ports, refresh, connection</text>
 <text x="978" y="221" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/machine/connection/panel.py   ·   branché dans __init__, build_machine_panel</text>
 <rect x="978" y="232" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="245.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">refresh_requested</text>
@@ -549,7 +549,7 @@
 <text x="1634" y="355.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#d9534f">controllers/engraver.py</text>
 <rect x="966" y="386" width="896" height="210" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="406" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">JogControlPanel</text>
-<text x="1117.0" y="406" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Panneau de pilotage de la machine : déplacements et commandes temps réel</text>
+<text x="1117.0" y="406" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Control panel of the machine: moves and real time commands</text>
 <text x="978" y="423" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/machine/controls/panel.py   ·   branché dans build_machine_panel</text>
 <rect x="978" y="434" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="447.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">jog_requested</text>
@@ -602,7 +602,7 @@
 <text x="1634" y="579.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#d9534f">controllers/engraver.py</text>
 <rect x="966" y="610" width="896" height="210" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="630" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">JobActionsPanel</text>
-<text x="1117.0" y="630" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Panneau des actions de job : cadrage, centre de la gravure, zéro, aller au zéro, répétition, puis les macros de</text>
+<text x="1117.0" y="630" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Panel of the job actions: framing, centre of the engraving, zero, go to zero, repeat, then the macros of the</text>
 <text x="978" y="647" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/machine/job_actions/panel.py   ·   branché dans build_machine_panel</text>
 <rect x="978" y="658" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="671.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">frame_requested</text>
@@ -656,7 +656,7 @@
 <text x="966" y="860" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#5d6d7e">MENU ET BARRE D&#x27;OUTILS</text>
 <rect x="966" y="874" width="896" height="144" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="894" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">AppHeader</text>
-<text x="1065.4" y="894" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— LSP</text>
+<text x="1065.4" y="894" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Header of the window: &quot;LSP&quot; badge, name of the project (editable in place) and what is known about it, then the</text>
 <text x="978" y="911" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/app/header.py   ·   branché dans _connect_app_actions, init_ui</text>
 <rect x="978" y="922" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="935.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">name_edited</text>
@@ -688,7 +688,7 @@
 <text x="1634" y="1001.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#34495e">ui/app/main_window.py</text>
 <rect x="966" y="1032" width="896" height="892" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="1052" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">AppActions</text>
-<text x="1074.0" y="1052" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Actions de la fenêtre principale, partagées par le menu et la barre</text>
+<text x="1074.0" y="1052" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Actions of the main window, shared by the menu and the toolbar</text>
 <text x="978" y="1069" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/app/menu/actions.py   ·   branché dans _connect_app_actions</text>
 <rect x="978" y="1080" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="1093.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">new_project_requested</text>
@@ -958,7 +958,7 @@
 <text x="1634" y="1907.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#e67e22">controllers/job.py</text>
 <rect x="966" y="1938" width="896" height="78" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="1958" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">AppToolBar</text>
-<text x="1074.0" y="1958" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— …</text>
+<text x="1074.0" y="1958" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Main toolbar, on the header row</text>
 <text x="978" y="1975" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/app/menu/toolbar.py   ·   branché dans _connect_app_actions</text>
 <rect x="978" y="1986" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="1999.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">customize_requested</text>
@@ -969,7 +969,7 @@
 <text x="1634" y="1999.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#5d6d7e">controllers/window.py</text>
 <rect x="966" y="2030" width="896" height="78" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="2050" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">BottomPanel</text>
-<text x="1082.6" y="2050" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Panneau du bas de la fenêtre, comme celui de VS Code : ses onglets (Graveur, G-code, File d&#x27;attente) sur</text>
+<text x="1082.6" y="2050" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Bottom panel of the window, like that of VS Code: its tabs (Engraver, G-code, Queue) on an always visible bar,</text>
 <text x="978" y="2067" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/app/bottom_panel.py   ·   branché dans _connect_app_actions</text>
 <rect x="978" y="2078" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="2091.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">collapsed_changed</text>
@@ -981,7 +981,7 @@
 <text x="966" y="2148" font-family="DejaVu Sans" font-size="14" font-weight="bold" fill="#5d6d7e">AUTRES</text>
 <rect x="966" y="2162" width="896" height="100" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="2182" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">EmptyCanvasHint</text>
-<text x="1117.0" y="2182" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Dessiner</text>
+<text x="1117.0" y="2182" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Welcome of the empty canvas, in the centre: start (import a file, draw, start from a model) or resume a recent</text>
 <text x="978" y="2199" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/vector_editor/empty_hint.py   ·   branché dans _connect_app_actions</text>
 <rect x="978" y="2210" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="2223.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">recent_requested</text>
@@ -999,7 +999,7 @@
 <text x="1634" y="2245.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#b8860b">controllers/project.py</text>
 <rect x="966" y="2276" width="896" height="78" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="2296" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">MachineCatalogDialog</text>
-<text x="1160.0" y="2296" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Créer le profil</text>
+<text x="1160.0" y="2296" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Machine catalogue: list by brand (with search) and sheet of the chosen model (area, dot, speed, laser, notes,</text>
 <text x="978" y="2313" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/dialogs/machine_catalog/dialog.py   ·   branché dans open_machine_catalog</text>
 <rect x="978" y="2324" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="2337.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">accepted</text>
@@ -1010,7 +1010,7 @@
 <text x="1634" y="2337.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">?</text>
 <rect x="966" y="2368" width="896" height="122" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="2388" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">VectorEditorTab</text>
-<text x="1117.0" y="2388" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Préparer</text>
+<text x="1117.0" y="2388" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— &quot;Préparer&quot; (prepare) tab (vector editor): at the top, Import (as long as the canvas is empty), the edit bar which</text>
 <text x="978" y="2405" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/vector_editor/tab.py   ·   branché dans build_vector_editor</text>
 <rect x="978" y="2416" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="2429.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">command</text>
@@ -1035,7 +1035,7 @@
 <text x="1634" y="2473.0" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">Qt</text>
 <rect x="966" y="2504" width="896" height="584" rx="6" fill="#f7f9fb" stroke="#d5dde5"/>
 <text x="978" y="2524" font-family="DejaVu Sans Mono" font-size="14" font-weight="bold" fill="#1f2d3d">VectorCanvasView</text>
-<text x="1125.6" y="2524" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— machine</text>
+<text x="1125.6" y="2524" font-family="DejaVu Sans" font-size="13" font-weight="normal" fill="#5d6d7e">— Canvas of the vector editor (VectorCanvasView): the view of the VectorDocument. It assembles its parts and routes</text>
 <text x="978" y="2541" font-family="DejaVu Sans Mono" font-size="11" font-weight="normal" fill="#7f8c8d">ui/vector_editor/canvas.py   ·   branché dans build_vector_editor</text>
 <rect x="978" y="2552" width="300" height="18" rx="4" fill="#ffffff" stroke="#aab7c4"/>
 <text x="986" y="2565.0" font-family="DejaVu Sans Mono" font-size="11.5" font-weight="normal" fill="#1f2d3d">command_requested</text>
