@@ -102,6 +102,7 @@ class LibraryItem:
     thumbnail: str = ""
     added: str = ""
     labels: dict = field(default_factory=dict)
+    texts: dict = field(default_factory=dict)         # {content of a text in the SVG: content offered in this language}
     category_title: str = ""
 
     @property
@@ -409,6 +410,7 @@ def load_item(folder, category, language="fr", labels=None, category_title=""):
         thumbnail=str(info.get("thumbnail") or ""),
         added=str(info.get("added") or ""),
         labels=_read_labels(table, language),
+        texts=_read_labels(info.get("texts"), language),
         category_title=category_title,
     )
 

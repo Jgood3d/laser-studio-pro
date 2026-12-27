@@ -57,6 +57,7 @@ Chaque texte peut être une simple chaîne, ou une traduction par langue (`fr`, 
 - `credits` : ce que le modèle reprend d'autres auteurs (pictogrammes, police), avec leur licence.
 - `added` : date d'ajout, pour le tri « Récents d'abord ».
 - `labels` : traduction des noms propres à ce modèle lus dans son SVG ; les noms communs (« Prénom », « Forme », « Motif »…) sont traduits une fois pour toutes dans `_labels.json`, à la racine.
+- `texts` : traduction du **contenu** d'un texte remplaçable du SVG (« Bonne lecture » du marque-page), proposée d'office dans la langue de l'interface ; sans elle, le texte du SVG est proposé tel quel.
 - `tags` sert à la recherche ; `svg` choisit le fichier quand le dossier en contient plusieurs.
 
 ## Modèles paramétriques (dimensions réglables)

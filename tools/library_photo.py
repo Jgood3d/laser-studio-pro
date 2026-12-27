@@ -414,7 +414,7 @@ def tray_photo(values):
 # Model: bookmarks (the ten shapes, as the preview of the sheet shows them)
 # ----------------------------------------------------------------------
 def _landscape(path):
-    """Dessin d'exemple (montagnes et lune) écrit dans `path`, pour la zone image."""
+    """Write an example drawing (mountains and moon) to `path`, for the image zone."""
     width, height = 900, 1500
     picture = Image.new("L", (width, height), 235)
     draw = ImageDraw.Draw(picture)

@@ -299,6 +299,27 @@ class NotepadHolderDialogTests(unittest.TestCase):
         details.refresh_drawing()
         self.assertEqual(details.texts()["Prénom"].text, "Léa")
 
+    def test_the_message_offered_by_the_bookmark_follows_the_language(self):
+        from PyQt6.QtGui import QFontMetricsF
+        from laser_studio_plugins.tools.library.dialog import LibraryDetails, LibraryDialog
+        for language, message in (("fr", "Bonne lecture"), ("en", "Happy reading"), ("de", "Viel Lesefreude"),
+                                  ("es", "Feliz lectura")):
+            with self.subTest(language=language):
+                catalog = load_catalog([LIBRARY], language)
+                item = next(i for c in catalog for i in c.items if i.key == "bureau/marque-page-personnalisable")
+                details = LibraryDetails(None, item)
+                self.addCleanup(details.deleteLater)
+                edit, font, size = details._text_edits["Message"][:3]
+                self.assertEqual(edit.text(), message)
+                metrics_font = font.currentFont()
+                metrics_font.setPixelSize(1000)
+                width = QFontMetricsF(metrics_font).horizontalAdvance(message) * size.value() / 1000
+                self.assertLess(width, 41.0, "wider than the image area")
+                dialog = LibraryDialog(None, catalog)          # imported from the grid, without the sheet
+                self.addCleanup(dialog.deleteLater)
+                dialog._import(item, None, None)
+                self.assertEqual(dialog.chosen()[2]["Message"].text, message)
+
     def test_the_chosen_dimensions_reach_the_import(self):
         from laser_studio_plugins.tools.library.dialog import LibraryDialog
         dialog = LibraryDialog(None, load_catalog([LIBRARY]))
