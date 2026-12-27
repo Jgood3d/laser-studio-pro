@@ -1,9 +1,13 @@
 """« Hauteur du texte » = hauteur des majuscules dans les quatre outils à texte (dessous de verre, boule de Noël,
 guirlande, porte-clés), et conversion unique des réglages enregistrés avant cette règle : la pièce garde la même
 taille de texte, et une 2e lecture ne convertit pas de nouveau."""
+import os
+import subprocess
+import sys
+import tempfile
 import unittest
 
-import support  # noqa: F401
+import support
 
 from PyQt6.QtWidgets import QApplication
 
@@ -37,6 +41,25 @@ class CommonRuleTest(unittest.TestCase):
     def test_emoji_is_reported(self):
         self.assertEqual(missing_glyphs("Léo 🎄", FONT), "🎄")
         self.assertEqual(missing_glyphs("Léo Ελλάδα", FONT), "")
+        self.assertEqual(missing_glyphs("Le\u0301o", FONT), "")             # accent typed apart from its letter
+
+    @unittest.skipUnless(sys.platform.startswith("linux"), "fontconfig")
+    def test_emoji_is_reported_and_not_engraved_without_an_emoji_font(self):
+        """Without an emoji font, Qt draws an empty box: it must not pass for the character."""
+        fonts = os.path.join(os.path.dirname(support.TESTS), "src", "laser_studio", "resources", "fonts")
+        script = ("import support; support.qapp()\n"
+                  "from laser_studio.plugin_api import missing_glyphs, text_path\n"
+                  "from laser_studio_plugins.tools.garland.generator import _letter_body\n"
+                  "print(ascii(missing_glyphs('L\u00e9o \U0001f384', 'Rubik')),\n"
+                  "      text_path('\U0001f384', 'Rubik', 10.0).isEmpty(), text_path('L', 'Rubik', 10.0).isEmpty(),\n"
+                  "      _letter_body('\U0001f384', 'Rubik', False, False, 40.0, 0.0, False)[0])")
+        with tempfile.TemporaryDirectory() as folder:
+            config = os.path.join(folder, "fonts.conf")
+            with open(config, "w", encoding="utf-8") as handle:
+                handle.write(f"<fontconfig><dir>{fonts}</dir><cachedir>{folder}/cache</cachedir></fontconfig>")
+            done = subprocess.run([sys.executable, "-c", script], cwd=support.TESTS, capture_output=True, text=True,
+                                  timeout=60, env={**os.environ, "FONTCONFIG_FILE": config})
+        self.assertEqual(done.stdout.strip(), "'\\U0001f384' True False None", done.stderr)
 
 
 class CoasterConversionTest(unittest.TestCase):

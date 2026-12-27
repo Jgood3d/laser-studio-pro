@@ -22,7 +22,7 @@ from typing import NamedTuple
 from PyQt6.QtCore import QPointF, Qt
 from PyQt6.QtGui import QFont, QPainterPath, QPainterPathStroker, QTransform
 
-from laser_studio.plugin_api import bridge_islands, polygon_path, tr
+from laser_studio.plugin_api import bridge_islands, missing_glyphs, polygon_path, tr
 
 from . import layout as gl
 from .layout import GarlandError, GarlandParams, GarlandPiece, GarlandResult
@@ -238,6 +238,8 @@ def _letter_body(ch: str, family: str, bold: bool, italic: bool, height: float, 
     Returns:
         The tuple (`QPainterPath` in Qt units, bridges or None, thin flag), or (None, None, False).
     """
+    if missing_glyphs(ch, family, bold, italic):
+        return None, None, False
     cap = _cap_height(family, bold, italic)
     scale = height / (cap or float(TEXT_REF_PX) * 0.7) * U          # Qt units per reference pixel
     body = _transformed(_glyph(ch, _font(family, bold, italic)), QTransform(scale, 0, 0, scale, 0, 0))
