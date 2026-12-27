@@ -14,6 +14,9 @@ HELP_HOME = "aide/"
 # Translated languages of the site: each served in its folder (DOC_URL + "en/aide/…"); French at the root.
 DOC_LANGUAGES = ("en", "de", "es")
 
+# YouTube channel of the project: presentation videos (Aide › Vidéos).
+YOUTUBE_URL = "https://www.youtube.com/@LaserStudioPro"
+
 # Support address ("À propos et soutien" (about and support) window).
 SUPPORT_EMAIL = "laserstudiopro.support@proton.me"
 

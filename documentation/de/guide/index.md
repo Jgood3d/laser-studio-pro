@@ -1,5 +1,11 @@
 # Einstiegsleitfaden
 
+Der Einstieg in Laser Studio Pro in wenigen Minuten (auf Französisch). Weitere Videos finden Sie auf dem [YouTube-Kanal von Laser Studio Pro](https://www.youtube.com/@LaserStudioPro).
+
+<div class="lsp-video">
+<iframe src="https://www.youtube-nocookie.com/embed/aAe80fY_a7U?start=38" title="Einstieg in Laser Studio Pro" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
 Sie haben noch nie graviert? Dieser Leitfaden führt Sie Schritt für Schritt: Lasergravierer ein für alle Mal
 einrichten, Ebenen und Materialien verstehen, dann Ihre ersten Werkstücke anhand konkreter Beispiele
 herstellen.

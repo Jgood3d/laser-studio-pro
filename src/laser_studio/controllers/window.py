@@ -108,6 +108,10 @@ class WindowController(QObject):
         """
         self.forms.help(page)
 
+    def show_videos(self):
+        """Open the YouTube channel of the project (presentation videos) in the browser."""
+        self.forms.videos()
+
     def show_main_tab(self, name):
         """Show the central tab registered under `name` (sent by the Tools menu); unknown name: nothing.
 

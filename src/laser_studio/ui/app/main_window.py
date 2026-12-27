@@ -429,6 +429,7 @@ class FullLaserStudio(QMainWindow):
             status=self.show_status_message, parent=self)
         actions.search_requested.connect(self.action_search.toggle)
         actions.first_steps_requested.connect(lambda: open_first_steps(self, self.first_steps))
+        actions.videos_requested.connect(controller.show_videos)
         # Launch block of "Graver": each step calls the action of the existing buttons.
         self.auto_compute = AutoComputeController(
             self.job, current_gcode=self.tab_console_gcode.gcode, visible=self.tab_vector_2d.isVisible,

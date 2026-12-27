@@ -19,6 +19,14 @@ Windows, macOS y Linux.
 
 ![La etapa Preparar: una foto tramada sobre la mesa, lista para grabar (interfaz en francés)](images/screenshots/04-onglet-preparer.png)
 
+## Verlo en vídeo
+
+Primeros pasos con Laser Studio Pro en pocos minutos (en francés). Hay más vídeos en el [canal de YouTube de Laser Studio Pro](https://www.youtube.com/@LaserStudioPro).
+
+<div class="lsp-video">
+<iframe src="https://www.youtube-nocookie.com/embed/aAe80fY_a7U?start=38" title="Primeros pasos con Laser Studio Pro" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
 ## Lo que puede hacer
 
 <div class="grid cards" markdown>

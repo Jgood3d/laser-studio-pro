@@ -28,12 +28,23 @@ class AboutDialogTests(unittest.TestCase):
         menu = HelpMenu(actions)
         entries = [a.text() for a in menu.actions() if not a.isSeparator()]
         self.assertEqual(entries[-1], tr("menu.help.about"))
-        # version, search, documentation, first steps, diagnostic log, about
-        self.assertEqual(len(entries), 6)
+        # version, search, documentation, videos, first steps, diagnostic log, about
+        self.assertEqual(len(entries), 7)
         received = []
         actions.about_requested.connect(lambda: received.append(True))
         actions.about.trigger()
         self.assertEqual(received, [True])
+
+    def test_videos_entry_opens_the_youtube_channel(self):
+        """Help › Videos (YouTube) opens the channel of the project in the browser."""
+        from laser_studio.core.constants import YOUTUBE_URL
+        from laser_studio.ui.help import open_videos
+        actions = AppActions()
+        menu = HelpMenu(actions)
+        self.assertIn(tr("menu.help.videos"), [a.text() for a in menu.actions()])
+        with mock.patch("laser_studio.ui.help.QDesktopServices.openUrl", return_value=True) as opened:
+            self.assertTrue(open_videos())
+        self.assertEqual(opened.call_args.args[0].toString(), YOUTUBE_URL)
 
     def test_window_shows_version_and_qr_code(self):
         dialog = AboutDialog()

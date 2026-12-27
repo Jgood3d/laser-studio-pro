@@ -1,5 +1,11 @@
 # Guía de inicio
 
+Primeros pasos con Laser Studio Pro en pocos minutos (en francés). Hay más vídeos en el [canal de YouTube de Laser Studio Pro](https://www.youtube.com/@LaserStudioPro).
+
+<div class="lsp-video">
+<iframe src="https://www.youtube-nocookie.com/embed/aAe80fY_a7U?start=38" title="Primeros pasos con Laser Studio Pro" loading="lazy" allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share" referrerpolicy="strict-origin-when-cross-origin" allowfullscreen></iframe>
+</div>
+
 ¿Nunca ha grabado? Esta guía le acompaña paso a paso: ajustar su grabador de una vez por todas, entender
 las capas y los materiales y después hacer sus primeras piezas con ejemplos concretos.
 
