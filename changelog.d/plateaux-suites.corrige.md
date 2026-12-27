@@ -1,2 +1,2 @@
-**Plusieurs plateaux : finitions.** À l'import, « Remplacer » ne vide plus que le plateau affiché, comme l'annonce la question ; les autres plateaux restent.
-Code : `controllers/vector_editor.py`. Tests : `test_plates.py`.
+**Plusieurs plateaux : finitions.** À l'import, « Remplacer » ne vide plus que le plateau affiché, comme l'annonce la question ; les autres plateaux restent. Un puzzle avec sa photo n'est jamais réparti sur plusieurs plateaux : la photo et la découpe restent ensemble.
+Code : `controllers/vector_editor.py`, `laser_studio_plugins/tools/puzzle/build.py`. Tests : `test_plates.py`, `test_puzzle_image.py`.

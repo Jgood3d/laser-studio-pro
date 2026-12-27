@@ -102,7 +102,7 @@ class QtTests(unittest.TestCase):
     def test_build_imports_the_puzzle_with_its_seed(self):
         from laser_studio_plugins.tools.puzzle import build as pb
         imported = []
-        ctx = SimpleNamespace(import_objects=lambda objs, keep_position: imported.append(objs) or True,
+        ctx = SimpleNamespace(import_objects=lambda objs, **_kw: imported.append(objs) or True,
                               dialogs=SimpleNamespace(notify=lambda *_: None, warning=self.fail))
         for _ in range(2):
             pb.build(ctx, SimpleNamespace(params=params(seed=1234), cut_layer="c"))
