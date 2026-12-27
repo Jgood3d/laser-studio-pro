@@ -1,8 +1,0 @@
-# Laser Stencil Studio: standalone use (browser). Installation: pip install -r requirements.txt
-numpy>=1.26
-opencv-python>=4.8
-Pillow>=10.0
-scipy>=1.11
-
-# Optional: AI subject detection (4.5 MB model downloaded on first use). Without it, classic method.
-onnxruntime>=1.17

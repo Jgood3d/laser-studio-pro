@@ -83,14 +83,6 @@ TEXTS = {
         "fr": " Calques créés : {names}.", "en": " Layers created: {names}.",
         "de": " Erstellte Ebenen: {names}.", "es": " Capas creadas: {names}.",
     },
-    "stencil.import_fallback": {
-        "fr": "Stencil Studio : import impossible ({error}), import standard à la place.",
-        "en": "Stencil Studio: import failed ({error}), using the standard import instead.",
-        "de": "Stencil Studio: Import fehlgeschlagen ({error}), stattdessen Standardimport.",
-        "es": "Stencil Studio: importación imposible ({error}), se usa la importación estándar.",
-    },
-    "menu.tools.stencil_studio": {"fr": "Stencil Studio", "en": "Stencil Studio",
-                                  "de": "Stencil Studio", "es": "Stencil Studio"},
     "menu.tools.import_vector": {
         "fr": "Importer SVG / DXF / image…",
         "en": "Import SVG / DXF / image…",

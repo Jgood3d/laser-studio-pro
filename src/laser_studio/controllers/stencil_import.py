@@ -10,8 +10,7 @@ Routing (name of the DXF layer or SVG group, in `obj.source_tag`):
   ENGRAVE  -> layer in Filled engraving mode
   LAYER_n  -> LSP layer dedicated to the plate n (created if needed), Cutting mode
 
-The import itself (reading the file, adding to the editor, fallback) is done by
-VectorImporter.import_stencil_export.
+The file is read by VectorImporter.stencil_objects, for the "stencil" tool (plugin_api.stencil_export_objects).
 """
 import os
 import re
@@ -278,17 +277,3 @@ def import_summary(path, stats):
     if created:
         message += tr("stencil.created_layers").format(names=", ".join(created))
     return message
-
-
-def remove_temporary_export(path):
-    """Delete the exported file if it is in a temporary folder (download from the Studio page).
-
-    Args:
-        path: path of the exported file.
-    """
-    norm = path.replace("\\", "/").lower()
-    if ("/tmp" in norm or "temp" in norm or "stencil" in norm) and os.path.isfile(path):
-        try:
-            os.remove(path)
-        except OSError:
-            pass

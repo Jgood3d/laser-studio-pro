@@ -2,13 +2,13 @@
 
 [‹ Retour aux outils](outils.md)
 
-**Outils › Stencil Studio (nouvelle version)…** Une photo ou un dessin
+**Outils › Stencil Studio…** Une photo ou un dessin
 devient une plaque à découper : un pochoir, une plaque pour un effet
 lumineux, un tramage ou un QR code. L'outil a sa place dans la fenêtre des
 générateurs, avec les autres.
 
-La version précédente reste dans le menu **Outils › Stencil Studio**,
-inchangée.
+Il remplace l'ancienne version, une page web affichée dans la fenêtre, retirée
+du logiciel.
 
 ## Pas à pas
 

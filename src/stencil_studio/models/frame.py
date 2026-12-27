@@ -1,7 +1,6 @@
-"""Cutting frame on the photo, computed as the web page does.
+"""Cutting frame on the photo.
 
-Same as `curAspect`, `isFull`, `freeOn`, `frameDims`, `clampFrame` and `getFrame` of `ui/studio.html`. The
-frame is `{"cx", "cy", "w"}`: centre and width as fractions of the photo.
+The frame is `{"cx", "cy", "w"}`: centre and width as fractions of the photo.
 
     f = clamp(state, 1600, 1200, {"cx": 0.5, "cy": 0.5, "w": 1.0})
     request_frame(state, 1600, 1200, f)            # {"cx", "cy", "w", "aspect", "full", "free", "rot"}

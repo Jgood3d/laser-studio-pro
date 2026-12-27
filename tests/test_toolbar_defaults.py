@@ -29,7 +29,16 @@ class ToolbarDefaultsTests(unittest.TestCase):
         custom = ["png2svg", "library", "generator_keychain"]
         self.assertEqual(self.load(custom), custom)
         changed = list(toolbar_config.OLD_DEFAULT_ACTIONS[:-1])           # old bar without full screen
-        self.assertEqual(self.load(changed), changed)
+        expected = ["generator_stencil" if item == "stencil_studio" else item for item in changed]
+        self.assertEqual(self.load(changed), expected)
+
+    def test_old_stencil_studio_button_opens_the_tool(self):
+        """Le bouton « Stencil Studio » (version web retirée) d'une barre enregistrée devient celui de l'outil."""
+        self.assertEqual(self.load(["png2svg", "stencil_studio"]), ["png2svg", "generator_stencil"])
+        self.assertIn("generator_stencil", toolbar_config.KNOWN_ACTION_IDS)
+        # Both buttons saved: a single one remains.
+        both = ["generator_stencil", "png2svg", "stencil_studio"]
+        self.assertEqual(self.load(both), ["generator_stencil", "png2svg"])
 
     def test_relief_can_be_put_in_the_bar(self):
         """« Gravure en relief » doit être proposée dans Paramètres > Barre d'outils et gardée une fois ajoutée."""

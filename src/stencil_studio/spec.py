@@ -1,10 +1,9 @@
 """Settings of Stencil Studio for the Qt window, read from the Python module `settings_spec.py`.
 
-That module is copied from the web page by `tools/stencil_spec_sync.py`: the list of settings (`SPEC`: key,
-type, label, default value, bounds, options, group), the modes (`MODES`, with their icon), the groups shown
-per mode (`MODE_COMMON`, `MODE_EXTRA`, `MODE_NOT`, `MODE_ROWS`) and the tooltips (`TIPS`). Both interfaces
-thus have the same settings and the same default values (which are not always those of `core.Params`: the
-page always sends all its settings).
+That module holds the list of settings (`SPEC`: key, type, label, default value, bounds, options, group), the
+modes (`MODES`, with their icon), the groups shown per mode (`MODE_COMMON`, `MODE_EXTRA`, `MODE_NOT`,
+`MODE_ROWS`) and the tooltips (`TIPS`), taken over from the former web page with the same default values (which
+are not always those of `core.Params`: every setting is always sent).
 
     spec = load()
     spec.defaults()["dot_gamma"]          # 1.2, as in the page

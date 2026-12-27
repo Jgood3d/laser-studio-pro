@@ -1,6 +1,6 @@
 # Image Fedora prête pour lancer la suite de tests de Laser Studio Pro, sans écran.
 #
-# Contenu : les bibliothèques dont Qt et QtWebEngine ont besoin même hors écran, des polices,
+# Contenu : les bibliothèques dont Qt a besoin même hors écran, des polices,
 # git, et un venv (/opt/venv) avec requirements-linux.txt, requirements-compagnon.txt et ruff.
 # Le code du dépôt n'est PAS dans l'image : il est monté au lancement (tools/test_in_container.sh)
 # ou récupéré par actions/checkout (job « Tests Fedora » de tests.yml).
@@ -23,10 +23,10 @@ ARG PYTHON=python3.14
 RUN dnf -y install --setopt=install_weak_deps=False \
         ${PYTHON} git-core tzdata glibc-langpack-en appstream desktop-file-utils \
         mesa-libEGL mesa-libGL mesa-libgbm libdrm libglvnd-egl \
-        libxkbcommon libxkbcommon-x11 libxkbfile xcb-util-cursor libxshmfence \
-        libXcomposite libXdamage libXrandr libXtst \
+        libxkbcommon libxkbcommon-x11 xcb-util-cursor libxshmfence \
+        libXcomposite libXdamage libXrandr \
         fontconfig dejavu-sans-fonts dejavu-sans-mono-fonts dejavu-serif-fonts \
-        dbus-libs glib2 nss nspr alsa-lib \
+        dbus-libs glib2 \
     && dnf clean all && rm -rf /var/cache/dnf /var/log/dnf*
 
 COPY requirements-linux.txt requirements-compagnon.txt /opt/requirements/

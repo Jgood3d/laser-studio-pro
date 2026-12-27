@@ -9,19 +9,10 @@ import sys
 if any(arg.startswith("--config-dir") for arg in sys.argv):
     from laser_studio.core.preferences import take_config_dir_option
     take_config_dir_option(sys.argv)
-if "--stencil-studio" in sys.argv:
-    from stencil_studio.ui.window import main as _stencil_main
-    sys.exit(_stencil_main())
 
 from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import QElapsedTimer, QEvent, QTimer
-try:
-    # Before the QApplication, otherwise Qt refuses QtWebEngine (Stencil Studio). Optional: without it (macOS build,
-    # missing package), the application starts and Stencil Studio opens in the browser.
-    from PyQt6 import QtWebEngineWidgets  # noqa: F401
-except ImportError:
-    pass
 
 from laser_studio.core.constants import SPLASH_SCREEN_DURATION
 from laser_studio.core.debug_log import (enable_crash_trace, error_report, get_logger, install_error_file_log,

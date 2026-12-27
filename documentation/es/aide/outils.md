@@ -232,7 +232,3 @@ de emergencia**.
 
 Si el grabador está **en pausa** al conectar (estado «Hold»), la consola lo indica: haga clic en
 **Reanudar** (botón verde, F8). Sus ajustes se leen después (en pausa, GRBL se niega a darlos).
-
----
-
-*La versión anterior de Stencil Studio (menú **Herramientas › Stencil Studio**), el taller de plantillas y efectos de luz, tiene su propia documentación aparte.*

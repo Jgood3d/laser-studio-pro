@@ -59,7 +59,7 @@ VERSION_INFO = windows_version_info()
 
 # Images, logo, icônes Breeze : tout src/laser_studio/resources/ (cherché par
 # find_resource). Stencil Studio : le dossier est copié en données
-# (ui/studio.html, locales, resources/ : police et modèle d'IA) ET ses modules sont déclarés en
+# (locales, resources/ : police et modèle d'IA) ET ses modules sont déclarés en
 # hiddenimports, pour que PyInstaller embarque aussi cv2 / numpy / scipy /
 # Pillow qu'ils utilisent.
 datas = [
@@ -68,13 +68,6 @@ datas = [
 ]
 hiddenimports = [
     "serial",
-    "PyQt6.QtWebEngineWidgets",
-    "PyQt6.QtWebEngineCore",
-    "stencil_studio.controllers.studio",
-    "stencil_studio.controllers.api",
-    "stencil_studio.server",
-    "stencil_studio.ui.dialog",
-    "stencil_studio.ui.window",
     "stencil_studio.models.session",
     "stencil_studio.models.presets",
     "stencil_studio.core",

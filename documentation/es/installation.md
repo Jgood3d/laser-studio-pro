@@ -77,8 +77,7 @@ sudo dnf copr enable alemorvan/laser-studio-pro
 sudo dnf install laser-studio-pro
 ```
 
-La aplicación aparece en el menú de aplicaciones (Stencil Studio con un clic derecho en su icono) y
-también se inicia con el comando `laser-studio-pro`. Las actualizaciones llegan con las del sistema.
+La aplicación aparece en el menú de aplicaciones y también se inicia con el comando `laser-studio-pro`. Las actualizaciones llegan con las del sistema.
 
 La detección del sujeto por IA de Stencil Studio es opcional; para añadirla:
 

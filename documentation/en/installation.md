@@ -74,8 +74,7 @@ sudo dnf copr enable alemorvan/laser-studio-pro
 sudo dnf install laser-studio-pro
 ```
 
-The application appears in the applications menu (Stencil Studio with a right-click on its icon)
-and also starts with the `laser-studio-pro` command. Updates come with the system's.
+The application appears in the applications menu and also starts with the `laser-studio-pro` command. Updates come with the system's.
 
 Stencil Studio's AI subject detection is optional; to add it:
 

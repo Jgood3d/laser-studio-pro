@@ -15,7 +15,6 @@ dependencies = [
     "opencv-contrib-python-headless",
     "pillow",
     "PyQt6",
-    "PyQt6-WebEngine",
     "pyqtgraph",
     "pyserial",
     "pyyaml",
@@ -43,8 +42,8 @@ exclude = ["laser_compagnon*"]
 
 [tool.setuptools.package-data]
 laser_studio = ["resources/**/*"]
-# Stencil Studio : page de l'interface, traductions, police, modèle de détourage.
-stencil_studio = ["ui/studio.html", "locales/*.json", "resources/fonts/*.ttf", "resources/models/*.onnx"]
+# Stencil Studio : traductions, police, modèle de détourage.
+stencil_studio = ["locales/*.json", "resources/fonts/*.ttf", "resources/models/*.onnx"]
 
 # Analyse statique lancée par la CI (job « checks » de .github/workflows/tests.yml) : erreurs, PEP 8 (lignes de
 # 120 caractères au plus) et écritures plus simples ; « ruff check src tools tests main.py » avant de pousser.

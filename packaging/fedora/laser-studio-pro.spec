@@ -38,6 +38,9 @@ BuildArch:      noarch
 BuildRequires:  python3-devel
 BuildRequires:  desktop-file-utils
 BuildRequires:  libappstream-glib
+# PyQt6 from pyproject.toml only gives python3-pyqt6-base, without QtSvg (icons, previews):
+# python3-pyqt6-webengine used to pull the full python3-pyqt6 in.
+BuildRequires:  python3-pyqt6
 %if %{with tests}
 # Fonts checked by the tests (tests/test_bundled_fonts.py, Stencil Studio).
 BuildRequires:  font(dejavusans)
@@ -60,6 +63,8 @@ Requires:       font(dancingscript)
 Provides:       bundled(font(dancingscript))
 %endif
 Requires:       hicolor-icon-theme
+# QtSvg is in python3-pyqt6, not in python3-pyqt6-base (see BuildRequires).
+Requires:       python3-pyqt6
 # Qt's own strings (Yes / No / Cancel buttons of dialogs) in the interface language.
 Recommends:     qt6-qttranslations
 # AI subject detection in Stencil Studio is optional. Suggests rather than
@@ -132,7 +137,6 @@ appstream-util validate-relax --nonet %{buildroot}%{_metainfodir}/%{app_id}.meta
 %pyproject_check_import -e stencil_studio.selftest
 %if %{with tests}
 export QT_QPA_PLATFORM=offscreen
-export QTWEBENGINE_CHROMIUM_FLAGS="--no-sandbox"
 # One process per test file: a Qt timer left by one file cannot fire during the next one
 # (Python 3.14 crashed that way on Copr). faulthandler names the line if it crashes.
 for t in tests/test_*.py; do

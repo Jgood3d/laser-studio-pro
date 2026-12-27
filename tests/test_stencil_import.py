@@ -1,6 +1,6 @@
 """Exports de Stencil Studio dans LSP : routage des objets dans les calques
-(controllers/stencil_import.py) et import par l'éditeur vectoriel
-(VectorEditorController.import_stencil_export)."""
+(controllers/stencil_import.py) et pose par l'outil « stencil » (laser_studio_plugins/tools/stencil/build.py,
+plugin_api.stencil_export_objects -> VectorImporter.stencil_objects)."""
 import ast
 import os
 import tempfile
@@ -18,7 +18,7 @@ try:
     from laser_studio.models.machine import MachineConfig
     from laser_studio.models.vector_document import VectorDocument
     from laser_studio.ui.vector_editor.canvas import VectorCanvasView
-    from laser_studio.i18n import tr
+    from laser_studio_plugins.tools.stencil import build as stencil_build
     from stencil_studio import core
     from job_fakes import FakeDialogs
 except ImportError:  # PyQt6, OpenCV missing
@@ -86,8 +86,6 @@ class ImportTests(unittest.TestCase):
         self.canvas = VectorCanvasView(self.layers, document=self.document)
         self.dialogs = FakeDialogs()
         self.editor = VectorEditorController(self.document, self.canvas, self.layers, MachineConfig(), self.dialogs)
-        self.messages = []
-        self.editor.status.connect(self.messages.append)
         self.addCleanup(self.canvas.deleteLater)
 
     def export(self, text, name):
@@ -97,20 +95,25 @@ class ImportTests(unittest.TestCase):
             f.write(text)
         return path
 
+    def place(self, path):
+        """What "Import" of the Stencil Studio tool does with the SVG written by its page."""
+        ctx = types.SimpleNamespace(editor=self.editor, dialogs=self.dialogs, import_objects=self.editor.import_objects)
+        stencil_build.build(ctx, types.SimpleNamespace(path=path))
+
     def test_dxf_of_the_studio_is_routed_and_the_temporary_file_removed(self):
         dxf = core.dxf_string([square(0, 0)], 50.0, frame=None, layers=[("LAYER_1", [square(20, 20)])])
         path = self.export(dxf, "pochoir.dxf")
-        self.editor.importer.import_stencil_export(path)
+        self.place(path)
         self.assertTrue(self.document.objects)
         self.assertIn("LAYER_1", [layer.name for layer in self.layers.layers])
-        self.assertIn("pochoir.dxf", self.messages[-1])
         self.assertFalse(os.path.exists(path))
-        self.assertEqual(self.dialogs.kinds(), [])                # message in the status bar only
+        self.assertEqual(self.dialogs.kinds(), ["notify"])                # summary of the import
+        self.assertIn("pochoir.dxf", self.dialogs.last_text("notify"))
 
     def test_svg_of_the_studio_keeps_its_groups_and_is_routed(self):
         svg = core.svg_string([square(0, 0)], 50.0, 50.0, frame=(0, 0, 50, 50), marks=[square(20, 20, 4)])
         path = self.export(svg, "pochoir.svg")
-        self.editor.importer.import_stencil_export(path)
+        self.place(path)
         groups = {obj.name: obj for obj in self.document.objects}
         self.assertEqual(set(groups), {"CUT", "ENGRAVE", "FRAME"})        # export groups kept
         modes = {name: self.layers.get(group.children[0].layer_id).mode for name, group in groups.items()}
@@ -121,7 +124,7 @@ class ImportTests(unittest.TestCase):
     def test_svg_plates_get_their_own_layers(self):
         svg = core.svg_string([], 50.0, 50.0, layers=[("LAYER_1", [square(0, 0)]), ("LAYER_2", [square(20, 0)])])
         path = self.export(svg, "plaques.svg")
-        self.editor.importer.import_stencil_export(path)
+        self.place(path)
         names = [layer.name for layer in self.layers.layers]
         self.assertIn("LAYER_1", names)
         self.assertIn("LAYER_2", names)
@@ -129,7 +132,7 @@ class ImportTests(unittest.TestCase):
     def test_each_plate_of_a_layered_relief_gets_its_layer_and_colour(self):
         plates = [(f"LAYER_{n}", [square(20 * n, 0)]) for n in range(1, 5)]
         path = self.export(core.svg_string([], 100.0, 20.0, layers=plates), "relief.svg")
-        self.editor.importer.import_stencil_export(path)
+        self.place(path)
         layers = {layer.name: layer for layer in self.layers.layers if layer.name.startswith("LAYER_")}
         self.assertEqual(sorted(layers), ["LAYER_1", "LAYER_2", "LAYER_3", "LAYER_4"])
         self.assertEqual(len({layer.color for layer in layers.values()}), 4)       # one colour per layer
@@ -140,7 +143,7 @@ class ImportTests(unittest.TestCase):
         plates = [("LAYER_1", [square(0, 0)]), ("LAYER_2", [square(20, 0)])]
         svg = core.svg_string([], 50.0, 20.0, layers=plates, colors=[(120, 80, 40), (240, 220, 200)])
         self.assertEqual(si.svg_layer_colors(self.export(svg, "lecture.svg")), {1: "#785028", 2: "#f0dcc8"})
-        self.editor.importer.import_stencil_export(self.export(svg, "relief.svg"))
+        self.place(self.export(svg, "relief.svg"))
         plates = {layer.name: layer for layer in self.layers.layers if layer.name.startswith("LAYER_")}
         self.assertEqual({name: layer.color for name, layer in plates.items()},
                          {"LAYER_1": "#785028", "LAYER_2": "#f0dcc8"})              # eyedropper colours
@@ -166,7 +169,7 @@ class ImportTests(unittest.TestCase):
                '30.000"><g id="front_1" fill="none" stroke="#ff0000" stroke-width="0.1"><path d="M0,0 L30,0 L30,30 '
                'L0,30 Z"/></g><text x="2" y="2" font-size="3" fill="#0000ff">front</text></svg>')
         path = self.export(core.export.side_by_side_svg([plate, box]), "caisson.svg")
-        self.editor.importer.import_stencil_export(path)
+        self.place(path)
 
         def leaves(objects):
             for obj in objects:
@@ -177,11 +180,11 @@ class ImportTests(unittest.TestCase):
         boxes = sorted((obj.world_path().boundingRect() for obj in objects), key=lambda r: r.left())
         self.assertAlmostEqual(boxes[1].left() - boxes[0].right(), 10.0, delta=0.2)   # 10 mm between the two
 
-    def test_unreadable_export_falls_back_to_the_standard_import(self):
+    def test_unreadable_export_is_reported_and_removed(self):
         path = self.export("pas un dxf", "casse.dxf")
-        self.editor.importer.import_stencil_export(path)
-        self.assertEqual(self.messages[0].split(":")[0], tr("stencil.import_fallback").split(":")[0])
-        self.assertEqual(self.dialogs.kinds(), ["error"])         # the standard import explains the problem
+        self.place(path)
+        self.assertEqual(self.dialogs.kinds(), ["warning"])
+        self.assertFalse(self.document.objects)
         self.assertFalse(os.path.exists(path))
 
 
