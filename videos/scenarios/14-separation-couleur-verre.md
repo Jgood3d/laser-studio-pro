@@ -53,9 +53,9 @@ voix: Quatre vues côte à côte : l'original, la partie gravée, la partie impr
 
 - cliquer « Original »
 - pause 2 s
-- cliquer « Fichier de gravure »
+- cliquer « Gravure »
 - pause 2 s
-- cliquer « Fichier d'impression »
+- cliquer « Impression »
 - pause 2 s
 - cliquer « Simulation »
 - pause 2 s
@@ -90,11 +90,11 @@ voix: Pour la couleur, choisissez le support, la saturation, et le miroir pour l
 
 ## 7. Exporter
 
-> « Exporter la séparation… » : le PDF à imprimer à 100 %, sans mise à l'échelle
-voix: Exportez la séparation.
+> « Exporter les fichiers d'impression… » : le PDF à imprimer à 100 %, sans mise à l'échelle
+voix: Exportez les fichiers d'impression.
 voix: Imprimez le fichier à cent pour cent, sans mise à l'échelle.
 
-- encadrer « Exporter la séparation… »
+- encadrer « Exporter les fichiers d'impression… »
 - pause 2.5 s
 
 ## avant/après
