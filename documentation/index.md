@@ -153,7 +153,7 @@ répondent aux questions les plus courantes. Dans le logiciel, la touche **F1** 
 
 ## Pourquoi Laser Studio Pro est-il gratuit, et le restera-t-il ? { #gratuit }
 
---8<-- "README.md:gratuit"
+--8<-- "README_FR.md:gratuit"
 
 ## Licence
 
