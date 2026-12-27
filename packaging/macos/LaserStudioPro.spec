@@ -33,7 +33,7 @@ from laser_studio.core.version import APP_VERSION
 # Fichiers que l'application n'utilise pas (modules Qt QML, traductions
 # d'autres langues…) : filtre partagé avec Windows et Linux.
 sys.path.insert(0, os.path.join(REPO_ROOT, 'packaging', 'pyinstaller'))
-from bundle_filter import prune
+from bundle_filter import check_modules, prune
 
 # Ressources embarquées dans le bundle, dans resources/ (retrouvées au
 # runtime par core.paths.find_resource()). Ce dossier est partagé avec les
@@ -63,6 +63,9 @@ hiddenimports += [
 # Plugins : chargés à l'exécution (laser_studio/plugin_loader.py), invisibles pour l'analyse de PyInstaller.
 # Sans cette ligne, l'exécutable démarre sans aucun outil.
 hiddenimports += collect_submodules('laser_studio_plugins')
+# Modules de l'application prêtés aux plugins (LENT_MODULES de laser_studio/plugin_api.py), importés par leur nom à la
+# première demande : invisibles eux aussi. Tous les modules de l'application sont donc déclarés.
+hiddenimports += collect_submodules('laser_studio')
 
 a = Analysis(
     [os.path.join(REPO_ROOT, 'main.py')],
@@ -82,6 +85,8 @@ a = Analysis(
 
 a.binaries = prune(a.binaries)
 a.datas = prune(a.datas)
+# Un module absent ne se verrait qu'à l'ouverture de l'outil qui s'en sert : la compilation s'arrête ici.
+check_modules(a.pure, os.path.join(REPO_ROOT, 'src'))
 
 pyz = PYZ(a.pure, a.zipped_data, cipher=block_cipher)
 

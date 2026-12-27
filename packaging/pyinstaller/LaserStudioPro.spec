@@ -21,9 +21,9 @@ from PyInstaller.utils.hooks import collect_submodules
 
 REPO_ROOT = os.path.dirname(os.path.dirname(SPECPATH))  # SPECPATH = packaging/pyinstaller/
 sys.path.insert(0, SPECPATH)
-# Pour collect_submodules("laser_studio_plugins") : sans src/, il ne trouve rien et ne le dit pas.
+# Pour collect_submodules("laser_studio_plugins") et ("laser_studio") : sans src/, il ne trouve rien et ne le dit pas.
 sys.path.insert(0, os.path.join(REPO_ROOT, "src"))
-from bundle_filter import prune  # noqa: E402
+from bundle_filter import check_modules, prune  # noqa: E402
 
 ONEFILE = os.environ.get("LSP_ONEFILE") == "1"
 NAME = "LaserStudioPro"
@@ -82,6 +82,9 @@ hiddenimports = [
 # Plugins : chargés à l'exécution (laser_studio/plugin_loader.py), invisibles pour l'analyse de PyInstaller.
 # Sans cette ligne, l'exécutable démarre sans aucun outil.
 hiddenimports += collect_submodules("laser_studio_plugins")
+# Modules de l'application prêtés aux plugins (LENT_MODULES de laser_studio/plugin_api.py), importés par leur nom à la
+# première demande : invisibles eux aussi. Tous les modules de l'application sont donc déclarés.
+hiddenimports += collect_submodules("laser_studio")
 
 a = Analysis(
     [os.path.join(REPO_ROOT, "main.py")],
@@ -97,6 +100,8 @@ a = Analysis(
 )
 a.binaries = prune(a.binaries)
 a.datas = prune(a.datas)
+# Un module absent ne se verrait qu'à l'ouverture de l'outil qui s'en sert : la compilation s'arrête ici.
+check_modules(a.pure, os.path.join(REPO_ROOT, "src"))
 
 pyz = PYZ(a.pure)
 
