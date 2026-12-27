@@ -39,14 +39,14 @@
     "school"
   ],
   "authors": [
-    "Communauté Laser Studio Pro"
+    "Julien (Jgood3d)"
   ],
   "license": "CC-BY-SA-4.0",
   "source": {
-    "fr": "Trois formes d'après des fichiers DXF d'origine (source à préciser), les autres dessinées pour Laser Studio Pro",
-    "en": "Three shapes based on original DXF files (source to be specified), the others drawn for Laser Studio Pro",
-    "de": "Drei Formen nach Original-DXF-Dateien (Quelle noch anzugeben), die anderen für Laser Studio Pro gezeichnet",
-    "es": "Tres formas según archivos DXF originales (fuente por precisar), las demás dibujadas para Laser Studio Pro"
+    "fr": "Trois formes d'après des fichiers DXF de Julien (Jgood3d), les autres dessinées pour Laser Studio Pro",
+    "en": "Three shapes based on DXF files by Julien (Jgood3d), the others drawn for Laser Studio Pro",
+    "de": "Drei Formen nach DXF-Dateien von Julien (Jgood3d), die anderen für Laser Studio Pro gezeichnet",
+    "es": "Tres formas según archivos DXF de Julien (Jgood3d), las demás dibujadas para Laser Studio Pro"
   },
   "added": "2026-12-27",
   "thumbnail": "photo",
@@ -56,6 +56,14 @@
       "en": "Message",
       "de": "Nachricht",
       "es": "Mensaje"
+    }
+  },
+  "texts": {
+    "Bonne lecture": {
+      "fr": "Bonne lecture",
+      "en": "Happy reading",
+      "de": "Viel Lesefreude",
+      "es": "Feliz lectura"
     }
   },
   "parametric": {

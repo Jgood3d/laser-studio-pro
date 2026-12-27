@@ -516,6 +516,8 @@ class LibraryDialog(QDialog):
         if variants is None:
             try:
                 variants = {g.key: g.default for g in find_variant_groups(item.svg_path)}
+                texts = {f.key: TextChange(text=item.texts[f.text]) for f in find_texts(item.svg_path, variants)
+                         if f.text in item.texts}
             except SvgImportError:
                 variants = {}
         self._chosen = (item, variants, texts or {})
@@ -878,7 +880,7 @@ class LibraryDetails(QWidget):
             fields = []
         for field in fields:
             typed = self._typed.get(field.key) or TextChange()
-            edit = QLineEdit(typed.text if typed.text is not None else field.text)
+            edit = QLineEdit(typed.text if typed.text is not None else self.item.texts.get(field.text, field.text))
             edit.setAccessibleName(self.item.label(field.label))
             font = FontComboBox()
             font.setToolTip(tr("library.text_font"))

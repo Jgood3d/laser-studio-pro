@@ -94,7 +94,7 @@ class ShippedDrawingsTests(unittest.TestCase):
 
 
 class BookmarkTests(unittest.TestCase):
-    """Marque-pages : chaque forme, disposition et liseré mesure ce qu'elle doit et garde tout dans la matière."""
+    """Bookmarks: every shape, layout and border has the right size and keeps everything in the material."""
 
     @staticmethod
     def _svg(**values):
