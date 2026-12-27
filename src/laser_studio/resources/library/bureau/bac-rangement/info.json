@@ -33,14 +33,14 @@
     "plywood"
   ],
   "authors": [
-    "Communauté Laser Studio Pro"
+    "Julien (Jgood3d)"
   ],
   "license": "CC-BY-SA-4.0",
   "source": {
-    "fr": "D'après des fichiers DXF d'origine : source à préciser",
-    "en": "Based on original DXF files: source to be specified",
-    "de": "Nach Original-DXF-Dateien: Quelle noch anzugeben",
-    "es": "Según archivos DXF originales: fuente por precisar"
+    "fr": "D'après des fichiers DXF de Julien (Jgood3d)",
+    "en": "Based on DXF files by Julien (Jgood3d)",
+    "de": "Nach DXF-Dateien von Julien (Jgood3d)",
+    "es": "Según archivos DXF de Julien (Jgood3d)"
   },
   "added": "2026-12-27",
   "thumbnail": "photo",
