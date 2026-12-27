@@ -315,13 +315,13 @@ class JobQueueController:
 
     def _forget_done(self, done):
         """Plates already engraved when the queue stops: removed, so as not to be engraved again on the next material.
-        A queue without plates stays whole, as before.
+        The other jobs (added by hand) stay, as before.
 
         Args:
             done: jobs finished cleanly.
         """
-        names = {job["name"] for job in done}
-        if not names or not any(job.get("confirm") for job in self.jobs):
+        names = {job["name"] for job in done if job.get("confirm")}
+        if not names:
             return
         self.jobs = [job for job in self.jobs if job["name"] not in names]
         self._tab.set_jobs([job["name"] for job in self.jobs])

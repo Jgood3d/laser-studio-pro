@@ -364,6 +364,13 @@ class JobQueueControllerTests(_QtTest):
         self.assertEqual(len(queue.jobs), 2)  # queue kept
         self.assertEqual(self.messages, ["warning"])
 
+    def test_a_stop_forgets_only_the_engraved_plates(self):
+        queue, tab, fake = self.make(["G1 X1"], failing=("G1 X3",))
+        queue.add_plates([("Plateau 1/2", "G1 X2"), ("Plateau 2/2", "G1 X3")])
+        queue.run()
+        self.assertEqual(tab.names, [tab.names[0], "Plateau 2/2"])
+        self.assertEqual([job["gcode"] for job in queue.jobs], ["G1 X1", "G1 X3"])
+
     def test_the_whole_queue_goes_to_one_engraving_tab(self):
         """Onglets de gravure : la file entière part dans un seul onglet (EngraverController.send_queue) ; la file
         n'envoie rien elle-même, se vide à la fin propre, et reste là après un échec."""
