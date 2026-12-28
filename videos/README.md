@@ -14,7 +14,7 @@ minutés (`-description.txt`).
 - `videos/medias/` : les images ouvertes pendant les tournages, libres de droits (`SOURCES.md`) ;
 - `videos/reglages-neutres.ini` : les réglages de départ de l'application pendant un tournage ;
 - `tools/videos/` : les outils (`tourner.py` qui fait tout, `lecteur.py`, `touches.py`, `pilote.py`,
-  `gestes.py`, `montage.py`) ;
+  `gestes.py`, `montage.py`), et `upload.py` qui envoie les vidéos sur YouTube ;
 - les vidéos produites vont dans `build/videos/` (ignoré par git) : elles ne vont **jamais** dans le dépôt.
 
 ## Prérequis
@@ -327,3 +327,48 @@ boîte du bureau, qui montrerait vos signets) et s'ouvrent dans un dossier tempo
 
 Les images des scénarios sont dans `videos/medias/`, avec leur origine, leur auteur et leur licence dans
 `videos/medias/SOURCES.md` : seulement des médias libres (domaine public, CC0), sans personne reconnaissable.
+
+## Envoyer sur YouTube
+
+`tools/videos/upload.py` envoie les vidéos sur la [chaîne Laser Studio Pro](https://www.youtube.com/@LaserStudioPro),
+avec leur titre, leur description, leur langue, leurs sous-titres et leur vignette (l'image du titre). Elles arrivent en **privé** : on les relit dans
+YouTube Studio, puis on les publie à la main ; ou bien `--publier-le` laisse YouTube les rendre publiques à la date
+donnée, une par jour. Au-delà de trois vidéos publiées en peu de temps, YouTube peut couper
+les notifications aux abonnés pendant 24 heures.
+
+Les bibliothèques de Google s'installent dans un environnement Python à part, **pas** dans celui du projet :
+
+```bash
+python3 -m venv ~/.local/share/youtube-venv
+~/.local/share/youtube-venv/bin/pip install google-api-python-client google-auth-oauthlib
+```
+
+Il faut aussi, une seule fois, un projet dans la [console Google Cloud](https://console.cloud.google.com) où
+« YouTube Data API v3 » est activée, et un identifiant OAuth de type « Application de bureau », enregistré dans
+`~/.config/lsp-videos/client_secret.json` (jamais dans le dépôt). Le premier envoi affiche une adresse à ouvrir
+dans une fenêtre de navigation privée : s'y connecter et choisir la chaîne Laser Studio Pro. Le script refuse
+toute autre chaîne.
+
+La connexion se fait avec le compte Google du **propriétaire** de la chaîne : un accès donné dans YouTube Studio
+(gestionnaire, éditeur) [ne permet pas de passer par l'API](https://support.google.com/youtube/answer/9481328).
+
+```bash
+~/.local/share/youtube-venv/bin/python tools/videos/upload.py build/videos --essai
+~/.local/share/youtube-venv/bin/python tools/videos/upload.py build/videos --playlist "Tutoriels"
+```
+
+| Option | Rôle |
+|---|---|
+| vidéos ou dossiers | les `.mp4` à envoyer ; d'un dossier, toutes les vidéos qui ont leur description |
+| `--essai` | montrer ce qui serait envoyé, sans se connecter |
+| `--visibilite` | `private` (par défaut), `unlisted` (non répertoriée) ou `public` |
+| `--publier-le "2026-12-29 18:00"` | rendre la première vidéo publique à cette date (heure locale), les suivantes à la suite ; les dates déjà prises ou passées sont sautées |
+| `--intervalle JOURS` | jours entre deux vidéos (1 par défaut, 0 : toutes à la même date) |
+| `--licence` | `youtube` (standard, par défaut en français : la voix est en CC BY-SA) ou `creativeCommon` (Creative Commons - Attribution, par défaut dans les autres langues) |
+| `--playlist TITRE` | ajouter les vidéos à cette playlist, créée si besoin (une langue à la fois) |
+
+La langue vient du dossier : `en` ou un nom qui finit par `-en` pour l'anglais, sinon le français. Une confirmation
+est demandée avant l'envoi. En cas de coupure ou de limite atteinte, relancer la même commande : elle n'envoie que ce
+qui manque (`~/.config/lsp-videos/uploads.json`). Une vidéo déjà mise à la main sur la chaîne, reconnue à son titre ou
+à son nom de fichier, est laissée telle quelle. Une vidéo refaite n'est pas renvoyée : YouTube ne remplace pas un
+fichier ; il faut supprimer l'ancienne sur YouTube et sa ligne dans `uploads.json`, et la nouvelle change d'adresse.
