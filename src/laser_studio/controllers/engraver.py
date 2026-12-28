@@ -11,6 +11,8 @@ through functions, asks its questions through UserDialogs and notifies the windo
     panel.connect_requested.connect(engraver.toggle_connection)
     engraver.ports_changed.connect(panel.set_ports)
 """
+import math
+
 import serial.tools.list_ports
 from PyQt6.QtCore import QObject, QTimer, pyqtSignal
 
@@ -34,6 +36,7 @@ GRBL_SETTINGS_FILE_FILTER = "Texte (*.txt);;Tous (*.*)"
 
 LAST_PORT_KEY = "last_port"
 LAST_BAUDRATE_KEY = "last_baudrate"
+LASER_OFF_MS = 300          # time left to the M5 of the still laser before the move that follows
 
 
 def load_last_port():
@@ -113,7 +116,8 @@ class EngraverController(QObject):
       Compagnon: its last engraving, interrupted, resumed by the Compagnon (resume_from);
     - resume_starting(gcode, offset): right before the stream_starting of a resume: `gcode` is the whole job, and
       line n sent by the resume is its line n + offset (the 2D preview keeps the whole job and continues the
-      already engraved path).
+      already engraved path);
+    - pointing_changed(on): the still laser (engraving centre, focusing) is on or off.
     """
 
     ports_changed = pyqtSignal(list, int)
@@ -128,6 +132,7 @@ class EngraverController(QObject):
     job_done = pyqtSignal()
     resume_available = pyqtSignal(bool)
     resume_starting = pyqtSignal(str, int)
+    pointing_changed = pyqtSignal(bool)
     _remote_resume_found = pyqtSignal(object, bool)     # (Compagnon engraving or None, it checks the resume)
     _remote_resume_refused = pyqtSignal(str, str)       # (code, translated message), from a thread
 
@@ -189,6 +194,9 @@ class EngraverController(QObject):
         connection.remote_job_running.connect(self.follow_remote_job)
         # "Centre de la gravure" (engraving center): laser on at the center, turned off by this timer (or next click).
         self.pointing = False
+        self._position = None              # last known head position (x, y) in mm
+        self._machine_smax = None          # $30 read at connection: the real S value of the full power
+        self._focus_accepted = False       # danger of the still laser accepted since the start of the application
         self._point_timer = QTimer(self)
         self._point_timer.setSingleShot(True)
         self._point_timer.timeout.connect(self._point_off)
@@ -198,6 +206,7 @@ class EngraverController(QObject):
         if connected:
             return
         self._forget_pointing()
+        self._position = self._machine_smax = None
         if isinstance(self.resume_point, dict):
             self._set_resume_point(None)              # engraving of a Compagnon machine: re-read at connection
 
@@ -282,6 +291,7 @@ class EngraverController(QObject):
     def toggle_connection(self):
         """Connect to the chosen port, or disconnect."""
         if self.connection.is_connected():
+            self.laser_off_before_leaving()
             self.connection.disconnect()
             self._homing_supported = None
             self.log.emit(tr("laser.disconnected"))
@@ -334,6 +344,7 @@ class EngraverController(QObject):
             )
             return
         self._apply_homing_support(grbl_settings)
+        self._machine_smax = self._read_smax(grbl_settings)
         value = grbl_settings.get(commands.LASER_MODE_SETTING)
         if value is None:
             self.log.emit(tr("laser.grbl_mode_unknown"))
@@ -343,6 +354,15 @@ class EngraverController(QObject):
         if value != "1":
             self.dialogs.warning(tr("laser.grbl_dynamic_off_title"),
                                  tr("laser.grbl_dynamic_off").format(value=value))
+
+    @staticmethod
+    def _read_smax(grbl_settings):
+        """S value of the full power ($30), or None if it is absent or unusable."""
+        try:
+            smax = float(grbl_settings.get(commands.MAX_POWER_SETTING, ""))
+        except ValueError:
+            return None
+        return smax if 0 < smax < float("inf") else None
 
     def _apply_homing_support(self, grbl_settings):
         """Homing ($22) according to the reply to "$$".
@@ -383,6 +403,8 @@ class EngraverController(QObject):
 
     def home(self):
         """Run homing ($H); the position becomes referenced (see confirm_homed)."""
+        if self._laser_off_first(self.home):
+            return
         if self.allowed(ms.HOME):
             self.connection.home()
 
@@ -394,6 +416,8 @@ class EngraverController(QObject):
             dy_mm: move along Y in mm.
             speed: speed in mm/min.
         """
+        if self._laser_off_first(lambda: self.jog(dx_mm, dy_mm, speed)):
+            return
         if self.allowed(ms.JOG):
             self.connection.jog(dx_mm, dy_mm, speed)
 
@@ -403,6 +427,8 @@ class EngraverController(QObject):
         Args:
             cmd: command or list of commands.
         """
+        if self._laser_off_first(lambda: self.send_direct(cmd)):
+            return
         if self.allowed(ms.JOG, "laser.connect_via_usb"):
             self.connection.run_commands(cmd)
 
@@ -432,6 +458,8 @@ class EngraverController(QObject):
         Args:
             contour: True to follow the outline of each part.
         """
+        if self._laser_off_first(lambda: self.frame(contour)):
+            return
         if not self.allowed(ms.JOG):
             return
         remote = getattr(self.connection, "remote", None) is not None
@@ -483,9 +511,79 @@ class EngraverController(QObject):
             lines = commands.point_commands(x, y, self.grbl.smax * self.grbl.frame_power_pct / 100.0)
             if not self.connection.run_commands(machine_lines(lines, self._rotary_config())):
                 return
+        self._pointing_started()
+        self.log.emit(tr("laser.point_center_log").format(x=x, y=y, seconds=commands.POINT_SECONDS))
+
+    def toggle_focus_laser(self):
+        """Tools menu, "Allumer le laser pour la mise au point": laser at GrblConfig.focus_power_pct %, still where
+        the head is, after a warning the first time. Switched off after POINT_SECONDS seconds, at the next click, or
+        before any move.
+        """
+        if self.pointing:
+            self._point_off()
+        else:
+            self._focus_on()
+        self.pointing_changed.emit(self.pointing)          # also after a refusal: the click ticked the button
+
+    def _focus_on(self):
+        if not self.allowed(ms.JOG):
+            return
+        power = self.grbl.focus_power_pct
+        if not self._focus_accepted:
+            if not self.dialogs.confirm_default_no(
+                    tr("laser.focus_title"),
+                    tr("laser.focus_warning").format(power=power, seconds=commands.POINT_SECONDS)):
+                return
+            self._focus_accepted = True
+            if not self.allowed(ms.JOG):                       # the state may have changed during the question
+                return
+        if getattr(self.connection, "remote", None) is not None:
+            if self._position is None:
+                self.dialogs.warning(tr("laser.focus_title"), tr("laser.focus_no_position"))
+                return
+            # The Compagnon lights the laser at the end of a stroke of POINT_LEAD_MM: it starts from the head.
+            x, y = self._position
+            self.connection.point_remote(x + commands.POINT_LEAD_MM, y, power)
+        elif not self.connection.run_commands(
+                commands.focus_commands((self._machine_smax or self.grbl.smax) * power / 100.0)):
+            return
+        self._pointing_started()
+        self.log.emit(tr("laser.focus_log").format(power=power, seconds=commands.POINT_SECONDS))
+
+    def _pointing_started(self):
         self.pointing = True
         self._point_timer.start(commands.POINT_SECONDS * 1000)
-        self.log.emit(tr("laser.point_center_log").format(x=x, y=y, seconds=commands.POINT_SECONDS))
+        self.pointing_changed.emit(True)
+
+    def _laser_off_first(self, action):
+        """Before a move: if the still laser is on, switch it off, then run `action` a bit later. The laser would
+        otherwise stay on during the move and mark the material.
+
+        Args:
+            action: function called again once the laser is off.
+
+        Returns:
+            True if `action` is postponed.
+        """
+        if not self.pointing:
+            return False
+        self._point_off()
+        QTimer.singleShot(LASER_OFF_MS, action)
+        return True
+
+    def laser_off_before_leaving(self):
+        """Disconnection or closing of the application: closing the port does not switch off the laser."""
+        if not self.pointing:
+            return
+        try:
+            if getattr(self.connection, "remote", None) is not None:
+                self.connection.point_off()
+            elif "ok" not in (self.connection.send_command("M5") or ""):       # waits for the answer
+                self.connection.soft_reset()
+        except Exception:
+            log.warning("Laser de mise au point : M5 sans réponse, réinitialisation", exc_info=True)
+            self.connection.soft_reset()
+        self._forget_pointing()
 
     def _point_off(self):
         """Switch off the pointing laser. Previous command still running: new attempt a bit later; engraving
@@ -502,8 +600,10 @@ class EngraverController(QObject):
 
     def _forget_pointing(self):
         """No more pointing in progress (laser off, reset or engraver disconnected)."""
-        self.pointing = False
         self._point_timer.stop()
+        if self.pointing:
+            self.pointing = False
+            self.pointing_changed.emit(False)
 
     def unlock(self):
         """Send $X (GRBL unlock) after an alarm (e.g. limit switch triggered). Always a deliberate action of the
@@ -950,6 +1050,7 @@ class EngraverController(QObject):
             y: head Y in mm.
             _z: unused.
         """
+        self._position = (x, y) if math.isfinite(x) and math.isfinite(y) else None
         if self._streaming is not None:
             self._head = self._surface_head(x, y)
         elif self._await_stop_position and state != "Run":

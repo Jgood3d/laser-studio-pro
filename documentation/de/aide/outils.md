@@ -130,6 +130,22 @@ hinterleuchtete Ergebnis, und ein Testraster hilft, den Punktzuwachs einzustelle
 
 ## Die Maschine einrichten
 
+### Fokussierlaser
+
+**Werkzeuge › Laser zum Fokussieren einschalten** schaltet den Laser mit geringer Leistung (standardmäßig 3 %)
+dort ein, wo der Laserkopf steht, um seine Höhe einzustellen, bis der Punkt so fein wie möglich ist. Ein zweiter
+Klick schaltet ihn aus. Er geht auch von selbst aus: nach 30 Sekunden, vor jeder in der Anwendung verlangten
+Bewegung und beim Trennen oder Schließen der Anwendung.
+
+Die Leistung wird unter **Datei › Einstellungen… › GRBL-Konfiguration**, **Leistung beim Fokussieren**,
+eingestellt und kann 5 % nicht überschreiten.
+
+!!! danger "Ein Laser bleibt auch bei wenigen % gefährlich"
+    Er kann die Augen dauerhaft schädigen, direkt oder durch Reflexion, und ein ruhender Punkt kann das Material
+    verbrennen oder entzünden. Tragen Sie eine für Ihren Laser geeignete Schutzbrille, bleiben Sie bei der
+    Maschine und wählen Sie die niedrigste ausreichende Leistung. Wenn der Computer hängt oder das Kabel
+    abgezogen wird, kann die Anwendung den Laser nicht mehr ausschalten: Trennen Sie den Lasergravierer vom Strom.
+
 ### Testmatrix
 
 **Werkzeuge › Testmatrix** graviert ein Raster aus Quadraten, jedes mit einer anderen Leistung und

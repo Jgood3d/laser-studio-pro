@@ -58,6 +58,7 @@ CATALOG = (
         ("camera", "menu.tools.camera"),
     )),
     ("tools", "menu.tools", (
+        ("focus_laser", "menu.tools.focus_laser"),
         ("test_matrix", "tab.test_matrix"),
         ("separation", "sep.tab_title"),
         ("png2svg", "png2svg.tab_title"),
@@ -122,6 +123,7 @@ def action_for_id(actions, action_id):
         "save_project": actions.save_project,
         "open_project": actions.open_project,
         "machine_params": actions.machine_params_window,
+        "focus_laser": actions.focus_laser,
         "test_matrix": actions.test_matrix_window,
         "separation": actions.separation_tab,
         "png2svg": actions.png2svg_tab,

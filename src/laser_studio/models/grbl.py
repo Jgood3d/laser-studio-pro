@@ -5,6 +5,7 @@ from laser_studio.models.settings import SettingsModel
 
 LASER_COMMANDS = ("M4", "M3")          # in the order of the page's list
 OVERSCAN_FIXED, OVERSCAN_PERCENT = 0, 1
+FOCUS_POWER_RANGE = (0.1, 5.0)         # % of S-Max: still laser, never an engraving power
 ROTARY_AXES = ("Y", "A")               # rotary axis: Y (instead of Y) or A (dedicated axis, in degrees)
 ROTARY_DRIVES = ("chuck", "roller")    # chuck or rollers
 
@@ -27,6 +28,7 @@ class GrblConfig(SettingsModel):
       project;
     - merge_edges: an edge common to two cutting contours is cut only once (vector/merge_edges.py), saved in the
       project;
+    - focus_power_pct: laser power while focusing (Tools menu), kept within FOCUS_POWER_RANGE wherever it comes from;
     - countdown_s: countdown before engraving, in seconds (0: none), to put on one's goggles;
     - rotary_enabled, rotary_axis, rotary_drive, rotary_object_mm, rotary_roller_mm, rotary_mm_per_turn: rotary
       axis (see gcode/rotary.py); `rotary_enabled` is NOT saved in the profiles: it stays unchecked at each
@@ -48,6 +50,7 @@ class GrblConfig(SettingsModel):
         # Laser power during framing, in % of S-Max: enough to see the dot without marking. Some
         # diodes only light up from 1 or 2%; 0: framing with laser off.
         "frame_power_pct": (float, 0.5),
+        "focus_power_pct": (float, 3.0),
         "safe_cut_order": (bool, True),
         "piece_by_piece": (bool, False),
         "merge_edges": (bool, False),
@@ -76,11 +79,20 @@ class GrblConfig(SettingsModel):
     # mode is saved by its code (0 = fixed distance,
     # 1 = percentage).
     MECHANICAL_FIELDS = ("homing_enabled", "scan_offset_mm", "overscan_enabled",
-                         "overscan_mode", "overscan_dist_mm", "overscan_pct", "frame_power_pct", "countdown_s",
+                         "overscan_mode", "overscan_dist_mm", "overscan_pct", "frame_power_pct", "focus_power_pct",
+                         "countdown_s",
                          "rotary_axis", "rotary_drive", "rotary_object_mm", "rotary_roller_mm",
                          "rotary_mm_per_turn")
     # Saved when the profile is updated ("Mettre à jour" (update)).
     PROFILE_FIELDS = ("start_gcode", "end_gcode", "grbl_settings") + MECHANICAL_FIELDS
+
+    def _validated(self, fields):
+        values = super()._validated(fields)
+        if "focus_power_pct" in values:                # also from a profile file edited by hand
+            low, high = FOCUS_POWER_RANGE
+            power = values["focus_power_pct"]
+            values["focus_power_pct"] = min(max(power, low), high) if power == power else low    # NaN: the lowest
+        return values
 
     def to_project(self):
         """Settings saved in a project: safe cutting order, part by part work and single cut of common edges (the

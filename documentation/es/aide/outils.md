@@ -130,6 +130,22 @@ cuadrícula de prueba ayuda a ajustar la ganancia de punto. Véase
 
 ## Ajustar la máquina
 
+### Láser de enfoque
+
+**Herramientas › Encender el láser para enfocar** enciende el láser a baja potencia (3 % por defecto), donde está
+el cabezal, para ajustar su altura hasta obtener el punto más fino. Un segundo clic lo apaga. También se apaga
+solo a los 30 segundos, antes de cualquier desplazamiento pedido en la aplicación, y al desconectarse o cerrar la
+aplicación.
+
+La potencia se ajusta en **Archivo › Ajustes… › Configuración GRBL**, **Potencia del enfoque**, y no puede superar
+el 5 %.
+
+!!! danger "Un láser sigue siendo peligroso a unos pocos %"
+    Puede dañar los ojos de forma irreversible, directamente o por reflejo, y un punto inmóvil puede quemar o
+    inflamar el material. Lleve gafas adecuadas a su láser, quédese junto a la máquina y elija la potencia más
+    baja que sea suficiente. Si el ordenador se bloquea o el cable se desconecta, la aplicación ya no puede apagar
+    el láser: corte la alimentación del grabador.
+
 ### Matriz de prueba
 
 **Herramientas › Matriz de prueba** graba una cuadrícula de cuadrados, cada uno con una potencia y una

@@ -394,6 +394,8 @@ class FullLaserStudio(QMainWindow):
         actions.language_selected.connect(controller.select_language)
         actions.theme_selected.connect(controller.change_theme)
         actions.main_tab_requested.connect(controller.show_main_tab)
+        actions.focus_laser_requested.connect(self.engraver.toggle_focus_laser)
+        self.engraver.pointing_changed.connect(actions.set_focus_laser_on)
         in_editor, generators = controller.run_in_vector_editor, self.vector_generators
         actions.vector_import_requested.connect(lambda: in_editor(self.vector_editor.importer.open_dialog))
         actions.generator_requested.connect(lambda kind: in_editor(lambda: generators.open_generators(kind)))
@@ -731,6 +733,7 @@ class FullLaserStudio(QMainWindow):
         if getattr(self, "power_inhibit", None) is not None:
             self.power_inhibit.shutdown()
         self.job.shutdown()
+        self.engraver.laser_off_before_leaving()
         self.connection.shutdown()
         self.follows.shutdown()
         event.accept()

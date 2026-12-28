@@ -6,6 +6,7 @@ from PyQt6.QtWidgets import (
     QComboBox,
     QDoubleSpinBox,
     QFormLayout,
+    QLabel,
     QPushButton,
     QSpinBox,
     QStackedWidget,
@@ -14,7 +15,7 @@ from PyQt6.QtWidgets import (
 )
 
 from laser_studio.i18n import tr
-from laser_studio.models.grbl import LASER_COMMANDS, ROTARY_AXES, ROTARY_DRIVES
+from laser_studio.models.grbl import FOCUS_POWER_RANGE, LASER_COMMANDS, ROTARY_AXES, ROTARY_DRIVES
 from laser_studio.ui.binding import bind
 from laser_studio.ui.settings.grbl_config.settings_box import GrblSettingsBox
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
@@ -58,6 +59,11 @@ class GrblConfigPage(QWidget):
         layout.addRow(tr("ui.gcode_laser_cmd"), self.laser_cmd_combo)
         layout.addRow(tr("ui.gcode_smax"), self.smax_spin)
         layout.addRow(tr("ui.frame_power_label"), self._frame_power_spin())
+        layout.addRow(tr("ui.focus_power_label"), self._focus_power_spin())
+        focus_warning = QLabel(tr("ui.focus_power_warning"))
+        focus_warning.setWordWrap(True)
+        focus_warning.setProperty("warning", True)
+        layout.addRow(focus_warning)
         layout.addRow(tr("ui.countdown_label"), self._countdown_spin())
         layout.addRow("", self.homing_check)
         layout.addRow("", self.overscan_check)
@@ -193,6 +199,16 @@ class GrblConfigPage(QWidget):
         self.frame_power_spin.setToolTip(tr("ui.frame_power_tip"))
         return self.frame_power_spin
 
+    def _focus_power_spin(self):
+        """Laser power while focusing (Tools menu), in % of the S-Max, specific to the machine.
+
+        Returns:
+            The spin box, limited to FOCUS_POWER_RANGE.
+        """
+        self.focus_power_spin = double_spin(*FOCUS_POWER_RANGE, 3.0, decimals=1, step=0.1, suffix=" %")
+        self.focus_power_spin.setToolTip(tr("ui.focus_power_tip"))
+        return self.focus_power_spin
+
     def _countdown_spin(self):
         """Countdown before engraving (seconds, 0: none), specific to the machine: an enclosed machine, with a
         filtering hood, can do without it.
@@ -262,6 +278,7 @@ class GrblConfigPage(QWidget):
                               (self.overscan_pct_spin, "overscan_pct"),
                               (self.scan_offset_spin, "scan_offset_mm"),
                               (self.frame_power_spin, "frame_power_pct"),
+                              (self.focus_power_spin, "focus_power_pct"),
                               (self.countdown_spin, "countdown_s"),
                               (self.start_gcode_edit, "start_gcode"),
                               (self.end_gcode_edit, "end_gcode"),

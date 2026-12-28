@@ -747,10 +747,34 @@ TEXTS = {
         "es": ">>> Láser en el centro del trabajo (X {x:.2f}, Y {y:.2f}) durante {seconds} s como máximo",
     },
     "laser.point_off_log": {
-        "fr": ">>> Laser du centre de la gravure éteint (M5)",
-        "en": ">>> Centre-of-job laser switched off (M5)",
-        "de": ">>> Laser der Jobmitte ausgeschaltet (M5)",
-        "es": ">>> Láser del centro del trabajo apagado (M5)",
+        "fr": ">>> Laser immobile éteint (M5)",
+        "en": ">>> Still laser switched off (M5)",
+        "de": ">>> Ruhender Laser ausgeschaltet (M5)",
+        "es": ">>> Láser inmóvil apagado (M5)",
+    },
+    "laser.focus_title": {
+        "fr": "Laser de mise au point",
+        "en": "Focusing laser",
+        "de": "Fokussierlaser",
+        "es": "Láser de enfoque",
+    },
+    "laser.focus_warning": {
+        "fr": "Le laser va s'allumer à {power:g} % et rester immobile, {seconds} secondes au plus.\n\nMême à cette puissance, il peut blesser les yeux de façon irréversible, directement ou par reflet, et brûler ou enflammer la matière.\n\n• Portez des lunettes adaptées à votre laser, comme toute personne présente.\n• Ne regardez jamais le faisceau et n'y mettez pas les doigts.\n• Restez près de la machine, l'arrêt d'urgence à portée de main.\n\nAllumer le laser ?",
+        "en": "The laser will turn on at {power:g}% and stay still, for up to {seconds} seconds.\n\nEven at this power, it can permanently injure the eyes, directly or by reflection, and burn or ignite the material.\n\n• Wear goggles suited to your laser, and so must anyone present.\n• Never look at the beam and keep your fingers out of it.\n• Stay near the machine, with the emergency stop within reach.\n\nTurn on the laser?",
+        "de": "Der Laser schaltet sich mit {power:g} % ein und bleibt höchstens {seconds} Sekunden lang ruhend an.\n\nSchon bei dieser Leistung kann er die Augen dauerhaft schädigen, direkt oder durch Reflexion, und das Material verbrennen oder entzünden.\n\n• Tragen Sie eine für Ihren Laser geeignete Schutzbrille, ebenso alle Anwesenden.\n• Schauen Sie nie in den Strahl und halten Sie die Finger fern.\n• Bleiben Sie bei der Maschine, den Not-Halt in Reichweite.\n\nLaser einschalten?",
+        "es": "El láser se encenderá al {power:g} % y permanecerá inmóvil, {seconds} segundos como máximo.\n\nIncluso a esta potencia, puede dañar los ojos de forma irreversible, directamente o por reflejo, y quemar o inflamar el material.\n\n• Lleve gafas adecuadas a su láser, igual que toda persona presente.\n• No mire nunca el rayo láser ni ponga los dedos en él.\n• Quédese junto a la máquina, con la parada de emergencia al alcance de la mano.\n\n¿Encender el láser?",
+    },
+    "laser.focus_no_position": {
+        "fr": "La position de la tête n'est pas encore connue. Réessayez dans un instant.",
+        "en": "The head position is not known yet. Try again in a moment.",
+        "de": "Die Position des Laserkopfs ist noch nicht bekannt. Versuchen Sie es gleich noch einmal.",
+        "es": "Aún no se conoce la posición del cabezal. Vuelva a intentarlo en un momento.",
+    },
+    "laser.focus_log": {
+        "fr": ">>> Laser de mise au point allumé à {power:g} % pendant {seconds} s au plus",
+        "en": ">>> Focusing laser on at {power:g}% for up to {seconds} s",
+        "de": ">>> Fokussierlaser mit {power:g} % für höchstens {seconds} s eingeschaltet",
+        "es": ">>> Láser de enfoque encendido al {power:g} % durante {seconds} s como máximo",
     },
     "laser.unlock_log": {
         "fr": ">>> Déverrouillage ($X) envoyé",
@@ -1335,6 +1359,24 @@ TEXTS = {
         "en": "Laser power while framing, in % of S-Max: enough to see the dot without marking the material. If the dot does not light up at 0.5%, try 1 or 2%. 0: framing with the laser off.",
         "de": "Laserleistung beim Abfahren des Umrisses, in % von S-Max: genug, um den Punkt zu sehen, ohne das Material zu markieren. Leuchtet der Punkt bei 0,5 % nicht, 1 oder 2 % versuchen. 0: Umriss mit ausgeschaltetem Laser.",
         "es": "Potencia del láser durante el encuadre, en % de S-Max: suficiente para ver el punto sin marcar el material. Si el punto no se enciende al 0,5 %, pruebe con 1 o 2 %. 0: encuadre con el láser apagado.",
+    },
+    "ui.focus_power_label": {
+        "fr": "Puissance de la mise au point :",
+        "en": "Focusing power:",
+        "de": "Leistung beim Fokussieren:",
+        "es": "Potencia del enfoque:",
+    },
+    "ui.focus_power_tip": {
+        "fr": "Puissance du laser immobile pendant la mise au point (menu Outils), en % de la puissance maximale : 3 % par défaut, 5 % au plus.",
+        "en": "Power of the still laser while focusing (Tools menu), in % of the maximum power: 3% by default, 5% at most.",
+        "de": "Leistung des ruhenden Lasers beim Fokussieren (Menü Werkzeuge), in % der maximalen Leistung: standardmäßig 3 %, höchstens 5 %.",
+        "es": "Potencia del láser inmóvil durante el enfoque (menú Herramientas), en % de la potencia máxima: 3 % por defecto, 5 % como máximo.",
+    },
+    "ui.focus_power_warning": {
+        "fr": "⚠ Même à quelques %, un laser peut blesser les yeux de façon irréversible, directement ou par reflet, et un point immobile peut brûler ou enflammer la matière. Portez des lunettes adaptées à votre laser et gardez la puissance la plus basse qui suffit.",
+        "en": "⚠ Even at a few %, a laser can permanently injure the eyes, directly or by reflection, and a still dot can burn or ignite the material. Wear goggles suited to your laser and keep the lowest power that is enough.",
+        "de": "⚠ Schon bei wenigen % kann ein Laser die Augen dauerhaft schädigen, direkt oder durch Reflexion, und ein ruhender Punkt kann das Material verbrennen oder entzünden. Tragen Sie eine für Ihren Laser geeignete Schutzbrille und wählen Sie die niedrigste ausreichende Leistung.",
+        "es": "⚠ Incluso a unos pocos %, un láser puede dañar los ojos de forma irreversible, directamente o por reflejo, y un punto inmóvil puede quemar o inflamar el material. Lleve gafas adecuadas a su láser y use la potencia más baja que sea suficiente.",
     },
     "ui.gcode_smax": {
         "fr": "Valeur S maximale ($30) :",

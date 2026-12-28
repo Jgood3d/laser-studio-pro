@@ -6,8 +6,8 @@ from laser_studio.i18n import tr
 
 
 class ToolsMenu(QMenu):
-    """Tools menu: test matrix, Stencil Studio, side tabs, vector import, then the Generators submenu, one entry per
-    tool of the generators window (library included).
+    """Tools menu: focusing laser, test matrix, Stencil Studio, side tabs, vector import, then the Generators submenu,
+    one entry per tool of the generators window (library included).
     """
 
     def __init__(self, actions, parent=None):
