@@ -29,6 +29,10 @@ estrecha (menos de 1400 píxeles de ancho, en la pantalla de un portátil por ej
 los iconos, para dejar sitio a los ajustes: pase el ratón por encima de un icono para leer el nombre de la
 herramienta.
 
+La pequeña flecha **«** arriba de la lista, o **Ctrl+B**, la pliega para dar todo el ancho a la herramienta; la
+flecha **»** (o Ctrl+B) la vuelve a abrir. Esta elección se conserva para las próximas veces. Con la lista
+plegada, **Ctrl+Av Pág** y **Ctrl+Re Pág** pasan de una herramienta a otra.
+
 Arriba, el nombre y la descripción de la herramienta mostrada; a la derecha, el botón **?** (o F1) abre su
 página de ayuda en el navegador, y el botón de pantalla completa (o F11) agranda la ventana. En el centro,
 los ajustes y la vista previa de la herramienta. Abajo, los mismos botones para todas las herramientas:

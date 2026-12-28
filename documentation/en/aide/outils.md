@@ -27,6 +27,10 @@ They share one window. On the left, the list of tools in two groups: **Templates
 pixels wide, on a laptop screen for example), the list keeps only the icons, to leave room for the
 settings: hover over an icon to read the tool's name.
 
+The small arrow **«** at the top of the list, or **Ctrl+B**, folds it to give the full width to the tool; the
+arrow **»** (or Ctrl+B) opens it again. This choice is kept for the next openings. With the list folded,
+**Ctrl+Page Down** and **Ctrl+Page Up** go from one tool to another.
+
 At the top, the name and description of the tool shown; on the right, the **?** button (or F1) opens its
 help page in the browser, and the full screen button (or F11) enlarges the window. In the middle, the
 tool's settings and preview. At the bottom, the same buttons for every tool:

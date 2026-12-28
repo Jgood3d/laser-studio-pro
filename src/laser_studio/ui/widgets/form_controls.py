@@ -117,6 +117,29 @@ class ChoiceButtons(QWidget):
         if len(self._data) == 1:
             button.setChecked(True)
 
+    def set_columns(self, columns):
+        """Rearrange the buttons of a grid (`columns` given at creation) on another number of columns.
+
+        Args:
+            columns: buttons per row, at least 1.
+        """
+        if columns == self._columns or not self._columns:
+            return
+        self._columns = columns
+        for index in range(len(self._data)):
+            button = self._group.button(index)
+            self._row.removeWidget(button)
+            self._row.addWidget(button, index // columns, index % columns)
+
+    def natural_width(self):
+        """Width of the buttons side by side on one row, whole labels.
+
+        Returns:
+            The width in px.
+        """
+        return (sum(button.sizeHint().width() for button in self._group.buttons())
+                + self._row.spacing() * max(0, len(self._data) - 1))
+
     def count(self):
         """Number of choices.
 

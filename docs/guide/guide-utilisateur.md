@@ -506,7 +506,7 @@ L'aide complète s'ouvre dans votre navigateur avec la touche **F1** : chaque on
 | **Ctrl+S / Ctrl+O** | Enregistrer / ouvrir un projet |
 | **Ctrl+Maj+S** | Enregistrer le projet sous… |
 | **Ctrl+J** | Afficher ou replier le panneau du bas (étape **Graver**) |
-| **Ctrl+B** | Replier ou déplier la colonne de droite (étapes **Préparer** et **Graver**) |
+| **Ctrl+B** | Replier ou déplier la colonne de droite (étapes **Préparer** et **Graver**), ou la liste des outils dans la fenêtre des générateurs |
 | **Alt+F**, **Alt+J**, **Alt+O**, **Alt+A** | Ouvrir le menu Fichier, Job, Outils ou Aide (aussi derrière ☰ sur un petit écran) |
 | **F11** | Plein écran |
 | **Ctrl+Q** | Quitter |

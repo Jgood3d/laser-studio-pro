@@ -1,5 +1,5 @@
-"""Right column foldable as a drawer (Prepare, Engrave): on a small screen, the canvas or the preview takes the
-whole width with a click or a shortcut.
+"""Side column foldable as a drawer (Prepare, Engrave, list of the generators): on a small screen, the canvas or the
+preview takes the whole width with a click or a shortcut.
 
     drawer = SideDrawer(side_scroll, "prepare")
     splitter.addWidget(drawer)            # instead of the column
@@ -8,7 +8,7 @@ whole width with a click or a shortcut.
 Unfolded, a small "»" button at the top right of the column folds it (no room taken: nothing moves on a large
 screen); folded, only a strip of STRIP_WIDTH px remains with its "«" button which reopens it. The shortcut
 (SHORTCUT) acts on the drawer of the displayed page. The state is kept in the interface preferences
-(`drawer/<key>/folded`).
+(`drawer/<key>/folded`). `left=True`: column on the left of the window, the arrows point the other way.
 """
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QKeySequence, QShortcut
@@ -24,11 +24,14 @@ BUTTON_RIGHT_MARGIN = 14       # room of the column scroll bar
 
 
 class SideDrawer(QWidget):
-    """`content`: the column; `key`: name of its state in the preferences ("prepare", "engrave")."""
+    """`content`: the column; `key`: name of its state in the preferences ("prepare", "engrave"); `left`: column on the
+    left; `margin`: room kept to the right of the fold button (scroll bar of the column).
+    """
 
-    def __init__(self, content, key, parent=None):
+    def __init__(self, content, key, parent=None, left=False, margin=BUTTON_RIGHT_MARGIN):
         super().__init__(parent)
         self._key = key
+        self._margin = margin
         self._open_width = None            # width before folding, restored on unfolding
         self.content = content
         row = QHBoxLayout(self)
@@ -38,12 +41,12 @@ class SideDrawer(QWidget):
         self.strip.setFixedWidth(STRIP_WIDTH)
         column = QVBoxLayout(self.strip)
         column.setContentsMargins(0, 4, 0, 0)
-        self.button = self._button("«", "drawer.unfold_tip")
+        self.button = self._button("»" if left else "«", "drawer.unfold_left_tip" if left else "drawer.unfold_tip")
         column.addWidget(self.button, 0, Qt.AlignmentFlag.AlignHCenter)
         column.addStretch(1)
         row.addWidget(self.strip)
         row.addWidget(content, 1)
-        self.fold_button = self._button("»", "drawer.fold_tip")
+        self.fold_button = self._button("«" if left else "»", "drawer.fold_left_tip" if left else "drawer.fold_tip")
         self.fold_button.setParent(self)            # over the column, placed by resizeEvent
         # Window-level shortcut, only the drawer of the displayed page reacts (a hidden widget has no active one).
         QShortcut(QKeySequence(SHORTCUT), self, self.toggle)
@@ -69,7 +72,7 @@ class SideDrawer(QWidget):
         super().resizeEvent(event)
         # Top right, above the first frame, left of the scroll bar.
         size = self.fold_button.sizeHint()
-        self.fold_button.setGeometry(self.width() - size.width() - BUTTON_RIGHT_MARGIN, 0, size.width(),
+        self.fold_button.setGeometry(self.width() - size.width() - self._margin, 0, size.width(),
                                      size.height())
         self.fold_button.raise_()
 

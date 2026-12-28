@@ -34,6 +34,11 @@ large, sur un écran de portable par exemple), la liste ne garde que les
 icônes, pour laisser la place aux réglages : survolez une icône pour lire le
 nom de l'outil.
 
+La petite flèche **«** en haut de la liste, ou **Ctrl+B**, la replie pour donner
+toute la largeur à l'outil ; la flèche **»** (ou Ctrl+B) la rouvre. Ce choix est
+gardé pour les prochaines ouvertures. Liste repliée, **Ctrl+Page suivante** et
+**Ctrl+Page précédente** passent d'un outil à l'autre.
+
 En haut, le nom et la description de l'outil affiché ; à droite, le bouton
 **?** (ou F1) ouvre sa page d'aide dans le navigateur, et le bouton de plein écran (ou F11)
 agrandit la fenêtre. Au milieu, les réglages et l'aperçu de l'outil. En bas,

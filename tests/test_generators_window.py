@@ -11,6 +11,7 @@ try:
     from PyQt6.QtCore import Qt
     from PyQt6.QtGui import QDesktopServices, QIcon, QShortcut
     from PyQt6.QtWidgets import QDialog, QLineEdit, QVBoxLayout
+    from laser_studio.core import preferences
     from laser_studio.ui.help import doc_url
     from laser_studio.i18n import tr
     from laser_studio.ui.dialogs.generators import GeneratorsDialog, PageEntry, PageState
@@ -185,6 +186,33 @@ class GeneratorsShellTests(unittest.TestCase):
         self.assertFalse(self.window.is_rail())
         self.assertGreater(self.window.list.width(), rail_width)
         self.assertFalse(row.texts.isHidden())
+
+    def test_list_folds_with_its_arrow_and_stays_folded(self):
+        """Flèche « ou Ctrl+B : la liste disparaît, l'outil prend la place ; retenu à l'ouverture suivante."""
+        with preferences.in_memory():
+            window = GeneratorsDialog(None, [("box", "Boîte", QIcon(), fake_generator),
+                                             ("puzzle", "Puzzle", QIcon(), fake_generator)], start="box")
+            self.addCleanup(window.deleteLater)
+            window.show()                                       # Qt only lays out a shown window
+            self.addCleanup(window.hide)
+            window.resize(1500, 700)
+            self.app.processEvents()
+            self.app.processEvents()                            # full list instead of the icons: second layout
+            width = window.stack.width()
+            window.drawer.fold_button.click()
+            self.app.processEvents()
+            self.assertTrue(window.list.isHidden())
+            self.assertGreater(window.stack.width(), width + 200)
+            window.resize(1300, 700)                            # rail or not, the list stays folded
+            self.assertTrue(window.list.isHidden())
+            window._step(1)                                     # the tools are still reached with the keyboard
+            self.assertEqual(window.current_key(), "puzzle")
+            other = GeneratorsDialog(None, [("box", "Boîte", QIcon(), fake_generator)], start="box")
+            self.addCleanup(other.deleteLater)
+            self.assertTrue(other.list.isHidden())
+            shortcuts = {s.key().toString(): s for s in window.findChildren(QShortcut)}
+            shortcuts["Ctrl+B"].activated.emit()
+            self.assertFalse(window.list.isHidden())
 
     def test_contract_page_drives_the_footer(self):
         page = self.show("keychain")

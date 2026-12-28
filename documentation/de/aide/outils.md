@@ -29,6 +29,10 @@ und **Erstellen** (die Generatoren), jedes mit einer beschreibenden Zeile. Wenn 
 um den Einstellungen Platz zu lassen: Fahren Sie mit der Maus über ein Symbol, um den Namen des Werkzeugs zu
 lesen.
 
+Der kleine Pfeil **«** oben in der Liste oder **Strg+B** klappt sie ein, damit das Werkzeug die ganze Breite
+erhält; der Pfeil **»** (oder Strg+B) öffnet sie wieder. Diese Wahl bleibt für die nächsten Male erhalten. Bei
+eingeklappter Liste wechseln **Strg+Bild ab** und **Strg+Bild auf** von einem Werkzeug zum anderen.
+
 Oben Name und Beschreibung des angezeigten Werkzeugs; rechts öffnet die Schaltfläche **?** (oder F1) seine
 Hilfeseite im Browser, und die Vollbild-Schaltfläche (oder F11) vergrößert das Fenster. In der Mitte die
 Einstellungen und die Vorschau des Werkzeugs. Unten dieselben Schaltflächen für jedes Werkzeug:
