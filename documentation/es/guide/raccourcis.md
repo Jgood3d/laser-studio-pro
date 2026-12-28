@@ -16,7 +16,7 @@
 | **Ctrl+S / Ctrl+O** | Guardar / abrir un proyecto |
 | **Ctrl+Mayús+S** | Guardar proyecto como… |
 | **Ctrl+J** | Mostrar o plegar el panel inferior (paso **Grabar**) |
-| **Ctrl+B** | Plegar o desplegar la columna derecha (pasos **Preparar** y **Grabar**) |
+| **Ctrl+B** | Plegar o desplegar la columna derecha (pasos **Preparar** y **Grabar**), o la lista de herramientas en la ventana de los generadores |
 | **Alt+A**, **Alt+T**, **Alt+H**, **Alt+Y** | Abrir el menú Archivo, Trabajo, Herramientas o Ayuda (también detrás de ☰ en una pantalla pequeña) |
 | **F11** | Pantalla completa |
 | **Ctrl+Q** | Salir |

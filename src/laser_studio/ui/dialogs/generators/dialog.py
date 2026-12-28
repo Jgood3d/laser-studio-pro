@@ -1,5 +1,6 @@
 """The generators in a single window: on the left, their list in two groups ("Models", "Create"), each with its
-short name and a line describing it, reduced to its icons when the window is narrow; on the right, the header of
+short name and a line describing it, reduced to its icons when the window is narrow, and foldable with its arrow or
+Ctrl+B (SideDrawer) to leave the whole width to the tool; on the right, the header of
 the displayed tool (icon, name, description, help, full screen), its page, then the common footer:
 "Réinitialiser" (reset) on the left, the state of the preview or the error in the middle, "Annuler" (cancel) and
 "Importer" (import) on the right.
@@ -9,8 +10,9 @@ contract (page_state.PageState, lent by plugin_ui): the page has no buttons; it 
 the text of the button, its state or its error, and maybe has `reset_settings()` (otherwise "Réinitialiser" is
 greyed out). A page without `page_state` receives a neutral state: "Importer" always enabled.
 
-The window neither reads nor writes any preference: EditorForms gives it back its size and position
-(`restore_geometry`), then reads at closing the displayed tool, `page_settings()` and `geometry_state()`.
+Apart from the folded list (kept by the drawer), the window neither reads nor writes any preference: EditorForms
+gives it back its size and position (`restore_geometry`), then reads at closing the displayed tool,
+`page_settings()` and `geometry_state()`.
 """
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -25,6 +27,7 @@ from laser_studio.i18n import tr
 from laser_studio.ui.dialogs.generators.page_state import PageState
 from laser_studio.ui.help import open_documentation
 from laser_studio.ui.utils import palette_icon
+from laser_studio.ui.widgets.side_drawer import SideDrawer
 
 log = get_logger()
 
@@ -34,6 +37,9 @@ RAIL_WIDTH = 64
 RAIL_BELOW = 1400
 # Room left to the right of the buttons for the corner resize grip (px).
 GRIP_SPACE = 18
+# Right margin of the arrow which folds the list (px), and height of the first row of the rail, under this arrow.
+FOLD_MARGIN = 6
+FOLD_ROW = 30
 ICON_PX = 24
 
 
@@ -129,7 +135,8 @@ class GeneratorsDialog(QDialog):
         layout = QHBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 8)
         layout.setSpacing(0)
-        layout.addWidget(self.list)
+        self.drawer = SideDrawer(self.list, "generators", left=True, margin=FOLD_MARGIN)
+        layout.addWidget(self.drawer)
         layout.addLayout(right, 1)
 
         QShortcut(QKeySequence(Qt.Key.Key_F11), self, activated=self.fullscreen_button.toggle)
@@ -384,10 +391,10 @@ class GeneratorsDialog(QDialog):
             return
         self._rail = rail
         self.list.setFixedWidth(RAIL_WIDTH if rail else LIST_WIDTH)
-        for item in self._group_items:
-            # As a rail, a group title becomes a mere space between the groups.
+        for index, item in enumerate(self._group_items):
+            # As a rail, a group title becomes a mere space between the groups (the first one holds the fold arrow).
             item.setText("" if rail else item.data(Qt.ItemDataRole.UserRole))
-            item.setSizeHint(QSize(RAIL_WIDTH - 8, 10) if rail else QSize(LIST_WIDTH - 8, 30))
+            item.setSizeHint(QSize(RAIL_WIDTH - 8, 10 if index else FOLD_ROW) if rail else QSize(LIST_WIDTH - 8, 30))
         for item, row in self._tool_rows:
             row.set_rail(rail)
             item.setSizeHint(QSize(RAIL_WIDTH - 8, 44) if rail else QSize(LIST_WIDTH - 8, 50))

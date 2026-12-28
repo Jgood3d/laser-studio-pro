@@ -16,7 +16,7 @@
 | **Strg+S / Strg+O** | Projekt speichern / öffnen |
 | **Strg+Umschalt+S** | Projekt speichern unter… |
 | **Strg+J** | Den unteren Bereich ein- oder ausklappen (Schritt **Gravieren**) |
-| **Strg+B** | Die rechte Spalte ein- oder ausklappen (Schritte **Vorbereiten** und **Gravieren**) |
+| **Strg+B** | Die rechte Spalte ein- oder ausklappen (Schritte **Vorbereiten** und **Gravieren**) oder die Werkzeugliste im Fenster der Generatoren |
 | **Alt+D**, **Alt+J**, **Alt+W**, **Alt+H** | Das Menü Datei, Job, Werkzeuge oder Hilfe öffnen (auf kleinem Bildschirm auch hinter ☰) |
 | **F11** | Vollbild |
 | **Strg+Q** | Beenden |

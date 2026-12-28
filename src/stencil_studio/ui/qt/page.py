@@ -31,7 +31,7 @@ import math
 import os
 import tempfile
 
-from PyQt6.QtCore import QBuffer, QIODevice, Qt, QTimer
+from PyQt6.QtCore import QBuffer, QEvent, QIODevice, Qt, QTimer
 from PyQt6.QtGui import QImage, QKeySequence, QPainter, QPalette, QShortcut
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QFileDialog, QHBoxLayout, QInputDialog,
                              QLabel, QLineEdit, QMenu, QMessageBox, QPushButton, QScrollArea, QTabWidget, QToolButton,
@@ -84,6 +84,7 @@ BRIDGE_MODES = ("stencil", "qr", "lowpoly")      # renderings where manual bridg
 RENDER_VIEWS = (("render", "Plate"), ("assembled", "Assembled"), ("box", "Box"), ("material", "Material"),
                 ("original", "Original"), ("overlay", "Overlay"))
 LOOK_VIEWS = ("render", "assembled")             # views where the chosen material and light show
+ZOOM_ROOM = 150                   # header of the render: room of the zoom buttons and of the gaps (px)
 CANVAS_PX = 2400                  # canvas image: long side (that of the computation's working copy)
 PRESETS_FILE = "stencil_presets.json"
 # Lightbox files saved alone (web page "Exporter" (Export) menu): (key of the file returned by the computation,
@@ -403,7 +404,7 @@ class StencilPage(QDialog):
     def _render_tab(self):
         self.render_view = ImagePreview(self.tr_("Choose an image to start (or drop it on this window)."))
         self.render_pane = PreviewPane(self.render_view, fit_tip=self.tr_("Fit the plate in the view"))
-        self.render_views = ChoiceButtons(columns=len(RENDER_VIEWS))
+        self.render_views = ChoiceButtons(columns=math.ceil(len(RENDER_VIEWS) / 2))     # one row if there is room (eventFilter)
         for view, label in RENDER_VIEWS:
             self.render_views.addItem(self.tr_(label), view)
         self.render_views.currentIndexChanged.connect(self._render_view_changed)
@@ -427,7 +428,22 @@ class StencilPage(QDialog):
             lambda _i: self._changed("lightcolor", self.light_combo.currentData()))
         self.render_pane.add_tool(self.light_combo)
         self.render_pane.set_legend([])
+        self.render_pane.installEventFilter(self)
         return self.render_pane
+
+    def eventFilter(self, watched, event):
+        """Render tab too narrow for its whole header: the view buttons go on two rows, their labels stay whole.
+
+        Args:
+            watched: the watched widget.
+            event: its event.
+        """
+        if event.type() == QEvent.Type.Resize and watched is self.render_pane:
+            others = (self.material_combo, self.backlight_check, self.light_combo)
+            needed = self.render_views.natural_width() + sum(w.sizeHint().width() for w in others) + ZOOM_ROOM
+            rows = 1 if event.size().width() >= needed else 2
+            self.render_views.set_columns(math.ceil(len(RENDER_VIEWS) / rows))
+        return super().eventFilter(watched, event)
 
     # -- page contract
 

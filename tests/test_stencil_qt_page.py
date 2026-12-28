@@ -16,7 +16,7 @@ try:
     import cv2  # noqa: F401
     from PyQt6.QtCore import QPoint, QPointF, Qt
     from PyQt6.QtGui import QColor, QImage, QKeyEvent, QMouseEvent, QWheelEvent
-    from PyQt6.QtWidgets import QApplication, QDialogButtonBox
+    from PyQt6.QtWidgets import QApplication, QDialogButtonBox, QPushButton
 
     from stencil_studio.ui.qt import DEFAULT_SETTINGS, StencilPage
 except ImportError:          # OpenCV or PyQt6 absent
@@ -285,6 +285,22 @@ class StencilPageTests(unittest.TestCase):
         page.reset_settings()
         self.assertEqual(page.backlight_check.isChecked(), bool(DEFAULT_SETTINGS["backlight"]))
 
+    def test_render_view_buttons_keep_their_whole_label(self):
+        """Onglet « Rendu » étroit : les boutons de vue passent sur deux lignes au lieu d'être tronqués."""
+        page = self.page()
+        page.tabs.setCurrentIndex(2)
+        page.show()                                             # Qt only lays out a shown window
+        self.addCleanup(page.hide)
+        rows = []
+        for width in (1250, 1900):
+            page.resize(width, 800)
+            QApplication.processEvents()
+            buttons = page.render_views.findChildren(QPushButton)
+            for button in buttons:
+                self.assertGreaterEqual(button.width(), button.sizeHint().width(), (width, button.text()))
+            rows.append(len({button.y() for button in buttons}))
+        self.assertEqual(rows, [2, 1])
+
     def test_in_the_generators_window_with_the_other_tools(self):
         """L'outil « stencil » : sa page dans la liste de la fenêtre des générateurs, « Importer » du pied commun ;
         le choix rend le SVG exporté et les réglages."""
@@ -297,7 +313,9 @@ class StencilPageTests(unittest.TestCase):
         seen = {}
 
         def drive():
-            dialog = next(w for w in QApplication.topLevelWidgets() if isinstance(w, GeneratorsDialog))
+            # Visible: a window of a previous test may still be waiting for its deletion.
+            dialog = next(w for w in QApplication.topLevelWidgets()
+                          if isinstance(w, GeneratorsDialog) and w.isVisible())
             seen["listed"] = not dialog.list.isHidden()
             page = dialog.page("stencil")
             page.open_path(IMAGE)

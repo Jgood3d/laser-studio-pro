@@ -556,6 +556,14 @@ TEXTS = {
         "fr": "Déplier la colonne de droite", "en": "Unfold the right column",
         "de": "Rechte Spalte ausklappen", "es": "Desplegar la columna derecha",
     },
+    "drawer.fold_left_tip": {
+        "fr": "Replier la colonne de gauche", "en": "Fold the left column",
+        "de": "Linke Spalte einklappen", "es": "Plegar la columna izquierda",
+    },
+    "drawer.unfold_left_tip": {
+        "fr": "Déplier la colonne de gauche", "en": "Unfold the left column",
+        "de": "Linke Spalte ausklappen", "es": "Desplegar la columna izquierda",
+    },
     "header.close_step": {
         "fr": "Fermer", "en": "Close", "de": "Schließen", "es": "Cerrar",
     },

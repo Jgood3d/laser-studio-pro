@@ -1,0 +1,2 @@
+**Générateurs : la liste des outils se replie.** Une petite flèche « en haut de la colonne de gauche, ou Ctrl+B, masque la liste et donne toute la largeur à l'outil affiché (Stencil Studio, bibliothèque, boîte…) ; la flèche » la rouvre. Le choix est gardé d'une ouverture à l'autre. C'est le même tiroir que la colonne de droite de Préparer et de Graver.
+Code : `ui/widgets/side_drawer.py`, `ui/dialogs/generators/dialog.py`. Tests : `test_generators_window.py`.

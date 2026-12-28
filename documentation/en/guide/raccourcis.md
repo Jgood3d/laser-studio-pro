@@ -16,7 +16,7 @@
 | **Ctrl+S / Ctrl+O** | Save / open a project |
 | **Ctrl+Shift+S** | Save Project As… |
 | **Ctrl+J** | Show or fold the bottom panel (**Engrave** step) |
-| **Ctrl+B** | Fold or unfold the right column (**Prepare** and **Engrave** steps) |
+| **Ctrl+B** | Fold or unfold the right column (**Prepare** and **Engrave** steps), or the list of tools in the generators window |
 | **Alt+F**, **Alt+J**, **Alt+T**, **Alt+H** | Open the File, Job, Tools or Help menu (also behind ☰ on a small screen) |
 | **F11** | Full screen |
 | **Ctrl+Q** | Quit |
