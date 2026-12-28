@@ -83,6 +83,7 @@ class AppActions(QObject):
     language_selected = pyqtSignal(str)  # language code: "fr", "en"…
     theme_selected = pyqtSignal(str)  # theme code: "new_dusk", "new_dawn"…
     main_tab_requested = pyqtSignal(str)  # "tab_separation", "tab_png2svg", "tab_relief"
+    focus_laser_requested = pyqtSignal()  # still laser at low power, to focus: on / off
     # Tools of the "Graver une image vectorielle" (engrave a vector image) tab
     vector_import_requested = pyqtSignal()
     # generators window, on "box", "puzzle", "ornament", "keychain", "coaster", "garland"
@@ -318,7 +319,22 @@ class AppActions(QObject):
             action.setChecked(code == current_theme)
             self.theme_actions[code] = action
 
+    def set_focus_laser_on(self, on):
+        """Show whether the focusing laser is on: ticked button, whose text says what the next click does.
+
+        Args:
+            on: True if the laser is on.
+        """
+        self.focus_laser.setChecked(on)
+        self.focus_laser.setText(tr("menu.tools.focus_laser_off" if on else "menu.tools.focus_laser"))
+
     def _create_tools_actions(self):
+        self.focus_laser = self._action(
+            bundled_icon("laser-focus", QStyle.StandardPixmap.SP_DialogYesButton),
+            tr("menu.tools.focus_laser"),
+            self.focus_laser_requested,
+        )
+        self.focus_laser.setCheckable(True)
         # Icons of the bundled Breeze pack, in the theme colour: the desktop
         # icon theme (Adwaita…) does not have most of them.
         # Grid of test squares; "-symbolic": the only variant present
@@ -349,6 +365,7 @@ class AppActions(QObject):
             "tab_relief",
         )
         self.tool_actions = (
+            self.focus_laser,
             self.test_matrix_window,
             self.separation_tab,
             self.png2svg_tab,

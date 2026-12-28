@@ -132,7 +132,7 @@ class JobController(QObject):
     relief_cell_applied = pyqtSignal(int, int)
 
     # GRBL settings with no effect on the generated G-Code: changing them does not make it stale.
-    GCODE_NEUTRAL_GRBL = {"frame_power_pct", "grbl_settings", "countdown_s"}
+    GCODE_NEUTRAL_GRBL = {"frame_power_pct", "focus_power_pct", "grbl_settings", "countdown_s"}
 
     def __init__(self, layers, grbl, machine, placement, document, dialogs, *, parent=None):
         super().__init__(parent)

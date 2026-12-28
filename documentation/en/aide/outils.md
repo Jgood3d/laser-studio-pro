@@ -119,6 +119,21 @@ dot gain. See [Color / glass separation](outil-separation.md).
 
 ## Setting up the machine
 
+### Focusing laser
+
+**Tools › Turn on laser for focusing** turns on the laser at low power (3 % by default), where the head is, so
+that you can adjust its height until the dot is as small as possible. A second click turns it off. It also turns
+off by itself after 30 seconds, before any move requested in the application, and when you disconnect or close the
+application.
+
+The power is set in **File › Settings… › GRBL Configuration**, **Focusing power**, and cannot exceed 5 %.
+
+!!! danger "A laser is still dangerous at a few %"
+    It can permanently injure the eyes, directly or by reflection, and a still dot can burn or ignite the
+    material. Wear goggles suited to your laser, stay near the machine and choose the lowest power that is enough.
+    If the computer freezes or the cable comes unplugged, the application can no longer turn off the laser: cut
+    the power of the engraver.
+
 ### Test matrix
 
 **Tools › Test matrix** engraves a grid of squares, each with a different power and speed. On a scrap of

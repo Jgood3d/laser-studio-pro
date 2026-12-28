@@ -28,6 +28,8 @@ neben sich geöffnet lassen. Es öffnet sich auch mit **F3**: Tippen Sie den Nam
   Ebenen auf **Auto** (siehe [Graviermodi](../aide/modes-de-gravure.md)).
 - **Maximaler S-Wert ($30)**: muss der Einstellung `$30` des Lasergravierers entsprechen (oft 1000), sonst
   stimmen die Leistungsprozente nicht.
+- **Leistung beim Fokussieren** (standardmäßig 3 %, höchstens 5 %): der ruhende Laser von **Werkzeuge › Laser zum
+  Fokussieren einschalten** (siehe [Werkzeuge](../aide/outils.md)).
 - **Leistung beim Umriss** (standardmäßig 0,5 %) und **Countdown vor dem Gravieren** (5 s; 0 schaltet ihn
   aus).
 - Die Schalter: **$H einbeziehen (Referenzfahrt am Start)**, **Overscan aktivieren**, **Sichere

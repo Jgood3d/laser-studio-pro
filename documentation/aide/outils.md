@@ -138,6 +138,22 @@ rétroéclairé, et une grille de test aide à régler l'engraissement du point.
 
 ## Régler la machine
 
+### Laser de mise au point
+
+**Outils › Allumer le laser pour la mise au point** allume le laser à faible puissance (3 % par défaut), là où
+est la tête, pour régler sa hauteur jusqu'à obtenir le point le plus fin. Un second clic l'éteint. Il s'éteint
+aussi tout seul après 30 secondes, avant tout déplacement demandé dans l'application, et quand vous vous
+déconnectez ou fermez l'application.
+
+La puissance se règle dans **Fichier › Paramètres… › Configuration GRBL**, **Puissance de la mise au point**, et
+ne peut pas dépasser 5 %.
+
+!!! danger "Un laser reste dangereux à quelques %"
+    Il peut blesser les yeux de façon irréversible, directement ou par reflet, et un point immobile peut brûler
+    ou enflammer la matière. Portez des lunettes adaptées à votre laser, restez près de la machine et choisissez
+    la puissance la plus basse qui suffit. Si l'ordinateur se bloque ou si le câble se débranche, l'application ne
+    peut plus éteindre le laser : coupez l'alimentation du graveur.
+
 ### Matrice de test
 
 **Outils › Matrice de test** grave une grille de cases, chacune avec une

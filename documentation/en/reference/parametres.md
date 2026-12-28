@@ -26,6 +26,8 @@ to you. It also opens with **F3**: type the name of a page ("macros", "camera"â€
   layers set to **Auto** (see [Engraving modes](../aide/modes-de-gravure.md)).
 - **Maximum S value ($30)**: must be the same as the engraver's `$30` setting (often 1000), otherwise the
   power percentages are wrong.
+- **Focusing power** (3 % by default, 5 % at most): the still laser of **Tools â€º Turn on laser for focusing** (see
+  [Tools](../aide/outils.md)).
 - **Framing power** (0.5 % by default) and **Countdown before engraving** (5 s; 0 turns it off).
 - The switches: **Include $H (homing at start)**, **Enable Overscan**, **Safe cutting order** (engrave
   before cutting, inside before outside), **Engrave and cut piece by piece**, **Cut shared edges only

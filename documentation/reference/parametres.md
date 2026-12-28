@@ -28,6 +28,8 @@ laisser ouverte à côté. Elle s'ouvre aussi par **F3** : tapez le nom d'une pa
   des calques réglés sur **Auto** (voir [Modes de gravure](../aide/modes-de-gravure.md)).
 - **Valeur S maximale ($30)** : doit être la même que le réglage `$30` du graveur (souvent 1000), sinon
   les pourcentages de puissance sont faux.
+- **Puissance de la mise au point** (3 % par défaut, 5 % au plus) : le laser immobile de **Outils › Allumer le
+  laser pour la mise au point** (voir [Outils](../aide/outils.md)).
 - **Puissance du cadrage** (0,5 % par défaut) et **Compte à rebours avant la gravure** (5 s ; 0 le
   désactive).
 - Les interrupteurs : **Inclure $H (prise d'origine au départ)**, **Activer le surbalayage**, **Ordre de

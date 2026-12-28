@@ -83,6 +83,18 @@ TEXTS = {
         "fr": " Calques créés : {names}.", "en": " Layers created: {names}.",
         "de": " Erstellte Ebenen: {names}.", "es": " Capas creadas: {names}.",
     },
+    "menu.tools.focus_laser": {
+        "fr": "Allumer le laser pour la mise au point",
+        "en": "Turn on laser for focusing",
+        "de": "Laser zum Fokussieren einschalten",
+        "es": "Encender el láser para enfocar",
+    },
+    "menu.tools.focus_laser_off": {
+        "fr": "Éteindre le laser de mise au point",
+        "en": "Turn off the focusing laser",
+        "de": "Fokussierlaser ausschalten",
+        "es": "Apagar el láser de enfoque",
+    },
     "menu.tools.import_vector": {
         "fr": "Importer SVG / DXF / image…",
         "en": "Import SVG / DXF / image…",

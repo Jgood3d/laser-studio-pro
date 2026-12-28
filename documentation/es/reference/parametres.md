@@ -26,6 +26,8 @@ También se abre con **F3**: escriba el nombre de una página («macros», «cá
   las capas en **Auto** (véase [Modos de grabado](../aide/modes-de-gravure.md)).
 - **Valor S máximo ($30)**: debe ser igual al ajuste `$30` del grabador (a menudo 1000), si no los
   porcentajes de potencia son falsos.
+- **Potencia del enfoque** (3 % por defecto, 5 % como máximo): el láser inmóvil de **Herramientas › Encender el
+  láser para enfocar** (véase [Herramientas](../aide/outils.md)).
 - **Potencia del encuadre** (0,5 % por defecto) y **Cuenta atrás antes del grabado** (5 s; 0 la desactiva).
 - Los interruptores: **Incluir $H (homing automático al inicio)**, **Activar sobrebarrido**, **Orden de
   corte seguro** (grabar antes de cortar, el interior antes que el exterior), **Grabar y cortar pieza por

@@ -25,6 +25,7 @@ JOG_CANCEL = b"\x85"                # stops a JOG move in progress
 
 # GRBL settings read after connecting.
 HOMING_SETTING = "$22"              # 0: homing disabled
+MAX_POWER_SETTING = "$30"            # S value of the full power of the laser
 LASER_MODE_SETTING = "$32"          # 1: laser mode (dynamic M4, off during G0 moves)
 
 
@@ -71,6 +72,21 @@ def frame_commands(paths, s_value, speed=FRAME_SPEED):
 # Pointing at a point (engraving center): maximum laser-on duration, and length of the stroke that turns it on.
 POINT_SECONDS = 30
 POINT_LEAD_MM = 0.1
+
+
+def focus_commands(s_value):
+    """Laser on at `s_value` (M3, constant power) where the head is, to focus it. As for point_commands, GRBL needs a
+    G1 move to turn it on: a stroke of POINT_LEAD_MM and back, relative, so that the head stays in place. The caller
+    sends the M5, at the latest after POINT_SECONDS.
+
+    Args:
+        s_value: laser power (S word).
+
+    Returns:
+        The list of G-Code lines; the final M5 is not included.
+    """
+    return ["G21", "G91", f"M3 S{s_value:g}", f"G1 X{POINT_LEAD_MM:.3f} F{FRAME_SPEED}", f"G1 X-{POINT_LEAD_MM:.3f}",
+            "G90"]
 
 
 def point_commands(x, y, s_value):
