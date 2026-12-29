@@ -102,6 +102,7 @@ class RasterItem:
     name: str = ""
     lines_mm: float = 0.0           # resolution specific to the object (lines/mm); 0: that of the job
     as_is: bool = False             # image already dithered: resampled without smoothing, to keep each dot
+    object_number: int = 0          # its object, from the bottom of the list (job in the order of the objects)
 
 
 def _corners(item: RasterItem):

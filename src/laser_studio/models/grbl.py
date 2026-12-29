@@ -26,6 +26,8 @@ class GrblConfig(SettingsModel):
     - safe_cut_order: cutting of inner shapes first;
     - piece_by_piece: vector layers part by part (each part engraved then cut before the next), saved in the
       project;
+    - object_order: the job follows the "Objets" list of the editor, from top to bottom (vector/object_order.py),
+      saved in the project; excludes piece_by_piece (ticking one unticks the other);
     - merge_edges: an edge common to two cutting contours is cut only once (vector/merge_edges.py), saved in the
       project;
     - focus_power_pct: laser power while focusing (Tools menu), kept within FOCUS_POWER_RANGE wherever it comes from;
@@ -53,6 +55,7 @@ class GrblConfig(SettingsModel):
         "focus_power_pct": (float, 3.0),
         "safe_cut_order": (bool, True),
         "piece_by_piece": (bool, False),
+        "object_order": (bool, False),
         "merge_edges": (bool, False),
         # Seconds of countdown before the engraving (time to put on glasses); 0: none.
         "countdown_s": (int, 5),
@@ -94,15 +97,31 @@ class GrblConfig(SettingsModel):
             values["focus_power_pct"] = min(max(power, low), high) if power == power else low    # NaN: the lowest
         return values
 
+    def update(self, **fields):
+        """Change settings (SettingsModel.update). Part by part and in the order of the list are two orders of the same
+        job: switching one on switches the other off.
+
+        Args:
+            **fields: settings to change.
+
+        Returns:
+            The changed settings.
+        """
+        for chosen, other in (("object_order", "piece_by_piece"), ("piece_by_piece", "object_order")):
+            if fields.get(chosen) and self.get(other):
+                fields[other] = False
+                break
+        return super().update(**fields)
+
     def to_project(self):
-        """Settings saved in a project: safe cutting order, part by part work and single cut of common edges (the
-        rest follows the machine profile).
+        """Settings saved in a project: safe cutting order, part by part work or order of the list, and single cut of
+        common edges (the rest follows the machine profile).
 
         Returns:
             {setting: value}.
         """
         return {"safe_cut_order": self.safe_cut_order, "piece_by_piece": self.piece_by_piece,
-                "merge_edges": self.merge_edges}
+                "object_order": self.object_order, "merge_edges": self.merge_edges}
 
     def load_project(self, data):
         """Reapply the settings of a project; absent (old project): safe order, all engraving before cutting (the
@@ -116,6 +135,7 @@ class GrblConfig(SettingsModel):
         """
         return self.update(safe_cut_order=data.get("safe_cut_order", True),
                            piece_by_piece=data.get("piece_by_piece", False),
+                           object_order=data.get("object_order", False),
                            merge_edges=data.get("merge_edges", False))
 
     def mechanical_values(self):

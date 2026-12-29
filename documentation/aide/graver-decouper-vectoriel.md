@@ -923,6 +923,24 @@ un contour découpé, avec tout ce qu'il contient (trous, gravures, textes) ;
 ce qui n'est dans aucune pièce passe à la fin. Ce choix est enregistré dans
 le projet.
 
+**Suivre la liste des objets.** La case **Graver dans l'ordre de la liste**,
+sous la liste **Objets**, fait suivre cette liste de haut en bas : chaque
+objet est terminé avant le suivant, quel que soit son calque. Changez l'ordre
+avec les flèches sous la liste, puis générez à nouveau le G-Code. La
+[Vue laser](#vue-laser) montre l'ordre des contours.
+
+- Un groupe compte pour un seul objet : ce qu'il contient garde l'ordre
+  habituel (gravure, puis découpe).
+- Placez les découpes en bas de la liste. Si un déplacement fait passer une
+  découpe avant une gravure, le logiciel demande de confirmer ; **Non** remet
+  l'objet à sa place. Une pièce découpée avant ce qu'elle contient est aussi
+  signalée au lancement : elle peut avoir bougé.
+- Beaucoup d'objets gravés un par un prennent plus de temps que le calque
+  entier balayé d'un coup.
+
+Ce choix est enregistré dans le projet. Il remplace **pièce par pièce** :
+cocher l'un décoche l'autre. Les arêtes communes ne sont alors pas fusionnées.
+
 ## Quelques cas d'usage
 
 **Un porte-clés en bois avec un prénom**

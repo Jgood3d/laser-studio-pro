@@ -15,6 +15,7 @@ from laser_studio.gcode.vector import contour_preview
 from laser_studio.i18n import tr
 from laser_studio.vector import geometry_check, path_ops
 from laser_studio.vector.layer_data import extract_vector_layer_data
+from laser_studio.vector.object_order import object_steps
 
 REFRESH_DELAY_MS = 200       # after a burst of changes (drag, typing), a single computation
 
@@ -83,9 +84,12 @@ class LaserViewController(QObject):
         # A hidden object is engraved anyway (hiding only affects the display); an ignored or construction object
         # is not.
         objects = [obj for obj in editor.document.closed_objects() if not (obj.is_ignored() or obj.is_construction())]
-        layers_data = extract_vector_layer_data(objects, editor.layers)
-        preview = contour_preview(layers_data, safe_cut_order=getattr(self.grbl, "safe_cut_order", True),
-                                  merge_edges=getattr(self.grbl, "merge_edges", False))
+        by_object = getattr(self.grbl, "object_order", False)
+        layers_data = extract_vector_layer_data(objects, editor.layers, by_object=by_object)
+        steps = [step.layers_data for step in object_steps(layers_data)] if by_object else [layers_data]
+        preview = [entry for step in steps for entry in contour_preview(
+            step, safe_cut_order=getattr(self.grbl, "safe_cut_order", True),
+            merge_edges=getattr(self.grbl, "merge_edges", False) and not by_object)]
         paths = [path for _layer, layer_paths in preview for path in layer_paths]
         found = geometry_check.object_issues(self._entries(objects), editor.machine.bed_w, editor.machine.bed_h,
                                              spot=editor.machine.focal)

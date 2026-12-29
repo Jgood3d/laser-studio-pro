@@ -767,6 +767,20 @@ graba y después corta cada pieza antes de pasar a la siguiente, de abajo arriba
 pierde la pieza en curso. Una pieza es un contorno cortado, con todo lo que contiene (agujeros, grabados,
 texto); lo que no está en ninguna pieza va al final. Esta elección se guarda en el proyecto.
 
+**Seguir la lista de objetos.** La casilla **Grabar en el orden de la lista**, bajo la lista **Objetos**, hace que
+el trabajo siga esta lista de arriba abajo: cada objeto se termina antes del siguiente, sea cual sea su capa.
+Cambie el orden con las flechas bajo la lista y genere de nuevo el G-Code. La vista láser muestra el orden de los
+contornos.
+
+- Un grupo cuenta como un solo objeto: su contenido conserva el orden habitual (grabado y después corte).
+- Ponga los cortes al final de la lista. Si un cambio pone un corte antes que un grabado, el programa pide
+  confirmación; **No** devuelve el objeto a su sitio. Una pieza cortada antes que su contenido también se avisa al
+  iniciar: puede haberse movido.
+- Muchos objetos grabados uno a uno tardan más que la capa entera barrida de una vez.
+
+Esta elección se guarda en el proyecto. Sustituye a **pieza por pieza**: marcar una desmarca la otra. Los bordes
+comunes no se fusionan entonces.
+
 ## Algunos casos de uso
 
 **Un llavero de madera con un nombre**

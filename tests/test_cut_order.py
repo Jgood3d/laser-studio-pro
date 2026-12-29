@@ -143,7 +143,7 @@ class WiringTests(unittest.TestCase):
         grbl = GrblConfig()
         grbl.update(safe_cut_order=False)
         self.assertEqual(grbl.to_project(), {"safe_cut_order": False, "piece_by_piece": False,
-                                              "merge_edges": False})
+                                              "object_order": False, "merge_edges": False})
         grbl.load_project({})                                   # old project: safe order
         self.assertTrue(grbl.safe_cut_order)
 

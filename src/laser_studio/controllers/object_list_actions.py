@@ -30,7 +30,8 @@ class ObjectListActions:
         top = [obj for parent, obj in entries if parent is None]
         inside = [(parent, obj) for parent, obj in entries if parent is not None]
         editor.canvas.push_undo_snapshot()
-        changed = document.move(top, step) if top else False
+        before = list(document.objects)
+        changed = bool(top) and document.move(top, step) and editor.keeps_order(before)
         tops = []
         # From the highest to the lowest when moving up (and the reverse), so that no object blocks its neighbor.
         for parent, obj in sorted(inside, key=lambda entry: entry[0].children.index(entry[1]), reverse=step > 0):

@@ -3111,6 +3111,43 @@ TEXTS = {
         "de": "Nach unten: unter das vorherige Objekt",
         "es": "Bajar: por debajo del objeto anterior",
     },
+    "order.cut_first_title": {
+        "fr": "Découpe avant gravure",
+        "en": "Cut before engraving",
+        "de": "Schnitt vor Gravur",
+        "es": "Corte antes del grabado",
+    },
+    "order.cut_first_question": {
+        "fr": "Avec cet ordre, une découpe se fait avant une gravure. Une pièce déjà découpée peut bouger ou tomber, "
+              "et la gravure être décalée.\n\nGarder cet ordre ?",
+        "en": "With this order, a cut is done before an engraving. A part already cut may move or drop, and the "
+              "engraving be shifted.\n\nKeep this order?",
+        "de": "Bei dieser Reihenfolge wird vor einer Gravur geschnitten. Ein schon geschnittenes Teil kann sich "
+              "bewegen oder herausfallen, und die Gravur verrutscht.\n\nDiese Reihenfolge behalten?",
+        "es": "Con este orden, un corte se hace antes que un grabado. Una pieza ya cortada puede moverse o caer, y el "
+              "grabado quedar desplazado.\n\n¿Conservar este orden?",
+    },
+    "objects.follow_order": {
+        "fr": "Graver dans l'ordre de la liste",
+        "en": "Engrave in list order",
+        "de": "In Listenreihenfolge gravieren",
+        "es": "Grabar en el orden de la lista",
+    },
+    "objects.follow_order_tip": {
+        "fr": "Le travail suit cette liste de haut en bas, un objet après l'autre, quel que soit son calque. Un groupe "
+              "compte pour un objet. Placez les découpes en bas : une pièce déjà découpée peut bouger. Décochée : "
+              "l'ordre des calques. Enregistré dans le projet ; remplace « pièce par pièce ».",
+        "en": "The job follows this list from top to bottom, one object after another, whatever its layer. A group "
+              "counts as one object. Put the cuts at the bottom: a part already cut may move. Unticked: the order of "
+              "the layers. Saved in the project; replaces \"piece by piece\".",
+        "de": "Der Auftrag folgt dieser Liste von oben nach unten, ein Objekt nach dem anderen, unabhängig von der "
+              "Ebene. Eine Gruppe zählt als ein Objekt. Schnitte nach unten setzen: Ein schon geschnittenes Teil kann "
+              "sich bewegen. Ohne Haken: die Reihenfolge der Ebenen. Wird im Projekt gespeichert; ersetzt „Teil für "
+              "Teil“.",
+        "es": "El trabajo sigue esta lista de arriba abajo, un objeto tras otro, sea cual sea su capa. Un grupo cuenta "
+              "como un objeto. Ponga los cortes abajo: una pieza ya cortada puede moverse. Sin marcar: el orden de las "
+              "capas. Se guarda en el proyecto; sustituye a «pieza por pieza».",
+    },
     "objects.group_tip": {
         "fr": "Grouper (Ctrl+G) : les objets se déplacent d'un bloc et gardent chacun leur calque",
         "en": "Group (Ctrl+G): the objects move together and each keeps its layer",

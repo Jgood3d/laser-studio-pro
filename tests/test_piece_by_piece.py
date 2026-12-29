@@ -117,7 +117,7 @@ class ProjectAndDialogTests(unittest.TestCase):
         grbl = GrblConfig()
         grbl.update(piece_by_piece=True)
         self.assertEqual(grbl.to_project(), {"safe_cut_order": True, "piece_by_piece": True,
-                                              "merge_edges": False})
+                                              "object_order": False, "merge_edges": False})
         grbl.load_project({"safe_cut_order": True})                 # old project: all the engraving first
         self.assertFalse(grbl.piece_by_piece)
         grbl.load_project({"piece_by_piece": True})

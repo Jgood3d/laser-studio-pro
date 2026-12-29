@@ -16,7 +16,7 @@ from PyQt6.QtCore import (
 )
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainterPath, QPen, QPixmap
 from PyQt6.QtWidgets import (
-    QAbstractItemView, QHBoxLayout, QHeaderView, QMenu, QToolButton, QTreeWidget, QTreeWidgetItem,
+    QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView, QMenu, QToolButton, QTreeWidget, QTreeWidgetItem,
     QVBoxLayout, QWidget,
 )
 
@@ -322,6 +322,10 @@ class ObjectsPanel(QWidget):
         layout.setSpacing(2)
         layout.addWidget(self.tree, 1)
         layout.addLayout(self._buttons())
+        # Bound to GrblConfig.object_order by the builder of the editor.
+        self.order_check = QCheckBox(tr("objects.follow_order"))
+        self.order_check.setToolTip(tr("objects.follow_order_tip"))
+        layout.addWidget(self.order_check)
         self._icons = {
             "text": palette_icon("insert-text", self.palette()),
             "shape": palette_icon("shape-choose", self.palette()),

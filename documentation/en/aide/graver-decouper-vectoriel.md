@@ -746,6 +746,20 @@ engraves then cuts each piece before moving on to the next, from bottom to top: 
 loses the current piece. A piece is a cut outline, with everything it contains (holes, engravings,
 text); whatever is in no piece goes at the end. This choice is saved in the project.
 
+**Following the object list.** The **Engrave in list order** box, under the **Objects** list, makes the job
+follow this list from top to bottom: each object is finished before the next one, whatever its layer. Change
+the order with the arrows under the list, then generate the G-Code again. The laser view shows the order of the
+outlines.
+
+- A group counts as a single object: what it contains keeps the usual order (engraving, then cutting).
+- Put the cuts at the bottom of the list. If a move puts a cut before an engraving, the software asks you to
+  confirm; **No** puts the object back. A piece cut before what it contains is also reported at launch: it may
+  have moved.
+- Many objects engraved one by one take longer than the whole layer scanned in one go.
+
+This choice is saved in the project. It replaces **piece by piece**: ticking one unticks the other. Common edges
+are then not merged.
+
 ## A few use cases
 
 **A wooden keychain with a name**

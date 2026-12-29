@@ -40,8 +40,11 @@ class JobParams:
     safe_cut_order: bool = True
     # Vector layers part by part: each part engraved then cut before the next one (vector/order.py).
     piece_by_piece: bool = False
+    # In the order of the "Objets" list of the editor, images included (vector/object_order.py); layers_data and images
+    # must then be extracted with `by_object=True`. Takes precedence over piece_by_piece.
+    object_order: bool = False
     # An edge shared by two cutting contours is only cut once (vector/merge_edges.py). No effect part
-    # by part: each part is cut whole there.
+    # by part or object by object: each one is cut whole there.
     merge_edges: bool = False
     # Machine limits (gcode.timing.MachineLimits as a dictionary) for the duration; None: simple estimate.
     machine_limits: dict | None = None

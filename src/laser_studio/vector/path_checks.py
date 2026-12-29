@@ -191,6 +191,8 @@ def remove_duplicates(layers_data, tol=DUPLICATE_TOL_MM):
         data["polygons"] = [p for p in polygons if id(p) not in drop]
         groups = data.get("polygon_groups")
         if groups is not None:
-            data["polygon_groups"] = [kept for kept in
-                                      ([p for p in group if id(p) not in drop] for group in groups) if kept]
+            kept = [[p for p in group if id(p) not in drop] for group in groups]
+            data["polygon_groups"] = [group for group in kept if group]
+            if "group_objects" in data:                 # parallel to the groups (vector/object_order.py)
+                data["group_objects"] = [number for number, group in zip(data["group_objects"], kept) if group]
     return removed

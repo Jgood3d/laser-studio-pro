@@ -639,6 +639,7 @@ class FullLaserStudio(QMainWindow):
         tabs.addTab(self.tab_separation, tr("sep.tab_title"))
         tabs.addTab(self.tab_vector_editor, tr("ui.tab_vector_editor"))
         tabs.addTab(self.layers_tab, tr("tab.layers"))
+        self.layers_tab.layer_widget.accepts_move = self.vector_editor.order_guard.accepts_layer_move
         # 2D view: generated or imported G-Code (JobDisplay.plot), head position and strokes
         # already engraved during a job; a click on a cell of the test matrix applies it.
         self.launch_box = LaunchBox()

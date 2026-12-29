@@ -57,6 +57,55 @@ class MainWindowTests(unittest.TestCase):
         language._current_lang = cls._language
         cls._memory.__exit__(None, None, None)
 
+    def test_the_job_follows_the_list_of_objects(self):
+        """Case sous la liste « Objets » : G-Code et vue laser suivent la liste, avec un avertissement si une pièce est
+        découpée avant ce qu'elle contient."""
+        from laser_studio.gcode.job import build_job_gcode
+        from laser_studio.models.vector_objects import ShapeObject
+        w = self.win
+        document, saved, layers = w.vector_document, w.vector_document.serialize(), w.job.layers
+        self.addCleanup(document.load, saved)
+        self.addCleanup(w.grbl.update, object_order=False)
+        document.load([])
+        ids = {layer.mode: layer.id for layer in reversed(layers.layers)}
+        names = {mode: layers.get(layer_id).name for mode, layer_id in ids.items()}
+        cut, inside = (ShapeObject("Rectangle", size, size, layer_id=ids[mode])
+                       for mode, size in (("cut", 40), ("mark", 10)))
+        cut.x_mm = cut.y_mm = 50
+        inside.x_mm = inside.y_mm = 65
+        document.add(cut)
+        document.add(inside)                                    # at the top of the list
+        w.tab_vector_editor.objects_panel.order_check.setChecked(True)
+        self.assertTrue(w.grbl.object_order)
+        jobs = []
+
+        def worker(_image, params, layers_data, raster_items=(), **_options):
+            text = build_job_gcode(None, params, layers_data, raster_items=raster_items).gcode
+            jobs.append([line.split("'")[1] for line in text.splitlines() if line.startswith("; --- CALQUE")])
+        with mock.patch("laser_studio.controllers.job.AdvancedGCodeWorker", side_effect=worker), \
+                mock.patch.object(w.job, "_start"):
+            self.assertTrue(w.job.generate())
+            self.assertEqual(w.job._pending_notes, [])
+            with mock.patch.object(w.dialogs, "confirm_default_no", return_value=True) as question:
+                w.vector_editor.object_list.move([(None, inside)], -1)      # "Descendre" button
+            question.assert_called_once()                       # a cut before an engraving: confirmed by the user
+            self.assertTrue(w.job.generate())
+        self.assertEqual(jobs, [[names["mark"], names["cut"]], [names["cut"], names["mark"]]])
+        self.assertIn("ordre de la liste : 1 objet", w.job._pending_notes[0])
+        # The box ticked again by a click while the cut is first: refused, it unticks itself.
+        box = w.tab_vector_editor.objects_panel.order_check
+        box.setChecked(False)
+        with mock.patch.object(w.dialogs, "confirm_default_no", return_value=False):
+            box.click()
+        self.assertEqual((box.isChecked(), w.grbl.object_order), (False, False))
+        box.setChecked(True)
+        # The laser view numbers the paths in the same order: the cut first.
+        with mock.patch.object(w.vector_canvas.laser_view, "show") as show:
+            w.tab_vector_editor.laser_view_check.setChecked(True)
+            self.addCleanup(w.tab_vector_editor.laser_view_check.setChecked, False)
+        widths = [max(x for x, _y in path) - min(x for x, _y in path) for path in show.call_args.args[0]]
+        self.assertEqual([round(width) for width in widths], [40, 10])
+
     def test_camera_tags_reach_the_real_vector_editor(self):
         """Assistant d'alignement de la caméra : « Ajouter les tags à l'éditeur » passe par le vrai contrôleur de
         l'éditeur vectoriel (un faux éditeur, dans test_camera_editor_targets, avait laissé passer un mauvais

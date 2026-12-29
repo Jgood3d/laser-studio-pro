@@ -140,9 +140,11 @@ class SelectionActions:
         if not objects:
             return False
         self.editor.canvas.push_undo_snapshot()
+        before = list(document.objects)
         changed = document.move(objects, step)
         while to_end and changed and document.move(objects, step):
             pass
+        changed = changed and self.editor.keeps_order(before)
         if not changed:
             document.drop_last_snapshot()
         return changed

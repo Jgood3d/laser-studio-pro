@@ -53,7 +53,7 @@ def _path_polygons(path):
     return polygons
 
 
-def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path=True):
+def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path=True, by_object=False):
     """To call in the main (Qt) thread. Converts each VectorObject into purely numeric polygons (mm), grouped by
     layer. No Qt object is kept afterwards -> can be safely passed to a QThread.
 
@@ -65,6 +65,7 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
         objects: drawing objects.
         layer_manager: the `LayersModel`.
         optimize_path: reorder to shorten idle moves.
+        by_object: add "group_objects", the number in `objects` of each group (vector/object_order.py).
 
     Returns:
         {layer id: {"layer", "polygons", "polygon_groups", "tab_points"}}.
@@ -74,12 +75,14 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
         if not layer.enabled:
             continue
         layers_data[layer.id] = {"layer": layer.to_dict(), "polygons": [], "polygon_groups": [], "tab_points": []}
+        if by_object:
+            layers_data[layer.id]["group_objects"] = []
 
     # A plain group gives each of its objects, on its layer; a boolean group (union, difference…)
     # gives its resulting path (GroupObject.engraving_parts).
     # Tabs placed with the mouse (VectorObject.world_tab_points) go to the object's layers: gcode/vector.py
     # places them on the contour passing over them.
-    for obj in objects:
+    for number, obj in enumerate(objects):
         parts = obj.engraving_parts()
         tabs = obj.world_tab_points() if parts else []
         for layer_id, path in parts:
@@ -91,6 +94,8 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
                 # One group per object: filling applies the even-odd rule INSIDE an object (holes),
                 # then joins the objects together (see _scanline_fill_union).
                 layers_data[layer_id]["polygon_groups"].append(poly_points)
+                if by_object:
+                    layers_data[layer_id]["group_objects"].append(number)
             if tabs and tabs[0] not in layers_data[layer_id]["tab_points"]:
                 layers_data[layer_id]["tab_points"].extend(tabs)
 
@@ -105,7 +110,7 @@ def extract_vector_layer_data(objects, layer_manager: LayersModel, optimize_path
     return layers_data
 
 
-def extract_raster_items(objects, layer_manager=None):
+def extract_raster_items(objects, layer_manager=None, by_object=False):
     """Images bound to their parts (models.vector_objects.RasterObject, alone or in a group) -> list of
     gcode.raster_objects.RasterItem, with their place on the bed (arrays and numbers, no Qt object any more). To
     call in the main thread. An image on the "Ignoré" (ignored) layer is not engraved; hidden with an eye, it is,
@@ -114,6 +119,7 @@ def extract_raster_items(objects, layer_manager=None):
     Args:
         objects: drawing objects.
         layer_manager: the `LayersModel`, or None.
+        by_object: give each image the number of its object in `objects`.
 
     Returns:
         The `RasterItem` list.
@@ -122,7 +128,7 @@ def extract_raster_items(objects, layer_manager=None):
     from laser_studio.image.dithering import THRESHOLD
 
     items = []
-    for obj in objects:
+    for number, obj in enumerate(objects):
         if obj.is_ignored():
             continue
         for raster, local in obj.raster_parts():
@@ -134,5 +140,6 @@ def extract_raster_items(objects, layer_manager=None):
                 gray=gray, alpha=alpha, w_mm=raster.width_mm, h_mm=raster.height_mm,
                 affine=(world.m11(), world.m12(), world.m21(), world.m22(), world.dx(), world.dy()),
                 algo=THRESHOLD if as_is else raster.algo, name=getattr(raster, "name", "") or "",
-                lines_mm=raster.lines_mm(), as_is=as_is))
+                lines_mm=raster.lines_mm(), as_is=as_is,
+                object_number=number if by_object else 0))
     return items

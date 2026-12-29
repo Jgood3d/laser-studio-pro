@@ -38,6 +38,7 @@ from laser_studio.gcode import preflight
 from laser_studio.gcode.preview import parse_preview_cached
 from laser_studio.models.vector_objects import IGNORED_LAYER_ID
 from laser_studio.vector import path_checks
+from laser_studio.vector.object_order import loose_objects
 from laser_studio.vector.path_checks import path_issues, remove_duplicates
 from laser_studio.controllers.image_object_actions import remembered_algorithm
 from laser_studio.controllers.workers import AdvancedGCodeWorker, PreviewWorker, ReliefGCodeWorker, TestMatrixWorker
@@ -526,6 +527,7 @@ class JobController(QObject):
             # Engrave before cutting; inner parts before outer ones (see vector/order.py).
             safe_cut_order=self.grbl.safe_cut_order,
             piece_by_piece=self.grbl.piece_by_piece,
+            object_order=self.grbl.object_order,
             merge_edges=self.grbl.merge_edges,
             # Duration estimated as GRBL plans its moves (gcode.timing).
             machine_limits=self.machine_limits(),
@@ -751,12 +753,19 @@ class JobController(QObject):
         # Geometric extraction of the vector layers (text/shapes): done
         # here in the main thread (Qt required), the result is pure
         # text/numbers, with no risk for the thread that will use it.
-        vector_layers_data = extract_vector_layer_data(objects, self.layers, optimize_path=self.placement.optimize_path)
+        vector_layers_data = extract_vector_layer_data(
+            objects, self.layers, optimize_path=self.placement.optimize_path, by_object=params.object_order)
         if not self._check_vector_paths(vector_layers_data):
             return False
         self._pending_notes = self._generation_notes(objects, vector_layers_data)
         # Canvas images: each engraved at its place, with its settings.
-        raster_items = extract_raster_items(objects)
+        raster_items = extract_raster_items(objects, by_object=params.object_order)
+        if params.object_order:
+            boxes = [(item.object_number, item_bounds(item)) for item in raster_items]
+            loose = loose_objects(vector_layers_data,
+                                  [(number, ((x0 + x1) / 2, (y0 + y1) / 2)) for number, (x0, y0, x1, y1) in boxes])
+            if loose:
+                self._pending_notes.append(tr("laser.check_object_order").format(count=len(loose)))
         if not raster_items and not any(data["polygons"] for data in vector_layers_data.values()):
             # An empty G-Code went to "Graver" (engrave) without saying anything: we say why, and stay here.
             disabled = self._disabled_layer_names(objects)
