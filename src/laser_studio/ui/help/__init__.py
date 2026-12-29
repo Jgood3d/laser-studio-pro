@@ -1,4 +1,4 @@
-"""Online documentation: open a page of the site (DOC_URL) in the browser of the system."""
+"""Web pages opened in the browser of the system: online documentation (DOC_URL), videos, online test generator."""
 
 from urllib.parse import urljoin
 
@@ -6,10 +6,10 @@ from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QMessageBox
 
-from laser_studio.core.constants import DOC_LANGUAGES, DOC_URL, HELP_HOME, YOUTUBE_URL
+from laser_studio.core.constants import DOC_LANGUAGES, DOC_URL, HELP_HOME, TEST_GENERATOR_URL, YOUTUBE_URL
 from laser_studio.i18n import get_current_language, tr
 
-__all__ = ["doc_url", "open_documentation", "open_videos"]
+__all__ = ["doc_url", "open_documentation", "open_test_generator", "open_videos"]
 
 
 def doc_url(page=HELP_HOME, language=None):
@@ -51,6 +51,19 @@ def open_videos(parent=None):
         True if the browser opened, False after showing the address to copy.
     """
     return _open_in_browser(YOUTUBE_URL, tr("menu.help.videos"), "help.videos_open_failed", parent)
+
+
+def open_test_generator(parent=None):
+    """Open the online test generator (MGL, by Kpc29Laser) in the browser; if it does not open, give the address to
+    copy.
+
+    Args:
+        parent: parent of the message box.
+
+    Returns:
+        True if the browser opened, False after showing the address to copy.
+    """
+    return _open_in_browser(TEST_GENERATOR_URL, tr("tab.test_matrix"), "matrix.online_open_failed", parent)
 
 
 def _open_in_browser(url, title, failed_key, parent):

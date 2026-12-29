@@ -153,6 +153,11 @@ velocidad distintas. En un retal de su material, muestra de un vistazo el ajuste
 copia en su perfil de material. La prueba también puede hacerse a partir de una imagen: un archivo elegido,
 o la imagen seleccionada en el lienzo (o la única del lienzo), con sus ajustes.
 
+**Más pruebas en línea (MGL)…** abre en el navegador el [multigenerador de Kpc29Laser](https://kpc29laser.fr/MGL/MGL.html),
+un sitio independiente: corte, kerf, profundidad, cuadrícula de colocación. Elija **LaserGRBL**, descargue el
+archivo `.nc` y ábralo con **Archivo › Importar G-Code existente**. Sus potencias van de 0 a 1000: solo son
+correctas si el S-Max de su máquina (`$30`) es 1000. Mire la vista previa antes de empezar.
+
 ### Cámara
 
 Una webcam sobre el área de trabajo muestra la plancha bajo el dibujo del editor vectorial, para colocar

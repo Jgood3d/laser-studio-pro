@@ -154,6 +154,12 @@ Sie dann in Ihr Materialprofil übertragen. Der Test lässt sich auch aus einem 
 Datei oder das auf der Arbeitsfläche ausgewählte Bild (oder das einzige auf der Arbeitsfläche), mit seinen
 Einstellungen.
 
+**Weitere Tests online (MGL)…** öffnet den [Multi-Generator von Kpc29Laser](https://kpc29laser.fr/MGL/MGL.html) im
+Browser, eine unabhängige Website: Schnitt, Kerf, Tiefe, Platzierungsraster. Wählen Sie **LaserGRBL**, laden Sie
+die `.nc`-Datei herunter und öffnen Sie sie mit **Datei › Vorhandenen G-Code importieren**. Die Leistungen reichen
+von 0 bis 1000: Sie stimmen nur, wenn der S-Max Ihrer Maschine (`$30`) 1000 ist. Prüfen Sie vor dem Start die
+Vorschau.
+
 ### Kamera
 
 Eine Webcam über der Arbeitsfläche zeigt die Platte unter der Zeichnung des Vektoreditors, um die Arbeit

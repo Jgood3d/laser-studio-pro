@@ -860,6 +860,38 @@ TEXTS = {
         "de": "TESTMATRIX GENERIEREN",
         "es": "GENERAR MATRIZ DE PRUEBA",
     },
+    "matrix.online": {
+        "fr": "Autres tests en ligne (MGL)…",
+        "en": "More tests online (MGL)…",
+        "de": "Weitere Tests online (MGL)…",
+        "es": "Más pruebas en línea (MGL)…",
+    },
+    "matrix.online_tip": {
+        "fr": "Ouvre dans le navigateur le multi-générateur de Kpc29Laser : puissance et vitesse, coupe, kerf, "
+              "profondeur, grille de placement. Site indépendant de Laser Studio Pro.",
+        "en": "Opens the Kpc29Laser multi-generator in the browser: power and speed, cutting, kerf, depth, placement "
+              "grid. Website independent of Laser Studio Pro.",
+        "de": "Öffnet den Multi-Generator von Kpc29Laser im Browser: Leistung und Geschwindigkeit, Schnitt, Kerf, "
+              "Tiefe, Platzierungsraster. Von Laser Studio Pro unabhängige Website.",
+        "es": "Abre en el navegador el multigenerador de Kpc29Laser: potencia y velocidad, corte, kerf, profundidad, "
+              "cuadrícula de colocación. Sitio independiente de Laser Studio Pro.",
+    },
+    "matrix.online_note": {
+        "fr": "Sur le site, choisissez LaserGRBL et téléchargez le fichier .nc, puis Fichier › Importer un G-Code "
+              "existant. Ses puissances vont de 0 à 1000 : le S-Max de la machine doit être 1000.",
+        "en": "On the website, choose LaserGRBL and download the .nc file, then File › Import Existing G-Code. Its "
+              "powers go from 0 to 1000: the S-Max of the machine must be 1000.",
+        "de": "Auf der Website LaserGRBL wählen und die .nc-Datei herunterladen, dann Datei › Vorhandenen G-Code "
+              "importieren. Die Leistungen reichen von 0 bis 1000: Der S-Max der Maschine muss 1000 sein.",
+        "es": "En el sitio, elija LaserGRBL y descargue el archivo .nc; después, Archivo › Importar G-Code existente. "
+              "Sus potencias van de 0 a 1000: el S-Max de la máquina debe ser 1000.",
+    },
+    "matrix.online_open_failed": {
+        "fr": "Le navigateur ne s'est pas ouvert. Le générateur de tests est à l'adresse :<br>{url}",
+        "en": "The web browser did not open. The test generator is at:<br>{url}",
+        "de": "Der Browser wurde nicht geöffnet. Den Testgenerator finden Sie unter:<br>{url}",
+        "es": "El navegador no se ha abierto. El generador de pruebas está en:<br>{url}",
+    },
     "ui.test_mode": {
         "fr": "Mode de test :",
         "en": "Test mode:",
