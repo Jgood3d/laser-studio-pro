@@ -55,6 +55,21 @@ class TestMatrixWindowTests(unittest.TestCase):
         self.assertFalse(window.isVisible())
         self.assertIs(self.win.main_tabs_view.currentWidget(), self.win.tab_vector_2d)
 
+    def test_online_generator_opens_in_the_browser(self):
+        """« Autres tests en ligne » ouvre le site ; sans navigateur, l'adresse est donnée à copier."""
+        from laser_studio.core.constants import TEST_GENERATOR_URL
+        window = self.open_matrix_window()
+        with mock.patch("laser_studio.ui.help.QDesktopServices.openUrl", side_effect=[True, False]) as opened, \
+                mock.patch("laser_studio.ui.help.QMessageBox") as box:
+            self.win.tab_matrix.online_button.click()
+            box.assert_not_called()
+            self.win.tab_matrix.online_button.click()
+        self.assertEqual(opened.call_args.args[0].toString(), TEST_GENERATOR_URL)
+        self.assertIn(TEST_GENERATOR_URL, box.call_args.args[2])
+        self.assertFalse(self.win.tab_matrix.online_button.isDefault())      # not the Enter key of the window
+        self.assertTrue(window.isVisible())
+        window.close()
+
     def test_window_stays_open_when_generation_cannot_start(self):
         window = self.open_matrix_window()
         self.win.raw_image = None

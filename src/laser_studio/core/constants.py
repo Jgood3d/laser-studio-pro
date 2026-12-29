@@ -17,6 +17,9 @@ DOC_LANGUAGES = ("en", "de", "es")
 # YouTube channel of the project: presentation videos (Aide › Vidéos).
 YOUTUBE_URL = "https://www.youtube.com/@LaserStudioPro"
 
+# Online test generator by Kpc29Laser (Test matrix window): its LaserGRBL output is a G-Code file to import.
+TEST_GENERATOR_URL = "https://kpc29laser.fr/MGL/MGL.html"
+
 # Support address ("À propos et soutien" (about and support) window).
 SUPPORT_EMAIL = "laserstudiopro.support@proton.me"
 

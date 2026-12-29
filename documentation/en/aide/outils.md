@@ -145,6 +145,11 @@ your material, it shows the right setting at a glance, which you then copy into 
 The test can also be made from an image: a chosen file, or the image selected on the canvas (or the only
 one on the canvas), with its settings.
 
+**More tests online (MGL)…** opens the [Kpc29Laser multi-generator](https://kpc29laser.fr/MGL/MGL.html) in the
+browser, an independent website: cutting, kerf, depth, placement grid. Choose **LaserGRBL**, download the `.nc`
+file, then open it with **File › Import Existing G-Code**. Its powers go from 0 to 1000: they are only right if
+the S-Max of your machine (`$30`) is 1000. Check the preview before starting.
+
 ### Camera
 
 A webcam above the bed shows the sheet under the drawing of the vector editor, to place the work exactly

@@ -1,0 +1,2 @@
+**Matrice de test : un lien vers d'autres tests en ligne.** Un bouton ouvre dans le navigateur le multi-générateur de Kpc29Laser (coupe, kerf, profondeur, grille de placement). Son fichier `.nc`, choisi pour LaserGRBL, s'ouvre ensuite par Fichier › Importer un G-Code existant ; la marche à suivre est écrite sous le bouton.
+Code : `ui/settings/test_matrix/page.py`, `ui/help/__init__.py`. Tests : `test_test_matrix_window.py`.

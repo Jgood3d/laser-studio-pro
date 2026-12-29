@@ -8,10 +8,12 @@ from PyQt6.QtWidgets import (
     QHBoxLayout,
     QLabel,
     QPushButton,
+    QVBoxLayout,
     QWidget,
 )
 
 from laser_studio.i18n import tr
+from laser_studio.ui.help import open_test_generator
 from laser_studio.ui.settings.test_matrix.image_test_group import HINT_STYLE, ImageTestGroup
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 
@@ -249,6 +251,7 @@ class TestMatrixPage(QWidget):
 
         form = self._form
         form.addRow(tr("ui.test_mode"), self.mode_combo)
+        form.addRow("", self._online_tests())
         form.addRow(tr("ui.mat_offset_x"), self.offset_x_spin)
         form.addRow(tr("ui.mat_offset_y"), self.offset_y_spin)
         form.addRow(self._min_power_label, self.min_power_spin)
@@ -273,6 +276,20 @@ class TestMatrixPage(QWidget):
         form.addRow(tr("ui.mat_lmm"), self._lines_mm_row())
         form.addRow(tr("ui.mat_laser_cmd"), self.laser_cmd_combo)
         form.addRow("", self.homing_check)
+
+    def _online_tests(self):
+        """Button opening the online test generator, above the way to bring its file back here."""
+        self.online_button = QPushButton(tr("matrix.online"))
+        self.online_button.setAutoDefault(False)         # Enter in a field must not open the browser
+        self.online_button.setToolTip(tr("matrix.online_tip"))
+        self.online_button.clicked.connect(lambda: open_test_generator(self))
+        note = QLabel(tr("matrix.online_note"))
+        note.setWordWrap(True)
+        note.setStyleSheet(HINT_STYLE)
+        column = QVBoxLayout()
+        column.addWidget(self.online_button)
+        column.addWidget(note)
+        return column
 
     def _lines_mm_row(self):
         """Lines/mm, followed by their equivalent in DPI."""

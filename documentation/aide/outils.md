@@ -167,6 +167,12 @@ elle montre d'un coup d'œil le bon réglage, que vous reportez ensuite dans
 votre profil matériau. Le test peut aussi se faire à partir d'une image : un fichier choisi, ou
 l'image sélectionnée sur le canevas (ou la seule du canevas), avec ses réglages.
 
+**Autres tests en ligne (MGL)…** ouvre dans le navigateur le
+[multi-générateur de Kpc29Laser](https://kpc29laser.fr/MGL/MGL.html), un site indépendant : coupe, kerf,
+profondeur, grille de placement. Choisissez **LaserGRBL**, téléchargez le fichier `.nc`, puis ouvrez-le par
+**Fichier › Importer un G-Code existant**. Ses puissances vont de 0 à 1000 : elles ne sont justes que si le
+S-Max de votre machine (`$30`) est 1000. Regardez l'aperçu avant de lancer.
+
 ### Caméra
 
 Une webcam au-dessus du plateau affiche la plaque sous le dessin de l'éditeur vectoriel, pour placer le
