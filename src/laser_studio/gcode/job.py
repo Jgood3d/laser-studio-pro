@@ -56,7 +56,8 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
         total_power_samples.extend(samples)
         report(70)
 
-    vector_overscan_dist = params.overscan_for(params.width_mm) if params.enable_overscan else 0.0
+    # Each filled layer has its own overscan, according to its speed.
+    vector_overscan = params.overscan_for if params.enable_overscan else 0.0
 
     def engrave_images(items, start, end):
         gcode.append("; --- PHASE 1 : GRAVURE IMAGE (IMAGES LIÉES À LEURS PIÈCES) ---")
@@ -69,7 +70,7 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
     def engrave_layers(piece):
         lines, seconds, samples = build_vector_layers_gcode(
             piece, base_offset_x, base_offset_y, params.height_mm,
-            params.laser_cmd, params.s_max, overscan_dist=vector_overscan_dist,
+            params.laser_cmd, params.s_max, overscan_dist=vector_overscan,
             safe_cut_order=params.safe_cut_order, scan_offset=params.scan_offset_mm,
             merge_edges=params.merge_edges and not params.piece_by_piece and not params.object_order,
         )

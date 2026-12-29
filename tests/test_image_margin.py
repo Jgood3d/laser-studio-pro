@@ -48,8 +48,9 @@ class ImageMarginTests(unittest.TestCase):
         # Overscan disabled (global setting or engraving layer): no margin.
         self.assertEqual(gcode.image_origin(_params(enable_overscan=False)), (0.0, 0.0))
         self.assertEqual(gcode.image_origin(_params(image_overscan=False)), (0.0, 0.0))
-        # As a percentage: of the image width (20 mm).
-        self.assertEqual(gcode.image_origin(_params(overscan_mode=OVERSCAN_PERCENT, overscan_pct=10.0)), (2.0, 0.0))
+        # As a percentage: of the speed (1200 mm/min, 20 mm/s).
+        self.assertEqual(gcode.image_origin(_params(
+            overscan_mode=OVERSCAN_PERCENT, overscan_pct=10.0, speed_engrave=1200)), (2.0, 0.0))
         # "Centre" origin: the offset designates the centre of the image, without margin.
         self.assertEqual(gcode.image_origin(_params(origin_pos="center", offset_x=50.0, offset_y=40.0)),
                          (40.0, 35.0))

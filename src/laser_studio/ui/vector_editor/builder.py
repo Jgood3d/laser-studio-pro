@@ -150,11 +150,11 @@ def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, 
 
 
 def build_vector_editor(document, layers, machine, dialogs, parent, *, image_frame, status, show_tab,
-                        overscan_margin=lambda width_mm: 0.0, job_offset=None,
+                        overscan_margin=lambda: 0.0, job_offset=None,
                         set_job_offset=None, grbl=None, configure_focal=None, materials=None):
     """Editor of `document` (VectorDocument) on the layers of `layers`; bed of `machine`. `image_frame()`: frame of
     the canvas image (puzzle); `status(text)`: status bar; `show_tab(tab)`: shows the tab (after an import, a
-    generator); `overscan_margin(width_mm)`: overscan margin in front of an imported drawing; `job_offset()` /
+    generator); `overscan_margin()`: overscan margin in front of an imported drawing; `job_offset()` /
     `set_job_offset(x, y)`: read and change "Position du job" (job position, X / Y offset in mm), which the
     keychain window offers to set. `grbl`: GrblConfig (part by part work, set by serial duplication).
     `configure_focal()`: focal button of the settings of an image; `materials`: ImageMaterials (materials of the
@@ -169,8 +169,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
         image_frame: returns the frame of the canvas image (puzzle).
         status: shows a text in the status bar.
         show_tab: shows the given tab, after an import or a generator.
-        overscan_margin: gives the overscan margin in mm in front of an imported drawing, from its width
-            in mm.
+        overscan_margin: gives the overscan margin in mm in front of an imported drawing.
         job_offset: reads the job position (X and Y offset in mm), None if not available.
         set_job_offset: sets the job position from (x, y) in mm, None if not available.
         grbl: GrblConfig for part by part work, None without it.

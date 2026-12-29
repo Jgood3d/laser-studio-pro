@@ -80,7 +80,7 @@ def image_overscan_distance(params):
         The distance in mm.
     """
     if params.image_overscan_enabled:
-        return params.overscan_for(params.width_mm)
+        return params.overscan_for(params.speed_engrave)
     return 0.0
 
 

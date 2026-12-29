@@ -72,9 +72,14 @@ Verlassen zu bremsen: Die ganze gravierte Fläche wird mit konstanter Geschwindi
 ### Wo man ihn einstellt
 
 - **Datei › Einstellungen › GRBL-Konfiguration**: *Overscan aktivieren*, dann der Modus (**Feste Distanz
-  (mm)** oder **Prozent (%)** der gravierten Breite) und der Wert.
+  (mm)** oder **Prozent der Geschwindigkeit (%)**) und der Wert.
 - Reiter *Konfigurieren*: das Kästchen **Overscan** im rechten Bereich, für jede Ebene mit gefüllter
   Gravur. Es gilt nur, wenn der Overscan in der GRBL-Konfiguration aktiviert ist.
+
+In Prozent folgt die Distanz der Geschwindigkeit jeder Ebene: **Distanz in mm = Geschwindigkeit in
+mm/min ÷ 60 × Prozentsatz**. Mit 2,5 %, dem Standardwert, ergeben 3000 mm/min auf jeder Seite 1,25 mm und
+6000 mm/min 2,5 mm. Ändert man die Geschwindigkeit einer Ebene, ändert sich also auch der Platzbedarf um die
+Zeichnung. Bleiben die Ränder dunkel, erhöhen Sie den Prozentsatz.
 
 Der Overscan hat keine Wirkung auf Schneiden und Markieren, die den Umrissen folgen.
 

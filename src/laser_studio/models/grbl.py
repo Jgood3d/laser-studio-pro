@@ -47,7 +47,7 @@ class GrblConfig(SettingsModel):
         "overscan_enabled": (bool, True),
         "overscan_mode": (int, OVERSCAN_FIXED),
         "overscan_dist_mm": (float, 2.5),
-        "overscan_pct": (float, 5.0),
+        "overscan_pct": (float, 2.5),
         "scan_offset_mm": (float, 0.0),
         # Laser power during framing, in % of S-Max: enough to see the dot without marking. Some
         # diodes only light up from 1 or 2%; 0: framing with laser off.

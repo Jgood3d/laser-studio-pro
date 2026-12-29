@@ -42,7 +42,7 @@ def is_separation_image(obj):
 
 
 class SeparationImage(QObject):
-    """`editor`: VectorEditorController; `overscan_margin(width_mm)`: margin left on the left for overscan. Signals:
+    """`editor`: VectorEditorController; `overscan_margin()`: margin left on the left for overscan. Signals:
     engraved_changed (the image or its settings changed: black layer and previews to redo), resolution_changed
     (its resolution changed: the density of the tone too).
     """
@@ -50,7 +50,7 @@ class SeparationImage(QObject):
     engraved_changed = pyqtSignal()
     resolution_changed = pyqtSignal()
 
-    def __init__(self, editor, overscan_margin=lambda width_mm: 0.0, parent=None):
+    def __init__(self, editor, overscan_margin=lambda: 0.0, parent=None):
         super().__init__(parent)
         self.editor = editor
         self._overscan_margin = overscan_margin
@@ -132,7 +132,7 @@ class SeparationImage(QObject):
         editor = self.editor
         if obj is None:
             values = {**GLASS_SETTINGS, "algorithm": remembered_algorithm()}
-            frame = (self._overscan_margin(w_mm), 0.0, w_mm, h_mm)
+            frame = (self._overscan_margin(), 0.0, w_mm, h_mm)
             obj = legacy_image_object(gray, frame, values, focal_to_lmm(editor.machine.focal),
                                       editor.layers.layer_for_role("engrave").id, encoded=encoded)
             if encoded:

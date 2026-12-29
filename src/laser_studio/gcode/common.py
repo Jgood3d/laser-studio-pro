@@ -38,21 +38,22 @@ def power_value(percent, s_max):
     return max(0, int(round(float(percent) / 100.0 * float(s_max))))
 
 
-def overscan_distance(mode, pct, dist, width_mm):
-    """Overscan distance (mm): `pct` % of `width_mm` (engraved width) in OVERSCAN_PERCENT mode, otherwise the fixed
-    distance `dist`. Does not check whether overscan is enabled: that is up to the caller.
+def overscan_distance(mode, pct, dist, speed):
+    """Overscan distance (mm): in OVERSCAN_PERCENT mode, `pct` % of the speed in mm/s (100 mm/s at 2.5 %:
+    2.5 mm), otherwise the fixed distance `dist`. The faster the head, the more room it needs to get up to
+    speed. Does not check whether overscan is enabled: that is up to the caller.
 
     Args:
         mode: overscan mode; `OVERSCAN_PERCENT` or fixed distance.
-        pct: percentage of the width.
+        pct: percentage of the speed.
         dist: fixed distance in mm.
-        width_mm: engraved width in mm.
+        speed: engraving speed in mm/min.
 
     Returns:
         The distance in mm.
     """
     if mode == OVERSCAN_PERCENT:
-        return width_mm * (pct / 100.0)
+        return speed / 60.0 * (pct / 100.0)
     return dist
 
 

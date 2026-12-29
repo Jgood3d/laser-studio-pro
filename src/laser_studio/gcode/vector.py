@@ -353,8 +353,9 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
     (origin bottom left, Y increasing upwards) through VectorObject.world_transform: no further inversion is needed
     here (unlike image engraving / imported SVG cutting, which remain top left / Y downwards).
 
-    overscan_dist (mm): overscan distance applied to the fill lines (ENGRAVE_MODE mode, filled engraving), as for
-    image engraving — the laser stays off during the overshoot on both sides.
+    overscan_dist (mm, or function giving it from the speed of the layer): overscan distance applied to the fill
+    lines (ENGRAVE_MODE mode, filled engraving), as for image engraving — the laser stays off during the overshoot on
+    both sides.
 
     safe_cut_order: engrave before cutting (the cutting layers come after the others) and, within a cutting layer,
     cut the inner contours before those containing them (see vector_order): a part does not move before its details
@@ -374,7 +375,7 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
         h_mm: height of the job in mm.
         laser_cmd: "M3" or "M4".
         s_max: S value of 100 %.
-        overscan_dist: overscan of the fills in mm.
+        overscan_dist: overscan of the fills in mm, or function speed (mm/min) -> mm.
         safe_cut_order: cut after engraving, inside before outside.
         scan_offset: shift of the return lines in mm.
         merge_edges: cut common edges once.
@@ -417,7 +418,9 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
         # Laser command and overscan of THIS layer (global settings if the layer has none of its own).
         cmd = layer_laser_cmd(layer, laser_cmd)
         moves.laser(cmd)
-        layer_overscan = overscan_dist if layer_overscan_enabled(layer, True) else 0.0
+        layer_overscan = 0.0
+        if layer_overscan_enabled(layer, True):
+            layer_overscan = overscan_dist(speed) if callable(overscan_dist) else overscan_dist
 
         if layer["mode"] == ENGRAVE_MODE:
             ys = [p[1] for poly in polygons for p in poly]

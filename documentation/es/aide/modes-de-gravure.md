@@ -72,9 +72,14 @@ grabada se graba a velocidad constante.
 ### Dónde ajustarlo
 
 - **Archivo › Ajustes › Configuración GRBL**: *Activar sobrebarrido*, después el modo (**Distancia fija
-  (mm)**, o **Porcentaje (%)** del ancho grabado) y el valor.
+  (mm)**, o **Porcentaje de la velocidad (%)**) y el valor.
 - Pestaña *Configurar*: la casilla **Sobrebarrido** del panel derecho, para cada capa de grabado relleno.
   Solo se aplica si el sobrebarrido está activado en la Configuración GRBL.
+
+En porcentaje, la distancia sigue la velocidad de cada capa: **distancia en mm = velocidad en
+mm/min ÷ 60 × porcentaje**. Con un 2,5 %, el valor por defecto, 3000 mm/min dan 1,25 mm a cada lado y 6000 mm/min
+dan 2,5 mm. Cambiar la velocidad de una capa cambia, pues, también el espacio ocupado alrededor del dibujo. Si los
+bordes siguen oscuros, aumente el porcentaje.
 
 El sobrebarrido no tiene efecto en el corte ni en el marcado, que siguen contornos.
 

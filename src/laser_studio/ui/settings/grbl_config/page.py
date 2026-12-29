@@ -106,7 +106,8 @@ class GrblConfigPage(QWidget):
             self._show_overscan_value
         )
         self.overscan_dist_spin = self._overscan_spin(2.5, " mm")
-        self.overscan_pct_spin = self._overscan_spin(5.0, " %")
+        self.overscan_pct_spin = self._overscan_spin(2.5, " %")
+        self.overscan_pct_spin.setToolTip(tr("ui.overscan_pct_tip"))
         self._overscan_stack = QStackedWidget()
         self._overscan_stack.addWidget(self.overscan_dist_spin)
         self._overscan_stack.addWidget(self.overscan_pct_spin)
@@ -157,7 +158,7 @@ class GrblConfigPage(QWidget):
 
     @staticmethod
     def _overscan_spin(value, suffix):
-        """Overscan value: distance (mm) or part of the width (%)."""
+        """Overscan value: distance (mm) or part of the speed (%)."""
         return double_spin(0.0, 50.0, value, decimals=1, step=0.1, suffix=suffix)
 
     @staticmethod
