@@ -72,6 +72,8 @@ class LayerManagerWidget(QWidget):
         # Machine" (machine settings) — same link logic as the "Image & Filtres" tab
         # ("Focale laser" (laser focal) mode for the dithering line interval).
         self.focal_getter = focal_getter
+        # accepts_move(layer id, delta): False refuses the move (OrderGuard, set by the main window).
+        self.accepts_move = None
         # Editors of each row, by layer identifier: {setting: widget}.
         self._editors = {}
 
@@ -658,7 +660,10 @@ class LayerManagerWidget(QWidget):
         row = self.table.currentRow()
         if row < 0 or row >= len(self.mgr.layers):
             return
-        new_row = self.mgr.move_layer(self.mgr.layers[row].id, delta)
+        layer_id = self.mgr.layers[row].id
+        if self.accepts_move is not None and not self.accepts_move(layer_id, delta):
+            return
+        new_row = self.mgr.move_layer(layer_id, delta)
         if new_row is None:
             return
         self.table.setCurrentCell(new_row, 1)

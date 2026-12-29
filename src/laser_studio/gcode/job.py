@@ -8,6 +8,7 @@ from laser_studio.gcode.common import GcodeResult, job_duration, start_lines
 from laser_studio.gcode.raster import raster_image_gcode
 from laser_studio.gcode.raster_objects import raster_objects_gcode
 from laser_studio.gcode.vector import build_vector_layers_gcode
+from laser_studio.vector.object_order import object_steps
 from laser_studio.vector.order import split_into_pieces
 
 
@@ -55,33 +56,52 @@ def build_job_gcode(processed_array, params, vector_layers_data=None, progress=N
         total_power_samples.extend(samples)
         report(70)
 
-    if raster_items:
+    vector_overscan_dist = params.overscan_for(params.width_mm) if params.enable_overscan else 0.0
+
+    def engrave_images(items, start, end):
         gcode.append("; --- PHASE 1 : GRAVURE IMAGE (IMAGES LIÉES À LEURS PIÈCES) ---")
-        lines, seconds, samples = raster_objects_gcode(raster_items, params,
-                                                       progress=lambda pct: report(int(pct * 0.85)))
+        lines, seconds, samples = raster_objects_gcode(
+            items, params, progress=lambda pct: report(int(start + pct * (end - start) / 100)))
         gcode.extend(lines)
-        total_time_seconds += seconds
         total_power_samples.extend(samples)
+        return seconds
 
-    report(85)
+    def engrave_layers(piece):
+        lines, seconds, samples = build_vector_layers_gcode(
+            piece, base_offset_x, base_offset_y, params.height_mm,
+            params.laser_cmd, params.s_max, overscan_dist=vector_overscan_dist,
+            safe_cut_order=params.safe_cut_order, scan_offset=params.scan_offset_mm,
+            merge_edges=params.merge_edges and not params.piece_by_piece and not params.object_order,
+        )
+        gcode.extend(lines)
+        total_power_samples.extend(samples)
+        return seconds
 
-    if vector_layers_data:
-        gcode.append("; --- PHASE 3 : CALQUES VECTORIELS (TEXTE & FORMES) ---")
-        vector_overscan_dist = params.overscan_for(params.width_mm) if params.enable_overscan else 0.0
-        # Part by part: each part engraved then cut before the next one (vector/order.py).
-        pieces = split_into_pieces(vector_layers_data) if params.piece_by_piece else [vector_layers_data]
-        for number, piece in enumerate(pieces, 1):
-            if len(pieces) > 1:
-                gcode.append(f"; --- PIÈCE {number}/{len(pieces)} ---")
-            layer_gcode, layer_time, layer_power_samples = build_vector_layers_gcode(
-                piece, base_offset_x, base_offset_y, params.height_mm,
-                params.laser_cmd, params.s_max, overscan_dist=vector_overscan_dist,
-                safe_cut_order=params.safe_cut_order, scan_offset=params.scan_offset_mm,
-                merge_edges=params.merge_edges and not params.piece_by_piece,
-            )
-            gcode.extend(layer_gcode)
-            total_time_seconds += layer_time
-            total_power_samples.extend(layer_power_samples)
+    if params.object_order:
+        # In the order of the list of objects: each one entirely (images, then layers) before the next one.
+        raster_items = raster_items or []
+        steps = object_steps(vector_layers_data or {}, {item.object_number for item in raster_items})
+        for number, step in enumerate(steps, 1):
+            gcode.append(f"; --- OBJET {number}/{len(steps)} ---")
+            start, end = 85 * (number - 1) / len(steps), 85 * number / len(steps)
+            if step.images:
+                total_time_seconds += engrave_images(
+                    [item for item in raster_items if item.object_number in step.images], start, end)
+            if step.layers_data:
+                total_time_seconds += engrave_layers(step.layers_data)
+            report(int(end))
+    else:
+        if raster_items:
+            total_time_seconds += engrave_images(raster_items, 0, 85)
+        report(85)
+        if vector_layers_data:
+            gcode.append("; --- PHASE 3 : CALQUES VECTORIELS (TEXTE & FORMES) ---")
+            # Part by part: each part engraved then cut before the next one (vector/order.py).
+            pieces = split_into_pieces(vector_layers_data) if params.piece_by_piece else [vector_layers_data]
+            for number, piece in enumerate(pieces, 1):
+                if len(pieces) > 1:
+                    gcode.append(f"; --- PIÈCE {number}/{len(pieces)} ---")
+                total_time_seconds += engrave_layers(piece)
 
     end_gcode = params.end_gcode.strip()
     if end_gcode:

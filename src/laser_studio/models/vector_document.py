@@ -275,6 +275,15 @@ class VectorDocument(QObject):
             self.order_changed.emit()
         return changed
 
+    def restore_order(self, order):
+        """Put the objects back in an earlier order (a move refused by the user).
+
+        Args:
+            order: the same objects, in the order to restore.
+        """
+        self.objects[:] = order
+        self.order_changed.emit()
+
     # -- open group
 
     def is_outside(self, obj):

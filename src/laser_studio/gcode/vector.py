@@ -216,7 +216,7 @@ def _layer_lead(layer):
         return 0.0
 
 
-def _tabbed_polygons(polygons, count, width, manual=()):
+def _tabbed_polygons(polygons, count, width, manual=(), depths=None):
     """Cutting paths with their holding tabs: (new list of paths, number of tabs placed, parallel list: True for a
     section coming from a contour with tabs).
 
@@ -230,11 +230,13 @@ def _tabbed_polygons(polygons, count, width, manual=()):
         count: tabs per contour.
         width: tab width in mm.
         manual: (x, y) tabs placed by hand.
+        depths: nesting depth of each contour; None: computed among `polygons`.
 
     Returns:
         (paths, number of tabs, parallel list of flags).
     """
-    depths = nesting_depths(polygons)
+    if depths is None:
+        depths = nesting_depths(polygons)
     result, placed, is_run = [], 0, []
     for poly, depth in zip(polygons, depths):
         centres = manual_centres(poly, manual) if manual else []
@@ -257,7 +259,7 @@ def _tabbed_polygons(polygons, count, width, manual=()):
     return result, placed, is_run
 
 
-def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
+def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges, whole=None):
     """Contours of a layer ready to follow: kerf compensated and common edges merged (cutting), then safe cutting
     order. Return (contours, kerf note or None, edges note or None).
 
@@ -266,6 +268,7 @@ def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
         polygons: contours of the layer.
         safe_cut_order: cut inner contours first.
         merge_edges: cut common edges once.
+        whole: vector.object_order.LayerContours of the whole layer when `polygons` is only a part of it.
 
     Returns:
         (contours, kerf note or None, edges note or None).
@@ -275,7 +278,8 @@ def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
     kerf_note = None
     kerf_width = _layer_kerf(layer) if layer["mode"] == CUT_MODE else 0.0
     if kerf_width > 0:
-        polygons, n_shifted, n_skipped = compensate_kerf(polygons, kerf_width)
+        polygons, n_shifted, n_skipped = (whole.compensated(polygons, kerf_width) if whole is not None
+                                          else compensate_kerf(polygons, kerf_width))
         kerf_note = f"; Compensation du kerf : {kerf_width:g} mm ({n_shifted} contours décalés)"
         if n_skipped:
             kerf_note += f" ; ATTENTION : {n_skipped} contour(s) trop fin(s), non compensé(s)"
@@ -289,7 +293,7 @@ def _prepared_polygons(layer, polygons, safe_cut_order, merge_edges):
     return polygons, kerf_note, merge_note
 
 
-def _cut_polygons(layer, polygons, manual=()):
+def _cut_polygons(layer, polygons, manual=(), whole=None):
     """Cut sections of a contour layer, holding tabs removed (cutting): (sections, number of tabs, parallel list True
     for a section coming from a contour with tabs, width of the tabs). `manual`: tabs placed with the mouse (x, y),
     valid even if the spread tabs of the layer are switched off.
@@ -298,6 +302,7 @@ def _cut_polygons(layer, polygons, manual=()):
         layer: layer settings dictionary.
         polygons: prepared contours.
         manual: (x, y) tabs placed by hand.
+        whole: contours of the whole layer when `polygons` is only a part of it.
 
     Returns:
         (sections, number of tabs, flags, tab width in mm).
@@ -306,7 +311,8 @@ def _cut_polygons(layer, polygons, manual=()):
     if manual and tab_width <= 0:
         tab_width = _layer_tab_width(layer)
     if layer["mode"] == CUT_MODE and (tab_count > 0 or manual):
-        cut, n_tabs, is_tab_run = _tabbed_polygons(polygons, tab_count, tab_width, manual)
+        cut, n_tabs, is_tab_run = _tabbed_polygons(
+            polygons, tab_count, tab_width, manual, whole.depths(polygons) if whole is not None else None)
         return cut, n_tabs, is_tab_run, tab_width
     return polygons, 0, [False] * len(polygons), tab_width
 
@@ -332,8 +338,9 @@ def contour_preview(layers_data, safe_cut_order=False, merge_edges=False):
         layer, polygons = data["layer"], data["polygons"]
         if not polygons or layer["mode"] == ENGRAVE_MODE:
             continue
-        polygons, _kerf, _merge = _prepared_polygons(layer, polygons, safe_cut_order, merge_edges)
-        cut = _cut_polygons(layer, polygons, data.get("tab_points", ()))[0]
+        whole = data.get("whole_layer")
+        polygons, _kerf, _merge = _prepared_polygons(layer, polygons, safe_cut_order, merge_edges, whole)
+        cut = _cut_polygons(layer, polygons, data.get("tab_points", ()), whole)[0]
         result.append((layer, [p for p in cut if len(p) >= 2]))
     return result
 
@@ -392,7 +399,8 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
         polygons = data["polygons"]
         if not polygons:
             continue
-        polygons, kerf_note, merge_note = _prepared_polygons(layer, polygons, safe_cut_order, merge_edges)
+        whole = data.get("whole_layer")     # job in the order of the objects: the layer comes in several steps
+        polygons, kerf_note, merge_note = _prepared_polygons(layer, polygons, safe_cut_order, merge_edges, whole)
 
         gcode.append(f"; --- CALQUE '{layer['name']}' [{layer['mode']}] ---")
         if bool(layer.get("air", False)) != air_on:
@@ -500,7 +508,8 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             # was indeed present. We force at least 1 pass.
             n_passes = max(1, int(layer.get("passes") or 1))
             # Holding tabs (cutting layer only): see _tabbed_polygons.
-            cut_polygons, n_tabs, is_tab_run, tab_width = _cut_polygons(layer, polygons, data.get("tab_points", ()))
+            cut_polygons, n_tabs, is_tab_run, tab_width = _cut_polygons(
+                layer, polygons, data.get("tab_points", ()), whole)
             if n_tabs:
                 gcode.append(f"; Ponts de maintien : {n_tabs} (largeur {tab_width:g} mm)")
             # Lead-in and lead-out arcs (cutting layer only): on closed contours that have no
@@ -513,7 +522,9 @@ def build_vector_layers_gcode(layers_data, base_offset_x, base_offset_y, h_mm,
             # it is.
             stagger = layer["mode"] == CUT_MODE and n_passes > 1
             plain_paths = cut_polygons
-            lead_ctx = lead_context(polygons) if lead_radius > 0 else None
+            lead_ctx = None
+            if lead_radius > 0:
+                lead_ctx = whole.leads() if whole is not None else lead_context(polygons)
             passes_paths, n_led, n_no_room = [], 0, 0
             for pass_num in range(n_passes):
                 if stagger and pass_num > 0:

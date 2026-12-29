@@ -407,6 +407,12 @@ TEXTS = {
         "de": "Ebene „{name}“: {count} kleine Innenkontur(en) (unter {size:.0f} mm) ohne Haltestege geschnitten: die Reststücke können fallen oder sich unter dem Laser verschieben.",
         "es": "capa «{name}»: {count} contorno(s) interior(es) pequeño(s) (menos de {size:.0f} mm) cortado(s) sin puentes: los recortes pueden caer o moverse bajo el láser.",
     },
+    "laser.check_object_order": {
+        "fr": "ordre de la liste : {count} objet(s) passe(nt) après la découpe de la pièce qui les contient. La pièce peut avoir bougé : placez sa découpe plus bas dans la liste.",
+        "en": "list order: {count} object(s) come after the cut of the part containing them. The part may have moved: put its cut lower in the list.",
+        "de": "Listenreihenfolge: {count} Objekt(e) kommen nach dem Schnitt des Teils, in dem sie liegen. Das Teil kann sich bewegt haben: Setzen Sie seinen Schnitt weiter unten in die Liste.",
+        "es": "orden de la lista: {count} objeto(s) van después del corte de la pieza que los contiene. La pieza puede haberse movido: ponga su corte más abajo en la lista.",
+    },
     "laser.check_risky": {
         "fr": "des lignes modifient la configuration du graveur ou dépassent le S-Max ({smax}) :\n    {lines}",
         "en": "some lines change the engraver configuration or exceed S-Max ({smax}):\n    {lines}",

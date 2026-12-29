@@ -807,6 +807,20 @@ duplizieren*) graviert und schneidet jedes Teil, bevor es zum nächsten geht, vo
 Unterbrechung kostet nur das aktuelle Teil. Ein Teil ist ein Schnittumriss mit allem, was er enthält
 (Löcher, Gravuren, Text); was in keinem Teil liegt, kommt ans Ende. Diese Wahl wird im Projekt gespeichert.
 
+**Der Objektliste folgen.** Das Kästchen **In Listenreihenfolge gravieren** unter der Liste **Objekte** lässt den
+Auftrag dieser Liste von oben nach unten folgen: Jedes Objekt wird fertig, bevor das nächste beginnt, unabhängig
+von seiner Ebene. Ändern Sie die Reihenfolge mit den Pfeilen unter der Liste und erzeugen Sie den G-Code neu. Die
+Laseransicht zeigt die Reihenfolge der Konturen.
+
+- Eine Gruppe zählt als ein einziges Objekt: Ihr Inhalt behält die übliche Reihenfolge (gravieren, dann schneiden).
+- Setzen Sie die Schnitte ans Ende der Liste. Rückt ein Schnitt vor eine Gravur, fragt das Programm nach; **Nein**
+  setzt das Objekt zurück. Ein Teil, das vor seinem Inhalt geschnitten wird, wird auch beim Start gemeldet: Es kann
+  sich bewegt haben.
+- Viele einzeln gravierte Objekte dauern länger als die ganze Ebene in einem Durchgang.
+
+Diese Wahl wird im Projekt gespeichert. Sie ersetzt **Teil für Teil**: Ein Haken entfernt den anderen. Gemeinsame
+Kanten werden dann nicht zusammengefasst.
+
 ## Einige Anwendungsbeispiele
 
 **Ein Schlüsselanhänger aus Holz mit einem Namen**

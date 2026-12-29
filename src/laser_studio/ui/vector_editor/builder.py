@@ -12,9 +12,11 @@ from PyQt6.QtCore import QTimer
 from laser_studio.controllers.generators import GeneratorsController
 from laser_studio.controllers.laser_view import LaserViewController
 from laser_studio.controllers.layout import LayoutController
+from laser_studio.controllers.order_guard import OrderGuard
 from laser_studio.controllers.plates import PlateQueueController, PlatesController
 from laser_studio.controllers.vector_editor import VectorEditorController
 from laser_studio.models.image_materials import ImageMaterials
+from laser_studio.ui.binding import bind
 from laser_studio.ui.vector_editor.image.settings_actions import connect_settings_actions
 from laser_studio.ui.vector_editor.image.resolution_box import RESOLUTION_LMM
 from laser_studio.ui.utils import busy_cursor
@@ -196,6 +198,13 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     for signal in (document.object_added, document.object_removed, document.objects_changed,
                    document.objects_reset, document.order_changed, layers.changed, machine.changed):
         signal.connect(laser_view.schedule)
+    if grbl is not None:
+        grbl.changed.connect(laser_view.schedule)                 # order of the job, common edges
+        bind(tab.objects_panel.order_check, grbl, "object_order")
+        controller.order_guard = OrderGuard(document, layers, grbl, dialogs)
+        # `clicked`, after the binding: only a click of the user, not the opening of a project.
+        tab.objects_panel.order_check.clicked.connect(lambda _checked: controller.order_guard.confirm_list_order())
+    tab.objects_panel.order_check.setVisible(grbl is not None)
     commands = {**controller.commands(), **generators.commands(), **layout.commands(), **plates.commands()}
     tab.command.connect(lambda name: commands[name]())
     # Keyboard and right click of the canvas: same commands as the tab buttons.

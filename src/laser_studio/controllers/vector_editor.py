@@ -89,6 +89,7 @@ class VectorEditorController(QObject):
         self.forms = forms
         self._overscan_margin = overscan_margin
         self.plates = None                    # PlatesController, set by build_vector_editor
+        self.order_guard = None               # OrderGuard (a cut before an engraving), set by build_vector_editor
         self._last_nudge_time = -1e9          # arrows: close presses = a single undo step
         self._last_text_edit = (None, None, -1e9)   # (text, settings, time) of the last input (set_text_…)
         self.importer = VectorImporter(self)
@@ -104,6 +105,20 @@ class VectorEditorController(QObject):
         self.text_follow = TextFollowActions(self)
         self.object_list = ObjectListActions(self)
         self.images = ImageObjectActions(self)
+
+    def keeps_order(self, before):
+        """After a change of order: ask if it puts a cut before an engraving, and go back if the user refuses.
+
+        Args:
+            before: order of the objects before the change.
+
+        Returns:
+            True if the new order is kept.
+        """
+        if self.order_guard is None or self.order_guard.accepts(before):
+            return True
+        self.document.restore_order(before)
+        return False
 
     @contextmanager
     def changing(self, objects, show=True):
