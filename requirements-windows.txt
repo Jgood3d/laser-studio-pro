@@ -20,6 +20,8 @@ svg.path>=6.3
 # évite aussi d'embarquer une deuxième copie de Qt (Qt5) dans l'exécutable.
 # Ne pas l'installer en même temps qu'un autre paquet opencv-python* (même module cv2).
 opencv-contrib-python-headless>=4.8
+# Noms des caméras tels que Windows les affiche ; sans lui, « Camera 0 », « Camera 1 »…
+cv2-enumerate-cameras>=1.4
 scipy>=1.11
 
 # Optionnel : accélère le tramage (dithering) d'image.

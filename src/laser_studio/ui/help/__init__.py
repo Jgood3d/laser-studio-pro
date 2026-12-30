@@ -6,7 +6,9 @@ from PyQt6.QtCore import Qt, QUrl
 from PyQt6.QtGui import QDesktopServices
 from PyQt6.QtWidgets import QMessageBox
 
-from laser_studio.core.constants import DOC_LANGUAGES, DOC_URL, HELP_HOME, TEST_GENERATOR_URL, YOUTUBE_URL
+from laser_studio.core.constants import (
+    DOC_LANGUAGES, DOC_URL, HELP_HOME, TEST_GENERATOR_BETA_URL, TEST_GENERATOR_URL, YOUTUBE_URL,
+)
 from laser_studio.i18n import get_current_language, tr
 
 __all__ = ["doc_url", "open_documentation", "open_test_generator", "open_videos"]
@@ -53,17 +55,19 @@ def open_videos(parent=None):
     return _open_in_browser(YOUTUBE_URL, tr("menu.help.videos"), "help.videos_open_failed", parent)
 
 
-def open_test_generator(parent=None):
+def open_test_generator(parent=None, beta=False):
     """Open the online test generator (MGL, by Kpc29Laser) in the browser; if it does not open, give the address to
     copy.
 
     Args:
         parent: parent of the message box.
+        beta: True for the beta version of the generator.
 
     Returns:
         True if the browser opened, False after showing the address to copy.
     """
-    return _open_in_browser(TEST_GENERATOR_URL, tr("tab.test_matrix"), "matrix.online_open_failed", parent)
+    return _open_in_browser(TEST_GENERATOR_BETA_URL if beta else TEST_GENERATOR_URL, tr("tab.test_matrix"),
+                            "matrix.online_open_failed", parent)
 
 
 def _open_in_browser(url, title, failed_key, parent):

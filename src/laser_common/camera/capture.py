@@ -1,10 +1,14 @@
 """Opening a webcam and capturing images from it (OpenCV, without Qt)."""
 from __future__ import annotations
 
+import logging
+import sys
 from dataclasses import dataclass
 
 import cv2
 import numpy as np
+
+log = logging.getLogger("laser_common.camera")
 
 
 @dataclass
@@ -16,11 +20,52 @@ class CameraDevice:
     height: int = 0
 
 
-def list_cameras(max_index: int = 8) -> list[CameraDevice]:
-    """List the accessible webcams (indices 0 … max_index-1).
+def _windows_names(backend):
+    """{index: name} of the cameras as Windows shows them, in the numbering of the OpenCV backend `backend` ("MSMF" or
+    "DSHOW"); empty if the cv2_enumerate_cameras package is missing or fails."""
+    try:
+        from cv2_enumerate_cameras import enumerate_cameras
+        return {camera.index: camera.name for camera in enumerate_cameras(getattr(cv2, f"CAP_{backend}"))}
+    except Exception:   # names are a comfort: never a reason to lose the cameras
+        log.warning("Noms des caméras illisibles (%s)", backend, exc_info=True)
+        return {}
 
-    On Linux the name stays generic ("Camera 0") for lack of a stable API without extra dependencies; on Windows
-    OpenCV sometimes returns a more telling label through the MSMF / DSHOW backends.
+
+def _linux_name(index):
+    """Name given by the kernel to /dev/video<index>, or ""; "Webcam HD: Webcam HD", often repeated and cut, is said
+    once."""
+    try:
+        with open(f"/sys/class/video4linux/video{index}/name", encoding="utf-8", errors="replace") as file:
+            name = file.read().strip()
+    except OSError:
+        return ""
+    first, _sep, rest = name.partition(": ")
+    return first if first.startswith(rest) else name
+
+
+def _system_names(backends):
+    """Names of the cameras in the system.
+
+    Args:
+        backends: {index: name of the OpenCV backend which opened the camera}. Each backend has its own numbering:
+            the name must be looked for in the one which will be used.
+
+    Returns:
+        {index: name}, without the cameras whose name is unknown.
+    """
+    if sys.platform == "win32":
+        known = {backend: _windows_names(backend) for backend in set(backends.values()) & {"MSMF", "DSHOW"}}
+        names = {index: known.get(backend, {}).get(index, "") for index, backend in backends.items()}
+    elif sys.platform.startswith("linux"):
+        names = {index: _linux_name(index) for index in backends}
+    else:
+        names = {}
+    return {index: name.strip() for index, name in names.items() if name and name.strip()}
+
+
+def list_cameras(max_index: int = 8) -> list[CameraDevice]:
+    """List the accessible webcams (indices 0 … max_index-1), with the name the system gives them ("Integrated
+    Camera"); failing that, "Camera 0". Identical cameras are numbered: "HD Webcam", "HD Webcam (2)".
 
     Args:
         max_index: number of indices probed, from 0.
@@ -28,21 +73,23 @@ def list_cameras(max_index: int = 8) -> list[CameraDevice]:
     Returns:
         One `CameraDevice` per webcam that opens, with its default frame size in pixels.
     """
-    devices: list[CameraDevice] = []
+    sizes: dict[int, tuple[int, int]] = {}
+    backends: dict[int, str] = {}
     for i in range(max_index):
         cap = cv2.VideoCapture(i, cv2.CAP_ANY)
-        if not cap.isOpened():
-            cap.release()
-            continue
-        w = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0)
-        h = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0)
-        # Attempt to read a name (often empty outside Windows).
-        name = f"Camera {i}"
-        backend = cap.getBackendName() if hasattr(cap, "getBackendName") else ""
-        if backend:
-            name = f"Camera {i} ({backend})"
-        devices.append(CameraDevice(index=i, name=name, width=w, height=h))
+        if cap.isOpened():
+            sizes[i] = (int(cap.get(cv2.CAP_PROP_FRAME_WIDTH) or 0), int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT) or 0))
+            backends[i] = cap.getBackendName()
         cap.release()
+    names = _system_names(backends) if backends else {}
+    devices: list[CameraDevice] = []
+    seen: dict[str, int] = {}
+    for i, (width, height) in sizes.items():
+        name = names.get(i, f"Camera {i}")
+        seen[name] = seen.get(name, 0) + 1
+        if seen[name] > 1:
+            name = f"{name} ({seen[name]})"
+        devices.append(CameraDevice(index=i, name=name, width=width, height=height))
     return devices
 
 

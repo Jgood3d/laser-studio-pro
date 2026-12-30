@@ -167,6 +167,9 @@ class CameraController(QObject):
         if profile is None:
             profile = CameraProfile(device_id=device_id, display_name=display_name or device_id)
             save_profile(profile)
+        elif display_name and profile.display_name != display_name:
+            profile.display_name = display_name         # profile created before the real names were known
+            save_profile(profile)
         self._profile = profile
         app_preferences().set(self.SETTINGS_KEY, device_id)
         self.profile_changed.emit()

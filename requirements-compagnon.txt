@@ -15,3 +15,5 @@ zeroconf>=0.47
 gunicorn>=23; sys_platform != "win32"
 # Facultatif : caméras (photo, flux MJPEG). Sans lui, le Compagnon fonctionne sans caméra.
 opencv-python-headless>=4.8
+# Noms des caméras tels que Windows les affiche ; sans lui, « Camera 0 », « Camera 1 »…
+cv2-enumerate-cameras>=1.4; sys_platform == "win32"

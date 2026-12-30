@@ -278,16 +278,22 @@ class TestMatrixPage(QWidget):
         form.addRow("", self.homing_check)
 
     def _online_tests(self):
-        """Button opening the online test generator, above the way to bring its file back here."""
+        """Buttons opening the online test generator (current version, beta), above the way to bring its file back
+        here."""
         self.online_button = QPushButton(tr("matrix.online"))
         self.online_button.setAutoDefault(False)         # Enter in a field must not open the browser
         self.online_button.setToolTip(tr("matrix.online_tip"))
         self.online_button.clicked.connect(lambda: open_test_generator(self))
+        self.online_beta_button = QPushButton(tr("matrix.online_beta"))
+        self.online_beta_button.setAutoDefault(False)
+        self.online_beta_button.setToolTip(tr("matrix.online_beta_tip"))
+        self.online_beta_button.clicked.connect(lambda: open_test_generator(self, beta=True))
         note = QLabel(tr("matrix.online_note"))
         note.setWordWrap(True)
         note.setStyleSheet(HINT_STYLE)
         column = QVBoxLayout()
         column.addWidget(self.online_button)
+        column.addWidget(self.online_beta_button)
         column.addWidget(note)
         return column
 

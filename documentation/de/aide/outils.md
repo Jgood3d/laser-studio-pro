@@ -160,6 +160,10 @@ die `.nc`-Datei herunter und öffnen Sie sie mit **Datei › Vorhandenen G-Code 
 von 0 bis 1000: Sie stimmen nur, wenn der S-Max Ihrer Maschine (`$30`) 1000 ist. Prüfen Sie vor dem Start die
 Vorschau.
 
+**Weitere Tests online (MGL) – Beta-Version…** öffnet die [nächste Version derselben Website](https://kpc29laser.fr/beta/mgl/index.html), noch in
+Erprobung: Fehler sind möglich. Wählen Sie dort **Laser Studio Pro** als Software; die `.nc`-Datei wird genauso
+geöffnet, mit derselben Vorsicht beim S-Max.
+
 ### Kamera
 
 Eine Webcam über der Arbeitsfläche zeigt die Platte unter der Zeichnung des Vektoreditors, um die Arbeit

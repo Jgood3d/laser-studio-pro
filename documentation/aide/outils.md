@@ -173,6 +173,10 @@ profondeur, grille de placement. Choisissez **LaserGRBL**, téléchargez le fich
 **Fichier › Importer un G-Code existant**. Ses puissances vont de 0 à 1000 : elles ne sont justes que si le
 S-Max de votre machine (`$30`) est 1000. Regardez l'aperçu avant de lancer.
 
+**Autres tests en ligne (MGL) – version bêta…** ouvre la [prochaine version du même site](https://kpc29laser.fr/beta/mgl/index.html), encore en
+essai : des erreurs sont possibles. Choisissez-y **Laser Studio Pro** comme logiciel ; le fichier `.nc` s'ouvre de
+la même façon, avec la même précaution pour le S-Max.
+
 ### Caméra
 
 Une webcam au-dessus du plateau affiche la plaque sous le dessin de l'éditeur vectoriel, pour placer le
