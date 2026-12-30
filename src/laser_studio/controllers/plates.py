@@ -71,11 +71,9 @@ class PlatesController:
     def _plan(self, objects, obstacles=()):
         cut = {layer.id for layer in self.editor.layers.layers if layer.mode == MODE_CUT}
         width, height = self._room()
-        boxes = [object_bounds(obj) for obj in objects]
         engraved = any(layer not in cut for obj in objects for layer, _path in obj.engraving_parts()) \
             or any(obj.raster_parts() for obj in objects)
-        widest = min(width, max((box[2] - box[0] for box in boxes if box), default=0.0))
-        margin = self.editor.overscan_margin(widest) if engraved else 0.0
+        margin = self.editor.overscan_margin() if engraved else 0.0
         with self._busy():
             return plan_plates(objects, width, height, is_cut=lambda obj: obj.layer_id in cut, margin_x=margin,
                                obstacles=[poly for obj in obstacles for poly in object_polygons(obj)] or None)

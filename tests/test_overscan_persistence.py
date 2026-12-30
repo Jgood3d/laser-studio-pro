@@ -77,7 +77,7 @@ class OverscanPersistenceTests(unittest.TestCase):
         grbl.update(overscan_dist_mm=3.2)
         values = grbl.to_profile()
         for key, value in {"overscan_enabled": True, "overscan_mode": 0,
-                           "overscan_dist_mm": 3.2, "overscan_pct": 5.0}.items():
+                           "overscan_dist_mm": 3.2, "overscan_pct": 2.5}.items():
             self.assertEqual(values[key], value, key)
         self.assertNotIn("smax", values)                 # not a profile setting
         with open(os.path.join(ROOT, "ui", "app", "window_state.py"), encoding="utf-8") as f:

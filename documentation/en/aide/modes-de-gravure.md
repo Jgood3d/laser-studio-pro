@@ -70,9 +70,14 @@ engraved at constant speed.
 ### Where to set it
 
 - **File › Settings › GRBL Configuration**: *Enable Overscan*, then the mode (**Fixed distance (mm)**, or
-  **Percentage (%)** of the engraved width) and the value.
+  **Percentage of speed (%)**) and the value.
 - *Configure* tab: the **Overscan** box of the right-hand pane, for each fill engraving layer. It only
   applies if overscan is enabled in the GRBL Configuration.
+
+As a percentage, the distance follows the speed of each layer: **distance in mm = speed in mm/min ÷
+60 × percentage**. With 2.5%, the default value, 3000 mm/min gives 1.25 mm on each side and 6000 mm/min gives
+2.5 mm. Changing the speed of a layer therefore also changes the room taken around the drawing. If the edges stay
+dark, increase the percentage.
 
 Overscan has no effect on cutting and marking, which follow outlines.
 

@@ -19,7 +19,7 @@ from laser_studio.gcode import MATRIX_CUT, MATRIX_ENGRAVE, MATRIX_RELIEF, bidir_
 from laser_studio.gcode.raster import image_overscan_margin, image_scan_angle
 from laser_studio.gcode.scan_frame import scan_margin
 from laser_studio.gcode.raster_objects import item_bounds, raster_extent, render_item, swept_row_lengths
-from laser_studio.gcode.common import OVERSCAN_FIXED, OVERSCAN_PERCENT
+from laser_studio.gcode.common import OVERSCAN_FIXED, OVERSCAN_PERCENT, overscan_distance
 from laser_studio.gcode.params import JobParams
 from laser_studio.gcode.relief import CUT_SILHOUETTE, relief_cut_polygon
 from laser_studio.gcode.rotary import RotaryConfig, RotaryError, machine_gcode
@@ -31,7 +31,6 @@ from laser_studio.i18n.durations import duration_text
 from laser_studio.models.layer_modes import (
     MODE_CUT, MODE_FILL, layer_laser_cmd, layer_overscan_enabled, layer_scan_angle,
 )
-from laser_studio.vector import placement
 from laser_studio.models.layers import BASE_LAYER_DEFAULTS
 from laser_studio.vector.layer_data import extract_raster_items, extract_vector_layer_data
 from laser_studio.gcode import preflight
@@ -446,19 +445,21 @@ class JobController(QObject):
 
     # -- parameters
 
-    def overscan_margin(self, width_mm):
-        """Margin on the left (mm) left for overscan in front of an imported vector drawing of width `width_mm` (see
-        vector/placement.py); 0 if overscan is disabled.
-
-        Args:
-            width_mm: width of the drawing in mm.
+    def overscan_margin(self):
+        """Margin on the left (mm) left for overscan in front of an imported drawing or image; 0 if overscan is
+        disabled. In percentage mode, that of the fastest engraving layer: the drawing may go to any of them.
 
         Returns:
             The margin in mm.
         """
-        percent = self.overscan_mode_value() == OVERSCAN_PERCENT
-        return placement.overscan_margin(self.grbl.overscan_enabled, percent, self.grbl.overscan_dist_mm,
-                                         self.grbl.overscan_pct, width_mm)
+        if not self.grbl.overscan_enabled:
+            return 0.0
+        return self._overscan_at(max([self.engrave_speed] + [
+            layer.speed for layer in self.layers.layers if layer.mode == MODE_FILL and layer.enabled]))
+
+    def _overscan_at(self, speed):
+        """Overscan (mm) of the GRBL configuration at `speed` (mm/min), whether enabled or not."""
+        return overscan_distance(self.overscan_mode_value(), self.grbl.overscan_pct, self.grbl.overscan_dist_mm, speed)
 
     def image_frame_vector(self):
         """(x, y, width, height) in mm of the image of an old project ("Graver une image" tab) in the coordinates of
@@ -778,15 +779,13 @@ class JobController(QObject):
             self.check_engrave_layer()
             if params.image_overscan_enabled:
                 extent = raster_extent(raster_items, params)
-                widest = max(item_bounds(i)[2] - item_bounds(i)[0] for i in raster_items)
-                overscan = scan_margin(params.overscan_for(widest), image_scan_angle(params))[0]
+                overscan = scan_margin(params.overscan_for(params.speed_engrave), image_scan_angle(params))[0]
                 if extent is not None and extent[0] - overscan < 0:
                     self.report_problem(tr("gen.raster_overscan_title") + "\n" + tr("gen.raster_overscan_body").format(
                         overscan=overscan, start=extent[0] - overscan, tab_grbl=tr("tab.grbl_config")), "grbl")
                     return False
 
         if params.enable_overscan:
-            vec_overscan_check = params.overscan_for(params.width_mm)
             base_x = params.vector_origin()[0]
             for data in vector_layers_data.values():
                 layer = data["layer"]
@@ -794,7 +793,7 @@ class JobController(QObject):
                     continue
                 min_x = min(p[0] for poly in data["polygons"] for p in poly)
                 # Tilted scan of the layer: overshoot in X of distance x |cos angle|.
-                vec_overscan_check = scan_margin(params.overscan_for(params.width_mm), layer_scan_angle(layer))[0]
+                vec_overscan_check = scan_margin(params.overscan_for(layer["speed"]), layer_scan_angle(layer))[0]
                 if base_x + min_x - vec_overscan_check < 0:
                     self.report_problem(tr("gen.overscan_vec_title") + "\n" + tr("gen.overscan_vec_body").format(
                         name=layer['name'], overscan=vec_overscan_check,
@@ -942,7 +941,7 @@ class JobController(QObject):
             t = 0.0
             for item in linked:
                 arr, _x, _y, w_mm, _h = render_item(item, params.lines_mm, params.algo, angle)
-                overscan = params.overscan_for(w_mm) if params.image_overscan_enabled else 0.0
+                overscan = params.overscan_for(self.engrave_speed) if params.image_overscan_enabled else 0.0
                 lengths = swept_row_lengths(arr, w_mm) + 2 * overscan
                 t += straight_lines_seconds(lengths, self.engrave_speed, self.machine_limits()["accel_x"])
             total_seconds += t
@@ -1067,7 +1066,7 @@ class JobController(QObject):
         with the current speed, power and resolution.
         """
         if self.grbl.overscan_enabled:
-            overscan = self.grbl.overscan_dist_mm if self.grbl.overscan_mode == 0 else 2.5
+            overscan = self._overscan_at(self.engrave_speed)
         else:
             overscan = 0.0
         geometry = self.placement.geometry()

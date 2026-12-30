@@ -63,7 +63,7 @@ class NoQtTests(unittest.TestCase):
 class CommonTests(unittest.TestCase):
     def test_overscan_distance(self):
         self.assertEqual(overscan_distance("Distance Fixe (mm)", 5.0, 3.0, 40.0), 3.0)
-        self.assertEqual(overscan_distance(OVERSCAN_PERCENT, 10.0, 3.0, 40.0), 4.0)
+        self.assertEqual(overscan_distance(OVERSCAN_PERCENT, 2.5, 3.0, 6000), 2.5)     # 100 mm/s
 
     def test_scan_offset_reads_unusable_values_as_zero(self):
         self.assertEqual(scan_offset_mm(0.15), 0.15)
@@ -107,7 +107,7 @@ class JobParamsTests(unittest.TestCase):
     def test_defaults_follow_the_global_settings(self):
         p = job_params(image_laser_cmd=None, image_overscan=None, enable_overscan=True,
                        overscan_mode=OVERSCAN_PERCENT, overscan_pct=10.0, laser_cmd="M3")
-        self.assertEqual((p.image_cmd, p.image_overscan_enabled, p.overscan_for(40.0)), ("M3", True, 4.0))
+        self.assertEqual((p.image_cmd, p.image_overscan_enabled, p.overscan_for(2400)), ("M3", True, 4.0))
         self.assertEqual(job_params(origin_pos=ORIGIN_CENTER, offset_x=50.0, offset_y=40.0).vector_origin(),
                          (48.0, 39.0))
 

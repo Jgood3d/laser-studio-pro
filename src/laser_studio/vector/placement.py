@@ -46,24 +46,3 @@ def placement_offset(new_bounds, existing_bounds, mode, margin_x=0.0, margin_y=0
     else:
         target = (existing_bounds[0], existing_bounds[3] + gap)
     return target[0] - x0, target[1] - y0
-
-
-def overscan_margin(enabled, mode_percent, distance_mm, percent, width_mm):
-    """Left margin (mm) leaving room for overscan: 0 if it is disabled, otherwise the fixed distance, or the
-    percentage of `width_mm` (width of the drawing) in percentage mode.
-
-    Args:
-        enabled: overscan active.
-        mode_percent: percentage mode.
-        distance_mm: fixed distance.
-        percent: percentage of the width.
-        width_mm: width of the drawing.
-
-    Returns:
-        The margin in mm.
-    """
-    if not enabled:
-        return 0.0
-    if mode_percent:
-        return max(0.0, width_mm) * percent / 100.0
-    return float(distance_mm)

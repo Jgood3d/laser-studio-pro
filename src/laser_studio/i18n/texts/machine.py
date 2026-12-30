@@ -1345,10 +1345,20 @@ TEXTS = {
         "es": "Distancia fija (mm)",
     },
     "ui.overscan_mode_pct": {
-        "fr": "Pourcentage (%)",
-        "en": "Percentage (%)",
-        "de": "Prozent (%)",
-        "es": "Porcentaje (%)",
+        "fr": "Pourcentage de la vitesse (%)",
+        "en": "Percentage of speed (%)",
+        "de": "Prozent der Geschwindigkeit (%)",
+        "es": "Porcentaje de la velocidad (%)",
+    },
+    "ui.overscan_pct_tip": {
+        "fr": "Distance (mm) = vitesse (mm/min) ÷ 60 × pourcentage. À 2,5 % : 3000 mm/min donnent "
+              "1,25 mm de chaque côté, 6000 mm/min donnent 2,5 mm.",
+        "en": "Distance (mm) = speed (mm/min) ÷ 60 × percentage. At 2.5 %: 3000 mm/min give 1.25 mm "
+              "on each side, 6000 mm/min give 2.5 mm.",
+        "de": "Distanz (mm) = Geschwindigkeit (mm/min) ÷ 60 × Prozentsatz. Bei 2,5 %: 3000 mm/min "
+              "ergeben auf jeder Seite 1,25 mm, 6000 mm/min ergeben 2,5 mm.",
+        "es": "Distancia (mm) = velocidad (mm/min) ÷ 60 × porcentaje. Al 2,5 %: 3000 mm/min dan "
+              "1,25 mm a cada lado, 6000 mm/min dan 2,5 mm.",
     },
     "ui.gcode_laser_cmd": {
         "fr": "Commande laser :",

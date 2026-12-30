@@ -30,7 +30,7 @@ class SeparationImageTests(unittest.TestCase):
         self.canvas = VectorCanvasView(self.layers, document=self.document)
         self.addCleanup(self.canvas.deleteLater)
         editor = VectorEditorController(self.document, self.canvas, self.layers, MachineConfig(), FakeDialogs())
-        self.image = SeparationImage(editor, overscan_margin=lambda width_mm: 5.0)
+        self.image = SeparationImage(editor, overscan_margin=lambda: 5.0)
 
     @staticmethod
     def tone(value=60):

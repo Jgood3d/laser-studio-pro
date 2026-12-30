@@ -81,11 +81,18 @@ l'est à vitesse constante.
 ### Où le régler
 
 - **Fichier › Paramètres › Configuration GRBL** : *Activer le surbalayage*, puis le
-  mode (**Distance fixe** en mm, ou **Pourcentage** de la largeur gravée)
+  mode (**Distance fixe** en mm, ou **Pourcentage** de la vitesse)
   et la valeur.
 - Onglet *Configurer* : la case **Surbalayage** du volet de droite,
   pour chaque calque en gravure remplie. Elle ne sert que si le surbalayage est activé dans la
   Configuration GRBL.
+
+En pourcentage, la distance suit la vitesse de chaque calque :
+**distance en mm = vitesse en mm/min ÷ 60 × pourcentage**. Avec
+2,5 %, la valeur d'origine, 3000 mm/min donnent 1,25 mm de chaque côté et
+6000 mm/min donnent 2,5 mm. Changer la vitesse d'un calque change donc aussi la
+place prise autour du dessin. Si les bords restent foncés, augmentez le
+pourcentage.
 
 Le surbalayage n'a pas d'effet sur la découpe et le marquage, qui suivent
 des contours.

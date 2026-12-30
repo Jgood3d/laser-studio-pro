@@ -40,11 +40,6 @@ class PlacementTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             placement.placement_offset(self.NEW, None, "diagonal")
 
-    def test_overscan_margin(self):
-        self.assertEqual(placement.overscan_margin(False, False, 2.5, 5.0, 100.0), 0.0)
-        self.assertEqual(placement.overscan_margin(True, False, 2.5, 5.0, 100.0), 2.5)
-        self.assertEqual(placement.overscan_margin(True, True, 2.5, 5.0, 100.0), 5.0)
-
 
 @unittest.skipIf(VectorEditorController is None, "PyQt6 non importable ici")
 class ImportObjectsTests(unittest.TestCase):
@@ -60,7 +55,7 @@ class ImportObjectsTests(unittest.TestCase):
         self.addCleanup(self.canvas.deleteLater)
         self.dialogs = FakeDialogs()
         self.editor = VectorEditorController(self.document, self.canvas, self.layers, MachineConfig(),
-                                             self.dialogs, overscan_margin=lambda width_mm: 3.0)
+                                             self.dialogs, overscan_margin=lambda: 3.0)
 
     def rect(self, x=10.0, y=10.0):
         return ShapeObject("Rectangle", 20.0, 10.0, layer_id=self.layer, x_mm=x, y_mm=y)

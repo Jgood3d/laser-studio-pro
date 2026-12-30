@@ -1,5 +1,5 @@
 """Estimation rapide du temps de gravure (JobController.estimate) d'une image du canevas : lignes vides sautées et
-surbalayage comptés comme à la génération (désactivé, distance fixe ou pourcentage de la largeur)."""
+surbalayage comptés comme à la génération (désactivé, distance fixe ou pourcentage de la vitesse)."""
 import unittest
 
 import numpy as np
@@ -40,8 +40,8 @@ class TimeEstimateOverscanTests(unittest.TestCase):
         self.assertIn(estimate_duration_text(110.0), msg)
 
     def test_percentage_overscan_is_counted(self):
-        msg = self.estimate(True, 1, pct=10.0)              # 10 % of 100 mm on each side: 120 s
-        self.assertIn(estimate_duration_text(120.0), msg)
+        msg = self.estimate(True, 1, pct=50.0)              # 50 % of 10 mm/s: 5 mm on each side, 110 s
+        self.assertIn(estimate_duration_text(110.0), msg)
 
     def test_overscan_is_added_to_trimmed_rows_only(self):
         arr = np.full((10, 100), 255, np.uint8)

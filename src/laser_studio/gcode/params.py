@@ -52,7 +52,7 @@ class JobParams:
     enable_overscan: bool = False
     overscan_mode: str = OVERSCAN_FIXED
     overscan_dist: float = 2.5      # mm, fixed distance mode
-    overscan_pct: float = 5.0       # % of the engraved width, percentage mode
+    overscan_pct: float = 2.5       # % of the speed (overscan_distance), percentage mode
     scan_offset_mm: float = 0.0
     # Engraving resolution (lines/mm): that of images linked to their parts (gcode.raster_objects).
     lines_mm: float = 10.0
@@ -67,16 +67,16 @@ class JobParams:
         """Overscan of the image engraving: that of its layer, otherwise the global setting."""
         return self.enable_overscan if self.image_overscan is None else self.image_overscan
 
-    def overscan_for(self, width_mm):
-        """Overscan distance (mm) for an engraved width `width_mm`, whether enabled or not.
+    def overscan_for(self, speed):
+        """Overscan distance (mm) at the engraving speed `speed`, whether enabled or not.
 
         Args:
-            width_mm: engraved width in mm.
+            speed: engraving speed in mm/min.
 
         Returns:
             The distance in mm.
         """
-        return overscan_distance(self.overscan_mode, self.overscan_pct, self.overscan_dist, width_mm)
+        return overscan_distance(self.overscan_mode, self.overscan_pct, self.overscan_dist, speed)
 
     def vector_origin(self):
         """Origin of the vector layers on the bed (bottom left corner of the job, without overscan margin): the

@@ -62,8 +62,8 @@ class VectorEditorController(QObject):
     (input boxes of text, shapes, medal).
 
     State of the interface, read at each use:
-    - overscan_margin(width_mm): margin on the left (mm) left for overscan in front of an imported drawing of
-      this width (0 if it is disabled).
+    - overscan_margin(): margin on the left (mm) left for overscan in front of an imported drawing (0 if it is
+      disabled).
 
     Signals:
     - show_editor(): show the editor tab (after an import, a generator);
@@ -79,7 +79,7 @@ class VectorEditorController(QObject):
     draw_tool_changed = pyqtSignal(object)
 
     def __init__(self, document, canvas, layers, machine, dialogs, parent=None, *, forms=None,
-                 overscan_margin=lambda width_mm: 0.0):
+                 overscan_margin=lambda: 0.0):
         super().__init__(parent)
         self.document = document
         self.canvas = canvas
@@ -356,16 +356,13 @@ class VectorEditorController(QObject):
         self.canvas.navigation.request_recenter(items)
         return items
 
-    def overscan_margin(self, width_mm):
-        """Margin on the left (mm) left for overscan in front of a drawing of this width.
-
-        Args:
-            width_mm: width of the drawing in mm.
+    def overscan_margin(self):
+        """Margin on the left (mm) left for overscan in front of a drawing.
 
         Returns:
             The margin in mm.
         """
-        return self._overscan_margin(width_mm)
+        return self._overscan_margin()
 
     def import_objects(self, objects, show=True, keep_position=False, plates=False):
         """Add an imported drawing (file, library, generator, Stencil Studio, vectorization), placing it
@@ -398,7 +395,7 @@ class VectorEditorController(QObject):
         if keep_position and (existing_bounds is None or mode in (placement.ADD, placement.REPLACE)):
             dx = dy = 0.0
         else:
-            margin_x = self._overscan_margin(new_bounds[2] - new_bounds[0])
+            margin_x = self._overscan_margin()
             dx, dy = placement.placement_offset(new_bounds, existing_bounds, mode, margin_x=margin_x)
         for obj in objects:
             obj.x_mm += dx

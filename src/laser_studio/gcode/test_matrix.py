@@ -133,11 +133,6 @@ def build_test_matrix_gcode(params):
     tile = params.get('image_tile')
 
     enable_overscan = params.get('enable_overscan', False)
-    if enable_overscan and mode in (MATRIX_ENGRAVE, MATRIX_RELIEF):
-        overscan_dist = overscan_distance(params.get('overscan_mode'), params.get('overscan_pct', 5.0),
-                                          params.get('overscan_dist', 2.5), cell_w)
-    else:
-        overscan_dist = 0.0
 
     speeds = np.linspace(min_s, max_s, steps_s)
 
@@ -200,6 +195,10 @@ def build_test_matrix_gcode(params):
         ))
 
         for i, s in enumerate(speeds):
+            # In percentage mode, the overscan follows the speed of the row; it never leaves the bed on the left.
+            overscan_dist = min(max(start_x, 0.0), overscan_distance(
+                params.get('overscan_mode'), params.get('overscan_pct', 2.5), params.get('overscan_dist', 2.5),
+                s)) if enable_overscan else 0.0
             for j, p in enumerate(powers):
                 x0 = start_x + j * (cell_w + gap)
                 y0 = start_y + i * (cell_h + gap)
