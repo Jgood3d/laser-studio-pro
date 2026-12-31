@@ -19,6 +19,8 @@ YOUTUBE_URL = "https://www.youtube.com/@LaserStudioPro"
 
 # Online test generator by Kpc29Laser (Test matrix window): its LaserGRBL output is a G-Code file to import.
 TEST_GENERATOR_URL = "https://kpc29laser.fr/MGL/MGL.html"
+# Its next version, still a beta: can make its file for Laser Studio Pro.
+TEST_GENERATOR_BETA_URL = "https://kpc29laser.fr/beta/mgl/index.html"
 
 # Support address ("À propos et soutien" (about and support) window).
 SUPPORT_EMAIL = "laserstudiopro.support@proton.me"

@@ -30,6 +30,8 @@ class DebianPackageTests(unittest.TestCase):
         control = read(DEBIAN, "debian", "control")
         depends = control[control.index("Depends:", control.index("Package:")):control.index("Recommends:")]
         for dep in deps:
+            if "sys_platform == 'win32'" in dep:
+                continue        # Windows only: nothing to install on Debian
             self.assertIn(dep, DEBIAN_NAMES, f"{dep} : paquet Debian à ajouter à DEBIAN_NAMES et debian/control")
             self.assertRegex(depends, rf"\b{re.escape(DEBIAN_NAMES[dep])}\b", dep)
 

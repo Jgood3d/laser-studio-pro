@@ -876,14 +876,30 @@ TEXTS = {
         "es": "Abre en el navegador el multigenerador de Kpc29Laser: potencia y velocidad, corte, kerf, profundidad, "
               "cuadrícula de colocación. Sitio independiente de Laser Studio Pro.",
     },
+    "matrix.online_beta": {
+        "fr": "Autres tests en ligne (MGL) – version bêta…",
+        "en": "More tests online (MGL) – beta version…",
+        "de": "Weitere Tests online (MGL) – Beta-Version…",
+        "es": "Más pruebas en línea (MGL) – versión beta…",
+    },
+    "matrix.online_beta_tip": {
+        "fr": "Ouvre dans le navigateur la prochaine version du multi-générateur de Kpc29Laser, qui propose "
+              "Laser Studio Pro. Version bêta : encore en essai, des erreurs sont possibles.",
+        "en": "Opens the next version of the Kpc29Laser multi-generator in the browser, which offers Laser Studio "
+              "Pro. Beta version: still being tested, errors are possible.",
+        "de": "Öffnet im Browser die nächste Version des Multi-Generators von Kpc29Laser, die Laser Studio Pro "
+              "anbietet. Beta-Version: noch in Erprobung, Fehler sind möglich.",
+        "es": "Abre en el navegador la próxima versión del multigenerador de Kpc29Laser, que ofrece Laser Studio "
+              "Pro. Versión beta: aún en pruebas, puede haber errores.",
+    },
     "matrix.online_note": {
-        "fr": "Sur le site, choisissez LaserGRBL et téléchargez le fichier .nc, puis Fichier › Importer un G-Code "
+        "fr": "Sur le site, choisissez LaserGRBL (ou Laser Studio Pro dans la bêta) et téléchargez le fichier .nc, puis Fichier › Importer un G-Code "
               "existant. Ses puissances vont de 0 à 1000 : le S-Max de la machine doit être 1000.",
-        "en": "On the website, choose LaserGRBL and download the .nc file, then File › Import Existing G-Code. Its "
+        "en": "On the website, choose LaserGRBL (or Laser Studio Pro in the beta) and download the .nc file, then File › Import Existing G-Code. Its "
               "powers go from 0 to 1000: the S-Max of the machine must be 1000.",
-        "de": "Auf der Website LaserGRBL wählen und die .nc-Datei herunterladen, dann Datei › Vorhandenen G-Code "
+        "de": "Auf der Website LaserGRBL (oder in der Beta Laser Studio Pro) wählen und die .nc-Datei herunterladen, dann Datei › Vorhandenen G-Code "
               "importieren. Die Leistungen reichen von 0 bis 1000: Der S-Max der Maschine muss 1000 sein.",
-        "es": "En el sitio, elija LaserGRBL y descargue el archivo .nc; después, Archivo › Importar G-Code existente. "
+        "es": "En el sitio, elija LaserGRBL (o Laser Studio Pro en la beta) y descargue el archivo .nc; después, Archivo › Importar G-Code existente. "
               "Sus potencias van de 0 a 1000: el S-Max de la máquina debe ser 1000.",
     },
     "matrix.online_open_failed": {

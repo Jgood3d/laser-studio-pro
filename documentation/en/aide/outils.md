@@ -150,6 +150,10 @@ browser, an independent website: cutting, kerf, depth, placement grid. Choose **
 file, then open it with **File › Import Existing G-Code**. Its powers go from 0 to 1000: they are only right if
 the S-Max of your machine (`$30`) is 1000. Check the preview before starting.
 
+**More tests online (MGL) – beta version…** opens the [next version of the same website](https://kpc29laser.fr/beta/mgl/index.html), still being
+tested: errors are possible. Choose **Laser Studio Pro** as the software there; the `.nc` file opens the same way,
+with the same precaution for the S-Max.
+
 ### Camera
 
 A webcam above the bed shows the sheet under the drawing of the vector editor, to place the work exactly

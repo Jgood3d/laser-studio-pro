@@ -158,6 +158,10 @@ un sitio independiente: corte, kerf, profundidad, cuadrícula de colocación. El
 archivo `.nc` y ábralo con **Archivo › Importar G-Code existente**. Sus potencias van de 0 a 1000: solo son
 correctas si el S-Max de su máquina (`$30`) es 1000. Mire la vista previa antes de empezar.
 
+**Más pruebas en línea (MGL) – versión beta…** abre la [próxima versión del mismo sitio](https://kpc29laser.fr/beta/mgl/index.html), aún en
+pruebas: puede haber errores. Elija allí **Laser Studio Pro** como programa; el archivo `.nc` se abre de la misma
+manera, con la misma precaución para el S-Max.
+
 ### Cámara
 
 Una webcam sobre el área de trabajo muestra la plancha bajo el dibujo del editor vectorial, para colocar

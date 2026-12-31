@@ -70,6 +70,17 @@ class TestMatrixWindowTests(unittest.TestCase):
         self.assertTrue(window.isVisible())
         window.close()
 
+    def test_the_beta_generator_has_its_own_button(self):
+        """Un second bouton, qui annonce la version bêta, ouvre l'autre adresse."""
+        from laser_studio.core.constants import TEST_GENERATOR_BETA_URL
+        self.open_matrix_window()
+        button = self.win.tab_matrix.online_beta_button
+        with mock.patch("laser_studio.ui.help.QDesktopServices.openUrl", return_value=True) as opened:
+            button.click()
+        self.assertEqual(opened.call_args.args[0].toString(), TEST_GENERATOR_BETA_URL)
+        self.assertIn("bêta", button.text())
+        self.assertFalse(button.isDefault())
+
     def test_window_stays_open_when_generation_cannot_start(self):
         window = self.open_matrix_window()
         self.win.raw_image = None

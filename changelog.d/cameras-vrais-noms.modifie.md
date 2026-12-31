@@ -1,0 +1,2 @@
+**Caméras : leur vrai nom dans la liste.** Sous Windows et Linux, chaque caméra s'affiche avec le nom que lui donne le système (« Integrated Camera », « HD Webcam »…) au lieu de « Camera 0 (MSMF) ». Deux caméras identiques sont numérotées. Les caméras branchées sur un Compagnon en profitent aussi. Sans nom connu, et sous macOS, l'ancien affichage « Camera 0 » reste.
+Code : `laser_common/camera/capture.py`, `controllers/camera.py`, `requirements-windows.txt` (nouveau paquet `cv2-enumerate-cameras`). Tests : `test_camera_names.py`.
