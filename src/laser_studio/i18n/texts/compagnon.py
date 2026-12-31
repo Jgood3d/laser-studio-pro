@@ -75,7 +75,7 @@ TEXTS = {
     "compagnon.no_discovery": {
         "fr": "Recherche automatique indisponible (module zeroconf absent) : saisissez l'adresse du Compagnon.",
         "en": "Automatic search unavailable (zeroconf module missing): type the Compagnon's address.",
-        "de": "Automatische Suche nicht verfügbar (Modul zeroconf fehlt): Adresse des Compagnon eingeben.",
+        "de": "Automatische Suche nicht verfügbar (Modul zeroconf fehlt): Adresse des Compagnons eingeben.",
         "es": "Búsqueda automática no disponible (falta el módulo zeroconf): escriba la dirección del Compagnon.",
     },
     "compagnon.refresh": {"fr": "Rechercher", "en": "Search", "de": "Suchen", "es": "Buscar"},
@@ -263,8 +263,8 @@ TEXTS = {
               "--admin » pour la console, les macros et les réglages GRBL.",
         "en": "Reserved to the Compagnon administrator: pair Laser Studio with “sudo laser-compagnon pair --admin” "
               "for the console, macros and GRBL settings.",
-        "de": "Dem Administrator des Compagnon vorbehalten: Koppeln Sie Laser Studio mit „sudo laser-compagnon pair "
-              "--admin“, für Konsole, Makros und GRBL-Einstellungen.",
+        "de": "Dem Administrator des Compagnons vorbehalten: Koppeln Sie Laser Studio mit „sudo laser-compagnon pair "
+              "--admin“ für Konsole, Makros und GRBL-Einstellungen.",
         "es": "Reservado al administrador del Compagnon: empareje Laser Studio con «sudo laser-compagnon pair "
               "--admin» para la consola, las macros y los ajustes GRBL.",
     },
