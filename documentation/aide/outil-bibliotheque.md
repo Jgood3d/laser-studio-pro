@@ -84,7 +84,10 @@ reste comme elle était.
 - **Demande une version plus récente de Laser Studio Pro** : ce modèle utilise une fonction que votre version
   n'a pas. Vous pouvez le regarder, mais pas l'importer.
 
-Laser Studio Pro ne se connecte à internet que lorsque vous cliquez sur **Télécharger**.
+Quand la bibliothèque stable a de nouveaux modèles, un message l'indique en haut de la grille, avec le bouton
+**Mettre à jour…**. La croix le ferme jusqu'à la prochaine nouveauté. Laser Studio Pro pose la question à GitHub
+une fois par jour au plus ; rien n'est téléchargé avant que vous cliquiez sur **Télécharger**. Pour ne plus être
+prévenu : **Fichier › Paramètres… › Langue et thème**.
 
 Pour ajouter vos propres modèles, voir
 [Modèles de la bibliothèque](https://jgood3d.github.io/laser-studio-pro/contribuer/modeles-bibliotheque/).

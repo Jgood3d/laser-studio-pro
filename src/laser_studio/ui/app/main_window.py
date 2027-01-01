@@ -14,6 +14,7 @@ from PyQt6.QtCore import Qt, QTimer
 from PyQt6.QtGui import QDragEnterEvent, QDropEvent
 
 from laser_studio.controllers.action_search import ActionSearchController
+from laser_studio.controllers.app_update import AppUpdateController
 from laser_studio.controllers.auto_compute import AutoComputeController
 from laser_studio.controllers.compagnon import CompagnonController
 from laser_studio.controllers.compagnon_files import CompagnonFilesController
@@ -28,7 +29,8 @@ from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
 from laser_studio.controllers.job_follow import JobFollowController
 from laser_studio.controllers.machine_connection import MachineConnection
 from laser_studio.controllers.project import PROJECT_EXTENSION, ProjectController
-from laser_studio.core.constants import HELP_HOME
+from laser_studio.core import update_check
+from laser_studio.core.constants import HELP_HOME, INSTALL_PAGE
 from laser_studio.core.debug_log import get_logger
 from laser_studio.core.preferences import machine_preferences, ui_preferences
 from laser_studio.i18n import tr
@@ -86,6 +88,7 @@ from laser_studio.ui.user_dialogs import UserDialogs
 from laser_studio.ui.wheel_guard import install_wheel_guard
 from laser_studio.ui.vector_editor.builder import build_vector_editor, connect_plate_queue
 from laser_studio.ui.widgets import FloatingToolBar
+from laser_studio.ui.widgets.notice_bar import NoticeBar
 
 log = get_logger()
 
@@ -255,6 +258,11 @@ class FullLaserStudio(QMainWindow):
         self.main_tabs_view.tabBar().setFocusPolicy(Qt.FocusPolicy.NoFocus)   # no focus frame (VS Code)
         self._build_center_tabs()
         center_bottom_scroll = self._build_machine_panel()
+        # "Laser Studio Pro X.Y.Z is available": searched for by main.py once the window is shown.
+        self.app_update_bar = NoticeBar(tr("app_update.open"))
+        self.app_update = AppUpdateController(
+            self.app_update_bar, lambda: self.window_controller.show_documentation(INSTALL_PAGE), parent=self)
+        center_panel.addWidget(self.app_update_bar)
         center_panel.addWidget(self.center_v_splitter)
         self._build_job_tabs()
 
@@ -353,7 +361,8 @@ class FullLaserStudio(QMainWindow):
             settings_pages={"machine_params": (self.tab_machine_params, "tab.machine_params"),
                             "grbl": (self.tab_grbl_config, "tab.grbl_config"),
                             "appearance": (AppearancePage(self.app_actions.language_actions,
-                                                          self.app_actions.theme_actions), "settings.appearance"),
+                                                          self.app_actions.theme_actions, updates=update_check),
+                                           "settings.appearance"),
                             "camera": (CameraPage(lambda: self.window_controller.camera_controller()),
                                        "camera.dialog_title"),
                             "compagnon": (CompagnonPage(self.compagnon), "compagnon.title"),

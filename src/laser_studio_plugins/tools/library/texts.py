@@ -409,6 +409,12 @@ TEXTS = {
         "de": "Aktualisieren…",
         "es": "Actualizar…",
     },
+    "library.news": {
+        "fr": "De nouveaux modèles sont disponibles pour la bibliothèque.",
+        "en": "New designs are available for the library.",
+        "de": "Neue Vorlagen sind für die Bibliothek verfügbar.",
+        "es": "Hay nuevos modelos disponibles para la biblioteca.",
+    },
     "library.update_tip": {
         "fr": "Recevoir les nouveaux modèles sans changer de version du logiciel",
         "en": "Get the new designs without changing the software version",
@@ -482,10 +488,10 @@ TEXTS = {
         "es": "Modelos en preparación: todavía pueden cambiar o requerir una versión más reciente del programa. Haga antes una prueba en un retal.",
     },
     "library.update.privacy": {
-        "fr": "Laser Studio Pro se connecte à GitHub seulement quand vous cliquez sur « Télécharger ». Vos projets et vos propres modèles ne sont pas touchés.",
-        "en": "Laser Studio Pro connects to GitHub only when you click \"Download\". Your projects and your own designs are not affected.",
-        "de": "Laser Studio Pro verbindet sich nur mit GitHub, wenn Sie auf „Herunterladen“ klicken. Ihre Projekte und eigenen Vorlagen bleiben unberührt.",
-        "es": "Laser Studio Pro se conecta a GitHub solo cuando hace clic en «Descargar». Sus proyectos y sus propios modelos no se modifican.",
+        "fr": "Rien n'est téléchargé avant que vous cliquiez sur « Télécharger ». Vos projets et vos propres modèles ne sont pas touchés.",
+        "en": "Nothing is downloaded until you click \"Download\". Your projects and your own designs are not affected.",
+        "de": "Es wird nichts heruntergeladen, bevor Sie auf „Herunterladen“ klicken. Ihre Projekte und eigenen Vorlagen bleiben unberührt.",
+        "es": "No se descarga nada hasta que haga clic en «Descargar». Sus proyectos y sus propios modelos no se modifican.",
     },
     "library.update.download": {
         "fr": "Télécharger",

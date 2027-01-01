@@ -1,33 +1,20 @@
-"""Download of the library files over HTTPS, without Qt: called in a separate thread (update_dialog.py), only after a
-click of the user.
+"""Download of the library files over HTTPS, without Qt: called in a separate thread (update_dialog.py) after a click of
+the user. Only the manifest is also read without a click, to tell about new designs (installed.new_designs).
 
-Every address is HTTPS, redirects included (GitHub sends to its file server). The size is bounded, the fingerprint
-computed while receiving. `Task` carries the progress and the cancellation between the window and the thread.
+Every address is HTTPS, redirects included (laser_common/https.py). The size is bounded, the fingerprint computed
+while receiving. `Task` carries the progress and the cancellation between the window and the thread.
 """
 import hashlib
 import http.client
 import json
-import os
-import ssl
-import sys
 import threading
 import urllib.error
-import urllib.request
-from urllib.parse import urlsplit
+
+from laser_common import https
 
 from .package import MAX_MANIFEST_BYTES, LibraryUpdateError
 
-TIMEOUT_S = 20                      # without any data received
 _BLOCK = 1 << 16
-# Certificate authorities of the system. The Python of an installed version (AppImage, macOS) looks for them where
-# they were on the machine which built it: this place may not exist on that of the user.
-CA_BUNDLES = (
-    "/etc/ssl/cert.pem",                                        # macOS, Alpine
-    "/etc/ssl/certs/ca-certificates.crt",                       # Debian, Ubuntu, Arch
-    "/etc/pki/ca-trust/extracted/pem/tls-ca-bundle.pem",        # Fedora, RHEL
-    "/etc/pki/tls/certs/ca-bundle.crt",
-    "/etc/ssl/ca-bundle.pem",                                   # openSUSE
-)
 
 
 class Cancelled(Exception):
@@ -77,60 +64,22 @@ class Task:
             self._committed = True
 
 
-def _require_https(url):
-    if urlsplit(url).scheme.lower() != "https":
-        raise LibraryUpdateError("insecure")
-
-
-class HttpsRedirects(urllib.request.HTTPRedirectHandler):
-    """Follows a redirect only towards another HTTPS address."""
-
-    def redirect_request(self, req, fp, code, msg, headers, newurl):
-        """Check the new address, then do as usual.
-
-        Args:
-            req: current request.
-            fp: response.
-            code: HTTP status.
-            msg: HTTP message.
-            headers: headers of the response.
-            newurl: address to follow.
-
-        Returns:
-            The next request.
-        """
-        _require_https(newurl)
-        return super().redirect_request(req, fp, code, msg, headers, newurl)
-
-
-def ssl_context():
-    """Usual verification of the certificates, with the authorities of the system (CA_BUNDLES) when those
-    expected by Python do not exist. Windows: its own store, read by Python.
-
-    Returns:
-        The `SSLContext`.
-    """
-    context = ssl.create_default_context()
-    if sys.platform != "win32" and ssl.get_default_verify_paths().cafile is None:
-        bundle = next((path for path in CA_BUNDLES if os.path.isfile(path)), None)
-        if bundle:
-            context.load_verify_locations(cafile=bundle)
-    return context
-
-
 def open_url(url):
-    """Open an HTTPS address.
+    """Open an HTTPS address (laser_common/https.py).
 
     Args:
         url: address.
 
     Returns:
         The response, to be read then closed.
+
+    Raises:
+        LibraryUpdateError: "insecure", address or redirect which is not HTTPS.
     """
-    _require_https(url)
-    opener = urllib.request.build_opener(urllib.request.HTTPSHandler(context=ssl_context()), HttpsRedirects())
-    request = urllib.request.Request(url, headers={"User-Agent": "LaserStudioPro", "Cache-Control": "no-cache"})
-    return opener.open(request, timeout=TIMEOUT_S)
+    try:
+        return https.open_url(url)
+    except https.InsecureAddress as e:
+        raise LibraryUpdateError("insecure") from e
 
 
 def _receive(url, limit, task, sink, opener):

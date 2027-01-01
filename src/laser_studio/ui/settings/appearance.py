@@ -1,7 +1,8 @@
-""""Language and theme" page of the Settings window: language / theme drop-down lists, and power options (sleep).
+""""Language and theme" page of the Settings window: language / theme drop-down lists, power
+options (sleep) and message about the new versions.
 
     page = AppearancePage(actions.language_actions, actions.theme_actions,
-                          power_controller=power_inhibit_controller)
+                          power_controller=power_inhibit_controller, updates=update_check)
 """
 from PyQt6.QtWidgets import (
     QCheckBox,
@@ -23,10 +24,11 @@ from laser_studio.i18n import tr
 
 class AppearancePage(QWidget):
     """`language_actions`, `theme_actions`: {code: checkable QAction}, in display order. `power_controller`:
-    PowerInhibitController (optional; without it, the power settings are not shown).
+    PowerInhibitController (optional; without it, the power settings are not shown). `updates`: object with enabled()
+    and set_enabled(bool), core/update_check.py (optional too).
     """
 
-    def __init__(self, language_actions, theme_actions, power_controller=None, parent=None):
+    def __init__(self, language_actions, theme_actions, power_controller=None, parent=None, updates=None):
         super().__init__(parent)
         self._power = power_controller
         layout = QVBoxLayout(self)
@@ -45,8 +47,23 @@ class AppearancePage(QWidget):
 
         if power_controller is not None:
             layout.addWidget(self._build_power_box())
+        if updates is not None:
+            layout.addWidget(self._build_updates_box(updates))
 
         layout.addStretch()
+
+    def _build_updates_box(self, updates):
+        box = QGroupBox(tr("settings.updates"))
+        column = QVBoxLayout(box)
+        self.updates_check = QCheckBox(tr("settings.updates.check"))
+        self.updates_check.setChecked(updates.enabled())
+        self.updates_check.toggled.connect(updates.set_enabled)
+        column.addWidget(self.updates_check)
+        hint = QLabel(tr("settings.updates.hint"))
+        hint.setWordWrap(True)
+        hint.setEnabled(False)                       # help text, greyed
+        column.addWidget(hint)
+        return box
 
     def _build_power_box(self):
         box = QGroupBox(tr("settings.power"))

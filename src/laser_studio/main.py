@@ -14,6 +14,7 @@ from PyQt6.QtWidgets import QApplication
 from PyQt6.QtGui import QIcon
 from PyQt6.QtCore import QElapsedTimer, QEvent, QTimer
 
+from laser_studio.core import update_check
 from laser_studio.core.constants import SPLASH_SCREEN_DURATION
 from laser_studio.core.debug_log import (enable_crash_trace, error_report, get_logger, install_error_file_log,
                                         setup_debug_logging, take_previous_crash)
@@ -143,6 +144,7 @@ def main():
 
     # 2. Load the main window with error handling
     try:
+        update_check.activate()       # only here: no test or tool goes online
         window = FullLaserStudio()
         if icon_path:
             window.setWindowIcon(QIcon(icon_path))
@@ -166,6 +168,7 @@ def main():
                 if window.first_steps.should_show_at_launch():
                     open_first_steps(window, window.first_steps)
                 splash.finish(window)
+                window.app_update.start()     # in the background, once a day at most
                 if previous_crash:     # non modal: the user goes on working
                     show_error_report(window, tr("error_report.previous_crash"), error_report(previous_crash),
                                       open_diagnostic_log)
