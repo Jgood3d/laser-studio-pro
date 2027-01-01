@@ -1,0 +1,40 @@
+{
+  "title": {
+    "fr": "Banc de jardin",
+    "en": "Garden bench",
+    "de": "Gartenbank",
+    "es": "Banco de jardín"
+  },
+  "description": {
+    "fr": "Banc de jardin pour maison de poupée, en 5 pièces à assembler : socle, deux côtés avec pieds et accoudoir, assise et dossier à lattes. Les pieds s'emboîtent dans le socle. Environ 69 mm de haut, assorti à la balançoire. Dessiné pour un bois de 3 mm.",
+    "en": "Garden bench for a dollhouse, 5 parts to assemble: base, two sides with legs and armrest, slatted seat and back. The legs fit into the base. About 69 mm high, matches the swing. Drawn for 3 mm wood.",
+    "de": "Gartenbank für ein Puppenhaus, 5 Teile zum Zusammenbauen: Sockel, zwei Seitenteile mit Beinen und Armlehne, Sitz und Lehne mit Latten. Die Beine werden in den Sockel gesteckt. Etwa 69 mm hoch, passend zur Schaukel. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Banco de jardín para casa de muñecas, 5 piezas para montar: base, dos lados con patas y reposabrazos, asiento y respaldo de listones. Las patas encajan en la base. Unos 69 mm de alto, a juego con el columpio. Dibujado para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "banc",
+    "jardin",
+    "miniature",
+    "jouet",
+    "dollhouse",
+    "bench",
+    "Puppenhaus",
+    "Gartenbank",
+    "casa de muñecas",
+    "banco",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "thumbnail": "photo"
+}

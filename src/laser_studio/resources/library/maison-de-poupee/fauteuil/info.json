@@ -1,0 +1,63 @@
+{
+  "title": {
+    "fr": "Fauteuil",
+    "en": "Armchair",
+    "de": "Sessel",
+    "es": "Sillón"
+  },
+  "description": {
+    "fr": "Fauteuil à oreilles pour maison de poupée, aux côtés galbés, avec son coussin. Existe aussi en canapé deux places assorti, au choix dans la fiche. 6 pièces à emboîter (7 pour le canapé), environ 59 mm de haut. Dessiné pour un bois de 3 mm.",
+    "en": "Wing armchair for a dollhouse, with curved sides and a cushion. Also comes as a matching two-seat sofa, to choose in the model sheet. 6 parts that slot together (7 for the sofa), about 59 mm high. Drawn for 3 mm wood.",
+    "de": "Ohrensessel für ein Puppenhaus, mit geschwungenen Seiten und Kissen. Auch als passendes Zweisitzer-Sofa, im Modellfenster wählbar. 6 Teile zum Zusammenstecken (7 beim Sofa), etwa 59 mm hoch. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Sillón orejero para casa de muñecas, de lados curvos, con su cojín. También en versión sofá de dos plazas a juego, a elegir en la ficha. 6 piezas para encajar (7 para el sofá), unos 59 mm de alto. Dibujado para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "fauteuil",
+    "canapé",
+    "salon",
+    "miniature",
+    "jouet",
+    "meuble",
+    "dollhouse",
+    "armchair",
+    "sofa",
+    "Puppenhaus",
+    "Sessel",
+    "casa de muñecas",
+    "sillón",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Modèle": {
+      "fr": "Modèle",
+      "en": "Model",
+      "de": "Modell",
+      "es": "Modelo"
+    },
+    "Fauteuil": {
+      "fr": "Fauteuil",
+      "en": "Armchair",
+      "de": "Sessel",
+      "es": "Sillón"
+    },
+    "Canapé deux places": {
+      "fr": "Canapé deux places",
+      "en": "Two-seat sofa",
+      "de": "Zweisitzer-Sofa",
+      "es": "Sofá de dos plazas"
+    }
+  },
+  "thumbnail": "photo"
+}

@@ -1,0 +1,60 @@
+{
+  "title": {
+    "fr": "Table",
+    "en": "Table",
+    "de": "Tisch",
+    "es": "Mesa"
+  },
+  "description": {
+    "fr": "Table pour maison de poupée, assortie à la chaise : mêmes pieds évasés à bouts ronds. Plateau rectangulaire (80 × 60 mm) ou rond (78 mm), au choix. 5 pièces à emboîter, environ 47 mm de haut, quatre chaises se rangent dessous. Dessinée pour un bois de 3 mm.",
+    "en": "Table for a dollhouse, matching the chair: same splayed legs with rounded ends. Rectangular (80 × 60 mm) or round (78 mm) top, as you prefer. 5 parts that slot together, about 47 mm high, four chairs fit under it. Drawn for 3 mm wood.",
+    "de": "Tisch für ein Puppenhaus, passend zum Stuhl: gleiche ausgestellte Beine mit runden Enden. Rechteckige (80 × 60 mm) oder runde (78 mm) Platte nach Wahl. 5 Teile zum Zusammenstecken, etwa 47 mm hoch, vier Stühle passen darunter. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Mesa para casa de muñecas, a juego con la silla: las mismas patas abiertas de extremos redondeados. Tablero rectangular (80 × 60 mm) o redondo (78 mm), a elegir. 5 piezas para encajar, unos 47 mm de alto, cuatro sillas caben debajo. Dibujada para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "table",
+    "salle à manger",
+    "miniature",
+    "jouet",
+    "meuble",
+    "dollhouse",
+    "Puppenhaus",
+    "Tisch",
+    "casa de muñecas",
+    "mesa",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Plateau": {
+      "fr": "Plateau",
+      "en": "Top",
+      "de": "Platte",
+      "es": "Tablero"
+    },
+    "Rectangulaire": {
+      "fr": "Rectangulaire",
+      "en": "Rectangular",
+      "de": "Rechteckig",
+      "es": "Rectangular"
+    },
+    "Rond": {
+      "fr": "Rond",
+      "en": "Round",
+      "de": "Rund",
+      "es": "Redondo"
+    }
+  },
+  "thumbnail": "photo"
+}

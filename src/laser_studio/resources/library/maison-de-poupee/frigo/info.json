@@ -1,0 +1,68 @@
+{
+  "title": {
+    "fr": "Réfrigérateur",
+    "en": "Fridge",
+    "de": "Kühlschrank",
+    "es": "Frigorífico"
+  },
+  "description": {
+    "fr": "Réfrigérateur avec congélateur pour maison de poupée. Porte au choix fermée, ou ouverte sur deux clayettes, avec bouteilles et œufs gravés à l'intérieur. 8 ou 10 pièces à emboîter, environ 103 mm de haut. Assorti à la cuisinière. Dessiné pour un bois de 3 mm.",
+    "en": "Fridge with freezer for a dollhouse. Door closed, or open on two shelves, with bottles and eggs engraved on the inside. 8 or 10 parts that slot together, about 103 mm high. Matches the cooker. Drawn for 3 mm wood.",
+    "de": "Kühlschrank mit Gefrierfach für ein Puppenhaus. Tür wahlweise geschlossen oder offen mit zwei Ablagen, innen mit gravierten Flaschen und Eiern. 8 oder 10 Teile zum Zusammenstecken, etwa 103 mm hoch. Passend zum Herd. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Frigorífico con congelador para casa de muñecas. Puerta cerrada, o abierta con dos estantes, con botellas y huevos grabados en el interior. 8 o 10 piezas para encajar, unos 103 mm de alto. A juego con la cocina. Dibujado para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "frigo",
+    "miniature",
+    "jouet",
+    "meuble",
+    "réfrigérateur",
+    "congélateur",
+    "cuisine",
+    "dollhouse",
+    "fridge",
+    "refrigerator",
+    "kitchen",
+    "Puppenhaus",
+    "Kühlschrank",
+    "Küche",
+    "casa de muñecas",
+    "frigorífico",
+    "nevera",
+    "cocina",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Porte": {
+      "fr": "Porte",
+      "en": "Door",
+      "de": "Tür",
+      "es": "Puerta"
+    },
+    "Fermée": {
+      "fr": "Fermée",
+      "en": "Closed",
+      "de": "Geschlossen",
+      "es": "Cerrada"
+    },
+    "Ouverte": {
+      "fr": "Ouverte",
+      "en": "Open",
+      "de": "Offen",
+      "es": "Abierta"
+    }
+  },
+  "thumbnail": "photo"
+}

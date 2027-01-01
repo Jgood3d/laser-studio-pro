@@ -1,0 +1,83 @@
+{
+  "title": {
+    "fr": "Lit",
+    "en": "Bed",
+    "de": "Bett",
+    "es": "Cama"
+  },
+  "description": {
+    "fr": "Lit pour maison de poupée, en 7 pièces : tête et pied arrondis, deux côtés et un sommier à lattes à emboîter, plus un matelas en deux couches de bois. Lit d'enfant, avec ou sans barrière, ou lit une place ; tête de lit pleine, à lattes ou avec un cœur. Environ 56 mm de haut, 107 ou 126 mm de long. Assorti à la chaise, à la balançoire et au banc de jardin. Dessiné pour un bois de 3 mm.",
+    "en": "Bed for a dollhouse, in 7 parts: rounded headboard and footboard, two sides and a slatted base that slot together, plus a mattress made of two layers of wood. Child's bed, with or without a guard rail, or single bed; solid, slatted or heart headboard. About 56 mm high, 107 or 126 mm long. Matches the chair, the swing and the garden bench. Drawn for 3 mm wood.",
+    "de": "Bett für ein Puppenhaus, 7 Teile: abgerundetes Kopf- und Fußteil, zwei Seiten und ein Lattenrost zum Zusammenstecken, dazu eine Matratze aus zwei Holzlagen. Kinderbett mit oder ohne Gitter oder Einzelbett; Kopfteil geschlossen, mit Latten oder mit Herz. Etwa 56 mm hoch, 107 oder 126 mm lang. Passend zum Stuhl, zur Schaukel und zur Gartenbank. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Cama para casa de muñecas, en 7 piezas: cabecero y piecero redondeados, dos lados y un somier de listones para encajar, más un colchón de dos capas de madera. Cama infantil, con o sin barrera, o cama individual; cabecero liso, de listones o con un corazón. Unos 56 mm de alto, 107 o 126 mm de largo. A juego con la silla, el columpio y el banco de jardín. Dibujada para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "lit",
+    "chambre",
+    "matelas",
+    "sommier",
+    "miniature",
+    "jouet",
+    "meuble",
+    "lattes",
+    "cœur",
+    "dollhouse",
+    "bed",
+    "Puppenhaus",
+    "Bett",
+    "casa de muñecas",
+    "cama",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Enfant": {
+      "fr": "Enfant",
+      "en": "Child",
+      "de": "Kinderbett",
+      "es": "Infantil"
+    },
+    "Enfant avec barrière": {
+      "fr": "Enfant avec barrière",
+      "en": "Child with guard rail",
+      "de": "Kinderbett mit Gitter",
+      "es": "Infantil con barrera"
+    },
+    "Une place": {
+      "fr": "Une place",
+      "en": "Single",
+      "de": "Einzelbett",
+      "es": "Individual"
+    },
+    "Tête de lit": {
+      "fr": "Tête de lit",
+      "en": "Headboard",
+      "de": "Kopfteil",
+      "es": "Cabecero"
+    },
+    "Pleine": {
+      "fr": "Pleine",
+      "en": "Solid",
+      "de": "Geschlossen",
+      "es": "Liso"
+    },
+    "À lattes": {
+      "fr": "À lattes",
+      "en": "Slatted",
+      "de": "Mit Latten",
+      "es": "De listones"
+    }
+  },
+  "thumbnail": "photo"
+}

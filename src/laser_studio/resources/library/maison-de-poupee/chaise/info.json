@@ -1,0 +1,62 @@
+{
+  "title": {
+    "fr": "Chaise",
+    "en": "Chair",
+    "de": "Stuhl",
+    "es": "Silla"
+  },
+  "description": {
+    "fr": "Chaise pour maison de poupée, en 4 pièces à emboîter : deux côtés identiques, une assise et un dossier, au choix plein, à lattes ou avec un cœur. Environ 54 mm de haut. Assortie à la balançoire et au banc de jardin. Dessinée pour un bois de 3 mm.",
+    "en": "Chair for a dollhouse, 4 parts that slot together: two identical sides, a seat and a back (solid, slatted or with a heart). About 54 mm high. Matches the swing and the garden bench. Drawn for 3 mm wood.",
+    "de": "Stuhl für ein Puppenhaus, 4 Teile zum Zusammenstecken: zwei gleiche Seiten, ein Sitz und eine Lehne (geschlossen, mit Latten oder mit Herz). Etwa 54 mm hoch. Passend zur Schaukel und zur Gartenbank. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Silla para casa de muñecas, 4 piezas para encajar: dos lados iguales, un asiento y un respaldo (liso, de listones o con un corazón). Unos 54 mm de alto. A juego con el columpio y el banco de jardín. Dibujada para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "chaise",
+    "miniature",
+    "jouet",
+    "meuble",
+    "lattes",
+    "cœur",
+    "dollhouse",
+    "chair",
+    "Puppenhaus",
+    "Stuhl",
+    "casa de muñecas",
+    "silla",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Dossier": {
+      "fr": "Dossier",
+      "en": "Back",
+      "de": "Lehne",
+      "es": "Respaldo"
+    },
+    "Plein": {
+      "fr": "Plein",
+      "en": "Solid",
+      "de": "Geschlossen",
+      "es": "Liso"
+    },
+    "À lattes": {
+      "fr": "À lattes",
+      "en": "Slatted",
+      "de": "Mit Latten",
+      "es": "De listones"
+    }
+  },
+  "thumbnail": "photo"
+}
