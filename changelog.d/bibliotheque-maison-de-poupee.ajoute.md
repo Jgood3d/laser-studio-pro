@@ -7,7 +7,8 @@ place, à tête pleine, à lattes ou avec un cœur, avec son sommier à lattes e
 un vaisselier à quatre portes (à croisillons, avec un cœur ou pleines), dont la niche centrale reçoit trois
 assiettes ou une télévision rétro ; une table rectangulaire ou ronde, sous laquelle se rangent quatre chaises ; un
 meuble télé avec sa télévision, avec ou sans porte ; un fauteuil à oreilles avec son coussin, qui existe aussi en
-canapé deux places ; un piano droit avec son tabouret et sa partition, à façade à cœurs ou à moulures. Les variantes
-se choisissent dans la fiche du modèle. Licence CC BY-SA 4.0.
-Modèles : `balancoire/`, `banc-de-jardin/`, `chaise/`, `lit/`, `vaisselier/`, `table/`, `meuble-tele/`, `fauteuil/`
-et `piano/`, dans `resources/library/maison-de-poupee/`.
+canapé deux places ; un piano droit avec son tabouret et sa partition, à façade à cœurs ou à moulures ; une
+cuisinière avec four, porte fermée ou ouverte. Les variantes se choisissent dans la fiche du modèle. Licence CC
+BY-SA 4.0.
+Modèles : `balancoire/`, `banc-de-jardin/`, `chaise/`, `lit/`, `vaisselier/`, `table/`, `meuble-tele/`, `fauteuil/`,
+`piano/` et `four/`, dans `resources/library/maison-de-poupee/`.

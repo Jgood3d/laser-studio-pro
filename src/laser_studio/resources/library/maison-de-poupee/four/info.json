@@ -1,0 +1,69 @@
+{
+  "title": {
+    "fr": "Cuisinière avec four",
+    "en": "Cooker with oven",
+    "de": "Herd mit Backofen",
+    "es": "Cocina con horno"
+  },
+  "description": {
+    "fr": "Cuisinière pour maison de poupée, avec plaques et boutons gravés, grille de four et fronton arrondi à cœur. Porte du four au choix fermée, avec une fenêtre, ou ouverte. 8 ou 9 pièces à emboîter, plan de cuisson à 55 mm du sol. Assortie au réfrigérateur et à la chaise. Dessinée pour un bois de 3 mm.",
+    "en": "Cooker for a dollhouse, with engraved burners and knobs, an oven rack and a rounded pediment with a heart. Oven door closed, with a window, or open. 8 or 9 parts that slot together, hob 55 mm above the floor. Matches the fridge and the chair. Drawn for 3 mm wood.",
+    "de": "Herd für ein Puppenhaus, mit gravierten Kochplatten und Knöpfen, Backofenrost und rundem Giebel mit Herz. Backofentür wahlweise geschlossen, mit Fenster, oder offen. 8 oder 9 Teile zum Zusammenstecken, Kochfeld 55 mm über dem Boden. Passend zum Kühlschrank und zum Stuhl. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Cocina para casa de muñecas, con fuegos y mandos grabados, rejilla de horno y frontón redondeado con un corazón. Puerta del horno cerrada, con ventana, o abierta. 8 o 9 piezas para encajar, placa a 55 mm del suelo. A juego con el frigorífico y la silla. Dibujada para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "four",
+    "miniature",
+    "jouet",
+    "meuble",
+    "cuisinière",
+    "cuisine",
+    "cœur",
+    "dollhouse",
+    "oven",
+    "cooker",
+    "stove",
+    "kitchen",
+    "Puppenhaus",
+    "Backofen",
+    "Herd",
+    "Küche",
+    "casa de muñecas",
+    "horno",
+    "cocina",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Porte du four": {
+      "fr": "Porte du four",
+      "en": "Oven door",
+      "de": "Backofentür",
+      "es": "Puerta del horno"
+    },
+    "Fermée": {
+      "fr": "Fermée",
+      "en": "Closed",
+      "de": "Geschlossen",
+      "es": "Cerrada"
+    },
+    "Ouverte": {
+      "fr": "Ouverte",
+      "en": "Open",
+      "de": "Offen",
+      "es": "Abierta"
+    }
+  },
+  "thumbnail": "photo"
+}
