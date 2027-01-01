@@ -1,0 +1,40 @@
+{
+  "title": {
+    "fr": "Chaise",
+    "en": "Chair",
+    "de": "Stuhl",
+    "es": "Silla"
+  },
+  "description": {
+    "fr": "Chaise pour maison de poupée, en 4 pièces à emboîter : deux côtés identiques, une assise et un dossier. Environ 54 mm de haut. Assortie à la balançoire et au banc de jardin. Dessinée pour un bois de 3 mm.",
+    "en": "Chair for a dollhouse, 4 parts that slot together: two identical sides, a seat and a back. About 54 mm high. Matches the swing and the garden bench. Drawn for 3 mm wood.",
+    "de": "Stuhl für ein Puppenhaus, 4 Teile zum Zusammenstecken: zwei gleiche Seiten, ein Sitz und eine Lehne. Etwa 54 mm hoch. Passend zur Schaukel und zur Gartenbank. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Silla para casa de muñecas, 4 piezas para encajar: dos lados iguales, un asiento y un respaldo. Unos 54 mm de alto. A juego con el columpio y el banco de jardín. Dibujada para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "chaise",
+    "miniature",
+    "jouet",
+    "meuble",
+    "dollhouse",
+    "chair",
+    "Puppenhaus",
+    "Stuhl",
+    "casa de muñecas",
+    "silla",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "thumbnail": "photo"
+}
