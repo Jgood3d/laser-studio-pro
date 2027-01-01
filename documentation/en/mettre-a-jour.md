@@ -98,8 +98,8 @@ theme, the window layout, the recent projects.
 | Linux | folder `~/.config/LaserStudioPro/` |
 
 **The data**: the automatic backup of the current project, the queue, the engraving history, the macros,
-your own machines (`machines` folder), the camera settings, your presets (image, text, box) and the
-thumbnails of the design library.
+your own machines (`machines` folder), the camera settings, your presets (image, text, box), the
+thumbnails of the design library and the downloaded library, if any (`library-downloaded` folder).
 
 | System | Location |
 |---|---|
@@ -111,7 +111,8 @@ The **Help › Diagnostic log…** menu shows the exact path of the data folder 
 "Données").
 
 The designs of the library come with the program: they are replaced on each update, without you having to
-do anything.
+do anything. Between two versions, the **Update…** button of the library
+[gets the new designs](aide/outil-bibliotheque.md#mettre-a-jour).
 
 **To change computers or keep a copy**, export your materials (**Configure** step, `.json` file) and your
 macros (**File › Settings…**, **Macros** page, `.yaml` file), or copy the data folder.

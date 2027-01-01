@@ -25,7 +25,7 @@ Every change reaches the `Dev` branch through a pull request. Every signing requ
 
 Laser Studio Pro does not collect or send any personal data, and has no telemetry.
 
-The program only connects to the internet in one case: Stencil Studio's optional subject detection downloads its AI model (`u2netp.onnx`, from GitHub) when it is not already installed, and checks the file's fingerprint before using it. The links to the donation page and to the support e-mail open only when the user clicks them.
+The program only connects to the internet in two cases, both optional. Stencil Studio's subject detection downloads its AI model (`u2netp.onnx`, from GitHub) when it is not already installed. The design library is updated from the GitHub releases of this project, only when the user clicks "Download" in its update window; it contains drawings, texts and photos, no program. In both cases, the fingerprint of the file is checked before using it. The links to the donation page and to the support e-mail open only when the user clicks them.
 
 ---
 
@@ -54,4 +54,4 @@ Toute modification arrive dans la branche `Dev` par une pull request. Chaque dem
 
 Laser Studio Pro ne collecte ni n'envoie aucune donnée personnelle, et n'a aucune télémétrie.
 
-Le programme ne se connecte à internet que dans un cas : la détection du sujet de Stencil Studio, facultative, télécharge son modèle d'IA (`u2netp.onnx`, depuis GitHub) s'il n'est pas déjà installé, et vérifie l'empreinte du fichier avant de l'utiliser. Les liens vers la page de dons et vers l'e-mail de support ne s'ouvrent que sur un clic de l'utilisateur.
+Le programme ne se connecte à internet que dans deux cas, tous deux facultatifs. La détection du sujet de Stencil Studio télécharge son modèle d'IA (`u2netp.onnx`, depuis GitHub) s'il n'est pas déjà installé. La bibliothèque de modèles se met à jour depuis les releases GitHub de ce projet, seulement quand l'utilisateur clique sur « Télécharger » dans sa fenêtre de mise à jour ; elle contient des dessins, des textes et des photos, aucun programme. Dans les deux cas, l'empreinte du fichier est vérifiée avant de l'utiliser. Les liens vers la page de dons et vers l'e-mail de support ne s'ouvrent que sur un clic de l'utilisateur.

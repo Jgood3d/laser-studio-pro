@@ -193,6 +193,18 @@ def _cache_dir():
         return None
 
 
+def clear_cache():
+    """Forget the thumbnails kept on disk. They are named after the path of their model, and each downloaded library
+    has its own folder: those of the previous one would stay forever.
+    """
+    folder = _cache_dir()
+    for name in os.listdir(folder) if folder else ():
+        try:
+            os.unlink(os.path.join(folder, name))
+        except OSError:          # in use: harmless
+            continue
+
+
 def _cache_file(item):
     """PNG file of the thumbnail of `item` (specific to the version of the SVG), or None."""
     folder = _cache_dir()

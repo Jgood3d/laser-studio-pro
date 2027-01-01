@@ -49,6 +49,32 @@ imported with its default settings. **Reset** puts back the model's default sett
 or clears the search (in the grid). The window remembers the category, the search, the sort and the last
 model opened.
 
+## Getting the new designs { #mettre-a-jour }
+
+**Update…**, below the grid, downloads the latest library without changing the version of Laser Studio Pro.
+The window shows the library in use (original or downloaded, with its channel and date). Choose a channel,
+then **Download**:
+
+- **Stable**: the finished designs;
+- **Development**: designs **in preparation**. They may still change: try them on scrap material first.
+
+The download (a few megabytes) can be cancelled at any time. The designs appear in the grid at once. The file
+received is checked before it is used: if the connection drops or an error occurs, your library stays as it
+was.
+
+- The downloaded library **replaces** the one provided with the software: a design which was removed or
+  renamed therefore disappears from the grid. **Return to the original library** deletes it and goes back to
+  that of the software.
+- Your projects do not change: a design already imported stays as it is. Your own designs, added in a
+  `resources/library/` folder next to the program, are kept; if one has the same name as a downloaded design,
+  yours is shown.
+- When you install a version of Laser Studio Pro more recent than the downloaded library, the software goes
+  back to its own.
+- **Requires a more recent version of Laser Studio Pro**: this design uses a feature your version does not
+  have. You can look at it, but not import it.
+
+Laser Studio Pro only connects to the internet when you click **Download**.
+
 To add your own models, see
 [Library models](https://jgood3d.github.io/laser-studio-pro/contribuer/modeles-bibliotheque/) (in
 French).

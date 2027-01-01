@@ -2,7 +2,9 @@
 
 Les modèles de ce dossier sont proposés dans **Outils → Bibliothèque…** et par l'icône « Bibliothèque » de la barre de gauche de l'éditeur vectoriel (première page de la fenêtre des générateurs), puis importés dans l'éditeur vectoriel. Ils sont embarqués dans les exécutables avec le reste de `resources/`.
 
-On peut aussi en ajouter sans recompiler : un dossier `resources/library/` placé à côté de l'exécutable est lu en plus de celui-ci.
+On peut aussi en ajouter sans recompiler : un dossier `resources/library/` placé à côté de l'exécutable est lu en plus de celui-ci (et avant lui : à nom de dossier égal, c'est son modèle qui est affiché).
+
+Un modèle ajouté ici arrive aussi **sans nouvelle version du logiciel** : dès qu'un changement de ce dossier est fusionné, il est publié sur GitHub (`Dev` : « Bibliothèque (dev) », `main` : « Bibliothèque (stable) », voir `BUILD.md`), et l'utilisateur le reçoit par **Mettre à jour…** dans la bibliothèque. Seuls les fichiers `.svg`, `.json`, `.txt`, `.md`, `.png`, `.jpg`, `.jpeg` et `.webp` sont publiés, avec des noms sans accent (lettres, chiffres, `-`, `_`, `.`, espaces) et sans sous-dossier dans un modèle ; un autre fichier arrête la publication (`tests/test_library_release.py` le signale avant).
 
 ## Organisation
 
@@ -49,7 +51,8 @@ Chaque texte peut être une simple chaîne, ou une traduction par langue (`fr`, 
   "added": "2026-11-19",
   "labels": {"Compétition de XXXX": {"fr": "Compétition", "en": "Competition"}},
   "thumbnail": "photo",
-  "svg": "fichier.svg"
+  "svg": "fichier.svg",
+  "format": 1
 }
 ```
 
@@ -58,6 +61,7 @@ Chaque texte peut être une simple chaîne, ou une traduction par langue (`fr`, 
 - `added` : date d'ajout, pour le tri « Récents d'abord ».
 - `labels` : traduction des noms propres à ce modèle lus dans son SVG ; les noms communs (« Prénom », « Forme », « Motif »…) sont traduits une fois pour toutes dans `_labels.json`, à la racine.
 - `texts` : traduction du **contenu** d'un texte remplaçable du SVG (« Bonne lecture » du marque-page), proposée d'office dans la langue de l'interface ; sans elle, le texte du SVG est proposé tel quel.
+- `format` : ce que le modèle demande au logiciel (facultatif, 1 par défaut). À n'écrire que si le modèle s'appuie sur une nouveauté du code (nouveau champ, nouvelle convention du SVG) : la bibliothèque se met à jour sans le logiciel, et une version trop ancienne affiche alors le modèle avec « Demande une version plus récente de Laser Studio Pro », sans permettre son import. La valeur connue du code est `MODEL_FORMAT` (`laser_studio_plugins/tools/library/catalog.py`), à augmenter dans le même changement que la nouveauté.
 - `tags` sert à la recherche ; `svg` choisit le fichier quand le dossier en contient plusieurs.
 
 ## Modèles paramétriques (dimensions réglables)
@@ -74,7 +78,7 @@ Un modèle ordinaire est un SVG fixe. Quand ses **dimensions** doivent se régle
 }
 ```
 
-- `builder` nomme un générateur de Laser Studio Pro (`laser_studio_plugins/tools/library/builders.py`) : c'est du code du programme, un `info.json` ne peut que le désigner, jamais en apporter un. Un nom inconnu, ou des dimensions invalides, laissent un modèle ordinaire.
+- `builder` nomme un générateur de Laser Studio Pro (`laser_studio_plugins/tools/library/builders.py`) : c'est du code du programme, un `info.json` ne peut que le désigner, jamais en apporter un. Un nom inconnu (le modèle vient d'une bibliothèque plus récente que le logiciel) bloque l'import, comme un `format` trop récent ; des dimensions toutes invalides laissent un modèle ordinaire. Si un générateur **existant** change (nouveau réglage, autres bornes), donner aussi un `format` plus élevé au modèle : une version plus ancienne du logiciel connaît le nom du générateur, mais pas son nouveau comportement.
 - Chaque dimension a un `key`, un libellé (comme les autres textes : chaîne ou une traduction par langue), une valeur par défaut comprise entre `min` et `max`, un `step` et une `unit` (`mm` par défaut ; une chaîne vide n'affiche aucune unité). `choices` en fait un choix : des nombres, ou `{"value": 2, "label": {"fr": "Losanges", …}}` pour des choix nommés (le motif du support bloc-note). `section` range le réglage dans la fiche : `material` (Matière), `dimensions` (par défaut), `decor` ou `names` (Prénoms). Une valeur reçue est arrondie au pas, ou au choix le plus proche.
 - **Assemblages** (fentes, tenons) : l'épaisseur du bois (`thickness`) va de 2,5 à 6 mm par pas de 0,1 mm pour tous les modèles, et le **jeu des fentes** (`clearance`, 0,1 mm par défaut, de 0 à 0,4 mm) s'ajoute à l'épaisseur dans chaque fente ; il est commun aux modèles assemblés (la fiche le retient d'un modèle à l'autre).
 - Le générateur rend un SVG qui suit la convention ci-dessus (calques `Cut` / `Engrave`, textes remplaçables) : aperçu, textes, options et import sont ceux des autres modèles. La fiche recalcule l'aperçu à chaque changement.
