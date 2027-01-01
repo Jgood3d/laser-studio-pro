@@ -13,6 +13,7 @@ Organisation (see resources/library/README.md):
                                           the preview itself is computed from the SVG
                 readme.txt             <- optional: notice (readme.en.txt…: notice in one language)
                 info.json              <- title, authors, licence (SPDX), source, credits, description…
+                drawing.json           <- optional: parts of a parametric model, as formulas (drawing.py)
 
 The resources/library/ folder beside the executable is read first, then that of the bundle, or the downloaded library
 which replaces it (installed.py): models can be added without recompiling.
@@ -24,6 +25,8 @@ import json
 import os
 import re
 from dataclasses import dataclass, field
+
+from . import drawing as drawings
 
 LIBRARY_DIRNAME = "library"
 CATEGORY_FILE = "_category.json"
@@ -49,7 +52,10 @@ SECTIONS = ("material", "dimensions", "decor", "names")
 # What a model may ask of the application (`format` of its info.json, 1 by default). To be raised with each new ability
 # a model can rely on (a new field of info.json that changes the result, a new SVG convention): an older application
 # then shows the model but does not import it. Independent of package.LIBRARY_FORMAT, which refuses a whole archive.
-MODEL_FORMAT = 1
+#   2: parts described by a file (drawing.json, see drawing.py)
+MODEL_FORMAT = 2
+# Largest value and smallest step of a setting: the number of steps stays calculable.
+MAX_SETTING, MIN_STEP = 1e6, 1e-6
 SORT_RECENT = "recent"
 SORT_NAME = "name"
 
@@ -86,9 +92,11 @@ class LibraryItem:
     in French, or ""), and the information of info.json: `authors`, `license` (SPDX identifier of LICENSES, or
     the text of an old info.json), `source`, `credits` ([{what, author, license, url}]), `thumbnail` ("photo":
     the photo is used as thumbnail), `added` (date added, YYYY-MM-DD), `labels` ({name read in the SVG: displayed
-    name}). A parametric model also has `builder` (generator of builders.py) and `parameters`
-    ([LibraryParameter]); its `svg_path` is the drawing at the default dimensions. `needs_update`: the model asks for
-    a more recent application (see `needs_newer_app`); it is shown, not imported.
+    name}). A parametric model also has `parameters` ([LibraryParameter]), and `drawing` (description of its
+    drawing.json) or `builder` (generator of builders.py); with both, the description is used. Its `svg_path` is the
+    drawing at the default dimensions. `needs_update`: the model asks for a more recent application (see
+    `needs_newer_app`); `problem`: its description is wrong (`DrawingError`). Either way it is `blocked`: shown, not
+    imported.
     """
     key: str
     category: str
@@ -110,6 +118,13 @@ class LibraryItem:
     texts: dict = field(default_factory=dict)         # {content of a text in the SVG: content offered in this language}
     category_title: str = ""
     needs_update: bool = False
+    drawing: drawings.Drawing = field(default=None, compare=False)
+    problem: drawings.DrawingError = field(default=None, compare=False)
+
+    @property
+    def blocked(self):
+        """Why the model is shown but not imported: "needs_update", "invalid", or "" (texts "library.<reason>")."""
+        return "needs_update" if self.needs_update else "invalid" if self.problem is not None else ""
 
     @property
     def author(self):
@@ -226,7 +241,7 @@ def _read_json(path):
         with open(path, encoding="utf-8") as f:
             data = json.load(f)
         return data if isinstance(data, dict) else {}
-    except (OSError, ValueError):
+    except (OSError, ValueError, RecursionError):
         return {}
 
 
@@ -298,42 +313,66 @@ def _read_choices(entry, language):
     return tuple(values), (tuple(labels) if any(labels) else ())
 
 
-def needs_newer_app(info):
+def _newer_format(info):
+    required = info.get("format", 1)
+    return not isinstance(required, int) or isinstance(required, bool) or required > MODEL_FORMAT
+
+
+def needs_newer_app(info, described=False):
     """True if this version of the application cannot make the model as its author meant it: `format` above
     MODEL_FORMAT (or unreadable), or `parametric` block whose generator is unknown here. Its SVG alone would be
     imported without its settings, and without saying so.
 
     Args:
         info: content of info.json.
+        described: True if the model has a drawing.json, used instead of the generator.
 
     Returns:
         True if the import must be blocked.
     """
     from .builders import BUILDERS   # on read only: the catalog depends on nothing else
-    required = info.get("format", 1)
-    if not isinstance(required, int) or isinstance(required, bool) or required > MODEL_FORMAT:
+    if _newer_format(info):
         return True
     block = info.get("parametric")
-    return isinstance(block, dict) and block.get("builder") not in list(BUILDERS)
+    return not described and isinstance(block, dict) and block.get("builder") not in list(BUILDERS)
 
 
-def _read_parameters(info, language):
+def _read_drawing(folder, parameters):
+    """(Drawing, None) of the drawing.json of a model, or (None, DrawingError)."""
+    try:
+        with open(os.path.join(folder, drawings.FILE_NAME), "rb") as f:
+            text = f.read(drawings.MAX_BYTES + 1)
+        if not parameters:
+            raise drawings.DrawingError("missing", f"{INFO_FILE}: parametric/parameters")
+        return drawings.Drawing(text, [p.key for p in parameters]), None
+    except OSError as e:
+        return None, drawings.DrawingError("json", e.strerror or e)
+    except drawings.DrawingError as e:
+        return None, e
+
+
+def _read_parameters(info, language, described=False):
     """(generator, [LibraryParameter]) of the `parametric` block of info.json; ("", []) without a known generator
     (see `needs_newer_app`) or without a valid dimension (the model is then an ordinary SVG).
 
     Args:
         info: content of info.json.
         language: wanted language code.
+        described: True if the model has a drawing.json: no generator is needed.
 
     Returns:
         The pair (builder name, list of `LibraryParameter`).
     """
     from .builders import BUILDERS   # on read only: the catalog depends on nothing else
     block = info.get("parametric")
-    if not isinstance(block, dict) or block.get("builder") not in list(BUILDERS):
+    if not isinstance(block, dict):
+        return "", []
+    builder = block.get("builder") if block.get("builder") in list(BUILDERS) else ""
+    if not builder and not described:
         return "", []
     parameters = []
-    for entry in block.get("parameters") or []:
+    entries = block.get("parameters")
+    for entry in entries if isinstance(entries, list) else ():
         try:
             key = str(entry["key"])
             default, minimum, maximum = (float(entry[name]) for name in ("default", "min", "max"))
@@ -341,7 +380,9 @@ def _read_parameters(info, language):
             choices, choice_labels = _read_choices(entry, language)
         except (KeyError, TypeError, ValueError):
             continue
-        if not key or minimum > maximum or not minimum <= default <= maximum or step <= 0:
+        if not all(abs(value) <= MAX_SETTING for value in (default, minimum, maximum, step, *choices)):
+            continue                 # also NaN and infinity, accepted by JSON
+        if not key or minimum > maximum or not minimum <= default <= maximum or step < MIN_STEP:
             continue
         section = entry.get("section")
         if section not in SECTIONS:
@@ -349,7 +390,7 @@ def _read_parameters(info, language):
         parameters.append(LibraryParameter(key, _localized(entry.get("label"), language) or pretty_name(key),
                                            default, minimum, maximum, step, _unit(entry.get("unit")), choices,
                                            choice_labels, section))
-    return (block["builder"], parameters) if parameters else ("", [])
+    return (builder, parameters) if parameters else ("", [])
 
 
 def _read_authors(info, language):
@@ -413,7 +454,16 @@ def load_item(folder, category, language="fr", labels=None, category_title=""):
     svg = info.get("svg") if info.get("svg") in svgs else svgs[0]
     name = os.path.basename(folder)
     tags = info.get("tags") or []
-    builder, parameters = _read_parameters(info, language)
+    described = drawings.FILE_NAME in files
+    needs_update = needs_newer_app(info, described)
+    builder, parameters = _read_parameters(info, language, described)
+    drawing = problem = None
+    if described and not needs_update:
+        drawing, problem = _read_drawing(folder, parameters)
+        if isinstance(problem, drawings.NewerToolError):
+            needs_update, problem = True, None
+    if described and drawing is None:               # its settings would change nothing, or not what they should
+        builder, parameters = "", []
     table = dict(labels or {})
     if isinstance(info.get("labels"), dict):
         table.update(info["labels"])
@@ -437,7 +487,9 @@ def load_item(folder, category, language="fr", labels=None, category_title=""):
         labels=_read_labels(table, language),
         texts=_read_labels(info.get("texts"), language),
         category_title=category_title,
-        needs_update=needs_newer_app(info),
+        needs_update=needs_update,
+        drawing=drawing,
+        problem=problem,
     )
 
 
