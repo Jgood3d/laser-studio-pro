@@ -26,10 +26,11 @@ Summary:        Prepare and engrave images and drawings on GRBL lasers
 # Code: GPL-3.0-or-later. Breeze and Cortex icons (Cortex is a recolored Breeze, resources/icons/): LGPL-3.0-or-later.
 # Design library (resources/library/): CC-BY-SA-4.0 by default (license of each model in its info.json,
 # checked by tests/test_library_metadata.py), with these exceptions: Material Symbols pictograms from Google
-# (sports models 1) under Apache-2.0, and the clock numerals drawn from the Rubik font under OFL-1.1.
+# (sports models 1) under Apache-2.0, the clock numerals drawn from the Rubik font under OFL-1.1, and the
+# animal drawings (animaux/, content only, no code) under CC0-1.0.
 # Bundled fonts (OFL-1.1): Rubik everywhere, since the static files of google-rubik-fonts draw empty
 # outlines in Qt; Dancing Script on EPEL 10 only (on Fedora, replaced by the system one, see %%prep).
-License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND Apache-2.0 AND OFL-1.1
+License:        GPL-3.0-or-later AND LGPL-3.0-or-later AND CC-BY-SA-4.0 AND CC0-1.0 AND Apache-2.0 AND OFL-1.1
 URL:            %{forgeurl}
 Source:         %{forgeurl}/archive/v%{base_version}/%{name}-%{base_version}.tar.gz
 

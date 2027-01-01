@@ -152,6 +152,6 @@ Un élément nommé seul (un texte, un chemin) n'est pas une option : le mettre 
 - **Texte pivoté** (écrit dans la longueur d'une étiquette, par exemple) : il reste un texte modifiable, pivoté du même angle dans l'éditeur. Sa taille est mesurée sur le texte remis droit. L'étiquette cadeau en est l'exemple.
 - **Images bitmap** (`<image>`) : non importées.
 
-Les modèles ajoutés doivent pouvoir être redistribués avec Laser Studio Pro : indiquer leurs auteurs, leur licence et leur origine dans `info.json`. La bibliothèque est sous **CC BY-SA 4.0** par défaut ; les exceptions (pictogrammes Material Symbols sous Apache-2.0, chiffres de l'horloge tirés de la police Rubik sous OFL-1.1) sont déclarées dans les crédits du modèle, dans `packaging/debian/debian/copyright` et dans le `License:` du spec Fedora.
+Les modèles ajoutés doivent pouvoir être redistribués avec Laser Studio Pro : indiquer leurs auteurs, leur licence et leur origine dans `info.json`. La bibliothèque est sous **CC BY-SA 4.0** par défaut ; les exceptions (pictogrammes Material Symbols sous Apache-2.0, chiffres de l'horloge tirés de la police Rubik sous OFL-1.1, dessins de la catégorie « Animaux » sous CC0-1.0) sont déclarées dans l'`info.json` du modèle (`license` ou `credits`), dans `packaging/debian/debian/copyright` et dans le `License:` du spec Fedora.
 
 `tests/test_library_geometry.py` vérifie chaque modèle, option par option : découpes fermées, tracés de moins de 32 767 segments (au-delà, Qt tronque le dessin ; simplifier une vectorisation à 0,05 mm suffit), pas de poussière de découpe.

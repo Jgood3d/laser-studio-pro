@@ -31,6 +31,11 @@ Copyright: Laser Studio Pro contributors ; Rubik Project Authors (chiffres)
 License: CC-BY-SA-4.0 AND OFL-1.1
 Comment: Chiffres du cadran dessinés d'après la police Rubik (OFL-1.1).
 
+Files: src/laser_studio/resources/library/animaux/*
+Copyright: Laser Studio Pro contributors
+License: CC0-1.0
+Comment: Dessins générés par IA (Z-Image-Turbo) pour Laser Studio Pro, puis vectorisés et nettoyés.
+
 License: GPL-3.0-or-later
  On Debian systems, the full text is in /usr/share/common-licenses/GPL-3.
 
@@ -43,6 +48,9 @@ License: OFL-1.1
 License: CC-BY-SA-4.0
  Creative Commons Attribution-ShareAlike 4.0 International,
  https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+License: CC0-1.0
+ On Debian systems, the full text is in /usr/share/common-licenses/CC0-1.0.
 
 License: Apache-2.0
  On Debian systems, the full text is in /usr/share/common-licenses/Apache-2.0.
