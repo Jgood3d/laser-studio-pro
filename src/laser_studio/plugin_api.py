@@ -46,7 +46,8 @@ LENT_MODULES = {
 }
 
 __all__ = [
-    "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "bridge_islands", "center_group",
+    "GENERATOR_OFFSET_MM", "MODE_CUT", "MODE_FILL", "ToolContext", "ToolPlugin", "app_version", "bridge_islands",
+    "center_group",
     "compound_path_object", "font_choice", "format_numbers", "generator_error_text", "get_current_language",
     "get_logger",
     "group_piece_image", "image_file_filter", "image_file_preview", "merge_path_objects", "path_object",
@@ -614,6 +615,16 @@ def stencil_export_objects(ctx, path):
     from laser_studio.controllers.stencil_import import import_summary   # Qt: loaded at the first placement
     objects, stats = ctx.editor.importer.stencil_objects(path)
     return objects, import_summary(path, stats)
+
+
+def app_version():
+    """Version number of the application ("3.0.9").
+
+    Returns:
+        The version.
+    """
+    from laser_studio.core.version import APP_VERSION   # read at each call: replaceable in tests
+    return APP_VERSION
 
 
 def user_data_dir():

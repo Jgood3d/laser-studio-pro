@@ -177,7 +177,8 @@ class ParametricCatalogTests(unittest.TestCase):
         self.assertEqual(parametric.svg_path(item, {"bloc_w": 90}), path)
         self.assertNotEqual(parametric.svg_path(item, {"bloc_w": 91}), path)
 
-    def test_an_unknown_generator_leaves_an_ordinary_model(self):
+    def test_an_unknown_generator_asks_for_a_newer_application(self):
+        """Importé comme un simple SVG, le modèle perdrait ses réglages sans prévenir."""
         import json
         import tempfile
         with tempfile.TemporaryDirectory() as tmp:
@@ -190,6 +191,7 @@ class ParametricCatalogTests(unittest.TestCase):
                     {"key": "a", "default": 1, "min": 0, "max": 2}]}}, f)
             (item,) = load_catalog([tmp])[0].items
         self.assertEqual((item.builder, item.parameters), ("", []))
+        self.assertTrue(item.needs_update)
         self.assertEqual(parametric.svg_path(item, {"a": 2}), item.svg_path)
 
     def test_invalid_dimensions_are_dropped(self):
@@ -207,6 +209,7 @@ class ParametricCatalogTests(unittest.TestCase):
                     {"key": "sans_borne", "default": 1}]}}, f)
             (item,) = load_catalog([tmp])[0].items
         self.assertEqual([p.key for p in item.parameters], ["ok"])
+        self.assertFalse(item.needs_update)
 
 
 @unittest.skipIf(import_svg is None, "PyQt6 manquant")

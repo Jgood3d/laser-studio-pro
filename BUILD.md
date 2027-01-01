@@ -47,7 +47,9 @@ Les binaires des versions sont compilés par GitHub, pas à la main :
   job vert ici veut dire un build Copr vert ;
 - `.github/workflows/docs.yml` : site de documentation (Zensical) construit
   sur chaque MR et chaque push vers `Dev` et `main` (artefact), et publié sur
-  GitHub Pages à chaque push sur `main`.
+  GitHub Pages à chaque push sur `main` ;
+- `.github/workflows/library.yml` : bibliothèque de modèles, publiée sans
+  nouvelle version du logiciel (voir ci-dessous).
 
 Pour sortir la version X.Y.Z :
 
@@ -83,6 +85,27 @@ Pour sortir la version X.Y.Z :
 
 `python tools/release.py --apercu` montre, à tout moment, la section du
 CHANGELOG que donneront les fragments en attente.
+
+### Bibliothèque de modèles
+
+Un push sur `Dev` ou `main` qui change `src/laser_studio/resources/library/`
+met à jour une release permanente, que Laser Studio Pro lit par le bouton
+**Mettre à jour…** de la bibliothèque : « Bibliothèque (dev) » (tag
+`bibliotheque-dev`, pre-release) ou « Bibliothèque (stable) » (tag
+`bibliotheque-stable`). Le workflow teste les modèles, construit le zip
+(`tools/library_release.py build`), puis le publie (`publish`) : zip,
+`SHA256SUMS`, et le manifeste `dev.json` ou `stable.json` en dernier. Les trois
+derniers zips sont gardés. Même contenu : rien n'est publié. Un échec laisse
+l'ancienne bibliothèque en ligne ; relancer le workflow suffit.
+
+- Ne pas supprimer ces releases ni leurs tags, et ne jamais les marquer
+  « Latest » : les boutons de téléchargement pointent vers `releases/latest`.
+- Ne pas activer les releases immuables (*Settings › General › Releases*) :
+  les fichiers ne pourraient plus être remplacés.
+- Le manifeste porte `APP_VERSION` : un logiciel plus récent garde sa propre
+  bibliothèque. Après un correctif publié sans passer par `Dev`, celle de `Dev`
+  est donc ignorée par cette version, jusqu'au premier changement de la
+  bibliothèque qui suit la reprise du nouveau numéro dans `Dev`.
 
 ### Signature du binaire Windows (SignPath)
 

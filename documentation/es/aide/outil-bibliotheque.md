@@ -50,6 +50,32 @@ sus ajustes por defecto. **Restablecer** vuelve a poner los ajustes por defecto 
 borra la búsqueda (en la cuadrícula). La ventana recuerda la categoría, la búsqueda, el orden y el último
 modelo abierto.
 
+## Recibir los nuevos modelos { #mettre-a-jour }
+
+**Actualizar…**, debajo de la cuadrícula, descarga la última biblioteca sin cambiar la versión de Laser Studio
+Pro. La ventana indica la biblioteca en uso (original o descargada, con su canal y su fecha). Elija un canal y
+después **Descargar**:
+
+- **Estable**: los modelos terminados;
+- **Desarrollo**: modelos **en preparación**. Todavía pueden cambiar: haga antes una prueba en un retal.
+
+La descarga (unos pocos megabytes) se puede cancelar en cualquier momento. Los modelos aparecen enseguida en la
+cuadrícula. El archivo recibido se comprueba antes de usarlo: si hay un corte o un error, su biblioteca queda
+como estaba.
+
+- La biblioteca descargada **sustituye** a la incluida con el programa: un modelo retirado o con otro nombre
+  desaparece, por tanto, de la cuadrícula. **Volver a la biblioteca original** la borra y usa de nuevo la del
+  programa.
+- Sus proyectos no cambian: un modelo ya importado queda tal cual. Sus propios modelos, añadidos en una carpeta
+  `resources/library/` junto al programa, se conservan; si uno tiene el mismo nombre que un modelo descargado,
+  se muestra el suyo.
+- Cuando instala una versión de Laser Studio Pro más reciente que la biblioteca descargada, el programa vuelve a
+  usar la suya.
+- **Requiere una versión más reciente de Laser Studio Pro**: este modelo usa una función que su versión no
+  tiene. Puede verlo, pero no importarlo.
+
+Laser Studio Pro solo se conecta a Internet cuando hace clic en **Descargar**.
+
 Para añadir sus propios modelos, véase
 [Modelos de la biblioteca](https://jgood3d.github.io/laser-studio-pro/contribuer/modeles-bibliotheque/) (en
 francés).

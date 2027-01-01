@@ -1,0 +1,2 @@
+**Bibliothèque : un modèle trop récent pour le logiciel est signalé.** Un modèle qui demande une fonction absente de votre version est affiché avec « Demande une version plus récente de Laser Studio Pro », et son import est bloqué. Avant, un modèle à dimensions réglables inconnu était importé sans ses réglages, sans prévenir.
+Code : `laser_studio_plugins/tools/library/catalog.py`. Tests : `test_library_update.py`.

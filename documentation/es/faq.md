@@ -16,8 +16,14 @@ distribuciones mediante el AppImage. Véase [Instalación](installation.md).
 ### ¿Hace falta conexión a Internet?
 
 No. Laser Studio Pro funciona completamente sin conexión y no envía ningún dato (sin telemetría). Solo se
-conecta a Internet en un caso: la detección opcional de motivos por IA de Stencil Studio descarga su modelo
-la primera vez. La tecla **F1** abre esta documentación en línea; se puede generar una versión para leer sin
+conecta a Internet en dos casos, ambos opcionales:
+
+- la detección de motivos por IA de Stencil Studio descarga su modelo la primera vez;
+- la biblioteca de modelos se actualiza desde GitHub, solo cuando hace clic en **Descargar** en
+  [su ventana de actualización](aide/outil-bibliotheque.md#mettre-a-jour). Laser Studio Pro nunca busca
+  actualizaciones por sí mismo.
+
+La tecla **F1** abre esta documentación en línea; se puede generar una versión para leer sin
 conexión desde el repositorio (`python tools/build_docs.py zip`).
 
 ### ¿En qué idiomas está la interfaz?

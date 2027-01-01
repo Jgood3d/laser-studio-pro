@@ -100,7 +100,8 @@ disposición de la ventana, los proyectos recientes.
 
 **Los datos**: la copia de seguridad automática del proyecto en curso, la cola de espera, el historial de
 grabados, las macros, sus propias máquinas (carpeta `machines`), los ajustes de las cámaras, sus preajustes
-(de imagen, de texto, de caja) y las miniaturas de la biblioteca de modelos.
+(de imagen, de texto, de caja), las miniaturas de la biblioteca de modelos y la biblioteca descargada, si la
+hay (carpeta `library-downloaded`).
 
 | Sistema | Ubicación |
 |---|---|
@@ -112,7 +113,8 @@ El menú **Ayuda › Registro de diagnóstico…** muestra la ruta exacta de la 
 (línea «Données»).
 
 Los modelos de la biblioteca vienen con el programa: se sustituyen en cada actualización, sin que usted
-tenga que hacer nada.
+tenga que hacer nada. Entre dos versiones, el botón **Actualizar…** de la biblioteca
+[recibe los nuevos modelos](aide/outil-bibliotheque.md#mettre-a-jour).
 
 **Para cambiar de ordenador o guardar una copia**, exporte sus materiales (paso **Configurar**, archivo
 `.json`) y sus macros (**Archivo › Ajustes…**, página **Macros**, archivo `.yaml`), o copie la carpeta de

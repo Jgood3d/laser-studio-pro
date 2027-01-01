@@ -103,7 +103,8 @@ thème, la disposition de la fenêtre, les projets récents.
 
 **Les données** : la sauvegarde automatique du projet en cours, la file d'attente, l'historique des
 gravures, les macros, vos propres machines (dossier `machines`), les réglages des caméras, vos
-préréglages (d'image, de texte, de boîte) et les vignettes de la bibliothèque de modèles.
+préréglages (d'image, de texte, de boîte), les vignettes de la bibliothèque de modèles et la bibliothèque
+téléchargée, s'il y en a une (dossier `library-downloaded`).
 
 | Système | Emplacement |
 |---|---|
@@ -115,7 +116,8 @@ Le menu **Aide › Journal de diagnostic…** affiche le chemin exact du dossier
 ordinateur (ligne « Données »).
 
 Les modèles de la bibliothèque sont fournis avec le programme : ils sont remplacés à chaque mise à
-jour, sans que vous ayez rien à faire.
+jour, sans que vous ayez rien à faire. Entre deux versions, le bouton **Mettre à jour…** de la bibliothèque
+[reçoit les nouveaux modèles](aide/outil-bibliotheque.md#mettre-a-jour).
 
 **Pour changer d'ordinateur ou garder une copie**, exportez vos matériaux (étape **Configurer**,
 fichier `.json`) et vos macros (**Fichier › Paramètres…**, page **Macros**, fichier `.yaml`), ou

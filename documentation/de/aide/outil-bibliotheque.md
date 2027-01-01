@@ -52,6 +52,33 @@ sie mit ihren Standardeinstellungen importiert. **Zurücksetzen** stellt die Sta
 Vorlage wieder her (auf der Vorlagenseite) oder löscht die Suche (im Raster). Das Fenster merkt sich die
 Kategorie, die Suche, die Sortierung und die zuletzt geöffnete Vorlage.
 
+## Neue Vorlagen erhalten { #mettre-a-jour }
+
+**Aktualisieren…** unter dem Raster lädt die neueste Bibliothek herunter, ohne die Version von Laser Studio
+Pro zu ändern. Das Fenster zeigt die verwendete Bibliothek (Original oder heruntergeladen, mit Kanal und
+Datum). Wählen Sie einen Kanal, dann **Herunterladen**:
+
+- **Stabil**: die fertigen Vorlagen;
+- **Entwicklung**: Vorlagen **in Vorbereitung**. Sie können sich noch ändern: Testen Sie sie zuerst an einem
+  Reststück.
+
+Das Herunterladen (einige Megabyte) lässt sich jederzeit abbrechen. Die Vorlagen erscheinen sofort im Raster.
+Die empfangene Datei wird vor der Verwendung geprüft: Bei einer Unterbrechung oder einem Fehler bleibt Ihre
+Bibliothek, wie sie war.
+
+- Die heruntergeladene Bibliothek **ersetzt** die mit dem Programm gelieferte: Eine entfernte oder umbenannte
+  Vorlage verschwindet also aus dem Raster. **Zur Originalbibliothek zurückkehren** löscht sie und verwendet
+  wieder die des Programms.
+- Ihre Projekte ändern sich nicht: Eine bereits importierte Vorlage bleibt, wie sie ist. Ihre eigenen Vorlagen
+  in einem Ordner `resources/library/` neben dem Programm bleiben erhalten; trägt eine denselben Namen wie eine
+  heruntergeladene Vorlage, wird Ihre angezeigt.
+- Wenn Sie eine Version von Laser Studio Pro installieren, die neuer ist als die heruntergeladene Bibliothek,
+  verwendet das Programm wieder seine eigene.
+- **Erfordert eine neuere Version von Laser Studio Pro**: Diese Vorlage nutzt eine Funktion, die Ihre Version
+  nicht hat. Sie können sie ansehen, aber nicht importieren.
+
+Laser Studio Pro verbindet sich nur mit dem Internet, wenn Sie auf **Herunterladen** klicken.
+
 Um eigene Vorlagen hinzuzufügen, siehe
 [Vorlagen der Bibliothek](https://jgood3d.github.io/laser-studio-pro/contribuer/modeles-bibliotheque/) (auf
 Französisch).
