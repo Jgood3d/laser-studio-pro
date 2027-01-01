@@ -1,0 +1,44 @@
+{
+  "title": {
+    "fr": "Règle graduée de 20 cm",
+    "en": "20 cm ruler",
+    "de": "Lineal, 20 cm",
+    "es": "Regla graduada de 20 cm"
+  },
+  "description": {
+    "fr": "Règle simple de 210 x 30 mm, sans décoration, à découper dans une planche fine : graduations gravées tous les millimètres de 0 à 20 cm, traits plus longs tous les 5 et 10 mm, centimètres chiffrés.",
+    "en": "Plain 210 x 30 mm ruler, without decoration, to cut from a thin sheet: marks engraved every millimetre from 0 to 20 cm, longer marks every 5 and 10 mm, numbered centimetres.",
+    "de": "Schlichtes Lineal, 210 x 30 mm, ohne Verzierung, zum Ausschneiden aus einer dünnen Platte: gravierte Teilstriche für jeden Millimeter von 0 bis 20 cm, längere Striche alle 5 und 10 mm, bezifferte Zentimeter.",
+    "es": "Regla sencilla de 210 x 30 mm, sin decoración, para cortar en una plancha fina: marcas grabadas cada milímetro de 0 a 20 cm, marcas más largas cada 5 y 10 mm, centímetros numerados."
+  },
+  "tags": [
+    "règle",
+    "ruler",
+    "Lineal",
+    "regla",
+    "graduation",
+    "mesure",
+    "measure",
+    "centimètre",
+    "millimètre",
+    "20 cm",
+    "bureau",
+    "desk",
+    "école",
+    "school",
+    "contreplaqué",
+    "plywood",
+    "MDF"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Für Laser Studio Pro gezeichnet",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01"
+}
