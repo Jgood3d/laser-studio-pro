@@ -1,0 +1,33 @@
+{
+  "title": {
+    "fr": "Vaisselier",
+    "en": "Dresser",
+    "de": "Geschirrschrank",
+    "es": "Aparador"
+  },
+  "description": {
+    "fr": "Vaisselier pour maison de poupée, à emboîter : buffet à quatre portes, niches, étagère haute et fronton avec un cœur. Portes à croisillons, avec un cœur ou pleines ; niche centrale avec trois assiettes posées debout, ou avec une télévision rétro. Environ 114 mm de haut. Dessiné pour un bois de 3 mm.",
+    "en": "Dresser for a dollhouse, parts that slot together: four-door cupboard, open compartments, top shelf and a crest with a heart. Doors with lattice windows, with a heart or solid; central compartment with three standing plates or a retro television. About 114 mm high. Drawn for 3 mm wood.",
+    "de": "Geschirrschrank für ein Puppenhaus, zum Zusammenstecken: Unterschrank mit vier Türen, offene Fächer, oberes Brett und Giebel mit Herz. Türen mit Sprossenfenstern, mit Herz oder geschlossen; mittleres Fach mit drei stehenden Tellern oder einem Retro-Fernseher. Etwa 114 mm hoch. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Aparador para casa de muñecas, con piezas para encajar: mueble bajo de cuatro puertas, huecos abiertos, estante superior y copete con un corazón. Puertas con cuarterones, con un corazón o lisas; hueco central con tres platos de pie o con un televisor retro. Unos 114 mm de alto. Dibujado para madera de 3 mm."
+  },
+  "tags": ["maison de poupée", "vaisselier", "buffet", "meuble", "miniature", "jouet", "assiettes", "télévision", "cœur", "dollhouse", "dresser", "Puppenhaus", "Geschirrschrank", "casa de muñecas", "aparador", "3 mm"],
+  "authors": ["Laser Studio Pro"],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Portes": {"fr": "Portes", "en": "Doors", "de": "Türen", "es": "Puertas"},
+    "Croisillons": {"fr": "À croisillons", "en": "Lattice", "de": "Mit Sprossen", "es": "Con cuarterones"},
+    "Pleines": {"fr": "Pleines", "en": "Solid", "de": "Geschlossen", "es": "Lisas"},
+    "Niche": {"fr": "Niche centrale", "en": "Central compartment", "de": "Mittleres Fach", "es": "Hueco central"},
+    "Assiettes": {"fr": "Étagère à assiettes", "en": "Plate shelf", "de": "Tellerbrett", "es": "Estante para platos"},
+    "Télévision": {"fr": "Télévision rétro", "en": "Retro television", "de": "Retro-Fernseher", "es": "Televisor retro"}
+  },
+  "thumbnail": "photo"
+}

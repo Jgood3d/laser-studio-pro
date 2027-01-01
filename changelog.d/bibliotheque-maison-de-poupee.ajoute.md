@@ -3,6 +3,8 @@ d'épaisseur, à l'échelle d'environ 1/16 : une balançoire de jardin en 8 piè
 lattes), dont le siège se suspend à la traverse avec une ficelle ou un petit câble en nylon ; un banc de jardin en 5
 pièces (socle, deux côtés avec accoudoir, assise et dossier à lattes), dont les pieds s'emboîtent dans le socle ;
 une chaise en 4 pièces, à dossier plein, à lattes ou avec un cœur ; un lit d'enfant, avec ou sans barrière, ou une
-place, à tête pleine, à lattes ou avec un cœur, avec son sommier à lattes et son matelas en deux couches de bois.
-Les variantes se choisissent dans la fiche du modèle. Licence CC BY-SA 4.0.
-Modèles : `balancoire/`, `banc-de-jardin/`, `chaise/` et `lit/`, dans `resources/library/maison-de-poupee/`.
+place, à tête pleine, à lattes ou avec un cœur, avec son sommier à lattes et son matelas en deux couches de bois ;
+un vaisselier à quatre portes (à croisillons, avec un cœur ou pleines), dont la niche centrale reçoit trois
+assiettes ou une télévision rétro. Les variantes se choisissent dans la fiche du modèle. Licence CC BY-SA 4.0.
+Modèles : `balancoire/`, `banc-de-jardin/`, `chaise/`, `lit/` et `vaisselier/`, dans
+`resources/library/maison-de-poupee/`.
