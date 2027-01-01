@@ -1,0 +1,55 @@
+{
+  "title": {
+    "fr": "Piano",
+    "en": "Piano",
+    "de": "Klavier",
+    "es": "Piano"
+  },
+  "description": {
+    "fr": "Piano droit pour maison de poupée, avec son tabouret, son pupitre et une partition : clavier et pédales gravés, façade à cœurs découpés ou à moulures. 13 pièces à emboîter, environ 93 mm de large et 72 mm de haut. Assorti à la chaise. Dessiné pour un bois de 3 mm.",
+    "en": "Upright piano for a dollhouse, with its stool, music desk and sheet music: engraved keyboard and pedals, front with cut-out hearts or with mouldings. 13 parts that slot together, about 93 mm wide and 72 mm high. Matches the chair. Drawn for 3 mm wood.",
+    "de": "Klavier für ein Puppenhaus, mit Hocker, Notenpult und Notenblatt: gravierte Tastatur und Pedale, Front mit ausgeschnittenen Herzen oder mit Zierleisten. 13 Teile zum Zusammenstecken, etwa 93 mm breit und 72 mm hoch. Passend zum Stuhl. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Piano vertical para casa de muñecas, con taburete, atril y partitura: teclado y pedales grabados, frente con corazones calados o con molduras. 13 piezas para encajar, unos 93 mm de ancho y 72 mm de alto. A juego con la silla. Dibujado para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "piano",
+    "miniature",
+    "jouet",
+    "meuble",
+    "piano droit",
+    "musique",
+    "instrument",
+    "tabouret",
+    "cœur",
+    "dollhouse",
+    "upright piano",
+    "music",
+    "Puppenhaus",
+    "Klavier",
+    "Musik",
+    "casa de muñecas",
+    "música",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Moulures": {
+      "fr": "Moulures",
+      "en": "Mouldings",
+      "de": "Zierleisten",
+      "es": "Molduras"
+    }
+  },
+  "thumbnail": "photo"
+}
