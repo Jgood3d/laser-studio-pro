@@ -6,10 +6,10 @@
     "es": "Columpio"
   },
   "description": {
-    "fr": "Balançoire de jardin pour maison de poupée, en 8 pièces à assembler : socle, deux poteaux, traverse au cœur découpé et siège à lattes, suspendu par une ficelle ou un fil de nylon. Environ 123 mm de haut. Dessinée pour un bois de 3 mm.",
-    "en": "Garden swing for a dollhouse, 8 parts to assemble: base, two posts, crossbeam with a cut-out heart and slatted seat, hung with string or nylon thread. About 123 mm high. Drawn for 3 mm wood.",
-    "de": "Gartenschaukel für ein Puppenhaus, 8 Teile zum Zusammenbauen: Sockel, zwei Pfosten, Querbalken mit ausgeschnittenem Herz und Lattensitz, aufgehängt an einer Schnur oder einem Nylonfaden. Etwa 123 mm hoch. Für 3 mm starkes Holz gezeichnet.",
-    "es": "Columpio de jardín para casa de muñecas, 8 piezas para montar: base, dos postes, travesaño con un corazón recortado y asiento de listones, colgado con un cordel o un hilo de nailon. Unos 123 mm de alto. Dibujado para madera de 3 mm."
+    "fr": "Balançoire de jardin pour maison de poupée, en 8 pièces à assembler : socle, deux poteaux, traverse au cœur découpé et siège à lattes, suspendu par une ficelle ou un fil de nylon. Environ 131 mm de haut. Dessinée pour un bois de 3 mm.",
+    "en": "Garden swing for a dollhouse, 8 parts to assemble: base, two posts, crossbeam with a cut-out heart and slatted seat, hung with string or nylon thread. About 131 mm high. Drawn for 3 mm wood.",
+    "de": "Gartenschaukel für ein Puppenhaus, 8 Teile zum Zusammenbauen: Sockel, zwei Pfosten, Querbalken mit ausgeschnittenem Herz und Lattensitz, aufgehängt an einer Schnur oder einem Nylonfaden. Etwa 131 mm hoch. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Columpio de jardín para casa de muñecas, 8 piezas para montar: base, dos postes, travesaño con un corazón recortado y asiento de listones, colgado con un cordel o un hilo de nailon. Unos 131 mm de alto. Dibujado para madera de 3 mm."
   },
   "tags": [
     "maison de poupée",
@@ -35,5 +35,6 @@
     "de": "Gezeichnet für Laser Studio Pro",
     "es": "Dibujado para Laser Studio Pro"
   },
-  "added": "2027-01-01"
+  "added": "2027-01-01",
+  "thumbnail": "photo"
 }
