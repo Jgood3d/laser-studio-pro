@@ -1,0 +1,63 @@
+{
+  "title": {
+    "fr": "Meuble télé",
+    "en": "TV unit",
+    "de": "TV-Möbel",
+    "es": "Mueble de televisión"
+  },
+  "description": {
+    "fr": "Meuble télé pour maison de poupée, avec sa télévision sur pied. Une niche à étagère et une porte gravée, ou deux niches ouvertes, au choix. 10 pièces à emboîter, 66 mm de long et 30 mm de haut, 70 mm avec la télévision. Dessiné pour un bois de 3 mm.",
+    "en": "TV unit for a dollhouse, with its television on a stand. One niche with a shelf and an engraved door, or two open niches, as you prefer. 10 parts that slot together, 66 mm long and 30 mm high, 70 mm with the television. Drawn for 3 mm wood.",
+    "de": "TV-Möbel für ein Puppenhaus, mit Fernseher auf Standfuß. Ein Fach mit Regalboden und eine gravierte Tür oder zwei offene Fächer nach Wahl. 10 Teile zum Zusammenstecken, 66 mm lang und 30 mm hoch, 70 mm mit dem Fernseher. Für 3 mm starkes Holz gezeichnet.",
+    "es": "Mueble de televisión para casa de muñecas, con su televisor de pie. Un hueco con estante y una puerta grabada, o dos huecos abiertos, a elegir. 10 piezas para encajar, 66 mm de largo y 30 mm de alto, 70 mm con el televisor. Dibujado para madera de 3 mm."
+  },
+  "tags": [
+    "maison de poupée",
+    "meuble télé",
+    "télévision",
+    "salon",
+    "miniature",
+    "jouet",
+    "meuble",
+    "dollhouse",
+    "TV unit",
+    "television",
+    "Puppenhaus",
+    "Fernseher",
+    "casa de muñecas",
+    "televisión",
+    "3 mm"
+  ],
+  "authors": [
+    "Laser Studio Pro"
+  ],
+  "license": "CC-BY-SA-4.0",
+  "source": {
+    "fr": "Dessiné pour Laser Studio Pro",
+    "en": "Drawn for Laser Studio Pro",
+    "de": "Gezeichnet für Laser Studio Pro",
+    "es": "Dibujado para Laser Studio Pro"
+  },
+  "added": "2027-01-01",
+  "labels": {
+    "Porte": {
+      "fr": "Porte",
+      "en": "Door",
+      "de": "Tür",
+      "es": "Puerta"
+    },
+    "Avec porte": {
+      "fr": "Avec porte",
+      "en": "With door",
+      "de": "Mit Tür",
+      "es": "Con puerta"
+    },
+    "Sans porte": {
+      "fr": "Sans porte",
+      "en": "Without door",
+      "de": "Ohne Tür",
+      "es": "Sin puerta"
+    }
+  },
+  "thumbnail": "photo"
+}

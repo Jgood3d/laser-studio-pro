@@ -5,7 +5,8 @@ pièces (socle, deux côtés avec accoudoir, assise et dossier à lattes), dont 
 une chaise en 4 pièces, à dossier plein, à lattes ou avec un cœur ; un lit d'enfant, avec ou sans barrière, ou une
 place, à tête pleine, à lattes ou avec un cœur, avec son sommier à lattes et son matelas en deux couches de bois ;
 un vaisselier à quatre portes (à croisillons, avec un cœur ou pleines), dont la niche centrale reçoit trois
-assiettes ou une télévision rétro ; une table rectangulaire ou ronde, sous laquelle se rangent quatre chaises. Les
-variantes se choisissent dans la fiche du modèle. Licence CC BY-SA 4.0.
-Modèles : `balancoire/`, `banc-de-jardin/`, `chaise/`, `lit/`, `vaisselier/` et `table/`, dans
+assiettes ou une télévision rétro ; une table rectangulaire ou ronde, sous laquelle se rangent quatre chaises ; un
+meuble télé avec sa télévision, avec ou sans porte. Les variantes se choisissent dans la fiche du modèle. Licence CC
+BY-SA 4.0.
+Modèles : `balancoire/`, `banc-de-jardin/`, `chaise/`, `lit/`, `vaisselier/`, `table/` et `meuble-tele/`, dans
 `resources/library/maison-de-poupee/`.
