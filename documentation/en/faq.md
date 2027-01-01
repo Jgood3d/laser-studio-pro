@@ -16,7 +16,13 @@ Ubuntu, and the other distributions through the AppImage. See [Installation](ins
 ### Do I need an internet connection?
 
 No. Laser Studio Pro works entirely offline, and sends no data (no telemetry). It only connects to the
-internet in one case: Stencil Studio's optional AI subject detection downloads its model the first time.
+internet in two cases, both optional:
+
+- Stencil Studio's AI subject detection downloads its model the first time;
+- the design library is updated from GitHub, only when you click **Download** in
+  [its update window](aide/outil-bibliotheque.md#mettre-a-jour). Laser Studio Pro never looks for an update by
+  itself.
+
 The **F1** key opens this documentation online; a version to read offline can be produced from the
 repository (`python tools/build_docs.py zip`).
 

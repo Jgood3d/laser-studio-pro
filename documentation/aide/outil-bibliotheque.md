@@ -60,6 +60,32 @@ depuis la grille, il est importé avec ses réglages par défaut.
 efface la recherche (dans la grille). La fenêtre retient la catégorie, la
 recherche, le tri et le dernier modèle ouvert.
 
+## Recevoir les nouveaux modèles { #mettre-a-jour }
+
+**Mettre à jour…**, sous la grille, télécharge la dernière bibliothèque sans changer la version de Laser
+Studio Pro. La fenêtre indique la bibliothèque utilisée (d'origine ou téléchargée, avec son canal et sa
+date). Choisissez un canal, puis **Télécharger** :
+
+- **Stable** : les modèles terminés ;
+- **Développement** : des modèles **en préparation**. Ils peuvent encore changer : faites un essai sur une
+  chute.
+
+Le téléchargement (quelques mégaoctets) s'annule à tout moment. Les modèles apparaissent aussitôt dans la
+grille. Le fichier reçu est vérifié avant d'être utilisé : en cas de coupure ou d'erreur, votre bibliothèque
+reste comme elle était.
+
+- La bibliothèque téléchargée **remplace** celle livrée avec le logiciel : un modèle retiré ou renommé
+  disparaît donc de la grille. **Revenir à la bibliothèque d'origine** l'efface et reprend celle du logiciel.
+- Vos projets ne changent pas : un modèle déjà importé y reste tel quel. Vos propres modèles, ajoutés dans
+  un dossier `resources/library/` à côté du programme, sont gardés ; si l'un porte le même nom qu'un modèle
+  téléchargé, c'est le vôtre qui est affiché.
+- Quand vous installez une version de Laser Studio Pro plus récente que la bibliothèque téléchargée, le
+  logiciel reprend la sienne.
+- **Demande une version plus récente de Laser Studio Pro** : ce modèle utilise une fonction que votre version
+  n'a pas. Vous pouvez le regarder, mais pas l'importer.
+
+Laser Studio Pro ne se connecte à internet que lorsque vous cliquez sur **Télécharger**.
+
 Pour ajouter vos propres modèles, voir
 [Modèles de la bibliothèque](https://jgood3d.github.io/laser-studio-pro/contribuer/modeles-bibliotheque/).
 

@@ -14,8 +14,8 @@ Organisation (see resources/library/README.md):
                 readme.txt             <- optional: notice (readme.en.txt…: notice in one language)
                 info.json              <- title, authors, licence (SPDX), source, credits, description…
 
-The resources/library/ folders beside the executable and in the bundle are all read: models can be added without
-recompiling.
+The resources/library/ folder beside the executable is read first, then that of the bundle, or the downloaded library
+which replaces it (installed.py): models can be added without recompiling.
 
 Search and sort of the grid: `filter_items`, `category_counts`, `sort_items` (pure functions, tested without
 window).
@@ -46,6 +46,10 @@ DEFAULT_LICENSE = "CC-BY-SA-4.0"
 
 # Sections of the sheet where the settings of a parametric model go ("section" field of info.json).
 SECTIONS = ("material", "dimensions", "decor", "names")
+# What a model may ask of the application (`format` of its info.json, 1 by default). To be raised with each new ability
+# a model can rely on (a new field of info.json that changes the result, a new SVG convention): an older application
+# then shows the model but does not import it. Independent of package.LIBRARY_FORMAT, which refuses a whole archive.
+MODEL_FORMAT = 1
 SORT_RECENT = "recent"
 SORT_NAME = "name"
 
@@ -83,7 +87,8 @@ class LibraryItem:
     the text of an old info.json), `source`, `credits` ([{what, author, license, url}]), `thumbnail` ("photo":
     the photo is used as thumbnail), `added` (date added, YYYY-MM-DD), `labels` ({name read in the SVG: displayed
     name}). A parametric model also has `builder` (generator of builders.py) and `parameters`
-    ([LibraryParameter]); its `svg_path` is the drawing at the default dimensions.
+    ([LibraryParameter]); its `svg_path` is the drawing at the default dimensions. `needs_update`: the model asks for
+    a more recent application (see `needs_newer_app`); it is shown, not imported.
     """
     key: str
     category: str
@@ -104,6 +109,7 @@ class LibraryItem:
     labels: dict = field(default_factory=dict)
     texts: dict = field(default_factory=dict)         # {content of a text in the SVG: content offered in this language}
     category_title: str = ""
+    needs_update: bool = False
 
     @property
     def author(self):
@@ -292,9 +298,28 @@ def _read_choices(entry, language):
     return tuple(values), (tuple(labels) if any(labels) else ())
 
 
+def needs_newer_app(info):
+    """True if this version of the application cannot make the model as its author meant it: `format` above
+    MODEL_FORMAT (or unreadable), or `parametric` block whose generator is unknown here. Its SVG alone would be
+    imported without its settings, and without saying so.
+
+    Args:
+        info: content of info.json.
+
+    Returns:
+        True if the import must be blocked.
+    """
+    from .builders import BUILDERS   # on read only: the catalog depends on nothing else
+    required = info.get("format", 1)
+    if not isinstance(required, int) or isinstance(required, bool) or required > MODEL_FORMAT:
+        return True
+    block = info.get("parametric")
+    return isinstance(block, dict) and block.get("builder") not in list(BUILDERS)
+
+
 def _read_parameters(info, language):
-    """(generator, [LibraryParameter]) of the `parametric` block of info.json. Without a known generator or a valid
-    dimension, the model stays an ordinary SVG: ("", []).
+    """(generator, [LibraryParameter]) of the `parametric` block of info.json; ("", []) without a known generator
+    (see `needs_newer_app`) or without a valid dimension (the model is then an ordinary SVG).
 
     Args:
         info: content of info.json.
@@ -305,7 +330,7 @@ def _read_parameters(info, language):
     """
     from .builders import BUILDERS   # on read only: the catalog depends on nothing else
     block = info.get("parametric")
-    if not isinstance(block, dict) or block.get("builder") not in BUILDERS:
+    if not isinstance(block, dict) or block.get("builder") not in list(BUILDERS):
         return "", []
     parameters = []
     for entry in block.get("parameters") or []:
@@ -412,6 +437,7 @@ def load_item(folder, category, language="fr", labels=None, category_title=""):
         labels=_read_labels(table, language),
         texts=_read_labels(info.get("texts"), language),
         category_title=category_title,
+        needs_update=needs_newer_app(info),
     )
 
 
@@ -519,13 +545,17 @@ def license_name(identifier):
 
 
 def library_roots():
-    """Existing resources/library/ folders: beside the executable, then in the bundle (or at the root of the
-    project, without PyInstaller).
+    """Existing library folders: the resources/library/ added by hand beside the executable, then the one provided with
+    the application (in the bundle, or at the root of the project without PyInstaller). A downloaded library
+    replaces the provided one, never the one added by hand.
 
     Returns:
         The list of real paths, possibly empty.
     """
     from laser_studio.plugin_api import paths   # on first opening
+
+    from .installed import active_root          # it reads catalogues itself
+    provided = os.path.realpath(os.path.join(paths.get_bundle_dir(), paths.RESOURCES_DIRNAME, LIBRARY_DIRNAME))
     roots = []
     for path in paths.resource_candidates(LIBRARY_DIRNAME):
         # Only the resources/library folders (not any "library" folder
@@ -533,6 +563,9 @@ def library_roots():
         if os.path.basename(os.path.dirname(path)) != paths.RESOURCES_DIRNAME:
             continue
         real = os.path.realpath(path)
-        if os.path.isdir(path) and real not in roots:
+        if real != provided and os.path.isdir(path) and real not in roots:
             roots.append(real)
+    used = active_root() or provided
+    if os.path.isdir(used):
+        roots.append(used)
     return roots

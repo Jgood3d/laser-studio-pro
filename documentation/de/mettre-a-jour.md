@@ -103,7 +103,8 @@ Design, die Anordnung des Fensters, die zuletzt geöffneten Projekte.
 
 **Die Daten**: die automatische Sicherung des aktuellen Projekts, die Warteschlange, der Gravurverlauf, die
 Makros, Ihre eigenen Maschinen (Ordner `machines`), die Kameraeinstellungen, Ihre Voreinstellungen (Bild,
-Text, Box) und die Vorschaubilder der Vorlagenbibliothek.
+Text, Box), die Vorschaubilder der Vorlagenbibliothek und gegebenenfalls die heruntergeladene Bibliothek
+(Ordner `library-downloaded`).
 
 | System | Ort |
 |---|---|
@@ -115,7 +116,8 @@ Das Menü **Hilfe › Diagnoseprotokoll…** zeigt den genauen Pfad des Datenord
 „Données“).
 
 Die Vorlagen der Bibliothek werden mit dem Programm geliefert: Sie werden bei jeder Aktualisierung ersetzt,
-ohne dass Sie etwas tun müssen.
+ohne dass Sie etwas tun müssen. Zwischen zwei Versionen
+[holt die Schaltfläche **Aktualisieren…** der Bibliothek die neuen Vorlagen](aide/outil-bibliotheque.md#mettre-a-jour).
 
 **Um den Computer zu wechseln oder eine Kopie aufzubewahren**, exportieren Sie Ihre Materialien (Schritt
 **Konfigurieren**, `.json`-Datei) und Ihre Makros (**Datei › Einstellungen…**, Seite **Makros**,

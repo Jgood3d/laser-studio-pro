@@ -15,7 +15,7 @@ from PyQt6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from laser_studio.plugin_api import get_logger, library_image, svg_import, tr
+from laser_studio.plugin_api import get_current_language, get_logger, library_image, svg_import, tr
 from laser_studio.plugin_ui import (
     BackgroundPreview, ChoiceButtons, FontComboBox, PageState, PreviewPane, Section, ZoomablePreview, double_spin,
     int_spin, theme_color, with_slider,
@@ -23,9 +23,13 @@ from laser_studio.plugin_ui import (
 
 from . import parametric
 from .build import ICON_SIZE_DEFAULT
-from .catalog import SECTIONS, SORT_NAME, SORT_RECENT, category_counts, filter_items, license_name, sort_items
+from .catalog import (
+    SECTIONS, SORT_NAME, SORT_RECENT, category_counts, filter_items, library_roots, license_name, load_catalog,
+    sort_items,
+)
 from .image_view import ImageFraming
-from .thumbnails import details_preview, photo_image, render_svg, stored_thumbnail, thumbnail
+from .thumbnails import clear_cache, details_preview, photo_image, render_svg, stored_thumbnail, thumbnail
+from .update_dialog import UpdateDialog
 
 SvgImportError, TextChange, find_image_slots, find_texts, find_variant_groups, svg_preview = (
     svg_import.SvgImportError, svg_import.TextChange, svg_import.find_image_slots, svg_import.find_texts,
@@ -85,6 +89,7 @@ class LibraryDialog(QDialog):
     - "Import" (footer of the generators window, which calls accept()): the model of the sheet with its settings,
       or that of the grid with its default settings. The choice is in chosen() -> (model, {variant group:
       option}, {text: TextChange}), chosen_params() and chosen_images().
+    - "Update…": window which downloads a more recent library (UpdateDialog), then grid filled again.
     - settings(): category, search, sort, last model and slot clearance, given back by `saved`.
     `bed`: (width, height) of the bed in mm, for the alert of the sheet, or None.
     """
@@ -164,6 +169,10 @@ class LibraryDialog(QDialog):
         bottom = QHBoxLayout()
         self.count_label = _muted("")
         bottom.addWidget(self.count_label, 1)
+        self.update_button = QPushButton(tr("library.update"))
+        self.update_button.setToolTip(tr("library.update_tip"))
+        self.update_button.clicked.connect(self.open_update)
+        bottom.addWidget(self.update_button)
         self.details_button = QPushButton(tr("library.details"))
         self.details_button.clicked.connect(lambda: self.show_details())
         bottom.addWidget(self.details_button)
@@ -177,12 +186,20 @@ class LibraryDialog(QDialog):
     def _category_list(self):
         self.category_list = QListWidget()
         self.category_list.setAccessibleName(tr("library.categories"))
+        self._fill_category_list()
+        return self.category_list
+
+    def _fill_category_list(self, selected=ALL_CATEGORIES):
+        """One row per category, without its counter (refresh); `selected`: key of the current one, if it exists."""
+        self.category_list.clear()
         for key in [ALL_CATEGORIES] + [c.key for c in self._categories]:
             entry = QListWidgetItem()
             entry.setData(Qt.ItemDataRole.UserRole, key)
             self.category_list.addItem(entry)
-        self.category_list.setCurrentRow(0)
-        return self.category_list
+            if key == selected:
+                self.category_list.setCurrentItem(entry)
+        if self.category_list.currentRow() < 0:
+            self.category_list.setCurrentRow(0)
 
     def _grid(self, icon_size):
         self.grid = QListWidget()
@@ -335,6 +352,8 @@ class LibraryDialog(QDialog):
 
     @staticmethod
     def _info_line(item):
+        if item.needs_update:
+            return tr("library.info_needs_update")
         parts = []
         if item.parameters:
             parts.append(tr("library.info_adjustable"))
@@ -438,8 +457,11 @@ class LibraryDialog(QDialog):
             return
         item = self.current_item()
         self.details_button.setEnabled(item is not None)
-        status = f"{item.title} · {tr('library.enter_to_open')}" if item is not None else ""
         self.page_state.reset_tip = tr("library.reset_tip_grid")
+        if item is not None and item.needs_update:
+            self.page_state.update(ready=False, status=tr("library.needs_update"), level="error")
+            return
+        status = f"{item.title} · {tr('library.enter_to_open')}" if item is not None else ""
         self.page_state.update(ready=item is not None, status=status, level="")
 
     # -- sheet
@@ -490,6 +512,32 @@ class LibraryDialog(QDialog):
 
     # -- actions
 
+    def open_update(self):
+        """"Update…": choice and download of a library, then the grid shows it at once."""
+        dialog = UpdateDialog(self)
+        dialog.exec()
+        if dialog.changed:
+            self.reload_catalog()
+        dialog.deleteLater()
+
+    def reload_catalog(self):
+        """Read the library again (downloaded, or the provided one again), keeping the search and the sort, as well as
+        the category and the model if they still exist.
+        """
+        categories = load_catalog(library_roots(), get_current_language())
+        if not categories:
+            return
+        category, item = self.current_category(), self.current_item()
+        self._last_model = item.key if item is not None else None
+        self._loader.cancel()
+        clear_cache()
+        self._categories = categories
+        self._items = {item.key: item for c in categories for item in c.items}
+        self.category_list.blockSignals(True)
+        self._fill_category_list(category)
+        self.category_list.blockSignals(False)
+        self.refresh()
+
     def reset_settings(self):
         """"Reset": in the sheet, the default settings of the model; in the grid, all categories and the search
         cleared.
@@ -511,7 +559,7 @@ class LibraryDialog(QDialog):
             self._import(self.current_item(), None, None)
 
     def _import(self, item, variants, texts, params=None, images=None):
-        if item is None:
+        if item is None or item.needs_update:
             return
         if variants is None:
             try:
@@ -620,6 +668,10 @@ class LibraryDetails(QWidget):
         col.addWidget(title)
         if self.item.description:
             col.addWidget(_muted(self.item.description))
+        if self.item.needs_update:
+            warning = _wrapped(tr("library.needs_update_hint"))
+            warning.setProperty("warning", True)
+            col.addWidget(warning)
         if self._groups:
             section = self._section(tr("library.section.model"))
             for group in self._groups:
@@ -848,6 +900,8 @@ class LibraryDetails(QWidget):
         return self._ready, self._status, self._level
 
     def _set_state(self, ready, status, level):
+        if self.item.needs_update and level != "busy":          # looked at, not imported
+            ready, status, level = False, tr("library.needs_update"), "error"
         self._ready, self._status, self._level = ready, status, level
         self.state_changed.emit()
 

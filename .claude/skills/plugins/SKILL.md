@@ -144,7 +144,7 @@ quand l'outil la montre, comme le puzzle qui passe la fonction à sa fenêtre), 
 `remember_sheet(l, h)`, `job_offset()`, `set_job_offset(x, y)`,
 `select(éléments)` (sélectionne les éléments posés), `nest(éléments)`, `layer_for_role(rôle)`. Helpers : `path_object`, `merge_path_objects`,
 `piece_images`, `place_at_job_offset`, `raster_algo`, `font_choice`,
-`sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`,
+`sheet_choice`, `text_object`, `center_group`, `svg_file_objects`, `user_data_dir`, `app_version`,
 `compound_path_object`, `group_piece_image`, `polygon_path`, `stencil_export_objects(ctx, chemin)` (export de Stencil Studio en objets rangés dans les calques, à passer à `import_objects`), `bridge_islands(chemin, largeur)` (ponts
 communs : relie au reste de la pièce chaque morceau détaché par le trait le plus court ; sur la pièce entière,
 avant oreilles, trous et encoches), `text_path(texte, police, hauteur_mm)` (contour d'un texte dont le « H »

@@ -61,10 +61,13 @@ def build(ctx, choice):
         choice: choice of the window: `item`, `variants`, `texts`, `images` and `params`.
 
     Returns:
-        The added objects, empty on error.
+        The added objects, empty on error or for a model which asks for a more recent application.
     """
     from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt: loaded at the first import
 
+    if choice.item.needs_update:          # already blocked by the window
+        ctx.dialogs.info(choice.item.title, tr("library.needs_update"))
+        return []
     try:
         svg_path = parametric.svg_path(choice.item, getattr(choice, "params", None))
         images = getattr(choice, "images", None)

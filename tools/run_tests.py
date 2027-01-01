@@ -1,6 +1,6 @@
 """Lance la suite de tests comme « python -m unittest discover -s tests », puis liste les tests ignorés.
 
-    QT_QPA_PLATFORM=offscreen python tools/run_tests.py [--strict] [--jobs N]
+    QT_QPA_PLATFORM=offscreen python tools/run_tests.py [--strict] [--jobs N] [--pattern "test_library*.py"]
 
 Les fichiers de tests sont répartis sur plusieurs processus (--jobs, par défaut le nombre de cœurs, 8 au plus),
 chacun avec son dossier temporaire et ses dossiers XDG : deux fichiers lancés en même temps ne partagent ni
@@ -13,6 +13,7 @@ le voie. Avec --strict (la CI), seul un test ignoré dont la raison commence par
 (système, matériel, fichier volontairement non livré) ; tout autre test ignoré fait échouer la suite.
 """
 import argparse
+import fnmatch
 import io
 import os
 import sys
@@ -102,9 +103,9 @@ def _run_module(name):
             [(test.id(), reason) for test, reason in result.skipped], report)
 
 
-def _modules():
+def _modules(pattern):
     """Fichiers de tests, les plus gros d'abord : les longs démarrent tôt et la fin n'attend pas un retardataire."""
-    names = [f for f in os.listdir(TESTS) if f.startswith("test") and f.endswith(".py")]
+    names = [f for f in os.listdir(TESTS) if fnmatch.fnmatch(f, pattern)]
     names.sort(key=lambda f: -os.path.getsize(os.path.join(TESTS, f)))
     return [f[:-3] for f in names]
 
@@ -140,13 +141,13 @@ def _pool_round(names, jobs, tmp_root):
     return results, crashed
 
 
-def run_parallel(jobs):
+def run_parallel(jobs, pattern):
     """(réussite, tests ignorés [(id, raison)]). Un fichier qui échoue ou plante en parallèle est relancé seul,
     dans un processus neuf : s'il passe, il est signalé « instable en parallèle » sans faire échouer la suite
     (souvent un test qui dépend du temps, ralenti par les autres processus) ; sinon c'est un vrai échec."""
     start = time.monotonic()
     with tempfile.TemporaryDirectory(prefix="laser-studio-tests-") as tmp_root:
-        results, crashed = _pool_round(_modules(), jobs, tmp_root)
+        results, crashed = _pool_round(_modules(pattern), jobs, tmp_root)
         suspects = sorted(crashed | {name for name, r in results.items() if r[2] or r[3]})
         unstable, broken = [], []
         for name in suspects:
@@ -175,9 +176,9 @@ def run_parallel(jobs):
     return not broken, skipped
 
 
-def run_serial():
+def run_serial(pattern):
     app = load_fonts_first()     # noqa: F841 (kept until the end of the tests)
-    suite = unittest.defaultTestLoader.discover(TESTS, top_level_dir=TESTS)
+    suite = unittest.defaultTestLoader.discover(TESTS, pattern=pattern, top_level_dir=TESTS)
     result = unittest.TextTestRunner(resultclass=_Result).run(suite)
     return result.wasSuccessful(), [(test.id(), reason) for test, reason in result.skipped]
 
@@ -187,8 +188,11 @@ def main(argv=None):
     parser.add_argument("--strict", action="store_true", help="échoue sur tout test ignoré hors environnement")
     parser.add_argument("--jobs", type=int, default=min(os.cpu_count() or 1, MAX_DEFAULT_JOBS),
                         help="nombre de processus (1 : tout dans un seul)")
+    parser.add_argument("--pattern", default="test*.py", help="seulement ces fichiers de tests (test*.py : tous)")
     args = parser.parse_args(argv)
-    ok, skipped = run_serial() if args.jobs <= 1 else run_parallel(args.jobs)
+    if not fnmatch.filter(os.listdir(TESTS), args.pattern):
+        parser.error(f"aucun fichier de tests ne correspond à {args.pattern}")
+    ok, skipped = run_serial(args.pattern) if args.jobs <= 1 else run_parallel(args.jobs, args.pattern)
     refused = [(test, reason) for test, reason in skipped if not reason.startswith(ALLOWED_PREFIX)]
     for test, reason in skipped:
         print(f"ignoré : {test} : {reason}")

@@ -16,8 +16,14 @@ und die anderen Distributionen über das AppImage. Siehe [Installation](installa
 ### Braucht man eine Internetverbindung?
 
 Nein. Laser Studio Pro funktioniert vollständig offline und sendet keine Daten (keine Telemetrie). Es
-verbindet sich nur in einem Fall mit dem Internet: Die optionale KI-Motiverkennung von Stencil Studio lädt
-beim ersten Mal ihr Modell herunter. Die Taste **F1** öffnet diese Dokumentation online; eine Version zum
+verbindet sich nur in zwei Fällen mit dem Internet, beide optional:
+
+- Die KI-Motiverkennung von Stencil Studio lädt beim ersten Mal ihr Modell herunter;
+- die Vorlagenbibliothek wird von GitHub aktualisiert, nur wenn Sie in
+  [ihrem Aktualisierungsfenster](aide/outil-bibliotheque.md#mettre-a-jour) auf **Herunterladen** klicken. Laser
+  Studio Pro sucht nie von selbst nach einer Aktualisierung.
+
+Die Taste **F1** öffnet diese Dokumentation online; eine Version zum
 Offline-Lesen lässt sich aus dem Repository erzeugen (`python tools/build_docs.py zip`).
 
 ### In welchen Sprachen gibt es die Oberfläche?
