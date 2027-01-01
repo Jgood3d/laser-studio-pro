@@ -7,6 +7,8 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 import support
 
 try:
+    from PyQt6.QtCore import QRectF
+
     from laser_studio.vector.svg_import import find_variant_groups
     from laser_studio.vector.svg_tree_import import import_library_svg
     from laser_studio_plugins.tools.library.catalog import load_catalog
@@ -42,11 +44,16 @@ class LibraryAnimalsTests(unittest.TestCase):
         cls.app = support.qapp()
         cls.items = next(c for c in load_catalog([LIBRARY]) if c.key == "animaux").items
 
-    def test_the_rabbit_is_100_mm_high(self):
-        item = next(i for i in self.items if i.key == "animaux/lapin")
-        box = _paths(item.svg_path)["engrave"][0].boundingRect()
-        self.assertAlmostEqual(box.height(), 100.0, delta=0.3)
-        self.assertAlmostEqual(box.width(), 79.4, delta=0.3)
+    def test_the_largest_side_is_100_mm_and_the_sheet_gives_the_real_size(self):
+        for item in self.items:
+            with self.subTest(model=item.key):
+                box = QRectF()
+                for path in _paths(item.svg_path)["engrave"]:
+                    box = box.united(path.boundingRect())
+                self.assertAlmostEqual(max(box.width(), box.height()), 100.0, delta=0.3)
+                size = f"{box.width():.0f} x {box.height():.0f} mm"
+                self.assertIn(size, item.description)
+                self.assertIn(size, item.readme)
 
     def test_the_drawing_alone_is_the_default(self):
         for item in self.items:
