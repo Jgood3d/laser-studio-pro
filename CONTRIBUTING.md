@@ -166,12 +166,13 @@ Le code est écrit en anglais : noms de fonctions, de classes et de variables, d
 
 - `tests/` — tests automatiques (G-Code, fin de job, calibrage, séparation couleur/verre, sauvegardes, reset/référencement, calques par machine, traductions) ; un nouveau fichier commence par `import support  # noqa: F401` (tests/support.py : chemins, affichage hors écran, français, réglages isolés ; `support.qapp()` pour la QApplication ; `LSP_TESTS_EXHAUSTIFS=1` lance les parcours complets des tests lents)
 - `tools/check_translations.py` — rapport sur les traductions (clés inutilisées, textes en dur, valeurs identiques ; bloquant si un texte tutoie)
-- `tools/run_tests.py` — lance la suite de tests, répartie sur plusieurs processus (`--jobs 1` : un seul), polices embarquées chargées d'abord (comme l'application) ; avec `--strict` (CI), échoue si un test est ignoré pour une autre raison que l’environnement (import cassé qui passerait inaperçu)
+- `tools/run_tests.py` — lance la suite de tests, répartie sur plusieurs processus (`--jobs 1` : un seul ; `--pattern "test_library*.py"` : seulement ces fichiers), polices embarquées chargées d'abord (comme l'application) ; avec `--strict` (CI), échoue si un test est ignoré pour une autre raison que l’environnement (import cassé qui passerait inaperçu)
 - `tools/test_in_container.sh` — la même suite dans l’image Fedora de `packaging/containers/fedora-tests/` (podman ou docker), sur le dépôt monté en lecture seule
 - `tools/check_ui_attributes.py` — détecte les widgets utilisés mais jamais construits (fichier resté à l’ancienne version)
 - `tools/signal_map.py` — carte des signaux (qui émet quoi, qui branche, quelle fonction s’exécute), dans `docs/architecture/signaux.svg` et `.png` ; régénérée à chaque version par `tools/release.py`
 - `tools/release.py` — prépare une version : numéros de version, CHANGELOG fait des fragments de `changelog.d/`, spec RPM, fiche AppStream, brouillons des notes de version (voir `BUILD.md`)
 - `tools/screenshots.py` — captures d’écran de tous les onglets, pages de réglages et boîtes de dialogue, dans `docs/screenshots/` (thème Sombre par défaut, `--theme` et `--language` pour un autre thème ou une autre langue)
+- `tools/library_release.py` — publie la bibliothèque de modèles sur GitHub sans nouvelle version du logiciel (zip, `SHA256SUMS`, manifeste), lancé par `.github/workflows/library.yml` (voir `BUILD.md`)
 - `tools/library_photo.py` — photo d’un modèle paramétrique de la bibliothèque (rendu 3D monté et éclaté, dans le dossier du modèle) ; demande numpy, Pillow et mapbox-earcut
 - `tools/build_docs.py` — construit le site de documentation (Zensical, pages dans `documentation/`, configuration `zensical.toml`) ou le sert en local (voir plus bas)
 
