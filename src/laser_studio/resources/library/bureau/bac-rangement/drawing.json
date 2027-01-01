@@ -1,0 +1,75 @@
+{
+  "comment": "Dimensions en mm ; x vers la droite, y vers le bas. Guide : resources/library/README.md",
+  "title": "Bac de rangement à façade basse",
+  "values": {
+    "comment": "La façade ne dépasse jamais l'arrière ; la pente s'arrête 10 mm avant le panneau arrière",
+    "front": "min(height_front, height_back)",
+    "slope_end": "min(slope, length - thickness - 10)"
+  },
+  "tenons": {
+    "along": {"comment": "dessous / côtés",
+              "from": 0, "to": "length", "size": "finger", "margin": 10, "spacing": 21, "at_least": 4},
+    "across": {"comment": "dessous / arrière et avant",
+               "from": "thickness", "to": "width - thickness", "size": "finger", "margin": 10, "spacing": 21,
+               "at_least": 4},
+    "up_back": {"comment": "arrière / côtés, hauteurs depuis la table",
+                "from": 0, "to": "height_back", "size": "finger", "margin": 10, "spacing": 21, "at_least": 4},
+    "up_front": {"comment": "avant / côtés, hauteurs depuis la table",
+                 "from": 0, "to": "front", "size": "finger", "margin": 10, "spacing": 21, "at_least": 4}
+  },
+  "pieces": {
+    "Cote_gauche": {
+      "comment": "L'avant est à gauche : la pente, puis la partie plate en haut",
+      "outline": [
+        [0, "height_back - front"],
+        ["slope_end", 0],
+        ["length", 0],
+        {"notches": "up_back", "reverse_from": "height_back"},
+        ["length", "height_back"],
+        {"notches": "along"},
+        [0, "height_back"],
+        {"notches": "up_front", "reverse_from": "height_back"}
+      ]
+    },
+    "Cote_droit": {"mirror": "Cote_gauche"},
+    "Dessous": {
+      "outline": [
+        [0, "thickness"],
+        {"tenons": "along"},
+        ["length", "thickness"],
+        {"notches": "across"},
+        ["length", "width - thickness"],
+        {"tenons": "along"},
+        [0, "width - thickness"],
+        {"notches": "across"}
+      ]
+    },
+    "Arriere": {
+      "outline": [
+        ["thickness", 0],
+        ["width - thickness", 0],
+        {"tenons": "up_back", "reverse_from": "height_back"},
+        ["width - thickness", "height_back - thickness"],
+        {"tenons": "across"},
+        ["thickness", "height_back - thickness"],
+        {"tenons": "up_back", "reverse_from": "height_back"}
+      ]
+    },
+    "Avant": {
+      "outline": [
+        ["thickness", 0],
+        ["width - thickness", 0],
+        {"tenons": "up_front", "reverse_from": "front"},
+        ["width - thickness", "front - thickness"],
+        {"tenons": "across"},
+        ["thickness", "front - thickness"],
+        {"tenons": "up_front", "reverse_from": "front"}
+      ]
+    }
+  },
+  "layout": {
+    "gap": 4,
+    "margin": 2,
+    "rows": [["Cote_gauche", "Arriere"], ["Cote_droit", "Avant"], ["Dessous"]]
+  }
+}
