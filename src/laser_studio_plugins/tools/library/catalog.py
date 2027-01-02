@@ -56,6 +56,8 @@ SECTIONS = ("material", "dimensions", "decor", "names")
 MODEL_FORMAT = 2
 # Largest value and smallest step of a setting: the number of steps stays calculable.
 MAX_SETTING, MIN_STEP = 1e6, 1e-6
+# `kind` of info.json for a simple image to engrave, as opposed to an object to make ("Drawings" filter of the grid).
+KIND_DRAWING = "drawing"
 SORT_RECENT = "recent"
 SORT_NAME = "name"
 
@@ -92,11 +94,11 @@ class LibraryItem:
     in French, or ""), and the information of info.json: `authors`, `license` (SPDX identifier of LICENSES, or
     the text of an old info.json), `source`, `credits` ([{what, author, license, url}]), `thumbnail` ("photo":
     the photo is used as thumbnail), `added` (date added, YYYY-MM-DD), `labels` ({name read in the SVG: displayed
-    name}). A parametric model also has `parameters` ([LibraryParameter]), and `drawing` (description of its
-    drawing.json) or `builder` (generator of builders.py); with both, the description is used. Its `svg_path` is the
-    drawing at the default dimensions. `needs_update`: the model asks for a more recent application (see
-    `needs_newer_app`); `problem`: its description is wrong (`DrawingError`). Either way it is `blocked`: shown, not
-    imported.
+    name}), `kind` (KIND_DRAWING: simple image to engrave; "": object to make). A parametric model also has `parameters`
+    ([LibraryParameter]), and `drawing` (description of its drawing.json) or `builder` (generator of builders.py); with
+    both, the description is used. Its `svg_path` is the drawing at the default dimensions. `needs_update`: the model
+    asks for a more recent application (see `needs_newer_app`); `problem`: its description is wrong (`DrawingError`).
+    Either way it is `blocked`: shown, not imported.
     """
     key: str
     category: str
@@ -114,6 +116,7 @@ class LibraryItem:
     parameters: list = field(default_factory=list)
     thumbnail: str = ""
     added: str = ""
+    kind: str = ""
     labels: dict = field(default_factory=dict)
     texts: dict = field(default_factory=dict)         # {content of a text in the SVG: content offered in this language}
     category_title: str = ""
@@ -125,6 +128,11 @@ class LibraryItem:
     def blocked(self):
         """Why the model is shown but not imported: "needs_update", "invalid", or "" (texts "library.<reason>")."""
         return "needs_update" if self.needs_update else "invalid" if self.problem is not None else ""
+
+    @property
+    def is_drawing(self):
+        """True for a simple image to engrave, which the "Drawings" filter can hide."""
+        return self.kind == KIND_DRAWING
 
     @property
     def author(self):
@@ -484,6 +492,7 @@ def load_item(folder, category, language="fr", labels=None, category_title=""):
         parameters=parameters,
         thumbnail=str(info.get("thumbnail") or ""),
         added=str(info.get("added") or ""),
+        kind=str(info.get("kind") or ""),
         labels=_read_labels(table, language),
         texts=_read_labels(info.get("texts"), language),
         category_title=category_title,
@@ -538,32 +547,34 @@ def load_catalog(roots, language="fr"):
     return sorted(result, key=lambda c: _plain(c.title))
 
 
-def filter_items(categories, category_key=None, query=""):
+def filter_items(categories, category_key=None, query="", drawings=True):
     """Models of the category `category_key` (None: all) which answer the search `query`.
 
     Args:
         categories: list of categories.
         category_key: key of a category, None for all.
         query: searched words.
+        drawings: False to leave out the drawings (`LibraryItem.is_drawing`).
 
     Returns:
         The list of `LibraryItem`.
     """
     return [item for c in categories for item in c.items
-            if category_key in (None, c.key) and item.matches(query)]
+            if category_key in (None, c.key) and (drawings or not item.is_drawing) and item.matches(query)]
 
 
-def category_counts(categories, query=""):
+def category_counts(categories, query="", drawings=True):
     """{category key: number of models which answer the search}, and None: the total.
 
     Args:
         categories: list of categories.
         query: searched words.
+        drawings: False to leave out the drawings.
 
     Returns:
         A dictionary {category key: count, None: total}.
     """
-    counts = {c.key: sum(1 for item in c.items if item.matches(query)) for c in categories}
+    counts = {c.key: len(filter_items([c], None, query, drawings)) for c in categories}
     counts[None] = sum(counts.values())
     return counts
 

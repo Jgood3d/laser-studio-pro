@@ -11,9 +11,9 @@ from functools import partial
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
 from PyQt6.QtGui import QFont, QIcon, QImage, QKeySequence, QPainter, QPixmap, QShortcut, QTransform
 from PyQt6.QtWidgets import (
-    QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget,
-    QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter, QStackedWidget, QTabBar,
-    QVBoxLayout, QWidget,
+    QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
+    QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter,
+    QStackedWidget, QTabBar, QVBoxLayout, QWidget,
 )
 
 from laser_studio.plugin_api import get_current_language, get_logger, library_image, svg_import, tr
@@ -90,13 +90,14 @@ class LibraryDialog(QDialog):
     """Library: grid of the models of the categories `categories`, then sheet of the chosen model, in the same page.
 
     - Word search (each word in the title, the description, the keywords or the category), categories with the
-      number of results, sort "recent first" or by name, size of the thumbnails (icon_size_changed(px)).
+      number of results, sort "recent first" or by name, "Drawings" box (unticked: the simple images are left out,
+      with the categories which hold nothing else), size of the thumbnails (icon_size_changed(px)).
     - Double click, Enter or "Details…": the sheet replaces the grid; "‹ All models" goes back to it.
     - "Import" (footer of the generators window, which calls accept()): the model of the sheet with its settings,
       or that of the grid with its default settings. The choice is in chosen() -> (model, {variant group:
       option}, {text: TextChange}), chosen_params() and chosen_images().
     - "Update…": window which downloads a more recent library (UpdateDialog), then grid filled again.
-    - settings(): category, search, sort, last model and slot clearance, given back by `saved`.
+    - settings(): category, search, sort, drawings shown or not, last model and slot clearance, given back by `saved`.
     `bed`: (width, height) of the bed in mm, for the alert of the sheet, or None.
     """
 
@@ -146,6 +147,10 @@ class LibraryDialog(QDialog):
         self.sort_combo.addItem(tr("library.sort_name"), SORT_NAME)
         self.sort_combo.setAccessibleName(tr("library.sort"))
         row.addWidget(self.sort_combo)
+        self.drawings_box = QCheckBox(tr("library.drawings"))
+        self.drawings_box.setToolTip(tr("library.drawings_tip"))
+        self.drawings_box.setChecked(True)
+        row.addWidget(self.drawings_box)
         row.addSpacing(12)
         size_label = QLabel(tr("library.icon_size"))
         row.addWidget(size_label)
@@ -186,6 +191,7 @@ class LibraryDialog(QDialog):
         # Connected once everything is built: refresh() reads the grid and the counters.
         self.search_edit.textChanged.connect(self.refresh)
         self.sort_combo.currentIndexChanged.connect(self.refresh)
+        self.drawings_box.toggled.connect(self.refresh)
         self.category_list.currentRowChanged.connect(self.refresh)
         return page
 
@@ -235,9 +241,9 @@ class LibraryDialog(QDialog):
         self.empty_title.setWordWrap(True)
         self.empty_title.setAlignment(Qt.AlignmentFlag.AlignHCenter)
         col.addWidget(self.empty_title)
-        hint = _muted(tr("library.empty_hint"))
-        hint.setAlignment(Qt.AlignmentFlag.AlignHCenter)
-        col.addWidget(hint)
+        self.empty_hint = _muted("")
+        self.empty_hint.setAlignment(Qt.AlignmentFlag.AlignHCenter)
+        col.addWidget(self.empty_hint)
         clear = QPushButton(tr("library.clear_search"))
         clear.clicked.connect(self.reset_settings)
         col.addWidget(clear, 0, Qt.AlignmentFlag.AlignHCenter)
@@ -256,7 +262,7 @@ class LibraryDialog(QDialog):
             self.grid.item(row).setSizeHint(self._cell_size(size))
 
     def _restore(self, saved):
-        for widget in (self.search_edit, self.sort_combo, self.category_list):
+        for widget in (self.search_edit, self.sort_combo, self.category_list, self.drawings_box):
             widget.blockSignals(True)
         for row in range(self.category_list.count()):
             if self.category_list.item(row).data(Qt.ItemDataRole.UserRole) == saved.get("category"):
@@ -266,7 +272,8 @@ class LibraryDialog(QDialog):
             self.sort_combo.setCurrentIndex(index)
         if isinstance(saved.get("search"), str):
             self.search_edit.setText(saved["search"])
-        for widget in (self.search_edit, self.sort_combo, self.category_list):
+        self.drawings_box.setChecked(saved.get("drawings") is not False)
+        for widget in (self.search_edit, self.sort_combo, self.category_list, self.drawings_box):
             widget.blockSignals(False)
 
     # -- state
@@ -289,14 +296,14 @@ class LibraryDialog(QDialog):
         return entry.data(Qt.ItemDataRole.UserRole) if entry else ALL_CATEGORIES
 
     def visible_items(self):
-        """Displayed models: chosen category, search and sort.
+        """Displayed models: chosen category, search, drawings or not, and sort.
 
         Returns:
             The list of `LibraryItem`.
         """
         category = self.current_category()
         items = filter_items(self._categories, None if category == ALL_CATEGORIES else category,
-                             self.search_edit.text())
+                             self.search_edit.text(), self.drawings_box.isChecked())
         return sort_items(items, self.sort_combo.currentData())
 
     def current_item(self):
@@ -337,11 +344,12 @@ class LibraryDialog(QDialog):
         """What the page keeps from one opening to the next (kept by the generators window).
 
         Returns:
-            A dictionary with `category`, `search`, `sort`, `model` and, if known, `clearance`.
+            A dictionary with `category`, `search`, `sort`, `drawings`, `model` and, if known, `clearance`.
         """
         current = self.details.item if self.details is not None else self.current_item()
         settings = {"category": self.current_category(), "search": self.search_edit.text(),
-                    "sort": self.sort_combo.currentData(), "model": current.key if current is not None else ""}
+                    "sort": self.sort_combo.currentData(), "drawings": self.drawings_box.isChecked(),
+                    "model": current.key if current is not None else ""}
         clearance = self.details.params().get("clearance") if self.details is not None else None
         if clearance is None:
             clearance = self._clearance
@@ -368,13 +376,24 @@ class LibraryDialog(QDialog):
         return " · ".join(parts)
 
     def _refresh_categories(self):
-        """Counters of the categories according to the search; a category without result is greyed out."""
-        counts = category_counts(self._categories, self.search_edit.text())
+        """Counters of the categories according to the search; a category without result is greyed out. Without the
+        drawings, a category which holds nothing else disappears (the grid goes back to all the categories if it was
+        the current one).
+        """
+        drawings = self.drawings_box.isChecked()
+        counts = category_counts(self._categories, self.search_edit.text(), drawings)
         titles = {c.key: c.title for c in self._categories}
+        hidden = set() if drawings else {c.key for c in self._categories if all(i.is_drawing for i in c.items)}
+        self.drawings_box.setVisible(any(item.is_drawing for item in self._items.values()))
+        if self.current_category() in hidden:
+            self.category_list.blockSignals(True)
+            self.category_list.setCurrentRow(0)
+            self.category_list.blockSignals(False)
         current = self.category_list.currentRow()
         for row in range(self.category_list.count()):
             entry = self.category_list.item(row)
             key = entry.data(Qt.ItemDataRole.UserRole)
+            entry.setHidden(key in hidden)
             count = counts[None if key == ALL_CATEGORIES else key]
             entry.setText(f"{tr('library.all') if key == ALL_CATEGORIES else titles[key]} ({count})")
             enabled = count > 0 or row == current or key == ALL_CATEGORIES
@@ -415,6 +434,9 @@ class LibraryDialog(QDialog):
             self.grid.setCurrentRow(0)
         self.grid_stack.setCurrentIndex(0 if items else 1)
         self.empty_title.setText(tr("library.empty_title").format(query=self.search_edit.text().strip()))
+        only_drawings = not items and bool(filter_items(self._categories, None, self.search_edit.text()))
+        self.empty_hint.setText(tr("library.empty_hint_drawings" if only_drawings and not self.drawings_box.isChecked()
+                                   else "library.empty_hint"))
         self.count_label.setText(tr("library.count").format(count=len(items)))
         self._update_state()
         if self._pending:
@@ -527,8 +549,8 @@ class LibraryDialog(QDialog):
         dialog.deleteLater()
 
     def reload_catalog(self):
-        """Read the library again (downloaded, or the provided one again), keeping the search and the sort, as well as
-        the category and the model if they still exist.
+        """Read the library again (downloaded, or the provided one again), keeping the search, the sort and the filter,
+        as well as the category and the model if they still exist.
         """
         categories = load_catalog(library_roots(), get_current_language())
         if not categories:
@@ -545,13 +567,14 @@ class LibraryDialog(QDialog):
         self.refresh()
 
     def reset_settings(self):
-        """"Reset": in the sheet, the default settings of the model; in the grid, all categories and the search
-        cleared.
+        """"Reset": in the sheet, the default settings of the model; in the grid, all categories, the drawings
+        shown and the search cleared.
         """
         if self.details is not None:
             self.details.reset()
             return
         self.search_edit.clear()
+        self.drawings_box.setChecked(True)
         self.category_list.setCurrentRow(0)
 
     def accept(self):

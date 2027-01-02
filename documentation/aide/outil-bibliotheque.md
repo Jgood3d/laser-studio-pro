@@ -16,6 +16,10 @@ porte-clefs, totems, boules de Noël, bureau…
   sans résultat est grisée. Quand rien ne correspond, **Effacer la recherche**
   remet tous les modèles.
 - **Tri** : les plus récents d'abord, ou par nom.
+- **Dessins** : la bibliothèque contient des objets à fabriquer (boîtes, lampes,
+  meubles…) et de simples dessins à graver (animaux, fleurs, monuments…).
+  Décochez cette case pour ne garder que les objets ; les catégories qui ne
+  contiennent que des dessins disparaissent alors de la liste.
 - Sous chaque vignette, « Réglable » signale un modèle dont les dimensions se
   règlent, « Photo » un modèle accompagné d'une photo. Pour un assemblage
   (lampe, banc, boîte lumineuse…), la vignette est la photo de la pièce montée.
@@ -58,7 +62,7 @@ plateaux que vous ayez changé la matière. Pour un dessin déjà dans l'éditeu
 depuis la grille, il est importé avec ses réglages par défaut.
 **Réinitialiser** remet les réglages par défaut du modèle (dans la fiche) ou
 efface la recherche (dans la grille). La fenêtre retient la catégorie, la
-recherche, le tri et le dernier modèle ouvert.
+recherche, le tri, la case **Dessins** et le dernier modèle ouvert.
 
 ## Recevoir les nouveaux modèles { #mettre-a-jour }
 
