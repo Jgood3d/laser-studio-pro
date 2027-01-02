@@ -144,8 +144,12 @@ class SearchEntries:
                             lambda key=key: tabs.show_bottom_page(key))
 
     def _menus(self):
+        seen = set()                                                 # an action in two menus: listed once
         for action in self.window.app_menu_bar.actions():
-            yield from self._menu(action.menu(), [action.menu().title()])
+            for entry in self._menu(action.menu(), [action.menu().title()]):
+                if entry.source is None or entry.source not in seen:
+                    seen.add(entry.source)
+                    yield entry
 
     def _menu(self, menu, places):
         actions = self.window.app_actions

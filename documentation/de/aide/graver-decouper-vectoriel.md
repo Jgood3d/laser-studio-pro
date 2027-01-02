@@ -118,6 +118,12 @@ Schwarz-Weiß in seiner Originalgröße an (nach seiner Auflösung, standardmä�
 über die Arbeitsfläche hinausragt, auf der Ebene **Gravur**. Sie verschieben, drehen und skalieren es wie
 jedes Objekt.
 
+Hat das Bild leere (weiße oder transparente) Ränder um die Zeichnung, bietet eine Frage **Nur die Zeichnung**
+oder **Die ganze Seite** an, mit der jeweiligen Größe. Nur die Zeichnung lässt sich leichter mit einem Schnitt
+zur Deckung bringen und behält ihre wahre Größe, wenn die Seite größer als die Arbeitsfläche ist und verkleinert
+worden wäre. Das ganze Bild bleibt im Projekt: Mit **Zuschneiden** ändern Sie die Wahl oder **entfernen die
+Ränder** eines bereits importierten Bildes.
+
 Wenn es als einziges ausgewählt ist, zeigt das Bild im Eigenschaftenbereich die Einstellungen eines Bildes:
 **Helligkeit**, **Kontrast**, **Gamma**, **Schärfe**, **Filter anwenden** (Comic-Effekt), **Material** (mit
 **+**, um Ihre Einstellungen als Material zu speichern, und **−**, um Ihre zu löschen), **Negativ**,
@@ -450,7 +456,9 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
   [Die Werkzeuge](outils.md).
 - **Bild vektorisieren**, neben *SVG / DXF / Bild importieren*: öffnet den Reiter *Bildvektorisierung*, um
   ein Foto oder eine Zeichnung in einen Pfad zu verwandeln. Diese beiden großen Schaltflächen gibt es nur auf
-  einer leeren Arbeitsfläche; danach ersetzen sie **Datei › Importieren** und das Menü **Werkzeuge**.
+  einer leeren Arbeitsfläche; danach fügt **Datei hinzufügen** an derselben Stelle ein SVG, ein DXF
+  oder ein Bild zur aktuellen Zeichnung hinzu. Der Import steht auch im Menü **Datei**, mit den **Zuletzt
+  importierten Dateien**.
 - Auf einer leeren Arbeitsfläche bietet der Begrüßungsbildschirm an, zu beginnen oder weiterzumachen:
   - **Datei importieren** (SVG, DXF oder Bild);
   - **Zeichnen**: Der Begrüßungsbildschirm blendet sich aus, damit Sie mit den Werkzeugen links Text und Formen

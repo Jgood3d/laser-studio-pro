@@ -46,7 +46,7 @@ indem man ihn auf zwei Ebenen dupliziert. Wie das geht, erklärt
 ## Woher kommen Vektorzeichnungen?
 
 - **Zeichenprogramme**: Inkscape (kostenlos), Illustrator oder CAD-Programme für DXF-Dateien. Importieren
-  Sie sie mit **Werkzeuge › SVG / DXF / Bild importieren…**
+  Sie sie mit **Datei › SVG / DXF / Bild importieren…**
 - **Der Editor von Laser Studio Pro**: Text, einfache Formen und die Generatoren des Menüs Werkzeuge (siehe
   [Die Werkzeuge](outils.md)).
 - **Die Vorlagenbibliothek**, gravierfertig.

@@ -44,7 +44,7 @@ layers. How to do it is explained in
 ## Where do vector drawings come from?
 
 - **Drawing software**: Inkscape (free), Illustrator, or CAD software for DXF files. Import them with
-  **Tools › Import SVG / DXF / image…**
+  **File › Import SVG / DXF / image…**
 - **Laser Studio Pro's editor**: text, simple shapes, and the generators of the Tools menu (see
   [The tools](outils.md)).
 - **The design library**, ready to engrave.

@@ -88,9 +88,15 @@ class EmptyCanvasAndToolbarTests(unittest.TestCase):
         visible = lambda action: action.isVisible()                                 # noqa: E731
         self.assertTrue(all(not b.isHidden() for b in tab.top_buttons.values()))
         self.assertFalse(visible(tab.edit_actions["delete"]))
+        self.assertFalse(visible(tab.add_file_action))
         self.assertTrue(visible(tab.edit_actions["generators"]) and visible(tab.group_actions["arrange"]))
         first = self.canvas.add_object(ShapeObject("Rectangle", 10, 10, layer_id=layer))
         self.assertTrue(all(b.isHidden() for b in tab.top_buttons.values()))
+        self.assertTrue(visible(tab.add_file_action))                  # a second file is always one click away
+        got = []
+        tab.command.connect(got.append)
+        tab.add_file_action.trigger()
+        self.assertEqual(got, ["import"])
         first.setSelected(True)
         self.assertTrue(visible(tab.edit_actions["delete"]) and visible(tab.group_actions["paths"]))
         self.assertFalse(visible(tab.group_actions["combine"]))

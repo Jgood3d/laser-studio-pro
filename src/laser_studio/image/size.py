@@ -1,10 +1,13 @@
 """Opening of an image to engrave and its original size (without Qt), from the resolution (DPI) recorded in the file."""
+import numpy as np
 from PIL import Image
 
 DEFAULT_DPI = 96.0       # no indication in the file: common screen resolution (that of Inkscape, Paint...)
 MIN_VALID_DPI = 10.0     # below this (e.g. 1 dpi written by some tools), the value is not a real resolution
 MAX_VALID_DPI = 20000.0
 MM_PER_INCH = 25.4
+BLANK_LEVEL = 250        # from this gray level on, a pixel is blank (JPEG: the white of a page is not exactly 255)
+MIN_BLANK_SHARE = 0.05   # blank margins below this share of the width and of the height are not worth a question
 
 
 def read_dpi(info):
@@ -79,3 +82,23 @@ def open_grayscale_image(path):
         background = Image.new("RGBA", img.size, (255, 255, 255, 255))
         img = Image.alpha_composite(background, img)
     return img.convert("L"), file_dpi
+
+
+def content_box(gray):
+    """Part of the image that holds something to engrave, without the blank (white) margins around it.
+
+    Args:
+        gray: PIL image in grayscale.
+
+    Returns:
+        (left, top, right, bottom) in pixels, or None for a blank image or one without noticeable margins.
+    """
+    marked = np.asarray(gray.convert("L")) < BLANK_LEVEL
+    columns, rows = np.flatnonzero(marked.any(axis=0)), np.flatnonzero(marked.any(axis=1))
+    if not len(columns):
+        return None
+    left, right, top, bottom = int(columns[0]), int(columns[-1]) + 1, int(rows[0]), int(rows[-1]) + 1
+    kept = 1.0 - MIN_BLANK_SHARE
+    if right - left > gray.width * kept and bottom - top > gray.height * kept:
+        return None
+    return left, top, right, bottom

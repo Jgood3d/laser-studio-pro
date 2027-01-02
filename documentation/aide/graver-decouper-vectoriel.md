@@ -133,6 +133,12 @@ d'origine (d'après sa résolution, 96 DPI à défaut), réduite si elle
 dépasse le plateau, sur le calque de **gravure**. On la déplace, la tourne
 et la redimensionne comme tout objet.
 
+Si l'image a des bords vides (blancs ou transparents) autour du dessin, une question
+propose **Le dessin seul** ou **Toute la page**, avec la taille obtenue. Le dessin seul se
+superpose plus facilement à une découpe, et garde sa vraie taille quand la page, plus grande
+que le plateau, aurait été réduite. L'image entière reste dans le projet : **Recadrer** permet
+de revenir sur ce choix, ou de **Retirer les marges** d'une image déjà importée.
+
 Sélectionnée seule, l'image montre dans le panneau des propriétés les
 réglages d'une image : **luminosité**, **contraste**,
 **gamma**, **netteté**, **appliquer un filtre** (effet BD), **matière**
@@ -533,8 +539,9 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   porte-clés, dessous de verre, guirlande) : voir [Les outils](outils.md).
 - **Vectoriser une image**, à côté d'*Importer SVG / DXF* : ouvre l'onglet
   *Vectorisation d'image*, pour transformer une photo ou un dessin en tracé.
-  Ces deux gros boutons ne sont là que sur un canevas vide ; ensuite,
-  **Fichier › Importer** et le menu **Outils** les remplacent.
+  Ces deux gros boutons ne sont là que sur un canevas vide ; ensuite, **Ajouter un
+  fichier**, au même endroit, ajoute un SVG, un DXF ou une image au dessin en cours.
+  L'import est aussi dans le menu **Fichier**, avec les **Fichiers importés récemment**.
 - Sur un canevas vide, l'accueil propose de commencer ou de reprendre :
   - **Importer un fichier** (SVG, DXF ou image) ;
   - **Dessiner** : l'accueil s'efface pour laisser dessiner texte et formes

@@ -1,0 +1,2 @@
+**Ajouter un fichier, toujours à portée de main.** Dès qu'un dessin est commencé, un bouton « Ajouter un fichier » remplace le gros bouton d'import, qui disparaissait : ajouter la découpe après la gravure se fait d'un clic. L'import est aussi dans le menu Fichier, avec les dix derniers fichiers importés.
+Code : `ui/vector_editor/tab.py`, `ui/app/menu/file_menu.py`, `controllers/vector_import.py`. Tests : `test_vector_editor_tab.py`, `test_settings_windows.py`.

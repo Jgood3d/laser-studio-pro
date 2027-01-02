@@ -113,7 +113,8 @@ class AppMenusTests(unittest.TestCase):
         tr, fm = self.tr, self.menu_bar.file_menu
         self.assertEqual(self.texts(fm), [tr("menu.file.new_project"), tr("menu.file.open_project"),
                                           tr("menu.file.recent_projects"), tr("menu.file.save_project"),
-                                          tr("menu.file.save_project_as"), tr("gcode.import"),
+                                          tr("menu.file.save_project_as"), tr("menu.tools.import_vector"),
+                                          tr("menu.file.recent_files"), tr("gcode.import"),
                                           tr("menu.file.save_gcode"), tr("menu.file.export_vector"),
                                           tr("menu.tools.history"),
                                           tr("menu.file.settings"), tr("menu.file.quit")])
@@ -281,6 +282,16 @@ class AppMenusTests(unittest.TestCase):
         received = self.record(a.recent_project_requested)
         entry.trigger()
         self.assertEqual(received, [("/tmp/projets/plaque.lsp",)])
+
+    def test_recent_imported_files(self):
+        file_menu = self.menu_bar.file_menu
+        self.assertFalse(file_menu.recent_files_menu.actions()[0].isEnabled())
+        file_menu.set_recent_files(["/tmp/a/logo.svg", "/tmp/b/logo.svg"])
+        first, second = file_menu.recent_files_menu.actions()
+        self.assertEqual((first.text(), second.toolTip()), ("logo.svg", "/tmp/b/logo.svg"))
+        received = self.record(self.actions.recent_file_requested)
+        second.trigger()
+        self.assertEqual(received, [("/tmp/b/logo.svg",)])
 
 
 
