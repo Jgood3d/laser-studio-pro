@@ -25,7 +25,7 @@ from laser_studio.controllers.engraver_badge import EngraverBadgeController
 from laser_studio.controllers.launch import LaunchController
 from laser_studio.controllers.pause_all import PauseAllController
 from laser_studio.controllers.separation_image import SeparationImage
-from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS
+from laser_studio.controllers.vector_import import IMAGE_EXTENSIONS, OPEN
 from laser_studio.controllers.job_follow import JobFollowController
 from laser_studio.controllers.machine_connection import MachineConnection
 from laser_studio.controllers.project import PROJECT_EXTENSION, ProjectController
@@ -410,8 +410,14 @@ class FullLaserStudio(QMainWindow):
         self.engraver.pointing_changed.connect(actions.set_focus_laser_on)
         in_editor, generators = controller.run_in_vector_editor, self.vector_generators
         actions.vector_import_requested.connect(lambda: in_editor(self.vector_editor.importer.open_dialog))
+        importer, document = self.vector_editor.importer, self.vector_document
+        actions.open_file_requested.connect(lambda: in_editor(lambda: importer.open_dialog(OPEN)))
+        actions.add_file_requested.connect(lambda: in_editor(importer.add_dialog))
+        actions.reload_file_requested.connect(lambda: in_editor(importer.reload_last))
+        for signal in (document.object_added, document.object_removed, document.objects_reset):
+            signal.connect(lambda *_args: actions.add_file.setEnabled(bool(document.objects)))
         actions.recent_file_requested.connect(
-            lambda path: in_editor(lambda: self.vector_editor.importer.import_file(path)))
+            lambda path: in_editor(lambda: importer.import_file(path)))
         actions.generator_requested.connect(lambda kind: in_editor(lambda: generators.open_generators(kind)))
         actions.camera_requested.connect(lambda: controller.show_settings_window("camera"))
         actions.camera_live_requested.connect(controller.open_camera_live)

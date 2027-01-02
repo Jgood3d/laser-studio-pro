@@ -55,8 +55,8 @@ vectorielle](graver-decouper-vectoriel.md).
 ## D'où viennent les dessins vectoriels ?
 
 - **Logiciels de dessin** : Inkscape (gratuit), Illustrator, ou un logiciel
-  de CAO pour les fichiers DXF. Importez-les par **Fichier › Importer SVG /
-  DXF / image…**
+  de CAO pour les fichiers DXF. Importez-les par **Fichier › Ouvrir un
+  fichier…**
 - **L'éditeur de Laser Studio Pro** : textes, formes simples, et les
   générateurs du menu Outils (voir [Les outils](outils.md)).
 - **La bibliothèque de modèles**, prêts à graver.

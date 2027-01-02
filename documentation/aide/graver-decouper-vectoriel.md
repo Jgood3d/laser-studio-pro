@@ -114,6 +114,19 @@ Un DXF arrive groupé sur le premier calque de découpe. Pour donner des
 calques différents à ses parties, **dégroupez-le** : clic droit ›
 **Dégrouper**. Chaque tracé devient un objet séparé.
 
+Le menu **Fichier** va plus vite quand on sait ce qu'on veut :
+
+- **Ouvrir un fichier…** remplace le dessin du plateau affiché, après confirmation ;
+- **Ajouter un fichier…** garde toujours les objets présents, et demande seulement où
+  placer le nouveau (même choix avec le bouton au-dessus du canevas) ;
+- **Recharger le dernier fichier** relit le dernier SVG, DXF ou la dernière image importés,
+  par exemple après une retouche dans Inkscape. La nouvelle version prend la place de
+  l'ancienne : position, rotation, taille et calque choisis dans LSP sont gardés. Les autres
+  retouches faites dans LSP sur ce dessin (nœuds, texte) sont perdues ; **Ctrl+Z** les rend.
+  Si le dessin a été dégroupé, supprimé, ou si LSP a redémarré, le fichier est importé à
+  nouveau, avec la question habituelle ;
+- **Fichiers importés récemment** : les dix derniers.
+
 ## Assigner un calque
 
 1. Sélectionnez un ou plusieurs objets : clic, puis **Maj + clic** pour en
@@ -559,7 +572,7 @@ plus que les autres. **Tab** (ou **x**) passe à la cote suivante,
   *Vectorisation d'image*, pour transformer une photo ou un dessin en tracé.
   Ces deux gros boutons ne sont là que sur un canevas vide ; ensuite, **Ajouter un
   fichier**, au même endroit, ajoute un SVG, un DXF ou une image au dessin en cours.
-  L'import est aussi dans le menu **Fichier**, avec les **Fichiers importés récemment**.
+  Le menu **Fichier** le propose aussi (voir plus haut).
 - Sur un canevas vide, l'accueil propose de commencer ou de reprendre :
   - **Importer un fichier** (SVG, DXF ou image) ;
   - **Dessiner** : l'accueil s'efface pour laisser dessiner texte et formes

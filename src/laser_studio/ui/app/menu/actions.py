@@ -73,6 +73,9 @@ class AppActions(QObject):
     open_project_requested = pyqtSignal()
     recent_project_requested = pyqtSignal(str)  # project path
     recent_file_requested = pyqtSignal(str)  # drawing or image imported before
+    open_file_requested = pyqtSignal()       # drawing or image in place of the current drawing
+    add_file_requested = pyqtSignal()        # drawing or image next to the current drawing
+    reload_file_requested = pyqtSignal()     # new version of the last imported file
     gcode_export_requested = pyqtSignal(str)  # extension : ".gcode"…
     vector_export_requested = pyqtSignal(str)  # format of the vector drawing: "svg", "dxf"
     # Saving the G-Code possible or not (submenu of the File menu)
@@ -221,6 +224,15 @@ class AppActions(QObject):
             self.open_project_requested,
         )
         self.open_project.setShortcut(QKeySequence.StandardKey.Open)
+        # Drawing or image (SVG, DXF, PNG…): open, add, reload, as in LaserGRBL.
+        self.open_file = self._action(bundled_icon("document-import", QStyle.StandardPixmap.SP_FileIcon),
+                                      tr("menu.file.open_file"), self.open_file_requested)
+        self.add_file = self._action(bundled_icon("list-add", QStyle.StandardPixmap.SP_FileIcon),
+                                     tr("menu.file.add_file"), self.add_file_requested)
+        self.reload_file = self._action(bundled_icon("view-refresh", QStyle.StandardPixmap.SP_BrowserReload),
+                                        tr("menu.file.reload_file"), self.reload_file_requested)
+        self.add_file.setEnabled(False)
+        self.reload_file.setEnabled(False)
         self.recent_projects_icon = standard_icon(
             QIcon.ThemeIcon.DocumentOpenRecent,
             QStyle.StandardPixmap.SP_FileDialogDetailedView,
@@ -400,11 +412,11 @@ class AppActions(QObject):
             tr("menu.tools.history"),
             self.history_requested,
         )
-        # The "getting started" pages (library) before "Importer" (import), the generators after.
+        # The "getting started" pages (library) first. The import is not listed: its entries are in the File menu, and
+        # `vector_import` stays for the toolbar.
         starts = [action for key, action in self.generator_actions.items() if tool_plugin(key).start]
         self.vector_tool_actions = (
             *starts,
-            self.vector_import,
             *(action for action in self.generator_actions.values() if action not in starts),
         )
         # The live camera view (follow the engraving) is in the Job menu. The engraving history is in

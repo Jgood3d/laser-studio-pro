@@ -151,7 +151,7 @@ class VectorEditorController(QObject):
         """
         canvas = self.canvas
         commands = {
-            "import": self.importer.open_dialog, "edit": self.edit_selected, "rotate": self.rotate_selected,
+            "import": self.importer.add_dialog, "edit": self.edit_selected, "rotate": self.rotate_selected,
             "duplicate": self.duplicate_selected, "delete": self.delete_selected, "delete_all": self.delete_all,
             "explode": self.grouping.explode_selection, "offset": self.paths.offset_selection,
             "cut_around": self.paths.cut_around_selection,
@@ -378,7 +378,7 @@ class VectorEditorController(QObject):
         """
         return self._overscan_margin()
 
-    def import_objects(self, objects, show=True, keep_position=False, plates=False):
+    def import_objects(self, objects, show=True, keep_position=False, plates=False, modes=placement.MODES):
         """Add an imported drawing (file, library, generator, Stencil Studio, vectorization), placing it
         (vector/placement.py): bottom-left corner at the overscan margin; if the editor already contains objects,
         the user chooses to add without touching them, to replace them, or to place the drawing to their right or
@@ -391,6 +391,7 @@ class VectorEditorController(QObject):
             show: True to show the editor.
             keep_position: True if the drawing already has its place.
             plates: True to offer several plates if the drawing overflows the bed.
+            modes: answers offered when the editor is not empty; a single one is applied without asking.
 
         Returns:
             The added items, empty if cancelled.
@@ -400,9 +401,11 @@ class VectorEditorController(QObject):
             return self.add_objects(objects, show)
         existing = self.canvas.objects
         mode = placement.ADD
-        if existing:
+        if existing and len(modes) == 1:
+            mode = modes[0]
+        elif existing:
             mode = self.dialogs.choose(tr("vector.place_title"), tr("vector.place_question").format(
-                count=len(existing)), [(key, tr(f"vector.place_{key}")) for key in placement.MODES])
+                count=len(existing)), [(key, tr(f"vector.place_{key}")) for key in modes])
             if mode is None:
                 return []
         existing_bounds = union_bounds([object_bounds(o) for o in existing]) if existing else None

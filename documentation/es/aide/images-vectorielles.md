@@ -46,7 +46,7 @@ en dos capas. Cómo hacerlo se explica en
 ## ¿De dónde vienen los dibujos vectoriales?
 
 - **Programas de dibujo**: Inkscape (gratuito), Illustrator, o programas de CAD para los archivos DXF.
-  Impórtelos con **Archivo › Importar SVG / DXF / imagen…**
+  Impórtelos con **Archivo › Abrir un archivo…**
 - **El editor de Laser Studio Pro**: texto, formas sencillas y los generadores del menú Herramientas (véase
   [Las herramientas](outils.md)).
 - **La biblioteca de modelos**, lista para grabar.

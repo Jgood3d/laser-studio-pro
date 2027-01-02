@@ -6,6 +6,8 @@ VectorEditorController.import_objects.
     importer = VectorImporter(editor)        # editor.importer
     importer.open_dialog()                   # "Import SVG / DXF"
     importer.import_file(path)               # drag and drop
+    importer.open_dialog(OPEN)               # "Ouvrir un fichier" (open a file): replaces the drawing
+    importer.reload_last()                   # "Recharger le dernier fichier" (reload the last file)
     importer.stencil_objects(path)           # Stencil Studio export, read for the "stencil" tool
 """
 import io
@@ -13,9 +15,11 @@ import os
 from collections import Counter
 
 import numpy as np
+from PyQt6.QtCore import QPointF
 
 from laser_studio.core.preferences import ui_preferences
 from laser_studio.image.size import content_box, open_grayscale_image
+from laser_studio.controllers.file_reload import ImportTrace
 from laser_studio.controllers.image_object_actions import remembered_algorithm
 from laser_studio.controllers.stencil_import import (
     neutral_plate_strokes, route_objects, route_tree, svg_layer_colors,
@@ -23,10 +27,10 @@ from laser_studio.controllers.stencil_import import (
 from laser_studio.gcode.raster_objects import encode_image
 from laser_studio.i18n import tr
 from laser_studio.image.resolution import focal_to_lmm
-from laser_studio.image.size import natural_size_mm
+from laser_studio.image.size import MM_PER_INCH, natural_size_mm
 from laser_studio.models.image_materials import NEUTRAL, project_material_fields
 from laser_studio.models.vector_objects import RasterObject
-from laser_studio.vector import dxf as dxf_import
+from laser_studio.vector import dxf as dxf_import, placement
 from laser_studio.vector.importers import dxf_to_objects
 from laser_studio.vector.svg_tree_import import import_svg_tree, svg_tree_counts
 
@@ -35,6 +39,10 @@ IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
 # Imported files kept in the File menu.
 MAX_RECENT_FILES = 10
 RECENT_FILES_KEY = "recent_imported_files"
+# What an import does with the objects already there: ask with every answer, replace them, or keep them (ask where).
+ASK, OPEN, ADD = "ask", "open", "add"
+# Answers offered by ADD: none removes an object.
+ADD_MODES = (placement.ADD, placement.RIGHT, placement.ABOVE)
 
 
 def _box_size(gray, box):
@@ -49,42 +57,162 @@ class VectorImporter:
         self.editor = editor
         # show_recent_files(paths): updates the File menu (set by the window). None: nothing is remembered.
         self.show_recent_files = None
+        self._mode = ASK
+        self._trace = None          # last imported file and what came from it (file_reload.ImportTrace)
+        self._reloading = None      # its objects still on the canvas, while the new version is read
 
-    def open_dialog(self):
+    def open_dialog(self, mode=ASK):
         """Import an SVG or a DXF chosen by the user. The drawing arrives grouped (one object, or one per DXF
         layer): it is handled as one block; right click › Ungroup to separate the paths.
+
+        Args:
+            mode: ASK, OPEN or ADD.
         """
         editor = self.editor
         if not editor.require_layers():
             return
         path = editor.dialogs.open_file(tr("vector.import_title"), tr("vector.import_filter"))
         if path:
-            self.import_file(path)
+            self.import_file(path, mode)
 
-    def import_file(self, path):
+    def add_dialog(self):
+        """"Ajouter un fichier" (add a file): import next to the objects already there."""
+        self.open_dialog(ADD)
+
+    def import_file(self, path, mode=ASK):
         """Import the SVG, DXF or image file `path` (also called by drag and drop and by the recent files menu). Once
         on the canvas, it joins the recent files.
 
         Args:
             path: path of the file.
+            mode: ASK, OPEN (the displayed plate is replaced, after a confirmation) or ADD.
         """
+        count = len(self.editor.document.objects)
+        if mode == OPEN and count and not self.editor.dialogs.confirm(
+                tr("vector.open_file_title"), tr("vector.open_file_question").format(count=count)):
+            return
         before = {obj.id for obj in self.editor.document.objects}
-        self._import_file(path)
+        self._mode = mode
+        try:
+            self._import_file(path)
+        finally:
+            self._mode = ASK
         if {obj.id for obj in self.editor.document.objects} - before:
             self._add_to_recent_files(path)
+
+    def reload_last(self):
+        """"Recharger le dernier fichier" (reload the last file): its current version takes the place of the one on
+        the canvas, in a single undo step, keeping what was set there (file_reload). Nothing left of it on the
+        displayed plate (deleted, ungrouped, or LSP restarted): it is imported as an added file, with the usual
+        question.
+        """
+        path = self._trace.path if self._trace else next(iter(self._recent_files()), "")
+        if not path:
+            return
+        if not os.path.exists(path):
+            self.editor.dialogs.error(tr("vector.import_title"), tr("vector.reload_missing").format(path=path))
+            return
+        old = self._trace.present(self.editor.document.objects) if self._trace else []
+        if not old:
+            self.import_file(path)
+            return
+        if not self.editor.require_layers():
+            return
+        self._reloading = old
+        try:
+            if path.lower().endswith(IMAGE_EXTENSIONS):
+                self._reload_image(path, old[0])
+            else:
+                self._import_file(path)
+        finally:
+            self._reloading = None
+
+    def _reload_image(self, path, obj):
+        """New version of an image in the object `obj`: settings, layer and place kept, at the same scale. Margins
+        removed at the import are removed again, around the new drawing.
+
+        Args:
+            path: path of the image.
+            obj: its `RasterObject`.
+        """
+        editor, trace = self.editor, self._trace
+        try:
+            gray, dpi = open_grayscale_image(path)
+        except Exception as e:
+            editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
+            return
+        height, width = obj.image_arrays()[0].shape
+        old = tuple(obj.settings.get("crop") or (0, 0, width, height))
+        box = None
+        if trace.box is not None and old == tuple(trace.box):
+            box = content_box(gray)
+        elif obj.settings.get("crop") and gray.size == (width, height):
+            box = old                                             # frame drawn by the user
+        new = box or (0, 0, *gray.size)
+        scale = MM_PER_INCH / natural_size_mm(*gray.size, dpi)[2]
+        # Enlargement given on the canvas (or by the reduction to the bed), then shift of the kept part in the page.
+        fx = obj.width_mm / max(old[2] - old[0], 1) / trace.mm_per_px
+        fy = obj.height_mm / max(old[3] - old[1], 1) / trace.mm_per_px
+        corner = obj.world_transform().map(QPointF((new[0] * scale - old[0] * trace.mm_per_px) * fx,
+                                                   (new[3] * scale - old[3] * trace.mm_per_px) * fy))
+        with editor.changing([obj]):
+            obj.set_image(np.asarray(gray, dtype=np.uint8))
+            settings = {k: v for k, v in obj.settings.items() if k != "crop"}
+            obj.settings = {**settings, "crop": list(box)} if box else settings
+            obj.width_mm, obj.height_mm = (new[2] - new[0]) * scale * fx, (new[3] - new[1]) * scale * fy
+            obj.x_mm, obj.y_mm = corner.x(), corner.y()
+        trimmed = box if trace.box is not None and old == tuple(trace.box) else None
+        self._trace = ImportTrace(path, [(0.0, 0.0)], [obj], mm_per_px=scale, box=trimmed)
+        editor.status.emit(tr("vector.reloaded").format(name=os.path.basename(path)))
+
+    def _lay(self, path, objects, file_origin=(0.0, 0.0), **image):
+        """Lay the objects read in `path` on the canvas: placed among the others according to the mode, or in the
+        place of the previous version (reload_last).
+
+        Args:
+            path: path of the file.
+            objects: objects read.
+            file_origin: see `ImportTrace`.
+            image: `mm_per_px` and `box` of an image, see `ImportTrace`.
+
+        Returns:
+            True if the objects are on the canvas.
+        """
+        editor = self.editor
+        if self._reloading:
+            old, document = self._reloading, editor.document
+            trace = self._trace.carry_over(old, objects, file_origin)
+            leaving = {id(obj) for obj in old}
+            rest = [obj for obj in document.objects if id(obj) not in leaving]
+            index = sum(1 for obj in document.objects[:document.objects.index(old[0])] if id(obj) not in leaving)
+            editor.canvas.push_undo_snapshot()
+            document.replace(old, objects)
+            document.restore_order(rest[:index] + objects + rest[index:])      # same rank in the list
+            self._trace = trace
+            editor.status.emit(tr("vector.reloaded").format(name=os.path.basename(path)))
+            return True
+        raw = [(obj.x_mm, obj.y_mm) for obj in objects]
+        choices = {OPEN: (placement.REPLACE,), ADD: ADD_MODES}.get(self._mode, placement.MODES)
+        if not editor.import_objects(objects, plates=not image, modes=choices):
+            return False
+        self._trace = ImportTrace(os.path.abspath(path), raw, objects, file_origin, **image)
+        return True
+
+    def _recent_files(self):
+        return ui_preferences().get_list(RECENT_FILES_KEY) if self.show_recent_files is not None else []
 
     def _add_to_recent_files(self, path):
         if self.show_recent_files is None:
             return
         path = os.path.abspath(path)
-        recents = [path, *(p for p in ui_preferences().get_list(RECENT_FILES_KEY) if p != path)]
+        recents = [path, *(p for p in self._recent_files() if p != path)]
         ui_preferences().set(RECENT_FILES_KEY, recents[:MAX_RECENT_FILES])
         self.refresh_recent_files()
 
     def refresh_recent_files(self):
         """Show in the menu the recent imported files still present on disk."""
         if self.show_recent_files is not None:
-            self.show_recent_files([p for p in ui_preferences().get_list(RECENT_FILES_KEY) if os.path.exists(p)])
+            self.show_recent_files([p for p in self._recent_files() if os.path.exists(p)])
 
     def _import_file(self, path):
         editor = self.editor
@@ -113,7 +241,11 @@ class VectorImporter:
             editor.dialogs.info(tr("vector.svg_empty_title"), "\n\n".join(filter(None, (tr("vector.svg_empty"),
                                                                                        warning))))
             return
-        if not editor.import_objects(objects, plates=True):
+        if not self._lay(path, objects):
+            return
+        if self._reloading:
+            if warning:
+                editor.dialogs.warning(tr("vector.svg_empty_title"), warning)
             return
         counts = svg_tree_counts(objects, layers)
         message = tr("vector.svg_tree_success").format(**counts)
@@ -151,7 +283,7 @@ class VectorImporter:
         obj, used_dpi, shrunk = self._image_object(gray, dpi, os.path.basename(path), box,
                                                  editor.sheet.room(editor.machine))
         w_mm, h_mm = obj.width_mm, obj.height_mm
-        if not editor.import_objects([obj]):
+        if not self._lay(path, [obj], mm_per_px=MM_PER_INCH / used_dpi, box=box):
             return None
         # Status bar: file name, original size (and whether it was reduced to the bed).
         if shrunk:
@@ -313,7 +445,7 @@ class VectorImporter:
                 message += "\n\n" + tr("vector.dxf_skipped").format(skipped=skipped)
             dialogs.info(tr("vector.dxf_title"), message)
             return
-        if not self.editor.import_objects(objects, plates=True):
+        if not self._lay(path, objects, drawing.bounds()[:2]) or self._reloading:
             return
         message = tr("vector.dxf_success").format(
             count=len(objects), layer=default_layer.name, unit=dxf_import.units_label(drawing))
