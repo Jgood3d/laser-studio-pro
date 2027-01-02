@@ -6,9 +6,10 @@ left, preview computed in a thread on the right, alert if the model exceeds the 
     LibraryDetails      the sheet of a model (view): options, settings, texts, images, "About the model"
 """
 import os
+from functools import partial
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QKeySequence, QPainter, QPixmap, QShortcut, QTransform
+from PyQt6.QtGui import QFont, QIcon, QImage, QKeySequence, QPainter, QPixmap, QShortcut, QTransform
 from PyQt6.QtWidgets import (
     QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView, QListWidget,
     QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter, QStackedWidget, QTabBar,
@@ -22,11 +23,12 @@ from laser_studio.plugin_ui import (
 )
 
 from . import installed, parametric
-from .build import ICON_SIZE_DEFAULT
+from .build import ICON_SIZE_DEFAULT, drawing_message
 from .catalog import (
     SECTIONS, SORT_NAME, SORT_RECENT, category_counts, filter_items, library_roots, license_name, load_catalog,
     sort_items,
 )
+from .drawing import DrawingError
 from .image_view import ImageFraming
 from .thumbnails import clear_cache, details_preview, photo_image, render_svg, stored_thumbnail, thumbnail
 from .package import LibraryUpdateError
@@ -68,6 +70,10 @@ def _choice_widget(options):
     for name, data in options:
         widget.addItem(name, data)
     return widget
+
+
+def _fail(error):
+    raise error
 
 
 def _value(widget):
@@ -362,8 +368,8 @@ class LibraryDialog(QDialog):
 
     @staticmethod
     def _info_line(item):
-        if item.needs_update:
-            return tr("library.info_needs_update")
+        if item.blocked:
+            return tr(f"library.info_{item.blocked}")
         parts = []
         if item.parameters:
             parts.append(tr("library.info_adjustable"))
@@ -468,8 +474,8 @@ class LibraryDialog(QDialog):
         item = self.current_item()
         self.details_button.setEnabled(item is not None)
         self.page_state.reset_tip = tr("library.reset_tip_grid")
-        if item is not None and item.needs_update:
-            self.page_state.update(ready=False, status=tr("library.needs_update"), level="error")
+        if item is not None and item.blocked:
+            self.page_state.update(ready=False, status=tr(f"library.{item.blocked}"), level="error")
             return
         status = f"{item.title} · {tr('library.enter_to_open')}" if item is not None else ""
         self.page_state.update(ready=item is not None, status=status, level="")
@@ -597,7 +603,7 @@ class LibraryDialog(QDialog):
             self._import(self.current_item(), None, None)
 
     def _import(self, item, variants, texts, params=None, images=None):
-        if item is None or item.needs_update:
+        if item is None or item.blocked:
             return
         if variants is None:
             try:
@@ -706,8 +712,9 @@ class LibraryDetails(QWidget):
         col.addWidget(title)
         if self.item.description:
             col.addWidget(_muted(self.item.description))
-        if self.item.needs_update:
-            warning = _wrapped(tr("library.needs_update_hint"))
+        if self.item.blocked:
+            hint = tr(f"library.{self.item.blocked}_hint")
+            warning = _wrapped(hint.format(error=drawing_message(self.item.problem)) if self.item.problem else hint)
             warning.setProperty("warning", True)
             col.addWidget(warning)
         if self._groups:
@@ -865,7 +872,10 @@ class LibraryDetails(QWidget):
 
     def _render_svg(self):
         """The SVG file itself, with the chosen options and texts ("SVG file" tab)."""
-        svg_path = self._svg_path()
+        try:
+            svg_path = self._svg_path()
+        except DrawingError:                     # already said by the preview
+            return QImage()
         try:
             data = svg_preview(svg_path, self.variants(), self.texts())
         except SvgImportError:
@@ -920,13 +930,15 @@ class LibraryDetails(QWidget):
         """
         try:
             keys = {slot.key for slot in find_image_slots(self._svg_path(), self.variants())}
-        except SvgImportError:
+        except (SvgImportError, DrawingError):
             keys = set()
         return {key: library_image.ImageChoice(path, *self._image_views.get(key, (1.0, 0.5, 0.5)))
                 for key, path in self._image_files.items() if key in keys}
 
     def _svg_path(self):
-        """The SVG of the sheet: that of the model, or computed from the settings (once per set of values)."""
+        """The SVG of the sheet: that of the model, or computed from the settings (once per set of values).
+        DrawingError if the description of the model gives no drawing with them.
+        """
         return parametric.svg_path(self.item, self.params())
 
     def state(self):
@@ -938,8 +950,8 @@ class LibraryDetails(QWidget):
         return self._ready, self._status, self._level
 
     def _set_state(self, ready, status, level):
-        if self.item.needs_update and level != "busy":          # looked at, not imported
-            ready, status, level = False, tr("library.needs_update"), "error"
+        if self.item.blocked and level != "busy":               # looked at, not imported
+            ready, status, level = False, tr(f"library.{self.item.blocked}"), "error"
         self._ready, self._status, self._level = ready, status, level
         self.state_changed.emit()
 
@@ -968,7 +980,7 @@ class LibraryDetails(QWidget):
         self._text_edits = {}
         try:
             fields = find_texts(self._svg_path(), self.variants())
-        except SvgImportError:
+        except (SvgImportError, DrawingError):
             fields = []
         for field in fields:
             typed = self._typed.get(field.key) or TextChange()
@@ -1006,7 +1018,7 @@ class LibraryDetails(QWidget):
         self._image_rows = {}
         try:
             slots = find_image_slots(self._svg_path(), self.variants())
-        except SvgImportError:
+        except (SvgImportError, DrawingError):
             slots = []
         for slot in slots:
             name = QLabel()
@@ -1108,7 +1120,10 @@ class LibraryDetails(QWidget):
 
     def _prepare(self):
         """Read the choices in the interface thread; the computation (import, drawing, size) goes to the thread."""
-        svg_path, variants, texts, images = self._svg_path(), self.variants(), self.texts(), self.images()
+        try:
+            svg_path, variants, texts, images = self._svg_path(), self.variants(), self.texts(), self.images()
+        except DrawingError as e:
+            return partial(_fail, e)               # shown by _deliver, like an error of the computation
         return lambda: details_preview(svg_path, PREVIEW_PX, variants, texts, images)
 
     def finish_preview(self):
@@ -1125,7 +1140,8 @@ class LibraryDetails(QWidget):
         if error is not None:
             log.warning("Bibliothèque : aperçu impossible pour %s : %s", self.item.svg_path, error)
             self.pane.size_label.setText("")
-            self._set_state(False, tr("library.preview_error").format(error=error), "error")
+            text = drawing_message(error) if isinstance(error, DrawingError) else error
+            self._set_state(False, tr("library.preview_error").format(error=text), "error")
             return
         image, size, pieces = result
         self._preview_image = image

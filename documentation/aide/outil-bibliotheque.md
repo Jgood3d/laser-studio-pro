@@ -83,6 +83,8 @@ reste comme elle était.
   logiciel reprend la sienne.
 - **Demande une version plus récente de Laser Studio Pro** : ce modèle utilise une fonction que votre version
   n'a pas. Vous pouvez le regarder, mais pas l'importer.
+- **Ce modèle contient une erreur** : sa description est fausse, il ne peut pas être importé. Les autres modèles
+  fonctionnent normalement ; une mise à jour de la bibliothèque peut le corriger.
 
 Quand la bibliothèque stable a de nouveaux modèles, un message l'indique en haut de la grille, avec le bouton
 **Mettre à jour…**. La croix le ferme jusqu'à la prochaine nouveauté. Laser Studio Pro pose la question à GitHub
