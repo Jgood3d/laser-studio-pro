@@ -41,6 +41,7 @@ from laser_studio.models.grbl import GrblConfig
 from laser_studio.models.job_placement import JobPlacement
 from laser_studio.models.layers import LayersModel
 from laser_studio.models.machine import MachineConfig
+from laser_studio.models.sheet import SheetConfig, sheet_name
 from laser_studio.models.materials import material_label
 from laser_studio.models.vector_document import VectorDocument
 from laser_studio.ui.app.follow_tabs import connect_follow_tabs
@@ -123,6 +124,7 @@ class FullLaserStudio(QMainWindow):
         # Machine settings (bed, spot, limits) and GRBL configuration: the settings
         # pages are bound to them (ui/binding.py), the logic reads them here.
         self.machine = MachineConfig(self)
+        self.sheet = SheetConfig(self)             # sheet laid on the bed: size of the canvas
         self.grbl = GrblConfig(self)
         # Job placement (offset, origin, default lines/mm of images, path optimisation): the
         # fields of the "Position du job" (job position) box are bound to it, the logic reads it here.
@@ -183,7 +185,7 @@ class FullLaserStudio(QMainWindow):
             ),
             log_to_console=self.log_message,
             dialogs=self.dialogs,
-            show_name=lambda name, path: self.header.set_project(name, path, self.machine.bed_w, self.machine.bed_h),
+            show_name=self._show_project,
             clear=self.state.clear_project, finish_edits=self.state.finish_edits,
         )
         self.autosave_timer = QTimer()
@@ -302,10 +304,9 @@ class FullLaserStudio(QMainWindow):
         self.tabs.keep_bottom_panel_on(self.tab_vector_2d)
         self.header.name_edited.connect(self.project.set_name)
         self.header.save_requested.connect(self.project.save_as)
-        self.header.set_project(self.project.name, self.project.path, self.machine.bed_w, self.machine.bed_h)
-        self.machine.changed.connect(lambda changes: self.header.set_project(
-            self.project.name, self.project.path, self.machine.bed_w, self.machine.bed_h)
-            if {"bed_w", "bed_h"} & set(changes) else None)
+        self._show_project(self.project.name, self.project.path)
+        for model in (self.machine, self.sheet):
+            model.changed.connect(lambda _changes: self._show_project(self.project.name, self.project.path))
         self._build_job_display()
         # "Séparation" (separation) tab shown: its previews, running late, are redone.
         self.main_tabs_view.currentChanged.connect(
@@ -569,6 +570,12 @@ class FullLaserStudio(QMainWindow):
             bar.setVisible(a.image_delete.isEnabled())
             a.image_delete.changed.connect(lambda bar=bar: bar.setVisible(a.image_delete.isEnabled()))
 
+    def _show_project(self, name, path):
+        """Project, sheet and bed at the top of the window."""
+        sheet = self.sheet
+        self.header.set_project(name, path, self.machine.bed_w, self.machine.bed_h,
+                                "" if sheet.is_bed else sheet_name(sheet.width, sheet.height))
+
     def _build_machine_panel(self):
         """Machine panel (build_machine_panel), in a scrolling area: the "Engraver" tab of the bottom panel, under
         the tabs in `center_v_splitter`. Return the scroll area.
@@ -631,7 +638,7 @@ class FullLaserStudio(QMainWindow):
             status=self.show_status_message, show_tab=tabs.setCurrentWidget,
             job_offset=lambda: (self.placement.offset_x, self.placement.offset_y),
             set_job_offset=lambda x, y: self.placement.update(offset_x=x, offset_y=y), grbl=self.grbl,
-            configure_focal=lambda: self.window_controller.goto_focal_settings())
+            configure_focal=lambda: self.window_controller.goto_focal_settings(), sheet=self.sheet)
         self.tab_vector_editor, self.vector_canvas = editor.tab, editor.canvas
         self.vector_editor, self.vector_properties = editor.controller, editor.properties
         self.vector_generators, self.vector_layout = editor.generators, editor.layout

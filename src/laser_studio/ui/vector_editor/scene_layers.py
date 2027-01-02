@@ -109,6 +109,7 @@ class CameraLayer:
     def __init__(self, scene):
         self.scene = scene
         self.item = None
+        self._bed_h_mm = 0.0
         self.opacity = 0.7
 
     def show(self, image_bgr, bed_w_mm, bed_h_mm, area):
@@ -134,12 +135,21 @@ class CameraLayer:
         item.setTransformationMode(Qt.TransformationMode.SmoothTransformation)
         s = area.px_per_mm
         item.setTransform(QTransform.fromScale(bed_w_mm * s / w, bed_h_mm * s / h))
-        item.setPos(QPointF(*area.to_scene(0.0, bed_h_mm)))   # top left corner of the bed
         item.setZValue(Z_CAMERA)
         item.setOpacity(self.opacity)
         item.setAcceptedMouseButtons(Qt.MouseButton.NoButton)
         self.scene.addItem(item)
-        self.item = item
+        self.item, self._bed_h_mm = item, bed_h_mm
+        self.follow(area)
+
+    def follow(self, area):
+        """Put the image back on the bed when the canvas changes size: both keep the same lower left corner.
+
+        Args:
+            area: WorkArea giving the scene coordinates.
+        """
+        if self.item is not None:
+            self.item.setPos(QPointF(*area.to_scene(0.0, self._bed_h_mm)))   # top left corner of the bed
 
     def clear(self):
         """Remove the camera image from the scene."""

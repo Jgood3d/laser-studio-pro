@@ -148,7 +148,8 @@ class VectorImporter:
             if answer is None:
                 return None
             box = box if answer == "trim" else None
-        obj, used_dpi, shrunk = self._image_object(gray, dpi, os.path.basename(path), box)
+        obj, used_dpi, shrunk = self._image_object(gray, dpi, os.path.basename(path), box,
+                                                 editor.sheet.room(editor.machine))
         w_mm, h_mm = obj.width_mm, obj.height_mm
         if not editor.import_objects([obj]):
             return None
@@ -174,7 +175,7 @@ class VectorImporter:
         """
         machine, choices = self.editor.machine, []
         for key, kept in (("trim", box), ("keep", None)):
-            w_mm, h_mm, _dpi, shrunk = natural_size_mm(*_box_size(gray, kept), dpi, machine.bed_w, machine.bed_h)
+            w_mm, h_mm, _dpi, shrunk = natural_size_mm(*_box_size(gray, kept), dpi, *self.editor.sheet.room(machine))
             label = tr(f"image.margins_{key}").format(w=w_mm, h=h_mm)
             choices.append((key, f"{label} {tr('image.margins_reduced')}" if shrunk else label))
         return self.editor.dialogs.choose(tr("image.margins_title"), tr("image.margins_question"), choices)
@@ -196,7 +197,7 @@ class VectorImporter:
             return None
         return self._image_object(gray, dpi, os.path.basename(path))[0]
 
-    def _image_object(self, gray, dpi, name, box=None):
+    def _image_object(self, gray, dpi, name, box=None, room=None):
         """Image object of a grayscale image (PIL): original size reduced to the bed, engraving layer, last chosen
         algorithm, resolution fitted on the focal, preset offered by the material of the project
         (ImageObjectActions.material). Return (object, dpi, reduced).
@@ -207,13 +208,14 @@ class VectorImporter:
             name: name of the object.
             box: part to keep (left, top, right, bottom) in pixels: the saved image stays whole, cropped; None
                 for the whole image.
+            room: (width, height) in mm where it must fit, None for the bed.
 
         Returns:
             The tuple (object, dpi used, True if reduced to the bed).
         """
         editor = self.editor
-        w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*_box_size(gray, box), dpi, editor.machine.bed_w,
-                                                       editor.machine.bed_h)
+        w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*_box_size(gray, box), dpi,
+                                                       *(room or (editor.machine.bed_w, editor.machine.bed_h)))
         fields = project_material_fields(editor.images.material)
         settings = {name: value for name, value in fields.items() if name in NEUTRAL and value != NEUTRAL[name]}
         if box is not None:
@@ -241,7 +243,8 @@ class VectorImporter:
         except Exception as e:
             editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
             return None
-        obj, used_dpi, shrunk = self._image_object(gray, dpi, tr("vector.pasted_image"))
+        obj, used_dpi, shrunk = self._image_object(gray, dpi, tr("vector.pasted_image"),
+                                                 room=editor.sheet.room(editor.machine))
         obj.x_mm = center_mm[0] - obj.width_mm / 2
         obj.y_mm = center_mm[1] - obj.height_mm / 2
         editor.add_objects([obj], select=True)

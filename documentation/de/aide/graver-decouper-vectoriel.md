@@ -317,6 +317,21 @@ angezogen wird) und die Form des **magnetischen Rasters**: quadratisch, **isomet
 perspektivisch zu zeichnen) oder **polar** (Kreise und Strahlen alle 15° um die Mitte der Arbeitsfläche). Die
 Knoten des isometrischen und des polaren Rasters erscheinen schwach, wenn das magnetische Raster angehakt ist.
 
+### Plattengröße
+
+Standardmäßig hat die Arbeitsfläche die Größe des Maschinenbetts. Um auf der Platte zu zeichnen, die Sie
+gravieren, klicken Sie auf das **Plattensymbol** neben dem Zoom und wählen Sie:
+
+- eine gängige Größe: A5, A4, A3, 20 × 20, 30 × 20, 30 × 30 oder 40 × 30 cm;
+- **Querformat** oder **Hochformat**;
+- **Eigene Größe**, zum Beispiel für ein Reststück;
+- **Maschine**, um zur Größe der Maschine zurückzukehren.
+
+Legen Sie die Platte in die **Ecke unten links** des Betts, den Ursprung der Maschine. Ein Wechsel der Platte
+verschiebt und skaliert kein Objekt. Das Zeichen ⚠ steht für eine Platte, die größer als das Bett ist: Die
+Maschine erreicht nur einen Teil davon. Vor dem Gravieren prüft das Programm immer die Grenzen der
+**Maschine**, nicht die der Platte. Die gewählte Größe wird im Projekt gespeichert.
+
 ### Lineale und Hilfslinien
 
 Lineale in mm umrahmen die Arbeitsfläche, mit der Cursorposition rot markiert.

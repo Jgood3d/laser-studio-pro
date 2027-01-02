@@ -151,7 +151,8 @@ def _connect_image_panel(tab, properties, controller, machine, dialogs, parent, 
 
 def build_vector_editor(document, layers, machine, dialogs, parent, *, image_frame, status, show_tab,
                         overscan_margin=lambda: 0.0, job_offset=None,
-                        set_job_offset=None, grbl=None, configure_focal=None, materials=None):
+                        set_job_offset=None, grbl=None, configure_focal=None, materials=None,
+                        sheet=None):
     """Editor of `document` (VectorDocument) on the layers of `layers`; bed of `machine`. `image_frame()`: frame of
     the canvas image (puzzle); `status(text)`: status bar; `show_tab(tab)`: shows the tab (after an import, a
     generator); `overscan_margin()`: overscan margin in front of an imported drawing; `job_offset()` /
@@ -175,6 +176,7 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
         grbl: GrblConfig for part by part work, None without it.
         configure_focal: callback of the focal button of the image settings, None without it.
         materials: ImageMaterials of the images, or None.
+        sheet: SheetConfig, size of the canvas; None: the bed at the start.
 
     Returns:
         The VectorEditor holding the tab, the canvas and the controllers.
@@ -182,7 +184,8 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas = VectorCanvasView(layers, document=document)
     forms = EditorForms(parent)
     controller = VectorEditorController(document, canvas, layers, machine, dialogs, parent, forms=forms,
-                                        overscan_margin=overscan_margin)
+                                        overscan_margin=overscan_margin, sheet=sheet)
+    sheet = controller.sheet
     layout = LayoutController(controller, forms, busy=busy_cursor, grbl=grbl)
     plates = PlatesController(controller, busy=busy_cursor, grbl=grbl, job_offset=job_offset)
     controller.plates = plates
@@ -195,7 +198,8 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     laser_view = LaserViewController(controller, grbl, parent=controller)      # lives with the editor
     tab.laser_view_check.toggled.connect(laser_view.set_enabled)
     for signal in (document.object_added, document.object_removed, document.objects_changed,
-                   document.objects_reset, document.order_changed, layers.changed, machine.changed):
+                   document.objects_reset, document.order_changed, layers.changed, machine.changed,
+                   sheet.changed):
         signal.connect(laser_view.schedule)
     if grbl is not None:
         grbl.changed.connect(laser_view.schedule)                 # order of the job, common edges
@@ -248,11 +252,17 @@ def build_vector_editor(document, layers, machine, dialogs, parent, *, image_fra
     canvas.serial_duplicate_requested.connect(layout.open_serial_duplicate)
     canvas.jig_requested.connect(generators.open_jig_generator)
     canvas.medal_text_requested.connect(controller.text_follow.medal)
-    # Object colours following those of the layers; work area at the size of the bed.
+    # Object colours following those of the layers; work area at the size of the sheet (or the bed).
     layers.changed.connect(canvas.items.refresh)
-    machine.changed.connect(lambda fields: canvas.set_work_area(machine.bed_w, machine.bed_h)
-                            if {"bed_w", "bed_h"} & set(fields) else None)
-    canvas.set_work_area(machine.bed_w, machine.bed_h)
+    tab.sheet_button.sheet_chosen.connect(controller.choose_sheet)
+
+    def show_sheet():
+        canvas.set_work_area(*sheet.size(machine))
+        tab.sheet_button.show_sheet(sheet.width, sheet.height, machine)
+
+    sheet.changed.connect(lambda _fields: show_sheet())
+    machine.changed.connect(lambda fields: show_sheet() if {"bed_w", "bed_h"} & set(fields) else None)
+    show_sheet()
     return VectorEditor(tab, canvas, controller, generators, layout, properties)
 
 

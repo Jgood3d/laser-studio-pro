@@ -366,6 +366,24 @@ perspective) ou **polaire** (cercles et rayons tous les 15° autour du centre
 du plateau). Les nœuds des grilles isométrique et polaire s'affichent en
 léger quand la grille magnétique est cochée.
 
+### Taille de la feuille
+
+Par défaut, le canevas a la taille du plateau de la machine. Pour dessiner
+sur la feuille que vous allez graver, cliquez sur l'icône de **feuille**, à
+côté du zoom, puis choisissez :
+
+- une taille courante : A5, A4, A3, 20 × 20, 30 × 20, 30 × 30 ou 40 × 30 cm ;
+- **Paysage** ou **Portrait** ;
+- **Sur mesure**, pour une chute par exemple ;
+- **Plateau**, pour revenir à la taille de la machine.
+
+Posez la feuille dans le **coin en bas à gauche** du plateau, l'origine de la
+machine. Changer de feuille ne déplace et ne redimensionne aucun objet. Le
+signe ⚠ signale une feuille plus grande que le plateau : la machine n'en
+atteint qu'une partie. Avant la gravure, le logiciel vérifie toujours les
+limites de la **machine**, pas celles de la feuille. La taille choisie est
+enregistrée dans le projet.
+
 ### Règles et guides
 
 Des règles en mm bordent le canevas, la position du
@@ -1070,7 +1088,7 @@ Toutes les commandes de l'éditeur, avec l'endroit où les trouver et leur racco
 | Répartir verticalement | Alignement / distribution |  |
 | Aligner sur l'ensemble de la sélection | Alignement / distribution |  |
 | Aligner sur le premier objet choisi | Alignement / distribution |  |
-| Aligner sur le plateau | Alignement / distribution |  |
+| Aligner sur la feuille ou le plateau | Alignement / distribution |  |
 | Répartir horizontalement avec un écart… | Alignement / distribution |  |
 | Répartir verticalement avec un écart… | Alignement / distribution |  |
 | Nœud dur | barre des nœuds |  |

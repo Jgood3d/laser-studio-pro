@@ -35,6 +35,7 @@ from laser_studio.ui.vector_editor.objects_panel import ObjectsPanel, modify_ico
 from laser_studio.ui.vector_editor.plates_bar import PlatesBar
 from laser_studio.ui.vector_editor.properties_panel import PropertiesWidgets
 from laser_studio.ui.vector_editor.rulers import Ruler
+from laser_studio.ui.vector_editor.sheet_panel import SheetButton
 from laser_studio.ui.vector_editor.shortcuts import PLAIN_COMMANDS, key_command, list_forwards, with_shortcut
 from laser_studio.ui.vector_editor.tools.drawing import TOOL_VARIANTS
 from laser_studio.ui.widgets import FloatingToolBar
@@ -551,6 +552,8 @@ class VectorEditorTab(QWidget):
         self.zoom_toolbar.setObjectName("edit_bar")              # same look as the edit bar
         self.zoom_toolbar.setIconSize(QSize(20, 20))
         self.zoom_toolbar.addSeparator()
+        self.sheet_button = SheetButton()                        # size of the canvas: bed, A4, panel…
+        self.zoom_toolbar.addWidget(self.sheet_button)
         self.zoom_toolbar.addAction(self.camera_refresh)          # one-click camera refresh, next to zoom
         row.addWidget(self.zoom_toolbar)
         # Laser view: cut order and direction, kerf, tabs and geometry problems, over the drawing.

@@ -575,6 +575,9 @@ TEXTS = {
         "fr": "plateau {w:g} × {h:g} mm", "en": "bed {w:g} × {h:g} mm", "de": "Arbeitsfläche {w:g} × {h:g} mm",
         "es": "área {w:g} × {h:g} mm",
     },
+    "header.sheet": {
+        "fr": "feuille {name}", "en": "sheet {name}", "de": "Platte {name}", "es": "hoja {name}",
+    },
     "header.engravings": {
         "fr": "Gravures ({count})", "en": "Engravings ({count})", "de": "Gravuren ({count})",
         "es": "Grabados ({count})",

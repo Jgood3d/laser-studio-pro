@@ -299,6 +299,21 @@ cursor es atraído) y la forma de la **cuadrícula magnética**: cuadrada, **iso
 dibujar en perspectiva) o **polar** (círculos y radios cada 15° alrededor del centro de la mesa). Los nodos
 de las cuadrículas isométrica y polar se muestran tenues cuando la cuadrícula magnética está marcada.
 
+### Tamaño de la hoja
+
+Por defecto, el lienzo tiene el tamaño de la mesa de la máquina. Para dibujar sobre la hoja que va a grabar,
+haga clic en el icono de **hoja**, junto al zoom, y elija:
+
+- un tamaño corriente: A5, A4, A3, 20 × 20, 30 × 20, 30 × 30 o 40 × 30 cm;
+- **Horizontal** o **Vertical**;
+- **A medida**, para un retal por ejemplo;
+- **Mesa**, para volver al tamaño de la máquina.
+
+Coloque la hoja en la **esquina inferior izquierda** de la mesa, el origen de la máquina. Cambiar de hoja no
+mueve ni redimensiona ningún objeto. El signo ⚠ indica una hoja más grande que la mesa: la máquina solo
+alcanza una parte. Antes de grabar, el programa comprueba siempre los límites de la **máquina**, no los de la
+hoja. El tamaño elegido se guarda en el proyecto.
+
 ### Reglas y guías
 
 Reglas en mm bordean el lienzo, con la posición del cursor marcada en rojo. Arrastrar
