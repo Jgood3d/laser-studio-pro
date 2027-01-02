@@ -40,6 +40,7 @@ from laser_studio.controllers.vector_export import VectorExporter
 from laser_studio.controllers.vector_import import VectorImporter
 from laser_studio.models.vector_document import PASTE_OFFSET_MM
 
+from laser_studio.models.sheet import SheetConfig
 from laser_studio.models.vector_objects import (
     IGNORED_LAYER_ID, GroupObject, RasterObject, ShapeObject, SketchObject, SvgPathObject, TextObject)
 from laser_studio.vector import arrange, bezier_nodes, bezier_path, boolean_ops, group_transform, path_ops, placement
@@ -79,12 +80,13 @@ class VectorEditorController(QObject):
     draw_tool_changed = pyqtSignal(object)
 
     def __init__(self, document, canvas, layers, machine, dialogs, parent=None, *, forms=None,
-                 overscan_margin=lambda: 0.0):
+                 overscan_margin=lambda: 0.0, sheet=None):
         super().__init__(parent)
         self.document = document
         self.canvas = canvas
         self.layers = layers
         self.machine = machine
+        self.sheet = sheet if sheet is not None else SheetConfig(self)      # size of the canvas
         self.dialogs = dialogs
         self.forms = forms
         self._overscan_margin = overscan_margin
@@ -233,6 +235,18 @@ class VectorEditorController(QObject):
         """
         if not action(value):
             self.status.emit(tr("vector.nodes_pick_node"))
+
+    def choose_sheet(self, width, height):
+        """Sheet chosen by the user: the canvas takes its size, the objects keep their place and size.
+
+        Args:
+            width: width in mm, 0 for the whole bed.
+            height: height in mm, 0 for the whole bed.
+        """
+        # Text, nodes and sketch in progress are laid out on the old canvas: ended first.
+        self.canvas.text_typing.commit()
+        self.choose_draw_tool(None)
+        self.sheet.choose(width, height)
 
     def choose_draw_tool(self, tool):
         """Mouse drawing tool on the canvas.

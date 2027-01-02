@@ -187,7 +187,7 @@ class VectorCanvasView(QGraphicsView):
         self.items.refresh()
 
     def set_work_area(self, w_mm, h_mm, fit=True):
-        """Bed of `w_mm` × `h_mm` (machine size): grid drawn again, objects placed again in the new coordinates,
+        """Bed or sheet of `w_mm` × `h_mm`: grid drawn again, objects placed again in the new coordinates,
         view framed on the bed if `fit`.
 
         Args:
@@ -199,6 +199,7 @@ class VectorCanvasView(QGraphicsView):
         self.work_area = WorkArea(w_mm, h_mm, self.work_area.px_per_mm)
         self.grid.show(self.work_area)
         if resized:
+            self.camera.follow(self.work_area)
             self.items.refresh()                       # their screen Y depends on the bed height
             self.snap.invalidate()
         plate = self.grid.bounds()

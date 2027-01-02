@@ -240,7 +240,7 @@ class AppHeader(QWidget):
 
     # -- project name
 
-    def set_project(self, name, path, bed_w, bed_h):
+    def set_project(self, name, path, bed_w, bed_h, sheet=""):
         """Name of the project (empty: "Sans titre" (untitled) greyed out); below, its file (`path`, "": not saved
         yet) and the size of the bed in mm.
 
@@ -249,12 +249,15 @@ class AppHeader(QWidget):
             path: project file, "" if not saved yet.
             bed_w: bed width in mm.
             bed_h: bed height in mm.
+            sheet: name of the sheet laid on the bed, "" for none.
         """
         self._shown_name = name
         if not self.name_edit.hasFocus():
             self.name_edit.setText(name)
         saved = os.path.basename(path) if path else tr("header.not_saved")
-        self.subtitle.setText(f"{saved} · {tr('header.bed').format(w=bed_w, h=bed_h)}")
+        parts = [saved, *([tr("header.sheet").format(name=sheet)] if sheet else []),
+                 tr("header.bed").format(w=bed_w, h=bed_h)]
+        self.subtitle.setText(" · ".join(parts))
         self.subtitle.setToolTip(path)
 
     def _name_finished(self):

@@ -291,6 +291,21 @@ cursor is attracted) and the shape of the **magnetic grid**: square, **isometric
 perspective) or **polar** (circles and rays every 15° around the center of the bed). The nodes of the
 isometric and polar grids show faintly when the magnetic grid is ticked.
 
+### Sheet size
+
+By default, the canvas has the size of the machine bed. To draw on the sheet you are going to engrave, click
+the **sheet** icon next to the zoom, then choose:
+
+- a common size: A5, A4, A3, 20 × 20, 30 × 20, 30 × 30 or 40 × 30 cm;
+- **Landscape** or **Portrait**;
+- **Custom**, for an offcut for example;
+- **Bed**, to go back to the size of the machine.
+
+Lay the sheet in the **bottom left corner** of the bed, the origin of the machine. Changing the sheet neither
+moves nor resizes any object. The ⚠ sign marks a sheet larger than the bed: the machine only reaches part of
+it. Before engraving, the software always checks the limits of the **machine**, not those of the sheet. The
+chosen size is saved in the project.
+
 ### Rulers and guides
 
 Rulers in mm border the canvas, with the cursor position marked in red. Dragging

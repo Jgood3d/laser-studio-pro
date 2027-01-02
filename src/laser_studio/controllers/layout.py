@@ -35,6 +35,7 @@ class LayoutController:
         self.nesting_settings = None
         self.serial_settings = None
         self.circular_settings = None
+        editor.sheet.changed.connect(self._forget_sheet)
 
     def commands(self):
         """Commands of the tab (VectorEditorTab.command) handled by this controller.
@@ -90,13 +91,19 @@ class LayoutController:
     # -- sheet size
 
     def sheet_default(self):
-        """Sheet size offered: the last entered (baubles or nesting), otherwise the bed of the machine.
+        """Sheet size offered: the last entered (baubles or nesting), otherwise that of the canvas.
 
         Returns:
             The pair (width, height) in mm.
         """
         prev = self.nesting_settings or {}
-        return prev.get("sheet_w", self.machine.bed_w), prev.get("sheet_h", self.machine.bed_h)
+        width, height = self.editor.sheet.size(self.machine)
+        return prev.get("sheet_w", width), prev.get("sheet_h", height)
+
+    def _forget_sheet(self, _changes):
+        """New sheet on the canvas: it is the one to offer, not the last entered."""
+        for key in ("sheet_w", "sheet_h"):
+            (self.nesting_settings or {}).pop(key, None)
 
     def remember_sheet(self, width, height):
         """Keep the chosen sheet size for the next windows (Christmas baubles, nesting). It does not depend on the

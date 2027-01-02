@@ -247,7 +247,7 @@ class WindowState(QObject):
     def _project_models(self):
         """Models saved in a project, each with to_project / load_project."""
         w = self.window
-        return (w.placement, w.machine, w.grbl, w.job, w.relief.settings)
+        return (w.placement, w.machine, w.sheet, w.grbl, w.job, w.relief.settings)
 
     def restore_project(self, data, image):
         """Apply an opened project again (see _restore_project_state), without copying its layers into the chosen

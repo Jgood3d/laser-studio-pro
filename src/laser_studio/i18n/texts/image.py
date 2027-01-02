@@ -393,10 +393,10 @@ TEXTS = {
         "es": 'Toda la página: {w:.1f} x {h:.1f} mm',
     },
     "image.margins_reduced": {
-        "fr": '(réduit au plateau)',
-        "en": '(reduced to the bed)',
-        "de": '(auf die Arbeitsfläche verkleinert)',
-        "es": '(reducido a la mesa)',
+        "fr": '(réduit pour tenir)',
+        "en": '(reduced to fit)',
+        "de": '(passend verkleinert)',
+        "es": '(reducido para caber)',
     },
     "image.natural_size_fit": {
         "fr": "Image réduite pour tenir dans la zone de travail : {w:.1f} x {h:.1f} mm (taille d'origine : {ow:.0f} x {oh:.0f} mm, {dpi:.0f} DPI).",

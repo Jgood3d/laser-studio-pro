@@ -1133,6 +1133,32 @@ TEXTS = {
         "de": "Materialprofil, dasselbe wie in „Konfigurieren“: Die Wahl hier wendet seine Einstellungen auf die Ebenen an. Die Vorschau von „Gravieren“ übernimmt seine Farben, und die Bilder, die Sie nie angepasst haben, erhalten die vorgeschlagene Bildvoreinstellung. Die Arbeitsfläche bleibt neutral.",
         "es": "Perfil de material, el mismo que en «Configurar»: elegirlo aquí aplica sus ajustes a las capas. La vista previa de «Grabar» toma sus colores, y las imágenes que usted nunca ha retocado reciben el preajuste de imagen que propone. El lienzo sigue neutro.",
     },
+    # Sheet size panel (ui/vector_editor/sheet_panel.py)
+    "sheet.title": {
+        "fr": "Taille de la feuille", "en": "Sheet size", "de": "Plattengröße", "es": "Tamaño de la hoja",
+    },
+    "sheet.tip": {
+        "fr": "Taille de la feuille : {name}\nLe canevas prend la taille de la feuille que vous gravez.",
+        "en": "Sheet size: {name}\nThe canvas takes the size of the sheet you engrave.",
+        "de": "Plattengröße: {name}\nDie Arbeitsfläche übernimmt die Größe der Platte, die Sie gravieren.",
+        "es": "Tamaño de la hoja: {name}\nEl lienzo toma el tamaño de la hoja que graba.",
+    },
+    "sheet.bed": {"fr": "Plateau", "en": "Bed", "de": "Maschine", "es": "Mesa"},
+    "sheet.landscape": {"fr": "Paysage", "en": "Landscape", "de": "Querformat", "es": "Horizontal"},
+    "sheet.portrait": {"fr": "Portrait", "en": "Portrait", "de": "Hochformat", "es": "Vertical"},
+    "sheet.custom": {
+        "fr": "Sur mesure (mm) :", "en": "Custom (mm):", "de": "Eigene Größe (mm):", "es": "A medida (mm):",
+    },
+    "sheet.width": {
+        "fr": "Largeur de la feuille", "en": "Sheet width", "de": "Breite der Platte", "es": "Ancho de la hoja",
+    },
+    "sheet.height": {
+        "fr": "Hauteur de la feuille", "en": "Sheet height", "de": "Höhe der Platte", "es": "Alto de la hoja",
+    },
+    "sheet.too_big": {
+        "fr": "Plus grande que le plateau de la machine", "en": "Larger than the machine bed",
+        "de": "Größer als der Arbeitsbereich der Maschine", "es": "Más grande que la mesa de la máquina",
+    },
     "vector.view_menu": {"fr": "Affichage", "en": "View", "de": "Ansicht", "es": "Vista"},
     "vector.view_menu_tip": {
         "fr": "Vue laser, fond caméra et accroche du dessin",
@@ -2578,10 +2604,10 @@ TEXTS = {
         "es": 'Alinear con el primer objeto elegido',
     },
     "ui.vector_align_ref_bed": {
-        "fr": 'Aligner sur le plateau',
-        "en": 'Align to the bed',
-        "de": "Am Bett ausrichten",
-        "es": 'Alinear con la mesa',
+        "fr": 'Aligner sur la feuille ou le plateau',
+        "en": 'Align to the sheet or the bed',
+        "de": "An der Platte oder am Bett ausrichten",
+        "es": 'Alinear con la hoja o la mesa',
     },
     "ui.vector_distribute_gap_h": {
         "fr": 'Répartir horizontalement avec un écart…',
