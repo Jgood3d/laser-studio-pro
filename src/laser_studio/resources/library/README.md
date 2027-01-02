@@ -25,7 +25,7 @@ library/
 
 Sans `_category.json`, le nom de la catégorie vient du nom du dossier (`medailles` donne « Medailles »).
 
-L'**aperçu** (grille et fiche) est calculé à partir du SVG, tel qu'il sera importé : la matière (bois clair) à l'intérieur des découpes, les trous transparents, la gravure en brun foncé. Dans la fiche, il suit les options et les textes saisis. Il n'y a donc pas d'image d'aperçu à fournir. Une **photo** de la pièce réalisée (image dont le nom contient « photo », PNG, JPEG ou WebP) peut être ajoutée : elle s'affiche dans l'onglet « Photo » de la fiche. Pour un assemblage, dont le plan de découpe dit peu de chose, `"thumbnail": "photo"` dans `info.json` la prend aussi comme vignette de la grille.
+L'**aperçu** (grille et fiche) est calculé à partir du SVG, tel qu'il sera importé : la matière (bois clair) à l'intérieur des découpes, les trous transparents, la gravure en brun foncé. Un dessin sans découpe est montré seul, sur fond transparent (en clair sur un thème sombre). Dans la fiche, il suit les options et les textes saisis. Il n'y a donc pas d'image d'aperçu à fournir. Une **photo** de la pièce réalisée (image dont le nom contient « photo », PNG, JPEG ou WebP) peut être ajoutée : elle s'affiche dans l'onglet « Photo » de la fiche. Pour un assemblage, dont le plan de découpe dit peu de chose, `"thumbnail": "photo"` dans `info.json` la prend aussi comme vignette de la grille.
 
 ### `_category.json`
 

@@ -12,12 +12,16 @@ import support
 
 try:
     from PyQt6.QtCore import QRectF
+    from PyQt6.QtGui import QColor, QImage
 
     from laser_studio.plugin_api import tr
     from laser_studio.vector.svg_import import find_variant_groups
     from laser_studio.vector.svg_tree_import import import_library_svg
     from laser_studio_plugins.tools.library.catalog import category_counts, filter_items, load_catalog
     from laser_studio_plugins.tools.library.dialog import ALL_CATEGORIES, LibraryDialog
+    from laser_studio_plugins.tools.library.thumbnails import (
+        BURN_COLOR, LIGHT_INK_COLOR, MATERIAL_COLOR, item_image, on_background,
+    )
 except ImportError:  # PyQt6 missing
     import_library_svg = None
 
@@ -64,6 +68,31 @@ class LibraryDrawingsTests(unittest.TestCase):
                     width, height = map(int, re.search(r"(\d+) x (\d+) mm", text).groups())
                     self.assertAlmostEqual(width, box.width(), delta=0.6)
                     self.assertAlmostEqual(height, box.height(), delta=0.6)
+
+    def test_the_preview_has_no_material_and_stays_readable_on_a_dark_theme(self):
+        item = self.items[0]
+        image = item_image(item, 200)
+        self.assertEqual(image.pixelColor(0, 0).alpha(), 0)
+        colours = {image.pixelColor(x, y).name()
+                   for x in range(0, image.width(), 3) for y in range(0, image.height(), 3)
+                   if image.pixelColor(x, y).alpha() == 255}
+        self.assertEqual(colours, {BURN_COLOR.name()})
+        with tempfile.TemporaryDirectory() as folder:          # the thumbnails are read again from their PNG
+            path = os.path.join(folder, "v.png")
+            image.save(path)
+            image = QImage(path)
+        self.assertIs(on_background(image, QColor("white")), image)
+        light = on_background(image, QColor("#232831"))
+        x, y = next((x, y) for x in range(image.width()) for y in range(image.height())
+                    if image.pixelColor(x, y).alpha() == 255)
+        self.assertEqual(light.pixelColor(x, y).name(), LIGHT_INK_COLOR.name())
+        self.assertEqual(light.pixelColor(0, 0).alpha(), 0)
+
+    def test_with_its_outline_the_preview_shows_the_material(self):
+        image = item_image(self.items[0], 200, {OUTLINE: WITH_OUTLINE})
+        self.assertIs(on_background(image, QColor("black")), image)
+        self.assertIn(MATERIAL_COLOR.name(), {image.pixelColor(x, image.height() // 2).name()
+                                              for x in range(image.width())})
 
     def test_the_drawing_alone_is_the_default(self):
         for item in self.items:

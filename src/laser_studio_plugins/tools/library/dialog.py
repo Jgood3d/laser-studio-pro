@@ -9,7 +9,7 @@ import os
 from functools import partial
 
 from PyQt6.QtCore import QPointF, QRectF, QSize, Qt, pyqtSignal
-from PyQt6.QtGui import QFont, QIcon, QImage, QKeySequence, QPainter, QPixmap, QShortcut, QTransform
+from PyQt6.QtGui import QFont, QIcon, QImage, QKeySequence, QPainter, QPalette, QPixmap, QShortcut, QTransform
 from PyQt6.QtWidgets import (
     QCheckBox, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QHBoxLayout, QLabel, QLineEdit, QListView,
     QListWidget, QListWidgetItem, QMessageBox, QPushButton, QScrollArea, QSlider, QSpinBox, QSplitter,
@@ -30,7 +30,9 @@ from .catalog import (
 )
 from .drawing import DrawingError
 from .image_view import ImageFraming
-from .thumbnails import clear_cache, details_preview, photo_image, render_svg, stored_thumbnail, thumbnail
+from .thumbnails import (
+    clear_cache, details_preview, on_background, photo_image, render_svg, stored_thumbnail, thumbnail,
+)
 from .update_dialog import UpdateDialog
 
 SvgImportError, TextChange, find_image_slots, find_texts, find_variant_groups, svg_preview = (
@@ -357,9 +359,8 @@ class LibraryDialog(QDialog):
             settings["clearance"] = clearance
         return settings
 
-    @staticmethod
-    def _icon_of(image):
-        pixmap = QPixmap.fromImage(image)
+    def _icon_of(self, image):
+        pixmap = QPixmap.fromImage(on_background(image, self.grid.palette().color(QPalette.ColorRole.Base)))
         icon = QIcon(pixmap)
         icon.addPixmap(pixmap, QIcon.Mode.Selected)     # otherwise Qt tints it with the selection colour
         return icon
@@ -603,6 +604,10 @@ class LibraryDialog(QDialog):
         self.accept()
 
 
+def _preview_background():
+    return theme_color("canvas", "#1a1d24")
+
+
 class _ImagePreview(ZoomablePreview):
     """Framed image (preview, photo or SVG file), zoomed and moved like the previews of the generators."""
 
@@ -617,7 +622,7 @@ class _ImagePreview(ZoomablePreview):
 
     def paintEvent(self, _event):
         painter = QPainter(self)
-        painter.fillRect(self.rect(), theme_color("canvas", "#1a1d24"))
+        painter.fillRect(self.rect(), _preview_background())
         if self.image is None:
             return
         pad = 12
@@ -1129,7 +1134,7 @@ class LibraryDetails(QWidget):
             self._set_state(False, tr("library.preview_error").format(error=text), "error")
             return
         image, size, pieces = result
-        self._preview_image = image
+        self._preview_image = on_background(image, _preview_background())
         self.size = size
         self._show_tab(self.tabs.currentIndex())
         parts = [tr("library.size_value").format(w=size[0], h=size[1])] if size else []
