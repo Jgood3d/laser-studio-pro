@@ -193,6 +193,18 @@ TEXTS = {
         "de": "Nach Name",
         "es": "Por nombre",
     },
+    "library.drawings": {
+        "fr": "Dessins",
+        "en": "Drawings",
+        "de": "Zeichnungen",
+        "es": "Dibujos",
+    },
+    "library.drawings_tip": {
+        "fr": "Décochez pour ne voir que les objets à fabriquer, sans les simples dessins à graver.",
+        "en": "Untick to see only the objects to make, without the simple drawings to engrave.",
+        "de": "Abwählen, um nur die herzustellenden Objekte zu sehen, ohne die einfachen Zeichnungen zum Gravieren.",
+        "es": "Desmarque para ver solo los objetos para fabricar, sin los simples dibujos para grabar.",
+    },
     "library.sort": {
         "fr": "Tri",
         "en": "Sort",
@@ -276,6 +288,12 @@ TEXTS = {
         "en": "No design for “{query}”",
         "de": "Keine Vorlage für „{query}“",
         "es": "Ningún modelo para «{query}»",
+    },
+    "library.empty_hint_drawings": {
+        "fr": "Des dessins correspondent : cochez « Dessins » pour les voir.",
+        "en": "Some drawings match: tick “Drawings” to see them.",
+        "de": "Es gibt passende Zeichnungen: Aktivieren Sie „Zeichnungen“, um sie zu sehen.",
+        "es": "Hay dibujos que coinciden: marque «Dibujos» para verlos.",
     },
     "library.empty_hint": {
         "fr": "Essayez un autre mot, ou cherchez dans toutes les catégories.",

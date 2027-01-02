@@ -388,5 +388,23 @@
     "en": "Stars",
     "de": "Sterne",
     "es": "Estrellas"
+  },
+  "Contour de découpe": {
+    "fr": "Contour de découpe",
+    "en": "Cutting outline",
+    "de": "Schnittkontur",
+    "es": "Contorno de corte"
+  },
+  "Dessin seul": {
+    "fr": "Dessin seul",
+    "en": "Drawing only",
+    "de": "Nur die Zeichnung",
+    "es": "Solo el dibujo"
+  },
+  "Avec contour de découpe": {
+    "fr": "Avec contour de découpe",
+    "en": "With cutting outline",
+    "de": "Mit Schnittkontur",
+    "es": "Con contorno de corte"
   }
 }
