@@ -22,10 +22,10 @@ from dataclasses import dataclass
 from laser_common.files import atomic_write_json
 from laser_studio.plugin_api import app_version, get_logger, paths, user_data_dir
 
-from .catalog import load_catalog
-from .download import fetch_file, fetch_json, open_url
+from .catalog import load_catalog, provided_root
+from .download import Task, fetch_file, fetch_json, open_url
 from .package import (
-    LibraryUpdateError, Manifest, extract_archive, file_url, manifest_name, parse_manifest, parse_version,
+    STABLE, LibraryUpdateError, Manifest, extract_archive, file_url, manifest_name, parse_manifest, parse_version,
 )
 
 log = get_logger()
@@ -116,6 +116,55 @@ def active_root():
         The path, or None.
     """
     return status().root
+
+
+def published(opener=open_url):
+    """Ask which stable library is online. Long: in a separate thread. Only its manifest is read.
+
+    Args:
+        opener: function opening an address, replaceable for tests.
+
+    Returns:
+        The manifest as a dictionary, or None if nothing is published.
+
+    Raises:
+        LibraryUpdateError: no connection, or a manifest this version cannot read.
+    """
+    try:
+        data = fetch_json(file_url(STABLE, manifest_name(STABLE)), Task(), opener)
+    except LibraryUpdateError as e:
+        if e.code == "not_found":
+            return None
+        raise
+    return parse_manifest(data, STABLE).as_dict()
+
+
+def new_designs(data):
+    """Is the stable library online worth a message? It is compared with the one used:
+
+    - downloaded from the stable channel: another content, published later;
+    - provided with the application: more designs. Its content cannot be compared byte by byte (the ends of lines of
+      a Windows package differ), and a new version of the application already holds the designs of its day;
+    - downloaded from the development channel: no message, it is ahead.
+
+    Args:
+        data: result of `published`, maybe kept since the day before.
+
+    Returns:
+        The `Manifest` to tell about, or None.
+    """
+    try:
+        online = parse_manifest(data, STABLE)
+    except LibraryUpdateError:          # nothing online, or an answer kept by another version
+        return None
+    if _is_older(online):
+        return None
+    current = status()
+    if current.root is None:
+        return online if online.models > _count_models(provided_root()) else None
+    used = current.manifest
+    newer = used.channel == STABLE and used.sha256 != online.sha256 and used.date < online.date
+    return online if newer else None
 
 
 def _insist(action):

@@ -16,13 +16,13 @@ from PyQt6.QtWidgets import (
     QVBoxLayout, QWidget,
 )
 
-from laser_studio.plugin_api import get_current_language, get_logger, library_image, svg_import, tr
+from laser_studio.plugin_api import get_current_language, get_logger, library_image, svg_import, tr, update_check
 from laser_studio.plugin_ui import (
-    BackgroundPreview, ChoiceButtons, FontComboBox, PageState, PreviewPane, Section, ZoomablePreview, double_spin,
-    int_spin, theme_color, with_slider,
+    BackgroundPreview, ChoiceButtons, FontComboBox, NoticeBar, PageState, PreviewPane, QuietCall, Section,
+    ZoomablePreview, double_spin, int_spin, theme_color, with_slider,
 )
 
-from . import parametric
+from . import installed, parametric
 from .build import ICON_SIZE_DEFAULT, drawing_message
 from .catalog import (
     SECTIONS, SORT_NAME, SORT_RECENT, category_counts, filter_items, library_roots, license_name, load_catalog,
@@ -31,6 +31,7 @@ from .catalog import (
 from .drawing import DrawingError
 from .image_view import ImageFraming
 from .thumbnails import clear_cache, details_preview, photo_image, render_svg, stored_thumbnail, thumbnail
+from .package import LibraryUpdateError
 from .update_dialog import UpdateDialog
 
 SvgImportError, TextChange, find_image_slots, find_texts, find_variant_groups, svg_preview = (
@@ -126,8 +127,12 @@ class LibraryDialog(QDialog):
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
         layout.addWidget(self.stack)
+        self.search_edit.setFocus()     # not the button of the message, first in the page
         self._restore(saved)
         self.refresh()
+        self._news = None           # Manifest of the library the message tells about
+        self._news_call = QuietCall(self)
+        self.look_for_news()
 
     # -- building the grid
 
@@ -135,6 +140,11 @@ class LibraryDialog(QDialog):
         page = QWidget()
         col = QVBoxLayout(page)
         col.setContentsMargins(0, 0, 0, 0)
+        self.news_bar = NoticeBar(tr("library.update"))
+        self.news_bar.accepted.connect(self.open_update)
+        self.news_bar.closed.connect(
+            lambda: update_check.dismiss(update_check.LIBRARY, self._news.sha256))
+        col.addWidget(self.news_bar)
         row = QHBoxLayout()
         self.search_edit = QLineEdit()
         self.search_edit.setPlaceholderText(tr("library.search"))
@@ -524,7 +534,35 @@ class LibraryDialog(QDialog):
         dialog.exec()
         if dialog.changed:
             self.reload_catalog()
+            self.news_bar.hide()
+            self.look_for_news()
         dialog.deleteLater()
+
+    def look_for_news(self):
+        """Message "new designs are available", without waiting: GitHub is asked at most once a day, in a thread;
+        otherwise the last answer is compared again with the library used.
+        """
+        if not update_check.allowed():
+            return
+        ask, known = update_check.due(update_check.LIBRARY), update_check.last_answer(update_check.LIBRARY)
+
+        def work():
+            data = installed.published() if ask else known
+            return data, installed.new_designs(data)
+
+        self._news_call.start(work, lambda result, error: self._news_found(ask, result, error))
+
+    def _news_found(self, asked, result, error):
+        if error is not None:          # no connection most of the time: nothing to tell the user
+            log.info("Bibliothèque : recherche de nouveautés impossible (%s: %s)", type(error).__name__, error,
+                     exc_info=None if isinstance(error, LibraryUpdateError) else error)
+            return
+        data, manifest = result
+        if asked:
+            update_check.remember(update_check.LIBRARY, data)
+        if manifest is not None and not update_check.dismissed(update_check.LIBRARY, manifest.sha256):
+            self._news = manifest
+            self.news_bar.show_text(tr("library.news"))
 
     def reload_catalog(self):
         """Read the library again (downloaded, or the provided one again), keeping the search and the sort, as well as

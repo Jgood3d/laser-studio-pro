@@ -40,6 +40,7 @@ LENT_MODULES = {
     "sheet_raster": "laser_studio.vector.sheet_raster",        # raster image of a sheet (one image, rotated parts)
     "svg_import": "laser_studio.vector.svg_import",
     "svg_tree_import": "laser_studio.vector.svg_tree_import",  # reading an SVG like the "Importer" (import) button
+    "update_check": "laser_studio.core.update_check",          # search for new versions: once a day, closed messages
     "vector_objects": "laser_studio.models.vector_objects",    # editor objects (GroupObject, RasterObject…)
     "vectorize": "laser_studio.image.vectorize",               # PNG -> SVG conversion
     "view_3d": "laser_studio.vector.view_3d",                  # projection, materials of 3D previews

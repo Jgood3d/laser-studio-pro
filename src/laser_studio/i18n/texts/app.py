@@ -216,6 +216,42 @@ TEXTS = {
         "es": "Se aplica la próxima vez que se inicie la aplicación.",
     },
     # --- Power (sleep) ---
+    "settings.updates": {
+        "fr": "Nouvelles versions",
+        "en": "New versions",
+        "de": "Neue Versionen",
+        "es": "Nuevas versiones",
+    },
+    "settings.updates.check": {
+        "fr": "Prévenir quand une nouvelle version est disponible",
+        "en": "Tell me when a new version is available",
+        "de": "Hinweisen, wenn eine neue Version verfügbar ist",
+        "es": "Avisar cuando haya una nueva versión disponible",
+    },
+    "settings.updates.hint": {
+        "fr": "Laser Studio Pro demande à GitHub, une fois par jour au plus, s'il existe une nouvelle version du logiciel ou de nouveaux modèles. Rien n'est envoyé sur vous ni sur vos projets, et rien ne s'installe tout seul.",
+        "en": "At most once a day, Laser Studio Pro asks GitHub whether there is a new version of the software or new designs. Nothing about you or your projects is sent, and nothing installs by itself.",
+        "de": "Laser Studio Pro fragt höchstens einmal am Tag bei GitHub nach, ob es eine neue Programmversion oder neue Vorlagen gibt. Es wird nichts über Sie oder Ihre Projekte gesendet, und nichts installiert sich von selbst.",
+        "es": "Como máximo una vez al día, Laser Studio Pro pregunta a GitHub si hay una nueva versión del programa o nuevos modelos. No se envía nada sobre usted ni sobre sus proyectos, y nada se instala solo.",
+    },
+    "app_update.available": {
+        "fr": "Laser Studio Pro {version} est disponible (vous avez la {current}).",
+        "en": "Laser Studio Pro {version} is available (you have {current}).",
+        "de": "Laser Studio Pro {version} ist verfügbar (Sie haben {current}).",
+        "es": "Laser Studio Pro {version} está disponible (tiene la {current}).",
+    },
+    "app_update.open": {
+        "fr": "Voir la nouvelle version",
+        "en": "See the new version",
+        "de": "Neue Version ansehen",
+        "es": "Ver la nueva versión",
+    },
+    "app_update.close_tip": {
+        "fr": "Ne plus afficher ce message pour cette version",
+        "en": "Do not show this message again for this version",
+        "de": "Diesen Hinweis für diese Version nicht mehr anzeigen",
+        "es": "No volver a mostrar este mensaje para esta versión",
+    },
     "settings.power": {
         "fr": "Alimentation",
         "en": "Power",

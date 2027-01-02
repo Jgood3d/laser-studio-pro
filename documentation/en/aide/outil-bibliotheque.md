@@ -73,7 +73,9 @@ was.
 - **Requires a more recent version of Laser Studio Pro**: this design uses a feature your version does not
   have. You can look at it, but not import it.
 
-Laser Studio Pro only connects to the internet when you click **Download**.
+When the stable library has new designs, a message says so above the grid, with the **Update…** button. The
+cross closes it until the next new designs. Laser Studio Pro asks GitHub at most once a day; nothing is
+downloaded until you click **Download**. To stop being told: **File › Settings… › Language and theme**.
 
 To add your own models, see
 [Library models](https://jgood3d.github.io/laser-studio-pro/contribuer/modeles-bibliotheque/) (in

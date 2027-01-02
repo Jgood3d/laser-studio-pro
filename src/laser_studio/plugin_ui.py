@@ -17,7 +17,8 @@ rotation, wheel, material, PNG export; drawing order and grain optional, for the
 with material, thickness and export). warning_color(background): amber of the warnings, readable on this background
 (preview: what will fall off when cutting). ZoomablePreview (zoomable preview: buttons, wheel, drag, double click)
 and PreviewPane(preview) (legend in chips, zoom, dimensions line, deferred "Calcul…" (computing…)): the common
-preview area.
+preview area. NoticeBar(button text) (message above a page, which never blocks) and QuietCall (question asked to the
+network in a thread nobody waits for).
 """
 from laser_studio.models.layers import ENGRAVE_MODE, layer_label
 from laser_studio.ui.app.theme import theme_color, warning_color
@@ -28,15 +29,18 @@ from laser_studio.ui.widgets.csv_import import add_csv_button, import_names
 from laser_studio.ui.widgets.font_combo import FontComboBox
 from laser_studio.ui.widgets.form_controls import Alert, ChoiceButtons, FontRow, PlanAnd3DTabs, Section, with_slider
 from laser_studio.ui.widgets.layer_picker import LayerPicker
+from laser_studio.ui.widgets.notice_bar import NoticeBar
 from laser_studio.ui.widgets.plate_3d_view import Plate3DPanel, Plate3DView, texture_from_pil
 from laser_studio.ui.widgets.background_preview import BackgroundPreview
 from laser_studio.ui.widgets.preview_pane import PreviewPane, ZoomablePreview
+from laser_studio.ui.widgets.quiet_call import QuietCall
 from laser_studio.ui.widgets.scroll_fit import fit_scroll_width
 from laser_studio.ui.widgets.spin_boxes import double_spin, int_spin
 from laser_studio.ui.widgets.zoomable_graphics_view import ZoomableGraphicsView
 
 __all__ = ["ENGRAVE_MODE", "TEXT_FONT", "Alert", "ChoiceButtons", "FontComboBox", "FontRow", "LayerPicker",
-           "PageState", "PlanAnd3DTabs", "Plate3DPanel", "Plate3DView", "BackgroundPreview", "PreviewPane", "Section",
+           "NoticeBar", "PageState", "PlanAnd3DTabs", "Plate3DPanel", "Plate3DView", "BackgroundPreview", "PreviewPane",
+           "QuietCall", "Section",
            "ZoomablePreview",
            "ZoomableGraphicsView",
            "add_csv_button", "double_spin",

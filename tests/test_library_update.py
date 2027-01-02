@@ -19,7 +19,10 @@ import zipfile
 from unittest import mock
 
 import support
+from job_fakes import memory_preferences
 
+from laser_common import https
+from laser_studio.core import update_check
 from laser_studio_plugins.tools.library import catalog, download, package
 
 try:
@@ -186,27 +189,27 @@ class HttpsTests(unittest.TestCase):
                 download.open_url(url)
             self.assertEqual(caught.exception.code, "insecure")
         request = urllib.request.Request("https://github.com/a")
-        redirect = download.HttpsRedirects().redirect_request
+        redirect = https.HttpsRedirects().redirect_request
         headers = email.message.Message()
         self.assertEqual(redirect(request, None, 302, "", headers, "https://example.org/b").full_url,
                          "https://example.org/b")
-        with self.assertRaises(package.LibraryUpdateError):
+        with self.assertRaises(https.InsecureAddress):
             redirect(request, None, 302, "", headers, "http://example.org/b")
 
     def test_certificates_are_always_checked(self):
         import ssl
-        context = download.ssl_context()
+        context = https.ssl_context()
         self.assertEqual((context.verify_mode, context.check_hostname), (ssl.CERT_REQUIRED, True))
 
     @unittest.skipIf(os.name == "nt", "environnement : magasin de certificats de Windows")
     def test_authorities_of_the_system_when_python_does_not_find_its_own(self):
         """AppImage et macOS : Python cherche les autorités là où elles étaient sur la machine de compilation."""
         missing = mock.Mock(cafile=None)
-        with mock.patch.object(download.ssl, "get_default_verify_paths", return_value=missing), \
-                mock.patch.object(download.ssl, "create_default_context") as context, \
-                mock.patch.object(download.os.path, "isfile", side_effect=lambda p: p == download.CA_BUNDLES[1]):
-            download.ssl_context()
-        context.return_value.load_verify_locations.assert_called_once_with(cafile=download.CA_BUNDLES[1])
+        with mock.patch.object(https.ssl, "get_default_verify_paths", return_value=missing), \
+                mock.patch.object(https.ssl, "create_default_context") as context, \
+                mock.patch.object(https.os.path, "isfile", side_effect=lambda p: p == https.CA_BUNDLES[1]):
+            https.ssl_context()
+        context.return_value.load_verify_locations.assert_called_once_with(cafile=https.CA_BUNDLES[1])
 
     def test_network_errors_have_one_type(self):
         for error in (urllib.error.URLError("pas de réseau"), TimeoutError("trop long"), http.client.BadStatusLine("")):
@@ -470,7 +473,7 @@ class NewerModelTests(unittest.TestCase):
         ctx.import_objects.assert_not_called()
 
 
-class UpdateDialogTests(InstallCase):
+class DialogCase(InstallCase):
     def setUp(self):
         super().setUp()
         self.app = support.qapp()
@@ -478,7 +481,8 @@ class UpdateDialogTests(InstallCase):
         patch.start()
         self.addCleanup(patch.stop)
         real = installed.install
-        patch = mock.patch.object(installed, "install", lambda channel, task: real(channel, task, self.server.open))
+        patch = mock.patch.object(installed, "install",
+                                  lambda channel, task, _opener=None: real(channel, task, self.server.open))
         patch.start()
         self.addCleanup(patch.stop)
 
@@ -494,6 +498,8 @@ class UpdateDialogTests(InstallCase):
             time.sleep(0.005)
         self.assertTrue(condition())
 
+
+class UpdateDialogTests(DialogCase):
     def test_nothing_is_asked_before_the_click(self):
         dialog = self.dialog()
         dialog.show()
@@ -568,6 +574,95 @@ class UpdateDialogTests(InstallCase):
             page.update_button.click()
         self.assertEqual((page.grid.count(), page.category_list.count()), (3, 3))
         self.assertTrue(page.page_state.ready)
+        page.finish_thumbnails()
+
+
+class NewsTests(DialogCase):
+    """Message « De nouveaux modèles sont disponibles » en haut de la grille."""
+
+    def setUp(self):
+        super().setUp()
+        memory_preferences(self)
+        real = installed.published
+        for patch in (mock.patch.object(update_check, "_active", True),
+                      mock.patch.object(installed, "published", lambda: real(self.server.open))):
+            patch.start()
+            self.addCleanup(patch.stop)
+
+    def page(self):
+        page = LibraryDialog(None, catalog.load_catalog(catalog.library_roots()))
+        self.addCleanup(page.deleteLater)
+        self.wait(lambda: not page._news_call.busy())
+        page.finish_thumbnails()
+        return page
+
+    def told(self):
+        return not self.page().news_bar.isHidden()
+
+    def ask_again(self):
+        update_check.remember("library", update_check.last_answer("library"), 0)
+
+    def test_provided_library_told_only_if_there_are_more_designs(self):
+        self.server.publish(library_zip("signs/a"), 1)
+        self.assertFalse(self.told())
+        self.server.publish(library_zip("signs/a", "signs/b"), 2)
+        self.assertFalse(self.told())                                   # not asked twice the same day
+        self.ask_again()
+        self.assertTrue(self.told())
+        self.server.asked.clear()
+        self.assertTrue(self.told())                                    # still there, without asking
+        self.assertEqual(self.server.asked, [])
+
+    def test_the_search_keeps_the_keyboard(self):
+        self.server.publish(library_zip("signs/a", "signs/b"), 2)
+        page = self.page()
+        page.show()
+        page.activateWindow()
+        self.wait(lambda: page.focusWidget() is not None)
+        self.assertIs(page.focusWidget(), page.search_edit)
+
+    def test_closed_for_this_library_only(self):
+        self.server.publish(library_zip("signs/a", "signs/b"), 2)
+        self.page().news_bar.close_button.click()
+        self.assertFalse(self.told())
+        self.server.publish(library_zip("signs/a", "signs/b", "signs/c"), 3)
+        self.ask_again()
+        self.assertTrue(self.told())
+
+    def test_downloaded_library(self):
+        self.server.publish(library_zip("signs/a"), 1)
+        self.install()
+        self.assertFalse(self.told())
+        self.server.publish(library_zip("signs/b"), 1, date="2027-01-03T00:00:00Z")
+        self.ask_again()
+        self.assertTrue(self.told())
+        self.server.publish(library_zip("signs/c"), 1, channel="dev")
+        self.install("dev")                                             # ahead of the stable one
+        self.assertFalse(self.told())
+
+    def test_library_of_an_older_application_is_not_told(self):
+        self.server.publish(library_zip("signs/a", "signs/b"), 2, app_version="3.0.8")
+        self.assertFalse(self.told())
+
+    def test_nothing_online_or_no_connection(self):
+        self.assertFalse(self.told())
+        self.assertFalse(update_check.due("library"))                   # "nothing published" is an answer
+        self.ask_again()
+        with mock.patch.object(installed, "published", side_effect=package.LibraryUpdateError("network")):
+            self.assertFalse(self.told())
+        self.assertTrue(update_check.due("library"))
+
+    def test_message_gone_after_the_update(self):
+        self.server.publish(library_zip("signs/a", "signs/b"), 2)
+        page = self.page()
+
+        def update(dialog):
+            dialog.start()
+            self.wait(lambda: not dialog.busy())
+        with mock.patch.object(UpdateDialog, "exec", update):
+            page.news_bar.action_button.click()
+        self.wait(lambda: not page._news_call.busy())
+        self.assertTrue(page.news_bar.isHidden())
         page.finish_thumbnails()
 
 

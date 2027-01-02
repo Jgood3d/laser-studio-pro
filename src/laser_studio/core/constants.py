@@ -11,6 +11,7 @@ KOFI_URL = "https://ko-fi.com/jb3dlaser"
 # documentation/aide/outil-boite.md is served at DOC_URL + "aide/outil-boite/".
 DOC_URL = "https://jgood3d.github.io/laser-studio-pro/"
 HELP_HOME = "aide/"
+INSTALL_PAGE = "installation/"
 # Translated languages of the site: each served in its folder (DOC_URL + "en/aide/…"); French at the root.
 DOC_LANGUAGES = ("en", "de", "es")
 

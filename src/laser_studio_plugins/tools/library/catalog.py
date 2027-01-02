@@ -596,6 +596,16 @@ def license_name(identifier):
     return LICENSES.get(identifier, (identifier, ""))
 
 
+def provided_root():
+    """Folder of the library provided with the application.
+
+    Returns:
+        The real path, which may not exist.
+    """
+    from laser_studio.plugin_api import paths   # on first opening
+    return os.path.realpath(os.path.join(paths.get_bundle_dir(), paths.RESOURCES_DIRNAME, LIBRARY_DIRNAME))
+
+
 def library_roots():
     """Existing library folders: the resources/library/ added by hand beside the executable, then the one provided with
     the application (in the bundle, or at the root of the project without PyInstaller). A downloaded library
@@ -607,7 +617,7 @@ def library_roots():
     from laser_studio.plugin_api import paths   # on first opening
 
     from .installed import active_root          # it reads catalogues itself
-    provided = os.path.realpath(os.path.join(paths.get_bundle_dir(), paths.RESOURCES_DIRNAME, LIBRARY_DIRNAME))
+    provided = provided_root()
     roots = []
     for path in paths.resource_candidates(LIBRARY_DIRNAME):
         # Only the resources/library folders (not any "library" folder
