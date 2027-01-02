@@ -934,6 +934,30 @@ TEXTS = {
         "de": "Die {count} Objekte des Vektoreditors löschen?\n\nStrg+Z (Rückgängig) holt sie zurück.",
         "es": "¿Eliminar los {count} objetos del editor vectorial?\n\nCtrl+Z (Deshacer) los recupera.",
     },
+    "vector.open_file_title": {
+        "fr": 'Ouvrir un fichier',
+        "en": 'Open a file',
+        "de": 'Datei öffnen',
+        "es": 'Abrir un archivo',
+    },
+    "vector.open_file_question": {
+        "fr": 'Le fichier va remplacer le dessin en cours ({count} objet(s) sur ce plateau).\n\nPour garder le dessin, utilisez plutôt « Ajouter un fichier ». Ctrl+Z (Annuler) revient en arrière.',
+        "en": 'The file will replace the current drawing ({count} object(s) on this plate).\n\nTo keep the drawing, use “Add a file” instead. Ctrl+Z (Undo) goes back.',
+        "de": 'Die Datei ersetzt die aktuelle Zeichnung ({count} Objekt(e) auf dieser Platte).\n\nUm die Zeichnung zu behalten, verwenden Sie „Datei hinzufügen“. Strg+Z (Rückgängig) macht es rückgängig.',
+        "es": 'El archivo sustituirá el dibujo actual ({count} objeto(s) en esta placa).\n\nPara conservar el dibujo, use «Añadir un archivo». Ctrl+Z (Deshacer) vuelve atrás.',
+    },
+    "vector.reloaded": {
+        "fr": '« {name} » rechargé à la même place.',
+        "en": '“{name}” reloaded in the same place.',
+        "de": '„{name}“ an derselben Stelle neu geladen.',
+        "es": '«{name}» recargado en el mismo lugar.',
+    },
+    "vector.reload_missing": {
+        "fr": "Le fichier n'existe plus à cet endroit :\n{path}",
+        "en": 'The file is no longer there:\n{path}',
+        "de": 'Die Datei ist dort nicht mehr vorhanden:\n{path}',
+        "es": 'El archivo ya no está en ese lugar:\n{path}',
+    },
     "vector.place_title": {
         "fr": "Ajouter le dessin",
         "en": "Add the drawing",

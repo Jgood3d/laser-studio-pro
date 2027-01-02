@@ -111,10 +111,11 @@ class AppMenusTests(unittest.TestCase):
 
     def test_file_menu_order(self):
         tr, fm = self.tr, self.menu_bar.file_menu
-        self.assertEqual(self.texts(fm), [tr("menu.file.new_project"), tr("menu.file.open_project"),
+        self.assertEqual(self.texts(fm), [tr("menu.file.new_project"), tr("menu.file.open_file"),
+                                          tr("menu.file.add_file"), tr("menu.file.reload_file"),
+                                          tr("menu.file.recent_files"), tr("menu.file.open_project"),
                                           tr("menu.file.recent_projects"), tr("menu.file.save_project"),
-                                          tr("menu.file.save_project_as"), tr("menu.tools.import_vector"),
-                                          tr("menu.file.recent_files"), tr("gcode.import"),
+                                          tr("menu.file.save_project_as"), tr("gcode.import"),
                                           tr("menu.file.save_gcode"), tr("menu.file.export_vector"),
                                           tr("menu.tools.history"),
                                           tr("menu.file.settings"), tr("menu.file.quit")])
@@ -173,7 +174,7 @@ class AppMenusTests(unittest.TestCase):
         self.assertEqual(self.texts(self.menu_bar.tools_menu),
                          [tr("menu.tools.focus_laser"), tr("tab.test_matrix"), tr("sep.tab_title"),
                           tr("png2svg.tab_title"), tr("relief.tab_title"),
-                          tr("menu.tools.import_vector"), tr("ui.vector_generators")])
+                          tr("ui.vector_generators")])
         self.assertEqual(self.texts(self.menu_bar.tools_menu.generators_menu),
                          [tr("menu.tools.library"), tr("menu.tools.box"), tr("menu.tools.puzzle"),
                           tr("menu.tools.ornament"), tr("menu.tools.keychain"), tr("menu.tools.coaster"),
@@ -198,11 +199,11 @@ class AppMenusTests(unittest.TestCase):
         self.assertFalse(set(a.vector_tool_actions) & in_toolbar)
         tools = self.menu_bar.tools_menu.actions()
         self.assertFalse(any(x.isSeparator() for x in tools))
-        # The generators (library included) in the Generators submenu, the import just before.
-        self.assertIn(a.vector_import, tools)
+        # The generators (library included) in the Generators submenu; the import is in the File menu.
+        self.assertNotIn(a.vector_import, tools)
         generators = self.menu_bar.tools_menu.generators_menu
         self.assertIn(generators.menuAction(), tools)
-        self.assertEqual(generators.actions(), [x for x in a.vector_tool_actions if x is not a.vector_import])
+        self.assertEqual(generators.actions(), list(a.vector_tool_actions))
         self.assertEqual(len(generators.actions()), len(a.generator_actions))
         self.assertIn(a.save_project, self.menu_bar.file_menu.actions())
 
@@ -286,7 +287,9 @@ class AppMenusTests(unittest.TestCase):
     def test_recent_imported_files(self):
         file_menu = self.menu_bar.file_menu
         self.assertFalse(file_menu.recent_files_menu.actions()[0].isEnabled())
+        self.assertFalse(self.actions.reload_file.isEnabled())
         file_menu.set_recent_files(["/tmp/a/logo.svg", "/tmp/b/logo.svg"])
+        self.assertTrue(self.actions.reload_file.isEnabled())
         first, second = file_menu.recent_files_menu.actions()
         self.assertEqual((first.text(), second.toolTip()), ("logo.svg", "/tmp/b/logo.svg"))
         received = self.record(self.actions.recent_file_requested)

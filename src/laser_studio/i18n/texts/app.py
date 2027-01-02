@@ -26,6 +26,24 @@ TEXTS = {
         "fr": "Projets récents", "en": "Recent Projects",
         "de": "Zuletzt verwendete Projekte", "es": "Proyectos recientes",
     },
+    "menu.file.open_file": {
+        "fr": 'Ouvrir un fichier (SVG, DXF, image)…',
+        "en": 'Open a file (SVG, DXF, image)…',
+        "de": 'Datei öffnen (SVG, DXF, Bild)…',
+        "es": 'Abrir un archivo (SVG, DXF, imagen)…',
+    },
+    "menu.file.add_file": {
+        "fr": 'Ajouter un fichier…',
+        "en": 'Add a file…',
+        "de": 'Datei hinzufügen…',
+        "es": 'Añadir un archivo…',
+    },
+    "menu.file.reload_file": {
+        "fr": 'Recharger le dernier fichier',
+        "en": 'Reload the last file',
+        "de": 'Letzte Datei neu laden',
+        "es": 'Recargar el último archivo',
+    },
     "menu.file.recent_files": {
         "fr": 'Fichiers importés récemment',
         "en": 'Recently imported files',

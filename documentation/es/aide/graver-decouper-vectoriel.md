@@ -98,6 +98,18 @@ eliminados incluidos.
 Un DXF llega agrupado en la primera capa de corte. Para dar capas distintas a sus partes, **desagrúpelo**:
 clic derecho › **Desagrupar**. Cada trazado se convierte en un objeto separado.
 
+El menú **Archivo** es más rápido cuando se sabe lo que se quiere:
+
+- **Abrir un archivo…** sustituye el dibujo de la placa mostrada, tras una confirmación;
+- **Añadir un archivo…** conserva siempre los objetos presentes y solo pregunta dónde colocar el nuevo (igual que
+  el botón sobre el lienzo);
+- **Recargar el último archivo** vuelve a leer el último SVG, DXF o imagen importado, por ejemplo tras un retoque en
+  Inkscape. La nueva versión ocupa el lugar de la anterior: se conservan la posición, la rotación, el tamaño y la
+  capa elegidos en LSP. Los demás retoques hechos en LSP en ese dibujo (nodos, texto) se pierden; **Ctrl+Z** los
+  recupera. Si el dibujo se desagrupó o se eliminó, o si LSP se reinició, el archivo se importa de nuevo, con la
+  pregunta habitual;
+- **Archivos importados recientemente**: los diez últimos.
+
 ## Asignar una capa
 
 1. Seleccione uno o varios objetos: clic, después **Mayús + clic** para añadir otros, o dibuje un recuadro
@@ -449,7 +461,7 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
 - **Vectorizar una imagen**, junto a *Importar SVG / DXF / imagen*: abre la pestaña *Vectorización de
   imagen*, para convertir una foto o un dibujo en trazado. Estos dos botones grandes solo están en un lienzo
   vacío; después, **Añadir un archivo**, en el mismo lugar, añade un SVG, un DXF o una imagen al dibujo
-  actual. La importación está también en el menú **Archivo**, con los **Archivos importados recientemente**.
+  actual. El menú **Archivo** también lo ofrece (véase más arriba).
 - En un lienzo vacío, la pantalla de bienvenida propone empezar o retomar:
   - **Importar un archivo** (SVG, DXF o imagen);
   - **Dibujar**: la pantalla de bienvenida se desvanece para dejarle dibujar textos y formas con las

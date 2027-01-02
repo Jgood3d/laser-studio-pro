@@ -92,6 +92,17 @@ add it to the right or above. **Ctrl+Z** undoes the addition in one go, deleted 
 A DXF arrives grouped on the first cut layer. To give different layers to its parts, **ungroup it**:
 right-click › **Ungroup**. Each path becomes a separate object.
 
+The **File** menu is faster when you know what you want:
+
+- **Open a file…** replaces the drawing of the displayed plate, after a confirmation;
+- **Add a file…** always keeps the existing objects, and only asks where to place the new one (same with the
+  button above the canvas);
+- **Reload the last file** reads the last imported SVG, DXF or image again, for example after a change in
+  Inkscape. The new version takes the place of the old one: position, rotation, size and layer chosen in LSP are
+  kept. Other changes made in LSP to this drawing (nodes, text) are lost; **Ctrl+Z** brings them back. If the
+  drawing was ungrouped or deleted, or if LSP was restarted, the file is imported again, with the usual question;
+- **Recently imported files**: the last ten.
+
 ## Assigning a layer
 
 1. Select one or more objects: click, then **Shift + click** to add more, or draw a box around them.
@@ -438,7 +449,7 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
 - **Vectorize an image**, next to *Import SVG / DXF / image*: opens the *Image Vectorization* tab, to
   turn a photo or a drawing into a path. These two big buttons are only there on an empty canvas;
   afterwards, **Add a file**, in the same place, adds an SVG, a DXF or an image to the current drawing.
-  The import is also in the **File** menu, with the **Recently imported files**.
+  The **File** menu offers it too (see above).
 - On an empty canvas, the welcome screen offers to start or pick up again:
   - **Import a file** (SVG, DXF or image);
   - **Draw**: the welcome screen fades away to let you draw text and shapes with the tools on the left;

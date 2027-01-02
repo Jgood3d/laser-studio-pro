@@ -101,6 +101,18 @@ Ein DXF kommt gruppiert auf der ersten Schnittebene an. Um seinen Teilen verschi
 **heben Sie die Gruppierung auf**: Rechtsklick › **Gruppierung aufheben**. Jeder Pfad wird zu einem eigenen
 Objekt.
 
+Das Menü **Datei** geht schneller, wenn Sie wissen, was Sie wollen:
+
+- **Datei öffnen…** ersetzt die Zeichnung der angezeigten Platte, nach einer Bestätigung;
+- **Datei hinzufügen…** behält immer die vorhandenen Objekte und fragt nur, wohin die neue Zeichnung soll
+  (ebenso die Schaltfläche über der Arbeitsfläche);
+- **Letzte Datei neu laden** liest das zuletzt importierte SVG, DXF oder Bild erneut, zum Beispiel nach einer
+  Änderung in Inkscape. Die neue Version nimmt den Platz der alten ein: In LSP gewählte Position, Drehung, Größe
+  und Ebene bleiben erhalten. Andere Änderungen in LSP an dieser Zeichnung (Knoten, Text) gehen verloren;
+  **Strg+Z** stellt sie wieder her. Wurde die Gruppierung aufgehoben, die Zeichnung gelöscht oder LSP neu
+  gestartet, wird die Datei mit der üblichen Frage erneut importiert;
+- **Zuletzt importierte Dateien**: die letzten zehn.
+
 ## Eine Ebene zuweisen
 
 1. Wählen Sie ein oder mehrere Objekte aus: Klick, dann **Umschalt + Klick**, um weitere hinzuzufügen, oder
@@ -472,8 +484,7 @@ noch die anderen. **Tab** (oder **x**) geht zum nächsten Maß, **Umschalt+Tab**
 - **Bild vektorisieren**, neben *SVG / DXF / Bild importieren*: öffnet den Reiter *Bildvektorisierung*, um
   ein Foto oder eine Zeichnung in einen Pfad zu verwandeln. Diese beiden großen Schaltflächen gibt es nur auf
   einer leeren Arbeitsfläche; danach fügt **Datei hinzufügen** an derselben Stelle ein SVG, ein DXF
-  oder ein Bild zur aktuellen Zeichnung hinzu. Der Import steht auch im Menü **Datei**, mit den **Zuletzt
-  importierten Dateien**.
+  oder ein Bild zur aktuellen Zeichnung hinzu. Das Menü **Datei** bietet es ebenfalls an (siehe oben).
 - Auf einer leeren Arbeitsfläche bietet der Begrüßungsbildschirm an, zu beginnen oder weiterzumachen:
   - **Datei importieren** (SVG, DXF oder Bild);
   - **Zeichnen**: Der Begrüßungsbildschirm blendet sich aus, damit Sie mit den Werkzeugen links Text und Formen
