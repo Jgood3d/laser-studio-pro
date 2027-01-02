@@ -93,7 +93,8 @@ Et aussi :
   commencer » à l'accueil du canevas vide et dans la barre « Créer »),
   `preload()` (travail fait d'avance dans un fil d'exécution à part, une fois,
   peu après le démarrage : vignettes ; pas de widget, seulement QImage,
-  QPainterPath, QFont).
+  QPainterPath, QFont ; un long travail rend la main par `yield`, pour que
+  l'application puisse l'arrêter en se fermant).
 - **Nom, description, aide : pour tout outil.** `description` (clé de
   traduction de la ligne grise sous son nom dans la liste et l'en-tête de la
   fenêtre des générateurs : « Boîte à encoches sur mesure », courte, sans

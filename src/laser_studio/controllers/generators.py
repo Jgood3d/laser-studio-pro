@@ -98,21 +98,27 @@ class GeneratorsController:
             return None
         _preloaded = True
 
+        closing = threading.Event()
+
         def run():
             for tool in tool_plugins():
                 if tool.preload is None:
                     continue
                 try:
-                    tool.preload()
+                    for _step in tool.preload() or ():
+                        if closing.is_set():
+                            return
                 except Exception:  # optional preloading: never a stop because of it
                     log.exception("Préchargement de l'outil %s", tool.key)
         # No "daemon" thread: Python would kill it at exit in the middle of a Qt computation (font, path), which
         # aborts the program. We wait for it before QApplication disappears (closing in the first
-        # seconds), and Python also waits for it at the end of the interpreter (tests).
+        # seconds), and Python also waits for it at the end of the interpreter (tests). `closing` stops it after the
+        # current step, so that closing does not wait for hundreds of thumbnails.
         thread = threading.Thread(target=run, name="preload-tools")
         thread.start()
         app = QCoreApplication.instance()
         if app is not None:
+            app.aboutToQuit.connect(closing.set)
             app.aboutToQuit.connect(thread.join)
         return thread
 
