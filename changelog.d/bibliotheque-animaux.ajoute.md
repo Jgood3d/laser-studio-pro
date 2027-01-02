@@ -1,12 +1,9 @@
-**Bibliothèque : une rubrique « Animaux ».** Des silhouettes en style pochoir, à graver sur bois, cuir ou ardoise. Dans
-la fiche du modèle, vous pouvez ajouter un contour de découpe qui suit le dessin à 3 mm environ, pour en faire une pièce
-à part. Animaux disponibles :
-
-- un lapin assis (79 x 100 mm) ;
-- un éléphanteau (100 x 98 mm) ;
-- un poisson-clown (100 x 72 mm) ;
-- une tortue (100 x 61 mm).
+**Bibliothèque : 273 dessins à graver, dans 18 nouvelles rubriques.** Des silhouettes en style pochoir pour le bois, le
+cuir ou l'ardoise : animaux, ciel et espace, contes et préhistoire, famille, fêtes, fleurs et arbres, fromages, fruits et
+légumes, gourmandises, habitations, mer et plage, métiers, montagne et camping, monuments, musique, outils, sport et
+transports. Le plus grand côté mesure 100 mm. Dans la fiche, vous pouvez ajouter un contour de découpe qui suit le dessin à
+3 mm environ, pour en faire une pièce à part.
 
 Dessins générés par IA pour Laser Studio Pro, puis vectorisés et nettoyés. Licence CC0 1.0 : usage libre, y compris pour
-vendre vos pièces.
-Modèles : `lapin/`, `elephant/`, `poisson-clown/` et `tortue/`, dans `resources/library/animaux/`. Tests : `test_library_animals.py`.
+vendre vos pièces. Faites un essai avant de graver un dessin détaillé (les monuments surtout) en petit.
+Modèles : `resources/library/`, `"kind": "drawing"` dans `info.json`. Tests : `test_library_simple_drawings.py`.
