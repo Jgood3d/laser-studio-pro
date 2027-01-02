@@ -282,6 +282,15 @@ class CropFormatTests(unittest.TestCase):
         self.assertEqual((right - left, bottom - top), (900, 600))
         self.assertTrue(all(isinstance(v, int) for v in (left, top, right, bottom)))
 
+    def test_remove_the_blank_margins(self):
+        image = Image.new("L", (400, 200), 255)
+        image.paste(0, (100, 50, 180, 120))
+        dialog = CropDialog(image, None, 0.25)
+        dialog.trim_button.click()
+        self.assertEqual(dialog.box(), (100, 50, 180, 120))
+        photo = CropDialog(Image.new("L", (400, 200), 90))
+        self.assertFalse(photo.trim_button.isEnabled())
+
 
 if __name__ == "__main__":
     unittest.main()

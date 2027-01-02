@@ -261,6 +261,66 @@ class EditorTests(unittest.TestCase):
         self.assertAlmostEqual(obj.height_mm, 300.0, delta=0.01)
         self.assertTrue(any("400.0 x 300.0" in m and "1411" in m for m in messages), messages)
 
+    def page_with_a_disc(self, mode="L", size=1000):
+        """Page vide de `size` px (96 DPI) avec un rond de 300 px au milieu."""
+        from PIL import Image, ImageDraw
+        from job_fakes import memory_preferences
+        memory_preferences(self)
+        self.editor.machine.update(bed_w=200.0, bed_h=200.0)
+        page = Image.new(mode, (size, size), 255 if mode == "L" else (0, 0, 0, 0))
+        half = size // 2
+        ImageDraw.Draw(page).ellipse((half - 150, half - 150, half + 149, half + 149),
+                                     fill=0 if mode == "L" else (0, 0, 0, 255))
+        path = os.path.join(tempfile.mkdtemp(), "rond.png")
+        page.save(path, dpi=(96, 96))
+        return path
+
+    def test_blank_margins_are_removed_at_the_true_scale(self):
+        """Le dessin seul garde sa vraie taille : la page, elle, serait réduite au plateau."""
+        for mode in ("L", "RGBA"):                                       # white page, transparent page
+            with self.subTest(mode):
+                self.document.load([])
+                self.dialogs.calls.clear()
+                obj = self.editor.importer.import_image(self.page_with_a_disc(mode))
+                self.assertEqual(self.dialogs.kinds()[0], "choose")
+                self.assertAlmostEqual(obj.width_mm, 300 / 96 * 25.4, delta=0.3)
+                self.assertEqual(obj.settings["crop"], [350, 350, 650, 650])
+                self.assertEqual(obj.image_arrays()[0].shape, (1000, 1000))         # whole image kept
+
+    def test_blank_margins_can_be_kept_or_the_import_cancelled(self):
+        path = self.page_with_a_disc()
+        self.dialogs.choice = "keep"
+        obj = self.editor.importer.import_image(path)
+        self.assertAlmostEqual(obj.width_mm, 200.0, delta=0.01)
+        self.assertNotIn("crop", obj.settings)
+        self.document.load([])
+        self.dialogs.choice = None
+        self.assertIsNone(self.editor.importer.import_image(path))
+        self.assertEqual(self.document.objects, [])
+
+    def test_images_without_margins_ask_nothing(self):
+        from PIL import Image
+        from laser_studio.image.size import content_box
+        self.assertIsNone(content_box(Image.new("L", (50, 50), 255)))      # blank page
+        self.assertIsNone(content_box(Image.new("L", (50, 50), 90)))       # photo
+        thin = Image.new("L", (200, 200), 255)
+        thin.paste(0, (3, 3, 197, 197))
+        self.assertIsNone(content_box(thin))                                # margins of 1.5 %
+
+    def test_imported_files_join_the_recent_ones(self):
+        path = self.page_with_a_disc()
+        importer, shown = self.editor.importer, []
+        importer.show_recent_files = shown.append
+        importer.import_file(path)
+        self.assertEqual(shown, [[path]])
+        self.dialogs.choice = None                                          # cancelled: not remembered again
+        other = os.path.join(os.path.dirname(path), "autre.png")
+        os.rename(path, other)
+        importer.import_file(other)
+        self.assertEqual(shown, [[path]])
+        importer.refresh_recent_files()                                     # gone from the disk: not shown
+        self.assertEqual(shown[-1], [])
+
     def test_image_settings_are_one_undo_step_per_slider(self):
         from PIL import Image
         from job_fakes import memory_preferences

@@ -72,6 +72,7 @@ class AppActions(QObject):
     save_project_as_requested = pyqtSignal()
     open_project_requested = pyqtSignal()
     recent_project_requested = pyqtSignal(str)  # project path
+    recent_file_requested = pyqtSignal(str)  # drawing or image imported before
     gcode_export_requested = pyqtSignal(str)  # extension : ".gcode"…
     vector_export_requested = pyqtSignal(str)  # format of the vector drawing: "svg", "dxf"
     # Saving the G-Code possible or not (submenu of the File menu)

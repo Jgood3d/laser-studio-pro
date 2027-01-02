@@ -26,6 +26,12 @@ TEXTS = {
         "fr": "Projets récents", "en": "Recent Projects",
         "de": "Zuletzt verwendete Projekte", "es": "Proyectos recientes",
     },
+    "menu.file.recent_files": {
+        "fr": 'Fichiers importés récemment',
+        "en": 'Recently imported files',
+        "de": 'Zuletzt importierte Dateien',
+        "es": 'Archivos importados recientemente',
+    },
     "menu.file.quit": {"fr": "Quitter", "en": "Quit", "de": "Beenden", "es": "Salir"},
     "menu.file.save_gcode": {
         "fr": "Enregistrer le G-Code", "en": "Save G-Code",

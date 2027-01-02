@@ -14,7 +14,8 @@ from collections import Counter
 
 import numpy as np
 
-from laser_studio.image.size import open_grayscale_image
+from laser_studio.core.preferences import ui_preferences
+from laser_studio.image.size import content_box, open_grayscale_image
 from laser_studio.controllers.image_object_actions import remembered_algorithm
 from laser_studio.controllers.stencil_import import (
     neutral_plate_strokes, route_objects, route_tree, svg_layer_colors,
@@ -31,6 +32,14 @@ from laser_studio.vector.svg_tree_import import import_svg_tree, svg_tree_counts
 
 # Images opened as canvas image object (the other files: SVG or DXF).
 IMAGE_EXTENSIONS = (".png", ".jpg", ".jpeg", ".bmp", ".webp", ".tif", ".tiff")
+# Imported files kept in the File menu.
+MAX_RECENT_FILES = 10
+RECENT_FILES_KEY = "recent_imported_files"
+
+
+def _box_size(gray, box):
+    """(width, height) in pixels of the part `box` of the image, or of the whole image (None)."""
+    return gray.size if box is None else (box[2] - box[0], box[3] - box[1])
 
 
 class VectorImporter:
@@ -38,6 +47,8 @@ class VectorImporter:
 
     def __init__(self, editor):
         self.editor = editor
+        # show_recent_files(paths): updates the File menu (set by the window). None: nothing is remembered.
+        self.show_recent_files = None
 
     def open_dialog(self):
         """Import an SVG or a DXF chosen by the user. The drawing arrives grouped (one object, or one per DXF
@@ -51,11 +62,31 @@ class VectorImporter:
             self.import_file(path)
 
     def import_file(self, path):
-        """Import the SVG, DXF or image file `path` (also called by drag and drop).
+        """Import the SVG, DXF or image file `path` (also called by drag and drop and by the recent files menu). Once
+        on the canvas, it joins the recent files.
 
         Args:
             path: path of the file.
         """
+        before = {obj.id for obj in self.editor.document.objects}
+        self._import_file(path)
+        if {obj.id for obj in self.editor.document.objects} - before:
+            self._add_to_recent_files(path)
+
+    def _add_to_recent_files(self, path):
+        if self.show_recent_files is None:
+            return
+        path = os.path.abspath(path)
+        recents = [path, *(p for p in ui_preferences().get_list(RECENT_FILES_KEY) if p != path)]
+        ui_preferences().set(RECENT_FILES_KEY, recents[:MAX_RECENT_FILES])
+        self.refresh_recent_files()
+
+    def refresh_recent_files(self):
+        """Show in the menu the recent imported files still present on disk."""
+        if self.show_recent_files is not None:
+            self.show_recent_files([p for p in ui_preferences().get_list(RECENT_FILES_KEY) if os.path.exists(p)])
+
+    def _import_file(self, path):
         editor = self.editor
         if not editor.require_layers():
             return
@@ -95,8 +126,9 @@ class VectorImporter:
 
     def import_image(self, path):
         """Image `path` as an image object of the canvas: at its original size (according to its resolution, 96 DPI
-        by default), reduced to fit on the bed, on the engraving layer, neutral photo settings. Return the
-        object, or None (unreadable file, or placement cancelled).
+        by default), reduced to fit on the bed, on the engraving layer, neutral photo settings. If it has blank
+        margins, the user chooses to remove them (crop, which stays editable) or to keep the whole page. Return
+        the object, or None (unreadable file, or question or placement cancelled).
 
         Args:
             path: path of the image.
@@ -110,18 +142,42 @@ class VectorImporter:
         except Exception as e:
             editor.dialogs.error(tr("image.error_title"), tr("image.load_error").format(error=e))
             return None
-        obj, used_dpi, shrunk = self._image_object(gray, dpi, os.path.basename(path))
+        box = content_box(gray)
+        if box is not None:
+            answer = self._ask_margins(gray, dpi, box)
+            if answer is None:
+                return None
+            box = box if answer == "trim" else None
+        obj, used_dpi, shrunk = self._image_object(gray, dpi, os.path.basename(path), box)
         w_mm, h_mm = obj.width_mm, obj.height_mm
         if not editor.import_objects([obj]):
             return None
         # Status bar: file name, original size (and whether it was reduced to the bed).
         if shrunk:
-            full_w, full_h, _, _ = natural_size_mm(*gray.size, dpi)
+            full_w, full_h, _, _ = natural_size_mm(*_box_size(gray, box), dpi)
             size = tr("image.natural_size_fit").format(w=w_mm, h=h_mm, ow=full_w, oh=full_h, dpi=used_dpi)
         else:
             size = tr("image.natural_size").format(w=w_mm, h=h_mm, dpi=used_dpi)
         editor.status.emit(f"{tr('image.loaded').format(path=os.path.basename(path))} — {size}")
         return obj
+
+    def _ask_margins(self, gray, dpi, box):
+        """Question on the blank margins of an image, each answer with the size it gives.
+
+        Args:
+            gray: whole PIL image.
+            dpi: resolution of the file, or None.
+            box: part without the margins (image.size.content_box).
+
+        Returns:
+            "trim", "keep", or None if cancelled.
+        """
+        machine, choices = self.editor.machine, []
+        for key, kept in (("trim", box), ("keep", None)):
+            w_mm, h_mm, _dpi, shrunk = natural_size_mm(*_box_size(gray, kept), dpi, machine.bed_w, machine.bed_h)
+            label = tr(f"image.margins_{key}").format(w=w_mm, h=h_mm)
+            choices.append((key, f"{label} {tr('image.margins_reduced')}" if shrunk else label))
+        return self.editor.dialogs.choose(tr("image.margins_title"), tr("image.margins_question"), choices)
 
     def image_file_object(self, path):
         """Image object of the file `path`, made as import_image but not laid yet (a tool lays it with its parts:
@@ -140,7 +196,7 @@ class VectorImporter:
             return None
         return self._image_object(gray, dpi, os.path.basename(path))[0]
 
-    def _image_object(self, gray, dpi, name):
+    def _image_object(self, gray, dpi, name, box=None):
         """Image object of a grayscale image (PIL): original size reduced to the bed, engraving layer, last chosen
         algorithm, resolution fitted on the focal, preset offered by the material of the project
         (ImageObjectActions.material). Return (object, dpi, reduced).
@@ -149,14 +205,19 @@ class VectorImporter:
             gray: PIL image in grayscale.
             dpi: resolution of the file.
             name: name of the object.
+            box: part to keep (left, top, right, bottom) in pixels: the saved image stays whole, cropped; None
+                for the whole image.
 
         Returns:
             The tuple (object, dpi used, True if reduced to the bed).
         """
         editor = self.editor
-        w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*gray.size, dpi, editor.machine.bed_w, editor.machine.bed_h)
+        w_mm, h_mm, used_dpi, shrunk = natural_size_mm(*_box_size(gray, box), dpi, editor.machine.bed_w,
+                                                       editor.machine.bed_h)
         fields = project_material_fields(editor.images.material)
         settings = {name: value for name, value in fields.items() if name in NEUTRAL and value != NEUTRAL[name]}
+        if box is not None:
+            settings["crop"] = list(box)
         obj = RasterObject(image_b64=encode_image(np.asarray(gray, dtype=np.uint8)), width_mm=w_mm,
                            height_mm=h_mm, algo=fields.get("algorithm") or remembered_algorithm(),
                            name=name, settings={"lines_mm": focal_to_lmm(editor.machine.focal), **settings},

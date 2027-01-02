@@ -106,6 +106,11 @@ and drop the image onto the canvas when the editor is shown). The image arrives 
 its original size (based on its resolution, 96 DPI by default), shrunk if it goes past the bed, on the
 **engraving** layer. You move, rotate and resize it like any object.
 
+If the image has blank edges (white or transparent) around the drawing, a question offers **The drawing only**
+or **The whole page**, with the resulting size. The drawing only is easier to line up with a cut, and keeps its
+true size when the page, larger than the bed, would have been shrunk. The whole image stays in the project:
+**Crop** lets you change your mind, or **Remove margins** from an image already imported.
+
 When it is the only one selected, the image shows the settings of an image in the properties panel:
 **brightness**, **contrast**, **gamma**, **sharpness**, **apply a filter** (comic effect), **material**
 (with **+** to save your settings as a material and **−** to delete yours), **negative**, dithering
@@ -417,7 +422,8 @@ Just type a number to set the dimension in brackets: the mouse then only sets th
   canvas: box, puzzle, Christmas ornament, keychain, coaster, garland): see [The tools](outils.md).
 - **Vectorize an image**, next to *Import SVG / DXF / image*: opens the *Image Vectorization* tab, to
   turn a photo or a drawing into a path. These two big buttons are only there on an empty canvas;
-  afterwards, **File › Import** and the **Tools** menu replace them.
+  afterwards, **Add a file**, in the same place, adds an SVG, a DXF or an image to the current drawing.
+  The import is also in the **File** menu, with the **Recently imported files**.
 - On an empty canvas, the welcome screen offers to start or pick up again:
   - **Import a file** (SVG, DXF or image);
   - **Draw**: the welcome screen fades away to let you draw text and shapes with the tools on the left;
