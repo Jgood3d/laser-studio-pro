@@ -246,6 +246,18 @@ TEXTS = {
         "de": 'vor {n} Monaten',
         "es": 'hace {n} meses',
     },
+    "ui.vector_add_file": {
+        "fr": 'Ajouter un fichier',
+        "en": 'Add a file',
+        "de": 'Datei hinzufügen',
+        "es": 'Añadir un archivo',
+    },
+    "ui.vector_add_file_tip": {
+        "fr": 'Ajouter un SVG, un DXF ou une image au dessin en cours (ou glisser-déposer)',
+        "en": 'Add an SVG, a DXF or an image to the current drawing (or drag and drop)',
+        "de": 'Ein SVG, ein DXF oder ein Bild zur aktuellen Zeichnung hinzufügen (oder per Drag and Drop)',
+        "es": 'Añadir un SVG, un DXF o una imagen al dibujo actual (o arrastrar y soltar)',
+    },
     "ui.vector_import_drop": {
         "fr": "Importer SVG / DXF / image\n(ou glisser-déposer)",
         "en": "Import SVG / DXF / image\n(or drag && drop)",

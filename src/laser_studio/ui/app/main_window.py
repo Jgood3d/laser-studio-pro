@@ -379,6 +379,8 @@ class FullLaserStudio(QMainWindow):
         # Menus subscribed once the whole window is built.
         self._connect_app_actions(self.app_actions)
         self.project.refresh_recent_projects()
+        self.vector_editor.importer.show_recent_files = self.app_menu_bar.file_menu.set_recent_files
+        self.vector_editor.importer.refresh_recent_files()
 
     def _connect_app_actions(self, actions):
         """Subscribe the parts of the window to the signals of the menu and toolbar (AppActions)."""
@@ -407,6 +409,8 @@ class FullLaserStudio(QMainWindow):
         self.engraver.pointing_changed.connect(actions.set_focus_laser_on)
         in_editor, generators = controller.run_in_vector_editor, self.vector_generators
         actions.vector_import_requested.connect(lambda: in_editor(self.vector_editor.importer.open_dialog))
+        actions.recent_file_requested.connect(
+            lambda path: in_editor(lambda: self.vector_editor.importer.import_file(path)))
         actions.generator_requested.connect(lambda kind: in_editor(lambda: generators.open_generators(kind)))
         actions.camera_requested.connect(lambda: controller.show_settings_window("camera"))
         actions.camera_live_requested.connect(controller.open_camera_live)

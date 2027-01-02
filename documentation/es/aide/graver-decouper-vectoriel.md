@@ -113,6 +113,11 @@ arrastre y suelte la imagen en el lienzo cuando se muestra el editor). La imagen
 su tamaño original (según su resolución, 96 DPI por defecto), reducida si sobresale de la mesa, en la capa
 **grabado**. Se mueve, gira y redimensiona como cualquier objeto.
 
+Si la imagen tiene bordes vacíos (blancos o transparentes) alrededor del dibujo, una pregunta propone **Solo el
+dibujo** o **Toda la página**, con el tamaño obtenido. Solo el dibujo se superpone más fácilmente a un corte, y
+conserva su tamaño real cuando la página, mayor que la mesa, se habría reducido. La imagen entera queda en el
+proyecto: **Recortar** permite cambiar de opinión, o **Quitar los márgenes** de una imagen ya importada.
+
 Cuando es la única seleccionada, la imagen muestra los ajustes de una imagen en el panel de propiedades:
 **brillo**, **contraste**, **gamma**, **nitidez**, **aplicar un filtro** (efecto cómic), **material** (con
 **+** para guardar sus ajustes como material y **−** para eliminar los suyos), **negativo**, **algoritmo**
@@ -428,7 +433,8 @@ pasa a la cota siguiente, **Mayús+Tab** vuelve a la anterior, **Intro** aplica.
   [Las herramientas](outils.md).
 - **Vectorizar una imagen**, junto a *Importar SVG / DXF / imagen*: abre la pestaña *Vectorización de
   imagen*, para convertir una foto o un dibujo en trazado. Estos dos botones grandes solo están en un lienzo
-  vacío; después, **Archivo › Importar** y el menú **Herramientas** los sustituyen.
+  vacío; después, **Añadir un archivo**, en el mismo lugar, añade un SVG, un DXF o una imagen al dibujo
+  actual. La importación está también en el menú **Archivo**, con los **Archivos importados recientemente**.
 - En un lienzo vacío, la pantalla de bienvenida propone empezar o retomar:
   - **Importar un archivo** (SVG, DXF o imagen);
   - **Dibujar**: la pantalla de bienvenida se desvanece para dejarle dibujar textos y formas con las

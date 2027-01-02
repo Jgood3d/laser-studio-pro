@@ -1,0 +1,2 @@
+**Importer une image sans ses marges vides.** Quand une image a des bords blancs ou transparents, LSP propose d'importer le dessin seul ou toute la page, avec la taille de chacun. Le dessin seul garde sa vraie échelle, même si la page dépasse le plateau, et se superpose mieux à une découpe. L'image entière reste dans le projet, et la fenêtre « Recadrer » gagne un bouton « Retirer les marges ».
+Code : `image/size.py`, `controllers/vector_import.py`, `ui/vector_editor/image/crop_dialog.py`. Tests : `test_vector_editor_controller.py`, `test_crop.py`.

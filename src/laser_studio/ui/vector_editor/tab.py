@@ -433,7 +433,7 @@ class VectorEditorTab(QWidget):
 
     def update_edit_bar(self, *_args):
         """The edit bar follows the selection: nothing chosen, an image, a shape or a text, several objects. The
-        import buttons only remain on an empty canvas.
+        big import buttons only remain on an empty canvas; "Ajouter un fichier" (add a file) then replaces them.
 
         Args:
             _args: arguments of the connected signals, not used.
@@ -453,6 +453,7 @@ class VectorEditorTab(QWidget):
             action.setVisible(image)
         for button in self.top_buttons.values():
             button.setVisible(not self.canvas.document.objects)
+        self.add_file_action.setVisible(bool(self.canvas.document.objects))
         self._fit_edit_bar()
 
     def _fit_edit_bar(self):
@@ -728,7 +729,10 @@ class VectorEditorTab(QWidget):
         separator = QAction(self)
         separator.setSeparator(True)
         self._image_bar_actions = [separator, *filter(None, self._image_actions())]
-        self.edit_toolbar = _toolbar(_grouped(EDIT_ACTIONS, edit_actions, self._group_action)
+        # Drawing already started: the big import button is gone, this one adds a file to it.
+        self.add_file_action = self._action(tr("ui.vector_add_file"), tr("ui.vector_add_file_tip"), "import",
+                                            "document-import")
+        self.edit_toolbar = _toolbar([self.add_file_action] + _grouped(EDIT_ACTIONS, edit_actions, self._group_action)
                                      + [self.more_action] + self._image_bar_actions)
         self.edit_toolbar.setObjectName("edit_bar")
         self.edit_toolbar.setIconSize(QSize(20, 20))

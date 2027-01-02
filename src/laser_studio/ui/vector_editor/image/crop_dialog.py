@@ -21,6 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 from laser_studio.i18n import tr
+from laser_studio.image.size import content_box
 from laser_studio.ui.app.theme import theme_color
 from laser_studio.ui.widgets.screen_fit import fit_to_screen
 
@@ -364,6 +365,11 @@ class CropDialog(QDialog):
         self.format_combo.currentIndexChanged.connect(self._apply_format)
         whole = QPushButton(tr("img.crop_whole"))
         whole.clicked.connect(self._whole_image)
+        self._content = content_box(image)
+        self.trim_button = QPushButton(tr("img.crop_trim"))
+        self.trim_button.setToolTip(tr("img.crop_trim_tip"))
+        self.trim_button.setEnabled(self._content is not None)
+        self.trim_button.clicked.connect(self._trim_margins)
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel)
         buttons.button(QDialogButtonBox.StandardButton.Cancel).setText(tr("common.cancel"))
         buttons.accepted.connect(self.accept)
@@ -378,6 +384,7 @@ class CropDialog(QDialog):
         format_row.addStretch()
         row = QHBoxLayout()
         row.addWidget(whole)
+        row.addWidget(self.trim_button)
         row.addStretch()
         row.addWidget(self.size_label)
         layout = QVBoxLayout(self)
@@ -440,6 +447,12 @@ class CropDialog(QDialog):
         else:
             self._portrait = not self._portrait
         self._apply_format()
+
+    def _trim_margins(self):
+        """Free frame around what the image holds, without its blank margins."""
+        left, top, right, bottom = self._content
+        self.format_combo.setCurrentIndex(self.format_combo.findData("free"))
+        self.view.set_rect(QRectF(QPointF(left, top), QPointF(right, bottom)))
 
     def _whole_image(self):
         """"Toute l'image" (whole image): back to the free frame, on the whole image."""

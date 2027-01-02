@@ -235,6 +235,18 @@ TEXTS = {
     "img.crop_whole": {
         "fr": "Toute l'image", "en": "Whole image", "de": "Ganzes Bild", "es": "Toda la imagen",
     },
+    "img.crop_trim": {
+        "fr": 'Retirer les marges',
+        "en": 'Remove margins',
+        "de": 'Ränder entfernen',
+        "es": 'Quitar los márgenes',
+    },
+    "img.crop_trim_tip": {
+        "fr": "Met le cadre au plus près du dessin, sans les bords vides (blancs) de l'image.",
+        "en": 'Fits the frame to the drawing, without the blank (white) edges of the image.',
+        "de": 'Legt den Rahmen eng um die Zeichnung, ohne die leeren (weißen) Ränder des Bildes.',
+        "es": 'Ajusta el marco al dibujo, sin los bordes vacíos (blancos) de la imagen.',
+    },
     "img.crop_size": {
         "fr": "{w} × {h} px", "en": "{w} × {h} px", "de": "{w} × {h} px", "es": "{w} × {h} px",
     },
@@ -355,6 +367,36 @@ TEXTS = {
         "en": "Image inserted at its original size: {w:.1f} x {h:.1f} mm ({dpi:.0f} DPI).",
         "de": "Bild in Originalgröße eingefügt: {w:.1f} x {h:.1f} mm ({dpi:.0f} DPI).",
         "es": "Imagen insertada a su tamaño original: {w:.1f} x {h:.1f} mm ({dpi:.0f} DPI).",
+    },
+    "image.margins_title": {
+        "fr": 'Marges vides',
+        "en": 'Blank margins',
+        "de": 'Leere Ränder',
+        "es": 'Márgenes vacíos',
+    },
+    "image.margins_question": {
+        "fr": 'Cette image a des bords vides autour du dessin. Que faut-il importer ?\n\nLe choix reste modifiable avec « Recadrer ».',
+        "en": 'This image has blank edges around the drawing. What should be imported?\n\nYou can change this later with “Crop”.',
+        "de": 'Dieses Bild hat leere Ränder um die Zeichnung. Was soll importiert werden?\n\nDie Wahl lässt sich später mit „Zuschneiden“ ändern.',
+        "es": 'Esta imagen tiene bordes vacíos alrededor del dibujo. ¿Qué desea importar?\n\nPuede cambiarlo después con «Recortar».',
+    },
+    "image.margins_trim": {
+        "fr": 'Le dessin seul : {w:.1f} x {h:.1f} mm',
+        "en": 'The drawing only: {w:.1f} x {h:.1f} mm',
+        "de": 'Nur die Zeichnung: {w:.1f} x {h:.1f} mm',
+        "es": 'Solo el dibujo: {w:.1f} x {h:.1f} mm',
+    },
+    "image.margins_keep": {
+        "fr": 'Toute la page : {w:.1f} x {h:.1f} mm',
+        "en": 'The whole page: {w:.1f} x {h:.1f} mm',
+        "de": 'Die ganze Seite: {w:.1f} x {h:.1f} mm',
+        "es": 'Toda la página: {w:.1f} x {h:.1f} mm',
+    },
+    "image.margins_reduced": {
+        "fr": '(réduit au plateau)',
+        "en": '(reduced to the bed)',
+        "de": '(auf die Arbeitsfläche verkleinert)',
+        "es": '(reducido a la mesa)',
     },
     "image.natural_size_fit": {
         "fr": "Image réduite pour tenir dans la zone de travail : {w:.1f} x {h:.1f} mm (taille d'origine : {ow:.0f} x {oh:.0f} mm, {dpi:.0f} DPI).",

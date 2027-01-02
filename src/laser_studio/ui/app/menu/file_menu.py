@@ -1,5 +1,5 @@
-"""File menu: projects (new, open, recent, save), import and saving of the G-Code, export of the vector drawing
-(SVG, DXF), engraving history, settings and quit.
+"""File menu: projects (new, open, recent, save), import of a drawing or an image (and the recent ones), import and
+saving of the G-Code, export of the vector drawing (SVG, DXF), engraving history, settings and quit.
 """
 
 import os
@@ -24,6 +24,10 @@ class FileMenu(QMenu):
         self.addAction(actions.save_project)
         self.addAction(actions.save_project_as)
         self.addSeparator()
+        self.addAction(actions.vector_import)               # also in the Tools menu
+        self.recent_files_menu = self.addMenu(actions.recent_projects_icon, tr("menu.file.recent_files"))
+        self.recent_files_menu.setToolTipsVisible(True)     # two files of the same name: the folder tells them apart
+        self.set_recent_files([])
         self.addAction(actions.gcode_import)
         # One entry per extension; the submenu stays greyed out as long as no
         # G-Code has been generated (AppActions.set_gcode_export_enabled).
@@ -56,7 +60,21 @@ class FileMenu(QMenu):
             paths: recent project files, most recent first; empty shows a disabled "no recent project"
                 entry.
         """
-        menu = self.recent_projects_menu
+        self._fill_recent(self.recent_projects_menu, paths, self._actions.recent_project_requested)
+
+    def set_recent_files(self, paths):
+        """Fill the submenu of recently imported drawings and images.
+
+        A click emits AppActions.recent_file_requested(path).
+
+        Args:
+            paths: imported files, most recent first; empty shows a disabled "none" entry.
+        """
+        self._fill_recent(self.recent_files_menu, paths, self._actions.recent_file_requested)
+
+    @staticmethod
+    def _fill_recent(menu, paths, signal):
+        """One entry per file of `paths` in `menu`: its name, its path in a tooltip; a click emits signal(path)."""
         menu.clear()
         if not paths:
             menu.addAction(tr("project.no_recent")).setEnabled(False)
@@ -64,8 +82,4 @@ class FileMenu(QMenu):
         for path in paths:
             action = menu.addAction(os.path.basename(path))
             action.setToolTip(path)
-            action.triggered.connect(
-                lambda _checked=False, p=path: (
-                    self._actions.recent_project_requested.emit(p)
-                )
-            )
+            action.triggered.connect(lambda _checked=False, p=path: signal.emit(p))
