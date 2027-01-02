@@ -3,6 +3,7 @@
 - render_artwork: preview of the part as it will come out of the machine, drawn from what will be imported
   (vector.svg_tree_import): the material (light wood) inside the cuts, transparent holes, engraving in dark brown
   (burn), texts in their font;
+- on_background: the same, readable on a dark theme when there is no material (simple drawings to engrave);
 - render_svg: the SVG file itself ("SVG file" tab);
 - details_preview: preview of the sheet, with its size and number of parts (computed in a separate thread);
 - thumbnail / stored_thumbnail: thumbnail of the grid (the photo for an assembly which asks for it), kept in
@@ -35,13 +36,17 @@ _IN_PROGRESS = set()            # keys of the thumbnails being computed (in a th
 
 # Thumbnails kept on disk, from one launch to the next: one PNG file per model, named after its path, date
 # and size. To change when the thumbnail drawing changes, so they are recomputed.
-THUMBNAIL_CACHE_VERSION = 2
+THUMBNAIL_CACHE_VERSION = 3
 THUMBNAIL_CACHE_DIRNAME = "library-thumbnails"
 
 # Preview colours: light plywood, burnt engraving, cut edge.
 MATERIAL_COLOR = QColor("#dcb88a")
 BURN_COLOR = QColor("#4a2c18")
 EDGE_COLOR = QColor("#8a5a32")
+# Engraving alone (no cut, so no material) on a dark background, where the burn colour would not be seen.
+LIGHT_INK_COLOR = QColor("#ece3d6")
+# Mark left in the image of an engraving alone (QImage.text, kept by the PNG of the thumbnail).
+BARE_KEY = "bare"
 # Marking (engraved outline): line width, in mm.
 MARK_WIDTH_MM = 0.3
 
@@ -104,8 +109,8 @@ def _burn_image(raster):
 
 def render_artwork(objects, max_px, margin_px=4):
     """Preview of the part on a transparent background, in a square of `max_px` pixels at most. `objects`: import of
-    import_library_svg in which the layer of each object is its role (the rest is not drawn). Without cut, the
-    material is the rectangle enclosing the drawing. Null image if the drawing is empty.
+    import_library_svg in which the layer of each object is its role (the rest is not drawn). Without cut, there
+    is no material: the engraving alone, to be shown through `on_background`. Null image if the drawing is empty.
 
     Args:
         objects: imported objects, their `layer_id` being their role.
@@ -146,10 +151,11 @@ def render_artwork(objects, max_px, margin_px=4):
     for path in paths[ROLE_CUT]:
         material.addPath(path)
     if material.isEmpty():
-        material.addRect(bounds)
-    painter.setPen(QPen(EDGE_COLOR, 1.0))
-    painter.setBrush(MATERIAL_COLOR)
-    painter.drawPath(view.map(material))
+        image.setText(BARE_KEY, "1")
+    else:
+        painter.setPen(QPen(EDGE_COLOR, 1.0))
+        painter.setBrush(MATERIAL_COLOR)
+        painter.drawPath(view.map(material))
 
     painter.setPen(Qt.PenStyle.NoPen)
     painter.setBrush(BURN_COLOR)
@@ -168,6 +174,27 @@ def render_artwork(objects, max_px, margin_px=4):
         painter.drawPath(view.map(path))
     painter.end()
     return image
+
+
+def on_background(image, background):
+    """The image as it must be shown on `background`: an engraving alone (render_artwork without cut) becomes light on
+    a dark background; any other image is given back as is.
+
+    Args:
+        image: `QImage` of render_artwork, or thumbnail.
+        background: `QColor` of the area which shows it.
+
+    Returns:
+        The `QImage` to show.
+    """
+    if not image.text(BARE_KEY) or background.lightness() >= 128:
+        return image
+    light = image.copy()
+    painter = QPainter(light)
+    painter.setCompositionMode(QPainter.CompositionMode.CompositionMode_SourceIn)
+    painter.fillRect(light.rect(), LIGHT_INK_COLOR)
+    painter.end()
+    return light
 
 
 def _source(item):

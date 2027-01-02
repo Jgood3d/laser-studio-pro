@@ -25,7 +25,7 @@ library/
 
 Sans `_category.json`, le nom de la catégorie vient du nom du dossier (`medailles` donne « Medailles »).
 
-L'**aperçu** (grille et fiche) est calculé à partir du SVG, tel qu'il sera importé : la matière (bois clair) à l'intérieur des découpes, les trous transparents, la gravure en brun foncé. Dans la fiche, il suit les options et les textes saisis. Il n'y a donc pas d'image d'aperçu à fournir. Une **photo** de la pièce réalisée (image dont le nom contient « photo », PNG, JPEG ou WebP) peut être ajoutée : elle s'affiche dans l'onglet « Photo » de la fiche. Pour un assemblage, dont le plan de découpe dit peu de chose, `"thumbnail": "photo"` dans `info.json` la prend aussi comme vignette de la grille.
+L'**aperçu** (grille et fiche) est calculé à partir du SVG, tel qu'il sera importé : la matière (bois clair) à l'intérieur des découpes, les trous transparents, la gravure en brun foncé. Un dessin sans découpe est montré seul, sur fond transparent (en clair sur un thème sombre). Dans la fiche, il suit les options et les textes saisis. Il n'y a donc pas d'image d'aperçu à fournir. Une **photo** de la pièce réalisée (image dont le nom contient « photo », PNG, JPEG ou WebP) peut être ajoutée : elle s'affiche dans l'onglet « Photo » de la fiche. Pour un assemblage, dont le plan de découpe dit peu de chose, `"thumbnail": "photo"` dans `info.json` la prend aussi comme vignette de la grille.
 
 ### `_category.json`
 
@@ -50,6 +50,7 @@ Chaque texte peut être une simple chaîne, ou une traduction par langue (`fr`, 
      "license": "Apache-2.0", "url": "https://fonts.google.com/icons"}
   ],
   "added": "2026-11-19",
+  "kind": "drawing",
   "labels": {"Compétition de XXXX": {"fr": "Compétition", "en": "Competition"}},
   "thumbnail": "photo",
   "svg": "fichier.svg",
@@ -60,6 +61,7 @@ Chaque texte peut être une simple chaîne, ou une traduction par langue (`fr`, 
 - `authors`, `license` et `source` sont **obligatoires** (`tests/test_library_metadata.py` le vérifie, et refuse aussi un chemin personnel (dossier de l’utilisateur) laissé dans un fichier par Inkscape). Sans auteur connu : `["Laser Studio Pro"]`. La licence est un identifiant SPDX parmi ceux que l'application connaît : `CC-BY-SA-4.0` (par défaut, celle de la bibliothèque), `CC-BY-4.0`, `CC0-1.0`, `GPL-3.0-or-later`, `Apache-2.0`, `OFL-1.1` ; la fiche affiche son nom, un lien et une phrase qui dit ce qu'elle permet. `source` dit d'où vient le dessin, tel qu'on le sait (« À préciser » plutôt qu'une origine inventée).
 - `credits` : ce que le modèle reprend d'autres auteurs (pictogrammes, police), avec leur licence.
 - `added` : date d'ajout, pour le tri « Récents d'abord ».
+- `kind` : `"drawing"` pour un simple dessin à graver (silhouette, pictogramme) ; rien pour un objet à fabriquer. La case « Dessins » de la bibliothèque masque les premiers, et les catégories qui ne contiennent qu'eux.
 - `labels` : traduction des noms propres à ce modèle lus dans son SVG ; les noms communs (« Prénom », « Forme », « Motif »…) sont traduits une fois pour toutes dans `_labels.json`, à la racine.
 - `texts` : traduction du **contenu** d'un texte remplaçable du SVG (« Bonne lecture » du marque-page), proposée d'office dans la langue de l'interface ; sans elle, le texte du SVG est proposé tel quel.
 - `format` : ce que le modèle demande au logiciel (facultatif, 1 par défaut). À n'écrire que si le modèle s'appuie sur une nouveauté du code (nouveau champ, nouvelle convention du SVG) : la bibliothèque se met à jour sans le logiciel, et une version trop ancienne affiche alors le modèle avec « Demande une version plus récente de Laser Studio Pro », sans permettre son import. La valeur 2 correspond aux modèles décrits par un fichier (`drawing.json`). La valeur connue du code est `MODEL_FORMAT` (`laser_studio_plugins/tools/library/catalog.py`), à augmenter dans le même changement que la nouveauté.
@@ -259,6 +261,6 @@ Un élément nommé seul (un texte, un chemin) n'est pas une option : le mettre 
 - **Texte pivoté** (écrit dans la longueur d'une étiquette, par exemple) : il reste un texte modifiable, pivoté du même angle dans l'éditeur. Sa taille est mesurée sur le texte remis droit. L'étiquette cadeau en est l'exemple.
 - **Images bitmap** (`<image>`) : non importées.
 
-Les modèles ajoutés doivent pouvoir être redistribués avec Laser Studio Pro : indiquer leurs auteurs, leur licence et leur origine dans `info.json`. La bibliothèque est sous **CC BY-SA 4.0** par défaut ; les exceptions (pictogrammes Material Symbols sous Apache-2.0, chiffres de l'horloge tirés de la police Rubik sous OFL-1.1) sont déclarées dans les crédits du modèle, dans `packaging/debian/debian/copyright` et dans le `License:` du spec Fedora.
+Les modèles ajoutés doivent pouvoir être redistribués avec Laser Studio Pro : indiquer leurs auteurs, leur licence et leur origine dans `info.json`. La bibliothèque est sous **CC BY-SA 4.0** par défaut ; les exceptions (pictogrammes Material Symbols sous Apache-2.0, chiffres de l'horloge tirés de la police Rubik sous OFL-1.1, dessins à graver (`"kind": "drawing"`) sous CC0-1.0) sont déclarées dans l'`info.json` du modèle (`license` ou `credits`), dans `packaging/debian/debian/copyright` et dans le `License:` du spec Fedora.
 
 `tests/test_library_geometry.py` vérifie chaque modèle, option par option : découpes fermées, tracés de moins de 32 767 segments (au-delà, Qt tronque le dessin ; simplifier une vectorisation à 0,05 mm suffit), pas de poussière de découpe.

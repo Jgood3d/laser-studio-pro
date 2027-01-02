@@ -104,7 +104,8 @@ class ToolPlugin:
     - `start`: key of the label of a "getting started" button (first group of the home of the empty canvas, "Créer"
       (create) bar of the tab), instead of a button among the generators; `tip`: its tooltip;
     - `preload()`: work done in advance, in a separate thread, shortly after startup (library thumbnails), so that
-      the window opens fast; no graphical Qt apart from QImage / QPainterPath / QFont;
+      the window opens fast; no graphical Qt apart from QImage / QPainterPath / QFont. Long work is a generator:
+      the application can stop it at each `yield` when it closes;
     - `short_title`: key of the short name in the list and the header of the generators window ("Boîte" (box)), or
       None for `title`; `description`: key of the line describing it under this name ("Boîte à encoches sur mesure"
       (custom finger joint box));

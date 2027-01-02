@@ -26,6 +26,8 @@ from laser_studio.core import update_check
 from laser_studio_plugins.tools.library import catalog, download, package
 
 try:
+    from PyQt6.QtCore import Qt
+
     from laser_studio_plugins.tools.library import build as library_build, installed, thumbnails
     from laser_studio_plugins.tools.library.dialog import LibraryDetails, LibraryDialog
     from laser_studio_plugins.tools.library.update_dialog import UpdateDialog
@@ -663,6 +665,32 @@ class NewsTests(DialogCase):
             page.news_bar.action_button.click()
         self.wait(lambda: not page._news_call.busy())
         self.assertTrue(page.news_bar.isHidden())
+        page.finish_thumbnails()
+
+    def test_the_drawings_stay_hidden_with_the_message_and_after_the_update(self):
+        drawing = json.dumps({"kind": "drawing"})
+        provided = os.path.join(self.bundle, "resources", "library", "animaux", "chat")
+        write(os.path.join(provided, "m.svg"), SVG)
+        write(os.path.join(provided, "info.json"), drawing)
+        self.server.publish(zip_of([(f"{key}/m.svg", SVG) for key in ("animaux/chat", "signs/a", "signs/b")]
+                                   + [("animaux/chat/info.json", drawing)]), 3)
+        page = self.page()
+        self.assertEqual((page.news_bar.isHidden(), page.drawings_box.isHidden(), page.grid.count()),
+                         (False, False, 2))
+        page.drawings_box.setChecked(False)
+        self.assertEqual((page.news_bar.isHidden(), page.grid.count()), (False, 1))
+
+        def update(dialog):
+            dialog.start()
+            self.wait(lambda: not dialog.busy())
+        with mock.patch.object(UpdateDialog, "exec", update):
+            page.news_bar.action_button.click()
+        self.wait(lambda: not page._news_call.busy())
+        self.assertTrue(page.news_bar.isHidden())
+        self.assertFalse(page.drawings_box.isChecked())
+        self.assertEqual(sorted(item.key for item in page.visible_items()), ["signs/a", "signs/b"])
+        self.assertTrue(next(page.category_list.item(row) for row in range(page.category_list.count())
+                             if page.category_list.item(row).data(Qt.ItemDataRole.UserRole) == "animaux").isHidden())
         page.finish_thumbnails()
 
 

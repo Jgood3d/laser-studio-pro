@@ -61,7 +61,7 @@ class GeneratorsTests(unittest.TestCase):
         from unittest import mock
         from laser_studio.controllers import generators as module
         release = threading.Event()
-        tool = SimpleNamespace(key="slow", preload=lambda: release.wait(5))
+        tool = SimpleNamespace(key="slow", preload=lambda: [release.wait(5)])
         with mock.patch.object(module, "_preloaded", False), \
                 mock.patch.object(module, "tool_plugins", return_value=[tool]):
             self.make()
@@ -70,6 +70,30 @@ class GeneratorsTests(unittest.TestCase):
         threading.Timer(0.2, release.set).start()
         self.app.aboutToQuit.emit()                      # QApplication waits for it before disappearing
         self.assertFalse(thread.is_alive())
+
+    def test_closing_stops_the_preload_after_the_current_step(self):
+        import threading
+        from unittest import mock
+        from laser_studio.controllers import generators as module
+        started, go_on, done = threading.Event(), threading.Event(), []
+
+        def steps():
+            for number in range(1000):
+                done.append(number)
+                started.set()
+                go_on.wait(5)
+                yield
+
+        tool = SimpleNamespace(key="long", preload=steps)
+        with mock.patch.object(module, "_preloaded", False), \
+                mock.patch.object(module, "tool_plugins", return_value=[tool]):
+            self.make()
+            thread = self.generators.preload()
+        self.assertTrue(started.wait(5))
+        threading.Timer(0.2, go_on.set).start()          # the step under way ends after the request to close
+        self.app.aboutToQuit.emit()
+        self.assertFalse(thread.is_alive())
+        self.assertEqual(done, [0])
 
     def make(self, **answers):
         # The controller saves settings, last tool and window size: never at the user's place.

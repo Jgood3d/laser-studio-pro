@@ -45,5 +45,10 @@ def qapp():
     """La QApplication unique du processus, créée au premier appel."""
     global _app
     from PyQt6.QtWidgets import QApplication
+
+    from laser_studio.controllers import generators
+    # No thumbnails of the whole library computed in a thread during the tests: they would fill the cache of another
+    # test, and Python could destroy there, outside the interface thread, windows dropped by a test (crash in Qt).
+    generators._preloaded = True
     _app = QApplication.instance() or QApplication([])
     return _app

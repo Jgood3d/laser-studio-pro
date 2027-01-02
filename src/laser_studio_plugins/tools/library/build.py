@@ -53,16 +53,20 @@ def request(ctx, saved, roots=library_roots):
 
 def preload(roots=library_roots):
     """Thumbnails of all models, computed in advance (ToolPlugin.preload, off the interface thread): the library
-    then opens without waiting, even when it grows.
+    then opens without waiting, even when it grows. A generator: the application can stop between two models.
 
     Args:
         roots: function giving the folders of the library.
+
+    Yields:
+        None after each thumbnail.
     """
     from .thumbnails import thumbnail   # Qt: loaded here, not at tool discovery
 
     for category in load_catalog(roots(), get_current_language()):
         for item in category.items:
             thumbnail(item)
+            yield
 
 
 def build(ctx, choice):

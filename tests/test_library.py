@@ -584,7 +584,7 @@ class LibraryDialogTests(unittest.TestCase):
 
     def test_preload_fills_the_thumbnails_before_the_window_opens(self):
         from laser_studio_plugins.tools.library import build as library_build, thumbnails
-        library_build.preload(roots=lambda: [self.tmp.name])
+        self.assertEqual(len(list(library_build.preload(roots=lambda: [self.tmp.name]))), 2)
         with mock.patch.object(thumbnails, "item_image", wraps=thumbnails.item_image) as computed:
             d = self.dialog()
             self.assertFalse(any(d.grid.item(i).icon().isNull() for i in range(2)))   # everything is already ready
