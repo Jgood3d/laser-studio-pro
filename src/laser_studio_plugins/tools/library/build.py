@@ -7,10 +7,24 @@ from laser_studio.plugin_api import get_current_language, raster_algo, tr, ui_pr
 
 from . import parametric
 from .catalog import library_roots, load_catalog
+from .drawing import DrawingError
 
 # UIConfig key: size of the library thumbnails (px).
 ICON_SIZE_SETTING = "library_icon_size"
 ICON_SIZE_DEFAULT = 160
+
+
+def drawing_message(error):
+    """Why the description of a model (drawing.json) cannot be used, in the language of the interface.
+
+    Args:
+        error: `DrawingError`.
+
+    Returns:
+        The translated text. Its detail comes from the model: no tag, a label would show it as formatted text.
+    """
+    detail = error.detail.replace("<", "‹").replace(">", "›")
+    return tr(f"library.drawing.err.{error.code}").format(detail=detail)
 
 
 def request(ctx, saved, roots=library_roots):
@@ -61,12 +75,12 @@ def build(ctx, choice):
         choice: choice of the window: `item`, `variants`, `texts`, `images` and `params`.
 
     Returns:
-        The added objects, empty on error or for a model which asks for a more recent application.
+        The added objects, empty on error or for a model which asks for a more recent application or is wrong.
     """
     from laser_studio.plugin_api import svg_import, svg_tree_import   # Qt: loaded at the first import
 
-    if choice.item.needs_update:          # already blocked by the window
-        ctx.dialogs.info(choice.item.title, tr("library.needs_update"))
+    if choice.item.blocked:               # already blocked by the window
+        ctx.dialogs.info(choice.item.title, tr(f"library.{choice.item.blocked}"))
         return []
     try:
         svg_path = parametric.svg_path(choice.item, getattr(choice, "params", None))
@@ -74,6 +88,9 @@ def build(ctx, choice):
         objects = svg_tree_import.import_library_svg(svg_path, ctx.layer_for_role, ctx.bed_h,
                                                      variants=choice.variants, texts=choice.texts, images=images,
                                                      raster_algo=raster_algo(choice) if images else "")
+    except DrawingError as e:
+        ctx.dialogs.error(choice.item.title, drawing_message(e))
+        return []
     except svg_import.SvgImportError as e:
         ctx.dialogs.error(tr("vector.svg_error_title"), tr("vector.svg_error").format(error=e))
         return []

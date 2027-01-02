@@ -6,7 +6,8 @@ bibliothèque). Lancé par .github/workflows/library.yml :
     python tools/library_release.py publish --channel dev --from dist/library --repo <propriétaire>/<dépôt>
 
 `build` écrit le zip (même contenu = même empreinte, où qu'il soit construit), SHA256SUMS et le manifeste
-(`dev.json` ou `stable.json`), après les mêmes contrôles que le logiciel à la réception.
+(`dev.json` ou `stable.json`), après les mêmes contrôles que le logiciel à la réception ; un modèle dont le
+drawing.json est faux, ou dont le SVG n'est plus à jour, arrête la publication.
 
 `publish` les envoie sur la release permanente du canal (créée la première fois, jamais « Latest ») avec la commande
 `gh`. Contenu déjà en ligne : rien n'est publié. Ordre : zip, SHA256SUMS, retrait des anciens zips, texte de la
@@ -108,6 +109,7 @@ def build(channel, out, root=LIBRARY, now=None, version=None):
     """Écrit dans `out` le zip, SHA256SUMS et le manifeste ; renvoie le manifeste."""
     from laser_studio.core.version import APP_VERSION
     from laser_studio_plugins.tools.library.catalog import load_catalog
+    from laser_studio_plugins.tools.library.parametric import check_described
     lib = package()
     now = now or datetime.datetime.now(datetime.timezone.utc)   # noqa: UP017 (Python 3.10)
     data = build_zip(root)
@@ -118,7 +120,11 @@ def build(channel, out, root=LIBRARY, now=None, version=None):
         with open(path, "wb") as f:
             f.write(data)
         lib.extract_archive(path, folder)
-        models = sum(len(category.items) for category in load_catalog([folder]))
+        items = [item for category in load_catalog([folder]) for item in category.items]
+        problems = [problem for item in items for problem in check_described(item)]
+        if problems:
+            raise SystemExit("Modèles décrits par un fichier à corriger :\n  " + "\n  ".join(problems))
+        models = len(items)
     manifest = lib.Manifest(channel, f"{now:%Y-%m-%dT%H:%M:%SZ}", version or APP_VERSION, name, len(data), digest,
                             models)
     lib.parse_manifest(manifest.as_dict(), channel)

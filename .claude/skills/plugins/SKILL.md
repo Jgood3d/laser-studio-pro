@@ -55,7 +55,11 @@ son code : catalogue, fenêtre, import. Ses **modèles**, eux, restent des
 données (un dossier par modèle dans `resources/library/`, `.svg` +
 `info.json`), jamais du code Python : ce dossier est modifiable par
 l'utilisateur, y charger du code reviendrait à exécuter n'importe quel fichier
-déposé.
+déposé. Un nouveau modèle **à dimensions réglables** se décrit dans un
+`drawing.json` (guide : `resources/library/README.md`), pas par un générateur
+Python, sauf dessin trop complexe. Ajouter un outil à ce format
+(`tools/library/drawing.py`, `formula.py`) : jamais d'`eval` ni d'équivalent, un
+coût borné, et `catalog.MODEL_FORMAT` augmenté dans le même changement.
 
 Ce qui **n'est pas** un plugin : les onglets Séparation, PNG→SVG, Matrice de test, la version web de Stencil Studio, la caméra,
   le Compagnon et le gabarit de placement (qui part de la sélection) : liés à

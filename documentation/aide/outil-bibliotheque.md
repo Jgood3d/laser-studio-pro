@@ -83,6 +83,8 @@ reste comme elle était.
   logiciel reprend la sienne.
 - **Demande une version plus récente de Laser Studio Pro** : ce modèle utilise une fonction que votre version
   n'a pas. Vous pouvez le regarder, mais pas l'importer.
+- **Ce modèle contient une erreur** : sa description est fausse, il ne peut pas être importé. Les autres modèles
+  fonctionnent normalement ; une mise à jour de la bibliothèque peut le corriger.
 
 Laser Studio Pro ne se connecte à internet que lorsque vous cliquez sur **Télécharger**.
 
